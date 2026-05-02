@@ -1,29 +1,36 @@
 'use client';
 
 import { ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import { usePathname, useRouter } from 'next/navigation';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
+  const isAdmin = pathname.startsWith('/dashboard/admin');
+  const isStudent = pathname.startsWith('/dashboard/student');
+
   async function handleLogout() {
     await supabase.auth.signOut();
+
+    if (isStudent) {
+      router.replace('/login/student');
+      return;
+    }
+
     router.replace('/login');
   }
-
-  const isAdmin = pathname.startsWith('/dashboard/admin');
 
   return (
     <div className="min-h-screen bg-black text-white">
       <header className="flex items-center justify-between px-8 py-4 border-b border-white/10">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-6 flex-wrap">
           <span className="text-lg font-semibold">Bansal Classes – Dashboard</span>
 
           {isAdmin && (
-            <nav className="flex items-center gap-4 text-sm">
+            <nav className="flex items-center gap-4 text-sm flex-wrap">
               <Link href="/dashboard/admin" className="hover:underline">
                 Home
               </Link>
@@ -47,6 +54,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </Link>
               <Link href="/dashboard/admin/resources" className="hover:underline">
                 Resources
+              </Link>
+            </nav>
+          )}
+
+          {isStudent && (
+            <nav className="flex items-center gap-4 text-sm flex-wrap">
+              <Link href="/dashboard/student" className="hover:underline">
+                Home
+              </Link>
+              <Link href="/dashboard/student/fees" className="hover:underline">
+                Fees
+              </Link>
+              <Link href="/dashboard/student/attendance" className="hover:underline">
+                Attendance
+              </Link>
+              <Link href="/dashboard/student/change-password" className="hover:underline">
+                Change Password
               </Link>
             </nav>
           )}

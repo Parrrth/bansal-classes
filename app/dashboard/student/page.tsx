@@ -18,6 +18,11 @@ export default function StudentDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [student, setStudent] = useState<any>(null);
   const [message, setMessage] = useState('');
+  const [attendanceSummary, setAttendanceSummary] = useState({
+    total: 0,
+    present: 0,
+    absent: 0,
+  });
 
   useEffect(() => {
     async function loadStudent() {
@@ -66,6 +71,28 @@ export default function StudentDashboardPage() {
         }
 
         setStudent(studentData);
+
+        const attendanceResult = await supabase
+          .from('attendance')
+          .select('status')
+          .eq('student_id', studentData.id);
+
+        if (!attendanceResult.error) {
+          const rows = attendanceResult.data || [];
+          const present = rows.filter(
+            (row: any) => String(row.status || '').toUpperCase() === 'PRESENT'
+          ).length;
+          const absent = rows.filter(
+            (row: any) => String(row.status || '').toUpperCase() === 'ABSENT'
+          ).length;
+
+          setAttendanceSummary({
+            total: rows.length,
+            present,
+            absent,
+          });
+        }
+
       } catch (error) {
         console.log(error);
         setMessage('Failed to load student dashboard.');
@@ -111,9 +138,16 @@ export default function StudentDashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="border rounded p-4 space-y-2">
-          <h2 className="text-lg font-medium">Profile</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="border rounded p-4 space-y-1">
+          <h2 className="text-sm font-medium text-gray-700">Attendance Summary</h2>
+          <p className="text-sm"><span className="font-medium">Total:</span> {attendanceSummary.total}</p>
+          <p className="text-sm text-green-700"><span className="font-medium">Present:</span> {attendanceSummary.present}</p>
+          <p className="text-sm text-red-700"><span className="font-medium">Absent:</span> {attendanceSummary.absent}</p>
+        </div>
+
+        <div className="border rounded p-4 space-y-1 md:col-span-2">
+          <h2 className="text-sm font-medium text-gray-700">Student Profile</h2>
           <div className="text-sm text-gray-700 space-y-1">
             <p><span className="font-medium">Name:</span> {student?.name || '-'}</p>
             <p><span className="font-medium">Student Code:</span> {student?.student_code || '-'}</p>
@@ -122,46 +156,46 @@ export default function StudentDashboardPage() {
             <p><span className="font-medium">Login Email:</span> {student?.login_email || '-'}</p>
           </div>
         </div>
+      </div>
 
-        <div className="border rounded p-4 space-y-3">
-          <h2 className="text-lg font-medium">Modules</h2>
+      <div className="border rounded p-4 space-y-3">
+        <h2 className="text-lg font-medium">Modules</h2>
 
-          <div className="flex flex-wrap gap-3">
-            <a
-              href="/dashboard/student/fees"
-              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
-            >
-              Fees
-            </a>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href="/dashboard/student/fees"
+            className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
+          >
+            Fees
+          </a>
 
-            <a
-              href="/dashboard/student/attendance"
-              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
-            >
-              Attendance
-            </a>
+          <a
+            href="/dashboard/student/attendance"
+            className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
+          >
+            Attendance
+          </a>
 
-            <button
-              type="button"
-              className="border rounded px-3 py-2 text-sm text-gray-500 cursor-not-allowed"
-              disabled
-            >
-              Marks
-            </button>
+          <button
+            type="button"
+            className="border rounded px-3 py-2 text-sm text-gray-500 cursor-not-allowed"
+            disabled
+          >
+            Marks
+          </button>
 
-            <button
-              type="button"
-              className="border rounded px-3 py-2 text-sm text-gray-500 cursor-not-allowed"
-              disabled
-            >
-              Resources
-            </button>
-          </div>
+          <button
+            type="button"
+            className="border rounded px-3 py-2 text-sm text-gray-500 cursor-not-allowed"
+            disabled
+          >
+            Resources
+          </button>
+        </div>
 
-          <div className="text-sm text-gray-700 space-y-1">
-            <p>Fees and attendance modules are connected.</p>
-            <p>Marks and resources can be added next in the same student-wise pattern.</p>
-          </div>
+        <div className="text-sm text-gray-700 space-y-1">
+          <p>Fees and attendance modules are connected.</p>
+          <p>Marks and resources can be added next in the same student-wise pattern.</p>
         </div>
       </div>
     </div>
