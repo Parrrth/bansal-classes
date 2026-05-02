@@ -134,13 +134,12 @@ export default function StudentDashboardPage() {
               Fees
             </a>
 
-            <button
-              type="button"
-              className="border rounded px-3 py-2 text-sm text-gray-500 cursor-not-allowed"
-              disabled
+            <a
+              href="/dashboard/student/attendance"
+              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
             >
               Attendance
-            </button>
+            </a>
 
             <button
               type="button"
@@ -160,8 +159,8 @@ export default function StudentDashboardPage() {
           </div>
 
           <div className="text-sm text-gray-700 space-y-1">
-            <p>Fees module will be connected now.</p>
-            <p>Attendance, marks, and resources can be added next in the same student-wise pattern.</p>
+            <p>Fees and attendance modules are connected.</p>
+            <p>Marks and resources can be added next in the same student-wise pattern.</p>
           </div>
         </div>
       </div>

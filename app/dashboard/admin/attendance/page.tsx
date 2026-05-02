@@ -55,7 +55,6 @@ export default function AttendancePage() {
           .order('name', { ascending: true });
 
         if (result.error) {
-          console.log('Error loading batches:', result.error);
           setMessage(`Failed to load batches: ${result.error.message}`);
           return;
         }
@@ -67,7 +66,7 @@ export default function AttendancePage() {
           setSelectedBatchId((prev) => prev || batchData[0].id);
         }
       } catch (err) {
-        console.log('Unexpected error loading batches:', err);
+        console.log(err);
         setMessage('Unexpected error while loading batches.');
       } finally {
         setLoadingBatches(false);
@@ -104,7 +103,6 @@ export default function AttendancePage() {
           .order('name', { ascending: true });
 
         if (studentResult.error) {
-          console.log('Error loading students:', studentResult.error);
           setMessage(`Failed to load students: ${studentResult.error.message}`);
           setStudents([]);
           setStatusMap({});
@@ -142,7 +140,6 @@ export default function AttendancePage() {
           .in('student_id', studentIds);
 
         if (attendanceResult.error) {
-          console.log('Error loading attendance:', attendanceResult.error);
           setMessage(`Failed to load attendance: ${attendanceResult.error.message}`);
           setStatusMap({});
           return;
@@ -163,7 +160,7 @@ export default function AttendancePage() {
 
         setStatusMap(nextStatusMap);
       } catch (err) {
-        console.log('Unexpected error loading attendance page:', err);
+        console.log(err);
         setMessage('Unexpected error while loading attendance.');
         setStudents([]);
         setStatusMap({});
@@ -182,6 +179,14 @@ export default function AttendancePage() {
     }));
   };
 
+  const handleMarkAll = (status: AttendanceStatus) => {
+    const nextMap: Record<string, AttendanceStatus> = {};
+    students.forEach((student) => {
+      nextMap[student.id] = status;
+    });
+    setStatusMap(nextMap);
+  };
+
   const handleSave = async () => {
     if (!selectedBatchId || !selectedDate || students.length === 0) {
       setMessage('Select a batch and date, and ensure students are available.');
@@ -192,28 +197,43 @@ export default function AttendancePage() {
       setSaving(true);
       setMessage('');
 
-      const rowsToUpsert = students.map((student) => ({
+      const sessionResult = await supabase.auth.getSession();
+      const accessToken = sessionResult.data.session?.access_token;
+
+      if (!accessToken) {
+        setMessage('Admin session not found. Please log in again.');
+        return;
+      }
+
+      const rows = students.map((student) => ({
         student_id: student.id,
-        date: selectedDate,
-        lecture_slot: lectureSlot,
         status: statusMap[student.id] || 'PRESENT',
       }));
 
-      const saveResult = await supabase
-        .from('attendance')
-        .upsert(rowsToUpsert, {
-          onConflict: 'student_id,date,lecture_slot',
-        });
+      const response = await fetch('/api/admin/save-attendance', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          selectedBatchId,
+          selectedDate,
+          lectureSlot,
+          rows,
+        }),
+      });
 
-      if (saveResult.error) {
-        console.log('Error saving attendance:', saveResult.error);
-        setMessage(`Failed to save attendance: ${saveResult.error.message}`);
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage(result?.error || 'Failed to save attendance.');
         return;
       }
 
       setMessage('Attendance saved successfully.');
     } catch (err) {
-      console.log('Unexpected error saving attendance:', err);
+      console.log(err);
       setMessage('Unexpected error while saving attendance.');
     } finally {
       setSaving(false);
@@ -230,7 +250,28 @@ export default function AttendancePage() {
 
   return (
     <div className="p-4 space-y-4">
-      <h1 className="text-xl font-semibold">Attendance</h1>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h1 className="text-xl font-semibold">Attendance</h1>
+
+        {students.length > 0 && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleMarkAll('PRESENT')}
+              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
+            >
+              Mark all present
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMarkAll('ABSENT')}
+              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
+            >
+              Mark all absent
+            </button>
+          </div>
+        )}
+      </div>
 
       {message && (
         <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">

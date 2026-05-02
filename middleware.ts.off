@@ -1,0 +1,44 @@
+// src/middleware.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { updateSession } from '@/lib/supabase/middleware';
+
+export async function middleware(request: NextRequest) {
+  const sessionData = await updateSession(request);
+  const response = sessionData.response;
+  const user = sessionData.user;
+
+  const pathname = request.nextUrl.pathname;
+
+  const isDashboardRoute = pathname.startsWith('/dashboard');
+  const isAdminRoute = pathname.startsWith('/dashboard/admin');
+  const isStudentRoute = pathname.startsWith('/dashboard/student');
+  const isLoginRoute = pathname.startsWith('/login');
+
+  if (!isDashboardRoute && !isLoginRoute) {
+    return response;
+  }
+
+  if (!user && isDashboardRoute) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  if (user && isLoginRoute) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
+  }
+
+  const role = String((user?.app_metadata as any)?.role || '').toLowerCase();
+
+  if (isAdminRoute && role !== 'admin') {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
+  }
+
+  if (isStudentRoute && role === 'admin') {
+    return NextResponse.redirect(new URL('/dashboard/admin', request.url));
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/login'],
+};

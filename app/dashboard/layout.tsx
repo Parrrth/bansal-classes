@@ -1,42 +1,17 @@
-// src/app/dashboard/layout.tsx
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { ReactNode } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
+import { usePathname, useRouter } from 'next/navigation';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
-  const [checking, setChecking] = useState(true);
-
-  useEffect(() => {
-    async function verifySession() {
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error || !data.session) {
-        router.replace('/login');
-        return;
-      }
-
-      setChecking(false);
-    }
-
-    verifySession();
-  }, [router, pathname]);
+  const router = useRouter();
 
   async function handleLogout() {
     await supabase.auth.signOut();
     router.replace('/login');
-  }
-
-  if (checking) {
-    return (
-      <main className="min-h-screen bg-black text-white flex items-center justify-center">
-        <p>Loading...</p>
-      </main>
-    );
   }
 
   const isAdmin = pathname.startsWith('/dashboard/admin');
@@ -53,7 +28,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 Home
               </Link>
               <Link href="/dashboard/admin/batches" className="hover:underline">
-               Batches
+                Batches
               </Link>
               <Link href="/dashboard/admin/students" className="hover:underline">
                 Students
