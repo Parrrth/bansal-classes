@@ -1,266 +1,171 @@
-// src/app/dashboard/admin/batches/page.tsx
-// @ts-nocheck
+'use client'
 
-'use client';
-
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
 type Batch = {
-  id: string;
-  name: string | null;
-  academic_year: string | null;
-};
-
-type StudentCountMap = Record<string, number>;
+  id: string
+  name: string | null
+  description: string | null
+  capacity: number | null
+  is_active: boolean
+  created_at: string
+}
 
 export default function AdminBatchesPage() {
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [studentCountMap, setStudentCountMap] = useState<StudentCountMap>({});
-  const [message, setMessage] = useState('');
+  const [batches, setBatches] = useState<Batch[]>([])
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [capacity, setCapacity] = useState('')
+  const [editId, setEditId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  const [name, setName] = useState('');
-  const [academicYear, setAcademicYear] = useState('');
+  const load = async () => {
+    setLoading(true)
+    const { data, error } = await supabase
+      .from('batches')
+      .select('id, name, description, capacity, is_active, created_at')
+      .order('name')
+    if (error) setMessage(error.message)
+    else setBatches((data ?? []) as Batch[])
+    setLoading(false)
+  }
 
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [deletingBatchId, setDeletingBatchId] = useState('');
+  useEffect(() => { load() }, [])
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setMessage('');
+  const resetForm = () => {
+    setName(''); setDescription(''); setCapacity(''); setEditId(null)
+  }
 
-      const batchResult = await supabase
-        .from('batches')
-        .select('id, name, academic_year')
-        .order('name', { ascending: true });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) { setMessage('Batch name is required.'); return }
+    setSaving(true); setMessage('')
 
-      if (batchResult.error) {
-        setMessage(`Failed to load batches: ${batchResult.error.message}`);
-        setBatches([]);
-        return;
-      }
-
-      const batchRows = (batchResult.data || []) as Batch[];
-      setBatches(batchRows);
-
-      const studentResult = await supabase
-        .from('students')
-        .select('id, batch_id');
-
-      if (studentResult.error) {
-        setMessage(`Loaded batches, but failed to load student counts: ${studentResult.error.message}`);
-        setStudentCountMap({});
-        return;
-      }
-
-      const counts: StudentCountMap = {};
-      ((studentResult.data || []) as any[]).forEach((student) => {
-        const batchId = String(student?.batch_id ?? '');
-        if (!batchId) return;
-        counts[batchId] = (counts[batchId] || 0) + 1;
-      });
-
-      setStudentCountMap(counts);
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while loading batches.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const handleAddBatch = async () => {
-    const cleanName = String(name ?? '').trim();
-    const cleanAcademicYear = String(academicYear ?? '').trim();
-
-    if (!cleanName) {
-      setMessage('Please enter batch name.');
-      return;
+    const payload = {
+      name: name.trim(),
+      description: description.trim() || null,
+      capacity: capacity ? Number(capacity) : null,
     }
 
-    try {
-      setSaving(true);
-      setMessage('');
+    const { error } = editId
+      ? await supabase.from('batches').update(payload).eq('id', editId)
+      : await supabase.from('batches').insert(payload)
 
-      const insertResult = await supabase.from('batches').insert([
-        {
-          name: cleanName,
-          academic_year: cleanAcademicYear || null,
-        },
-      ]);
+    setSaving(false)
+    if (error) { setMessage(error.message); return }
 
-      if (insertResult.error) {
-        setMessage(`Failed to add batch: ${insertResult.error.message}`);
-        return;
-      }
+    resetForm()
+    await load()
+    setMessage(editId ? 'Batch updated!' : 'Batch created!')
+  }
 
-      setName('');
-      setAcademicYear('');
+  const startEdit = (b: Batch) => {
+    setEditId(b.id)
+    setName(b.name ?? '')
+    setDescription(b.description ?? '')
+    setCapacity(b.capacity?.toString() ?? '')
+    setMessage('')
+  }
 
-      await loadData();
-      setMessage('Batch added successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while adding batch.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteBatch = async (batch: Batch) => {
-    const batchId = String(batch?.id ?? '');
-    const studentCount = studentCountMap[batchId] || 0;
-
-    if (studentCount > 0) {
-      setMessage(`Cannot delete "${batch.name || 'batch'}" because ${studentCount} student(s) are still linked to it.`);
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Delete batch "${batch.name || 'Unnamed Batch'}"? This cannot be undone.`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingBatchId(batchId);
-      setMessage('');
-
-      const deleteResult = await supabase
-        .from('batches')
-        .delete()
-        .eq('id', batchId);
-
-      if (deleteResult.error) {
-        setMessage(`Failed to delete batch: ${deleteResult.error.message}`);
-        return;
-      }
-
-      await loadData();
-      setMessage('Batch deleted successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while deleting batch.');
-    } finally {
-      setDeletingBatchId('');
-    }
-  };
+  const toggleActive = async (b: Batch) => {
+    await supabase.from('batches').update({ is_active: !b.is_active }).eq('id', b.id)
+    await load()
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      <h1 className="text-xl font-semibold">Batches</h1>
+    <div className="p-6 max-w-4xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Batches</h1>
 
-      {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
-          {message}
+      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-5 mb-8 space-y-4">
+        <h2 className="font-semibold text-gray-700">{editId ? 'Edit Batch' : 'Create New Batch'}</h2>
+
+        {message && (
+          <p className={`text-sm px-3 py-2 rounded-lg ${message.includes('!') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
+            {message}
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-1">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Batch Name *</label>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. JEE 2026 Batch A"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div className="md:col-span-1">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Capacity</label>
+            <input type="number" value={capacity} onChange={e => setCapacity(e.target.value)} placeholder="e.g. 40"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div className="md:col-span-1">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div className="flex gap-3">
+          <button type="submit" disabled={saving}
+            className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition">
+            {saving ? 'Saving...' : editId ? 'Update Batch' : 'Create Batch'}
+          </button>
+          {editId && (
+            <button type="button" onClick={resetForm}
+              className="px-5 py-2 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50 transition">
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      {loading ? (
+        <div className="space-y-3">{[...Array(4)].map((_, i) => <div key={i} className="h-12 bg-gray-100 rounded-lg animate-pulse" />)}</div>
+      ) : batches.length === 0 ? (
+        <p className="text-center text-gray-400 py-10">No batches yet. Create one above.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
+              <tr>
+                <th className="px-4 py-3 text-left">Name</th>
+                <th className="px-4 py-3 text-left">Capacity</th>
+                <th className="px-4 py-3 text-left">Description</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {batches.map(b => (
+                <tr key={b.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 font-medium text-gray-800">{b.name ?? '—'}</td>
+                  <td className="px-4 py-3 text-gray-500">{b.capacity ?? '—'}</td>
+                  <td className="px-4 py-3 text-gray-500">{b.description ?? '—'}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${b.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                      {b.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-3">
+                      <button onClick={() => startEdit(b)} className="text-teal-600 hover:underline">Edit</button>
+                      <button onClick={() => toggleActive(b)} className="text-gray-500 hover:text-gray-700">
+                        {b.is_active ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-
-      <div className="border rounded p-4 space-y-4">
-        <h2 className="text-lg font-medium">Add batch</h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Batch name</label>
-            <input
-              type="text"
-              className="border rounded px-2 py-1 text-sm"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. 10th Foundation"
-            />
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Academic year</label>
-            <input
-              type="text"
-              className="border rounded px-2 py-1 text-sm"
-              value={academicYear}
-              onChange={(e) => setAcademicYear(e.target.value)}
-              placeholder="e.g. 2026-27"
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleAddBatch}
-          disabled={saving}
-          className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-        >
-          {saving ? 'Saving...' : 'Add batch'}
-        </button>
-      </div>
-
-      <div className="border rounded p-4">
-        <h2 className="text-lg font-medium mb-4">All batches</h2>
-
-        {loading ? (
-          <div className="text-sm text-gray-500">Loading batches...</div>
-        ) : batches.length === 0 ? (
-          <div className="text-sm text-gray-500">No batches found.</div>
-        ) : (
-          <div className="overflow-auto">
-            <table className="min-w-full border text-sm">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border px-2 py-1 text-left">#</th>
-                  <th className="border px-2 py-1 text-left">Name</th>
-                  <th className="border px-2 py-1 text-left">Academic Year</th>
-                  <th className="border px-2 py-1 text-left">Students</th>
-                  <th className="border px-2 py-1 text-left">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map((batch, index) => {
-                  const batchId = String(batch?.id ?? '');
-                  const studentCount = studentCountMap[batchId] || 0;
-
-                  return (
-                    <tr key={batchId}>
-                      <td className="border px-2 py-1">{index + 1}</td>
-                      <td className="border px-2 py-1">{batch.name || '-'}</td>
-                      <td className="border px-2 py-1">{batch.academic_year || '-'}</td>
-                      <td className="border px-2 py-1">{studentCount}</td>
-                      <td className="border px-2 py-1">
-                        <div className="flex gap-3 flex-wrap">
-                          <Link
-                            href={`/dashboard/admin/batches/${batchId}/edit`}
-                            className="text-green-600 hover:underline"
-                          >
-                            Edit
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteBatch(batch)}
-                            disabled={deletingBatchId === batchId}
-                            className="text-red-600 hover:underline disabled:opacity-60"
-                          >
-                            {deletingBatchId === batchId ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
     </div>
-  );
+  )
 }

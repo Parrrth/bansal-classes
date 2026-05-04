@@ -1,402 +1,174 @@
-// src/app/dashboard/admin/attendance/page.tsx
-// @ts-nocheck
+'use client'
 
-'use client';
-
-import { useEffect, useMemo, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
-type Batch = {
-  id: string;
-  name: string;
-  academic_year: string | null;
-};
+type Batch = { id: string; name: string | null }
+type Student = { id: string; name: string | null }
+type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE'
 
-type Student = {
-  id: string;
-  name: string | null;
-  school_name: string | null;
-  batch_id: string | null;
-};
-
-type AttendanceStatus = 'PRESENT' | 'ABSENT';
-
-export default function AttendancePage() {
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [selectedBatchId, setSelectedBatchId] = useState('');
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  });
-  const [lectureSlot, setLectureSlot] = useState('Evening');
-  const [statusMap, setStatusMap] = useState<Record<string, AttendanceStatus>>({});
-  const [message, setMessage] = useState('');
-  const [loadingBatches, setLoadingBatches] = useState(false);
-  const [loadingStudents, setLoadingStudents] = useState(false);
-  const [saving, setSaving] = useState(false);
+export default function AdminAttendancePage() {
+  const [batches, setBatches] = useState<Batch[]>([])
+  const [students, setStudents] = useState<Student[]>([])
+  const [selectedBatch, setSelectedBatch] = useState('')
+  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [subject, setSubject] = useState('')
+  const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>({})
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [loadingStudents, setLoadingStudents] = useState(false)
 
   useEffect(() => {
     const loadBatches = async () => {
-      try {
-        setLoadingBatches(true);
-
-        const result = await supabase
-          .from('batches')
-          .select('id, name, academic_year')
-          .order('name', { ascending: true });
-
-        if (result.error) {
-          setMessage(`Failed to load batches: ${result.error.message}`);
-          return;
-        }
-
-        const batchData = (result.data || []) as Batch[];
-        setBatches(batchData);
-
-        if (batchData.length > 0) {
-          setSelectedBatchId((prev) => prev || batchData[0].id);
-        }
-      } catch (err) {
-        console.log(err);
-        setMessage('Unexpected error while loading batches.');
-      } finally {
-        setLoadingBatches(false);
-      }
-    };
-
-    loadBatches();
-  }, []);
-
-  const batchMap = useMemo(() => {
-    const map: Record<string, Batch> = {};
-    batches.forEach((b) => {
-      map[b.id] = b;
-    });
-    return map;
-  }, [batches]);
+      const { data } = await supabase.from('batches').select('id, name').eq('is_active', true).order('name')
+      setBatches((data ?? []) as Batch[])
+    }
+    loadBatches()
+  }, [])
 
   useEffect(() => {
-    const loadStudentsAndAttendance = async () => {
-      if (!selectedBatchId || !selectedDate) {
-        setStudents([]);
-        setStatusMap({});
-        return;
-      }
+    if (!selectedBatch) { setStudents([]); return }
+    const loadStudents = async () => {
+      setLoadingStudents(true)
+      const { data } = await supabase
+        .from('students')
+        .select('id, name')
+        .eq('batch_id', selectedBatch)
+        .eq('is_active', true)
+        .order('name')
+      const rows = (data ?? []) as Student[]
+      setStudents(rows)
+      const init: Record<string, AttendanceStatus> = {}
+      rows.forEach(s => { init[s.id] = 'PRESENT' })
+      setAttendance(init)
+      setLoadingStudents(false)
+    }
+    loadStudents()
+  }, [selectedBatch])
 
-      try {
-        setLoadingStudents(true);
-        setMessage('');
-
-        const studentResult = await supabase
-          .from('students')
-          .select('id, name, school_name, batch_id')
-          .eq('batch_id', selectedBatchId)
-          .order('name', { ascending: true });
-
-        if (studentResult.error) {
-          setMessage(`Failed to load students: ${studentResult.error.message}`);
-          setStudents([]);
-          setStatusMap({});
-          return;
-        }
-
-        const studentsData = ((studentResult.data || []) as any[])
-          .map((s) => ({
-            id: s.id,
-            name: s.name || null,
-            school_name: s.school_name || null,
-            batch_id: s.batch_id ?? null,
-          }))
-          .filter((s) => s.id)
-          .sort((a, b) =>
-            String(a.name || a.school_name || '').localeCompare(
-              String(b.name || b.school_name || '')
-            )
-          );
-
-        setStudents(studentsData);
-
-        if (studentsData.length === 0) {
-          setStatusMap({});
-          return;
-        }
-
-        const studentIds = studentsData.map((s) => s.id);
-
-        const attendanceResult = await supabase
-          .from('attendance')
-          .select('student_id, status')
-          .eq('date', selectedDate)
-          .eq('lecture_slot', lectureSlot)
-          .in('student_id', studentIds);
-
-        if (attendanceResult.error) {
-          setMessage(`Failed to load attendance: ${attendanceResult.error.message}`);
-          setStatusMap({});
-          return;
-        }
-
-        const nextStatusMap: Record<string, AttendanceStatus> = {};
-
-        studentsData.forEach((student) => {
-          nextStatusMap[student.id] = 'PRESENT';
-        });
-
-        ((attendanceResult.data || []) as any[]).forEach((row) => {
-          if (row.student_id) {
-            nextStatusMap[row.student_id] =
-              row.status === 'ABSENT' ? 'ABSENT' : 'PRESENT';
-          }
-        });
-
-        setStatusMap(nextStatusMap);
-      } catch (err) {
-        console.log(err);
-        setMessage('Unexpected error while loading attendance.');
-        setStudents([]);
-        setStatusMap({});
-      } finally {
-        setLoadingStudents(false);
-      }
-    };
-
-    loadStudentsAndAttendance();
-  }, [selectedBatchId, selectedDate, lectureSlot]);
-
-  const handleStatusChange = (studentId: string, status: AttendanceStatus) => {
-    setStatusMap((prev) => ({
-      ...prev,
-      [studentId]: status,
-    }));
-  };
-
-  const handleMarkAll = (status: AttendanceStatus) => {
-    const nextMap: Record<string, AttendanceStatus> = {};
-    students.forEach((student) => {
-      nextMap[student.id] = status;
-    });
-    setStatusMap(nextMap);
-  };
+  const setStatus = (studentId: string, status: AttendanceStatus) => {
+    setAttendance(prev => ({ ...prev, [studentId]: status }))
+  }
 
   const handleSave = async () => {
-    if (!selectedBatchId || !selectedDate || students.length === 0) {
-      setMessage('Select a batch and date, and ensure students are available.');
-      return;
-    }
+    if (!selectedBatch || !date) { setMessage('Select a batch and date first.'); return }
+    if (students.length === 0) { setMessage('No students in this batch.'); return }
 
-    try {
-      setSaving(true);
-      setMessage('');
+    setSaving(true); setMessage('')
 
-      const sessionResult = await supabase.auth.getSession();
-      const accessToken = sessionResult.data.session?.access_token;
+    const res = await fetch('/api/admin/save-attendance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        batch_id: selectedBatch,
+        date,
+        subject: subject.trim() || null,
+        records: students.map(s => ({
+          student_id: s.id,
+          status: attendance[s.id] ?? 'PRESENT',
+        })),
+      }),
+    })
 
-      if (!accessToken) {
-        setMessage('Admin session not found. Please log in again.');
-        return;
-      }
+    const json = await res.json()
+    setSaving(false)
+    setMessage(res.ok ? 'Attendance saved successfully!' : (json.error ?? 'Failed to save attendance.'))
+  }
 
-      const rows = students.map((student) => ({
-        student_id: student.id,
-        status: statusMap[student.id] || 'PRESENT',
-      }));
-
-      const response = await fetch('/api/admin/save-attendance', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          selectedBatchId,
-          selectedDate,
-          lectureSlot,
-          rows,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setMessage(result?.error || 'Failed to save attendance.');
-        return;
-      }
-
-      setMessage('Attendance saved successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while saving attendance.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const batchLabel = batchMap[selectedBatchId]
-    ? `${batchMap[selectedBatchId].name}${
-        batchMap[selectedBatchId].academic_year
-          ? ` (${batchMap[selectedBatchId].academic_year})`
-          : ''
-      }`
-    : '';
+  const statusColors: Record<AttendanceStatus, string> = {
+    PRESENT: 'bg-green-100 text-green-700 border-green-300',
+    ABSENT: 'bg-red-100 text-red-700 border-red-300',
+    LATE: 'bg-yellow-100 text-yellow-700 border-yellow-300',
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Attendance</h1>
-
-        {students.length > 0 && (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => handleMarkAll('PRESENT')}
-              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
-            >
-              Mark all present
-            </button>
-            <button
-              type="button"
-              onClick={() => handleMarkAll('ABSENT')}
-              className="border rounded px-3 py-2 text-sm hover:bg-gray-50"
-            >
-              Mark all absent
-            </button>
+    <div className="p-6 max-w-4xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Save Attendance</h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">Save Attendance</h1>
+        <Link
+          href="/dashboard/admin/attendance/history"
+          className="text-sm text-teal-600 hover:underline font-medium"
+        >
+          View History →
+        </Link>
+      </div>
+      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
+            <select value={selectedBatch} onChange={e => setSelectedBatch(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Select batch</option>
+              {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
           </div>
-        )}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+            <input type="date" value={date} onChange={e => setDate(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+            <input value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g. Physics"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
       </div>
 
       {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+        <p className={`mb-4 text-sm px-4 py-2 rounded-lg ${message.includes('success') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
           {message}
-        </div>
+        </p>
       )}
 
-      <div className="flex flex-wrap gap-4 items-end">
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Batch</label>
-          {loadingBatches ? (
-            <div className="text-sm text-gray-500">Loading batches...</div>
-          ) : (
-            <select
-              className="border rounded px-2 py-1 text-sm min-w-[220px]"
-              value={selectedBatchId}
-              onChange={(e) => setSelectedBatchId(e.target.value)}
-            >
-              <option value="">Select batch</option>
-              {batches.map((batch) => (
-                <option key={batch.id} value={batch.id}>
-                  {batch.name}
-                  {batch.academic_year ? ` (${batch.academic_year})` : ''}
-                </option>
+      {loadingStudents ? (
+        <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-12 bg-gray-100 rounded-lg animate-pulse" />)}</div>
+      ) : students.length === 0 && selectedBatch ? (
+        <p className="text-center text-gray-400 py-10">No active students in this batch.</p>
+      ) : students.length > 0 ? (
+        <>
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4">
+            <div className="bg-gray-50 px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider flex justify-between">
+              <span>Student</span>
+              <span>Status</span>
+            </div>
+            <ul className="divide-y divide-gray-100">
+              {students.map(s => (
+                <li key={s.id} className="px-4 py-3 flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-800">{s.name ?? '—'}</span>
+                  <div className="flex gap-2">
+                    {(['PRESENT', 'ABSENT', 'LATE'] as AttendanceStatus[]).map(status => (
+                      <button
+                        key={status}
+                        onClick={() => setStatus(s.id, status)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
+                          attendance[s.id] === status
+                            ? statusColors[status]
+                            : 'bg-white text-gray-400 border-gray-200 hover:border-gray-400'
+                        }`}
+                      >
+                        {status}
+                      </button>
+                    ))}
+                  </div>
+                </li>
               ))}
-            </select>
-          )}
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Date</label>
-          <input
-            type="date"
-            className="border rounded px-2 py-1 text-sm"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-sm font-medium mb-1">Lecture Slot</label>
-          <select
-            className="border rounded px-2 py-1 text-sm"
-            value={lectureSlot}
-            onChange={(e) => setLectureSlot(e.target.value)}
-          >
-            <option value="Morning">Morning</option>
-            <option value="Afternoon">Afternoon</option>
-            <option value="Evening">Evening</option>
-          </select>
-        </div>
-
-        <button
-          onClick={handleSave}
-          disabled={saving || loadingStudents}
-          className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-        >
-          {saving ? 'Saving...' : 'Save attendance'}
-        </button>
-      </div>
-
-      <div className="border-t pt-4">
-        {loadingStudents ? (
-          <div className="text-sm text-gray-500">Loading students...</div>
-        ) : !selectedBatchId ? (
-          <div className="text-sm text-gray-500">Select a batch.</div>
-        ) : students.length === 0 ? (
-          <div className="text-sm text-gray-500">
-            No students found in {batchLabel || 'this batch'}.
+            </ul>
           </div>
-        ) : (
-          <table className="min-w-full border text-sm">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="border px-2 py-1 text-left">#</th>
-                <th className="border px-2 py-1 text-left">Student</th>
-                <th className="border px-2 py-1 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((student, index) => {
-                const status = statusMap[student.id] || 'PRESENT';
 
-                return (
-                  <tr key={student.id}>
-                    <td className="border px-2 py-1">{index + 1}</td>
-                    <td className="border px-2 py-1">
-                      {student.name || student.school_name || 'Unnamed Student'}
-                    </td>
-                    <td className="border px-2 py-1">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(student.id, 'PRESENT')}
-                          className={
-                            'px-2 py-1 rounded text-xs border ' +
-                            (status === 'PRESENT'
-                              ? 'bg-green-600 text-white border-green-700'
-                              : 'bg-white text-gray-700 border-gray-300')
-                          }
-                        >
-                          Present
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(student.id, 'ABSENT')}
-                          className={
-                            'px-2 py-1 rounded text-xs border ' +
-                            (status === 'ABSENT'
-                              ? 'bg-red-600 text-white border-red-700'
-                              : 'bg-white text-gray-700 border-gray-300')
-                          }
-                        >
-                          Absent
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+          <button onClick={handleSave} disabled={saving}
+            className="bg-teal-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-teal-700 disabled:opacity-50 transition">
+            {saving ? 'Saving...' : 'Save Attendance'}
+          </button>
+        </>
+      ) : null}
     </div>
-  );
+  )
 }

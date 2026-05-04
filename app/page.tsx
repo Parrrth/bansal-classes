@@ -1,21 +1,42 @@
-// src/app/page.tsx
-'use client';
+'use client'
 
-import Link from 'next/link';
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-export default function Home() {
-  
+export default function RootPage() {
+  const { user, loading } = useGlobalConfig()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (loading) return
+
+    if (!user) {
+      router.replace('/login')
+      return
+    }
+
+    switch (user.role) {
+      case 'admin':
+        router.replace('/dashboard/admin')
+        break
+      case 'student':
+        router.replace('/dashboard/student')
+        break
+      case 'faculty':
+        router.replace('/dashboard/admin')
+        break
+      case 'accountant':
+        router.replace('/dashboard/admin/fees')
+        break
+      default:
+        router.replace('/login')
+    }
+  }, [user, loading, router])
+
   return (
-    <main className="min-h-screen bg-black text-white flex flex-col items-center justify-center">
-      <h1 className="text-3xl font-bold mb-4">Bansal Classes</h1>
-      <p className="mb-6">Internal management system prototype (development build).</p>
-
-      <Link
-        href="/login"
-        className="rounded-md bg-teal-500 hover:bg-teal-400 text-black font-semibold px-4 py-2"
-      >
-        Go to Login
-      </Link>
-    </main>
-  );
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
 }

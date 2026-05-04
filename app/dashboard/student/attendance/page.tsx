@@ -1,194 +1,111 @@
-// src/app/dashboard/student/attendance/page.tsx
-// @ts-nocheck
+'use client'
 
-'use client';
-
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
-type Student = {
-  id: string;
-  name: string | null;
-  student_code: string | null;
-  class_level: string | null;
-  stream: string | null;
-};
-
-type AttendanceRow = {
-  date: string;
-  lecture_slot: string | null;
-  status: string | null;
-};
+type AttendanceRecord = {
+  id: string
+  date: string
+  subject: string | null
+  status: string
+}
 
 export default function StudentAttendancePage() {
-  const router = useRouter();
-
-  const [loading, setLoading] = useState(true);
-  const [student, setStudent] = useState<Student | null>(null);
-  const [rows, setRows] = useState<AttendanceRow[]>([]);
-  const [message, setMessage] = useState('');
+  const { user } = useGlobalConfig()
+  const [records, setRecords] = useState<AttendanceRecord[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    async function loadAttendance() {
-      try {
-        setLoading(true);
-        setMessage('');
-
-        const userResult = await supabase.auth.getUser();
-        const user = userResult.data.user;
-
-        if (!user) {
-          router.push('/login/student');
-          return;
-        }
-
-        const studentResult = await supabase
-          .from('students')
-          .select(
-            'id, name, student_code, class_level, stream, is_login_enabled, must_change_password, account_status'
-          )
-          .eq('auth_user_id', user.id)
-          .maybeSingle();
-
-        if (studentResult.error) {
-          setMessage(`Failed to load student profile: ${studentResult.error.message}`);
-          return;
-        }
-
-        if (!studentResult.data) {
-          setMessage('No student record is linked to this login.');
-          return;
-        }
-
-        const studentData = studentResult.data;
-
-        if (!studentData.is_login_enabled) {
-          await supabase.auth.signOut();
-          router.push('/login/student');
-          return;
-        }
-
-        if (String(studentData.account_status || '').toUpperCase() !== 'ACTIVE') {
-          await supabase.auth.signOut();
-          router.push('/login/student');
-          return;
-        }
-
-        if (studentData.must_change_password) {
-          router.push('/dashboard/student/change-password');
-          return;
-        }
-
-        setStudent({
-          id: studentData.id,
-          name: studentData.name,
-          student_code: studentData.student_code,
-          class_level: studentData.class_level,
-          stream: studentData.stream,
-        });
-
-        const attendanceResult = await supabase
-          .from('attendance')
-          .select('date, lecture_slot, status')
-          .eq('student_id', studentData.id)
-          .order('date', { ascending: false })
-          .order('lecture_slot', { ascending: true });
-
-        if (attendanceResult.error) {
-          setMessage(`Failed to load attendance: ${attendanceResult.error.message}`);
-          setRows([]);
-          return;
-        }
-
-        setRows((attendanceResult.data || []) as AttendanceRow[]);
-      } catch (error) {
-        console.log(error);
-        setMessage('Unexpected error while loading attendance.');
-      } finally {
-        setLoading(false);
-      }
+    const load = async () => {
+      if (!user) return
+      const { data } = await supabase
+        .from('attendance')
+        .select('id, date, subject, status')
+        .eq('student_id', user.id)
+        .order('date', { ascending: false })
+      setRecords((data ?? []) as AttendanceRecord[])
+      setLoading(false)
     }
+    load()
+  }, [user])
 
-    loadAttendance();
-  }, [router]);
+  const total = records.length
+  const present = records.filter(r => r.status === 'PRESENT').length
+  const percentage = total > 0 ? Math.round((present / total) * 100) : null
 
-  const presentCount = rows.filter(
-    (row) => String(row.status || '').toUpperCase() === 'PRESENT'
-  ).length;
-
-  const absentCount = rows.filter(
-    (row) => String(row.status || '').toUpperCase() === 'ABSENT'
-  ).length;
-
-  if (loading) {
-    return <div className="p-4 text-sm text-gray-600">Loading attendance...</div>;
+  const statusStyle: Record<string, string> = {
+    PRESENT: 'bg-green-100 text-green-700',
+    ABSENT: 'bg-red-100 text-red-700',
+    LATE: 'bg-yellow-100 text-yellow-700',
   }
 
   return (
-    <div className="p-4 space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Attendance</h1>
-        <p className="text-sm text-gray-600">
-          {student
-            ? `${student.name || 'Student'} • ${student.student_code || '-'}`
-            : 'Student attendance'}
-        </p>
-      </div>
+    <div className="p-6 max-w-3xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">My Attendance</h1>
 
-      {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
-          {message}
+      {!loading && total > 0 && (
+        <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <p className="text-2xl font-bold text-gray-800">{total}</p>
+            <p className="text-xs text-gray-500 mt-1">Total Classes</p>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 text-center">
+            <p className="text-2xl font-bold text-green-600">{present}</p>
+            <p className="text-xs text-gray-500 mt-1">Present</p>
+          </div>
+          <div className={`rounded-xl border p-4 text-center ${(percentage ?? 0) >= 75 ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+            <p className={`text-2xl font-bold ${(percentage ?? 0) >= 75 ? 'text-green-700' : 'text-red-600'}`}>
+              {percentage}%
+            </p>
+            <p className="text-xs text-gray-500 mt-1">Attendance</p>
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="border rounded p-4">
-          <div className="text-sm font-medium text-gray-700 mb-2">Summary</div>
-          <div className="text-sm">Total records: {rows.length}</div>
-          <div className="text-sm text-green-700">Present: {presentCount}</div>
-          <div className="text-sm text-red-700">Absent: {absentCount}</div>
+      {(percentage !== null && percentage < 75) && (
+        <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+          ⚠️ Your attendance is below 75%. Please contact your batch coordinator.
         </div>
+      )}
 
-        <div className="border rounded p-4 md:col-span-2 text-sm text-gray-700">
-          Attendance will appear here once the institute/admin saves it for your batch,
-          date, and lecture slot.
-        </div>
-      </div>
-
-      {rows.length === 0 ? (
-        <div className="text-sm text-gray-500">No attendance records found yet.</div>
+      {loading ? (
+        <div className="space-y-2">{[...Array(6)].map((_, i) => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}</div>
+      ) : records.length === 0 ? (
+        <p className="text-center text-gray-400 py-10">No attendance records found.</p>
       ) : (
-        <table className="min-w-full border text-sm">
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="border px-2 py-1 text-left">#</th>
-              <th className="border px-2 py-1 text-left">Date</th>
-              <th className="border px-2 py-1 text-left">Lecture Slot</th>
-              <th className="border px-2 py-1 text-left">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => {
-              const statusUpper = String(row.status || '').toUpperCase();
-
-              return (
-                <tr key={`${row.date}-${row.lecture_slot || 'default'}-${index}`}>
-                  <td className="border px-2 py-1">{index + 1}</td>
-                  <td className="border px-2 py-1">{row.date || '-'}</td>
-                  <td className="border px-2 py-1">{row.lecture_slot || 'Default'}</td>
-                  <td className="border px-2 py-1">{statusUpper || '-'}</td>
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
+              <tr>
+                <th className="px-4 py-3 text-left">Date</th>
+                <th className="px-4 py-3 text-left">Subject</th>
+                <th className="px-4 py-3 text-left">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {records.map(r => (
+                <tr key={r.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 text-gray-700">
+                    {new Date(r.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </td>
+                  <td className="px-4 py-3 text-gray-500">{r.subject ?? '—'}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusStyle[r.status] ?? 'bg-gray-100 text-gray-600'}`}>
+                      {r.status}
+                    </span>
+                  </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
-  );
+  )
 }

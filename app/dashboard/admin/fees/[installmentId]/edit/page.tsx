@@ -1,240 +1,218 @@
-// src/app/dashboard/admin/fees/[installmentId]/edit/page.tsx
+// app/dashboard/admin/fees/[installmentId]/edit/page.tsx
 // @ts-nocheck
+'use client'
 
-'use client';
+import { useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
+import type { FeeInstallment, Student } from '@/lib/types'
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+export default function EditInstallmentPage() {
+  const params = useParams()
+  const router = useRouter()
+  const id = params?.installmentId as string
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [notFound, setNotFound] = useState(false)
 
-type Student = {
-  id: string;
-  name: string | null;
-  student_code: string | null;
-};
-
-export default function EditFeeInstallmentPage() {
-  const params = useParams();
-  const router = useRouter();
-  const installmentId = params?.installmentId as string;
-
-  const [students, setStudents] = useState<Student[]>([]);
-  const [studentId, setStudentId] = useState('');
-  const [installmentNo, setInstallmentNo] = useState('');
-  const [label, setLabel] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [amount, setAmount] = useState('');
-  const [status, setStatus] = useState('UNPAID');
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [label, setLabel] = useState('')
+  const [installmentNo, setInstallmentNo] = useState('')
+  const [dueDate, setDueDate] = useState('')
+  const [amount, setAmount] = useState('')
+  const [status, setStatus] = useState('UNPAID')
+  const [paidAt, setPaidAt] = useState('')
+  const [studentName, setStudentName] = useState('')
 
   useEffect(() => {
-    const loadPage = async () => {
-      if (!installmentId) return;
+    if (!id) return
 
-      try {
-        setLoading(true);
-        setMessage('');
+    const load = async () => {
+      setLoading(true)
+      const { data, error } = await supabase
+        .from('feeinstallments')
+        .select('*, students(id, name, studentcode)')
+        .eq('id', id)
+        .single()
 
-        const studentResult = await supabase
-          .from('students')
-          .select('id, name, student_code')
-          .order('name', { ascending: true });
-
-        if (studentResult.error) {
-          setMessage(`Failed to load students: ${studentResult.error.message}`);
-          return;
-        }
-
-        setStudents((studentResult.data || []) as Student[]);
-
-        const feeResult = await supabase
-          .from('fee_installments')
-          .select('id, student_id, installment_no, label, due_date, amount, status, paid_at')
-          .eq('id', installmentId)
-          .single();
-
-        if (feeResult.error) {
-          setMessage(`Failed to load installment: ${feeResult.error.message}`);
-          return;
-        }
-
-        const item = feeResult.data as any;
-
-        setStudentId(String(item?.student_id ?? ''));
-        setInstallmentNo(String(item?.installment_no ?? ''));
-        setLabel(String(item?.label ?? ''));
-        setDueDate(String(item?.due_date ?? ''));
-        setAmount(String(item?.amount ?? ''));
-        setStatus(String(item?.status ?? 'UNPAID').toUpperCase());
-      } catch (err) {
-        console.log(err);
-        setMessage('Unexpected error while loading installment.');
-      } finally {
-        setLoading(false);
+      if (error || !data) {
+        setNotFound(true)
+        setLoading(false)
+        return
       }
-    };
 
-    loadPage();
-  }, [installmentId]);
-
-  const handleSave = async () => {
-    const cleanStudentId = String(studentId ?? '').trim();
-    const cleanInstallmentNo = String(installmentNo ?? '').trim();
-    const cleanLabel = String(label ?? '').trim();
-    const cleanDueDate = String(dueDate ?? '').trim();
-    const cleanAmount = String(amount ?? '').trim();
-    const cleanStatus = String(status ?? 'UNPAID').trim().toUpperCase();
-
-    if (!cleanStudentId) {
-      setMessage('Please select a student.');
-      return;
+      const item = data as FeeInstallment & { students: Student | null }
+      setLabel(item.label ?? '')
+      setInstallmentNo(String(item.installmentno ?? ''))
+      setDueDate(item.duedate ? item.duedate.split('T')[0] : '')
+      setAmount(String(item.amount ?? ''))
+      setStatus(item.status ?? 'UNPAID')
+      setPaidAt(item.paidat ? item.paidat.split('T')[0] : '')
+      setStudentName(item.students?.name ?? 'Unknown Student')
+      setLoading(false)
     }
 
-    if (!cleanInstallmentNo) {
-      setMessage('Please enter installment number.');
-      return;
-    }
+    load()
+  }, [id])
 
-    if (!cleanLabel) {
-      setMessage('Please enter installment label.');
-      return;
-    }
-
-    if (!cleanDueDate) {
-      setMessage('Please select due date.');
-      return;
-    }
-
-    if (!cleanAmount) {
-      setMessage('Please enter amount.');
-      return;
-    }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!label.trim()) return setMessage('Label is required.')
+    if (!dueDate.trim()) return setMessage('Due date is required.')
+    if (!amount.trim()) return setMessage('Amount is required.')
 
     try {
-      setSaving(true);
-      setMessage('');
+      setSaving(true)
+      setMessage('')
 
-      const updateResult = await supabase
-        .from('fee_installments')
+      const cleanStatus = status.toUpperCase()
+      const { error } = await supabase
+        .from('feeinstallments')
         .update({
-          student_id: cleanStudentId,
-          installment_no: Number(cleanInstallmentNo),
-          label: cleanLabel,
-          due_date: cleanDueDate,
-          amount: Number(cleanAmount),
+          label: label.trim(),
+          installmentno: Number(installmentNo) || null,
+          duedate: dueDate,
+          amount: Number(amount),
           status: cleanStatus,
-          paid_at: cleanStatus === 'PAID' ? new Date().toISOString() : null,
+          paidat:
+            cleanStatus === 'PAID'
+              ? paidAt
+                ? new Date(paidAt).toISOString()
+                : new Date().toISOString()
+              : null,
+          updatedat: new Date().toISOString(),
         })
-        .eq('id', installmentId);
+        .eq('id', id)
 
-      if (updateResult.error) {
-        setMessage(`Failed to update installment: ${updateResult.error.message}`);
-        return;
-      }
+      if (error) return setMessage(`Failed to save: ${error.message}`)
 
-      setMessage('Installment updated successfully.');
-
-      setTimeout(() => {
-        router.push('/dashboard/admin/fees');
-      }, 700);
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while updating installment.');
+      setMessage('✓ Saved! Redirecting…')
+      setTimeout(() => router.push('/dashboard/admin/fees'), 1200)
+    } catch {
+      setMessage('Unexpected error while saving.')
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
+  }
 
-  return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Edit Fee Installment</h1>
-        <Link href="/dashboard/admin/fees" className="text-blue-600 hover:underline text-sm">
-          Back to Fees
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-gray-400 text-sm">Loading installment…</p>
+      </div>
+    )
+  }
+
+  if (notFound) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <p className="text-gray-500 dark:text-gray-400 text-sm">Installment not found.</p>
+        <Link href="/dashboard/admin/fees" className="text-sm text-indigo-600 hover:underline">
+          ← Back to Fees
         </Link>
       </div>
+    )
+  }
 
-      {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
-          {message}
+  return (
+    <div className="max-w-xl">
+      <Link
+        href="/dashboard/admin/fees"
+        className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors mb-6"
+      >
+        ← Back to Fee Management
+      </Link>
+
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm">
+        <div className="mb-6">
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Edit Installment</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+            For:{' '}
+            <span className="font-medium text-gray-700 dark:text-gray-300">
+              {studentName}
+            </span>
+          </p>
         </div>
-      )}
 
-      {loading ? (
-        <div className="text-sm text-gray-500">Loading installment...</div>
-      ) : (
-        <div className="border rounded p-4 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Student</label>
-              <select
-                className="border rounded px-2 py-1 text-sm"
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-              >
-                <option value="">Select student</option>
-                {students.map((student) => (
-                  <option key={student.id} value={student.id}>
-                    {student.name || 'Unnamed Student'}{student.student_code ? ` (${student.student_code})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {message && (
+          <div
+            className={`rounded-lg px-4 py-3 text-sm font-medium border mb-5 ${
+              message.startsWith('✓')
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-400'
+                : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400'
+            }`}
+          >
+            {message}
+          </div>
+        )}
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Installment no.</label>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+              Label *
+            </label>
+            <input
+              type="text"
+              value={label}
+              onChange={e => setLabel(e.target.value)}
+              required
+              placeholder="e.g. Term 1 Fee"
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Installment No
+              </label>
               <input
                 type="number"
-                className="border rounded px-2 py-1 text-sm"
+                min="1"
                 value={installmentNo}
-                onChange={(e) => setInstallmentNo(e.target.value)}
+                onChange={e => setInstallmentNo(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
-
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Label</label>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Amount (₹) *
+              </label>
               <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                type="number"
+                min="0"
+                step="0.01"
+                value={amount}
+                onChange={e => setAmount(e.target.value)}
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
+          </div>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Due date</label>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Due Date *
+              </label>
               <input
                 type="date"
-                className="border rounded px-2 py-1 text-sm"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                onChange={e => setDueDate(e.target.value)}
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
-
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Amount</label>
-              <input
-                type="number"
-                className="border rounded px-2 py-1 text-sm"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Status</label>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Status
+              </label>
               <select
-                className="border rounded px-2 py-1 text-sm"
                 value={status}
-                onChange={(e) => setStatus(e.target.value)}
+                onChange={e => setStatus(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
               >
                 <option value="UNPAID">UNPAID</option>
                 <option value="PAID">PAID</option>
@@ -242,16 +220,37 @@ export default function EditFeeInstallmentPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : 'Save changes'}
-          </button>
-        </div>
-      )}
+          {status === 'PAID' && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Paid On
+              </label>
+              <input
+                type="date"
+                value={paidAt}
+                onChange={e => setPaidAt(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 py-2.5 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition-colors"
+            >
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
+            <Link
+              href="/dashboard/admin/fees"
+              className="px-4 py-2.5 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-center transition-colors"
+            >
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </div>
     </div>
-  );
+  )
 }

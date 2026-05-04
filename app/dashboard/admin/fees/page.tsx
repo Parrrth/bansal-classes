@@ -1,476 +1,606 @@
-// src/app/dashboard/admin/fees/page.tsx
+// app/dashboard/admin/fees/page.tsx
 // @ts-nocheck
+'use client'
 
-'use client';
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
+import type { FeeInstallment, Student } from '@/lib/types'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { StatCard } from '@/components/ui/StatCard'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
-
-type Student = {
-  id: string;
-  name: string | null;
-  student_code: string | null;
-  batch_id: string | null;
-};
-
-type FeeInstallment = {
-  id: string;
-  student_id: string;
-  installment_no: number | null;
-  label: string | null;
-  due_date: string | null;
-  amount: number | null;
-  status: string | null;
-  paid_at: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-};
+// helpers
+const fmt = (n: number | null) => (n != null ? `₹${n.toLocaleString('en-IN')}` : '—')
+const fmtDate = (d: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+const isOverdue = (item: FeeInstallment) =>
+  item.status !== 'PAID' && item.duedate && new Date(item.duedate) < new Date()
 
 export default function AdminFeesPage() {
-  const [students, setStudents] = useState<Student[]>([]);
-  const [installments, setInstallments] = useState<FeeInstallment[]>([]);
-  const [message, setMessage] = useState('');
+  const [students, setStudents] = useState<Student[]>([])
+  const [installments, setInstallments] = useState<FeeInstallment[]>([])
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [togglingId, setTogglingId] = useState('')
+  const [deletingId, setDeletingId] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<FeeInstallment | null>(null)
 
-  const [studentId, setStudentId] = useState('');
-  const [installmentNo, setInstallmentNo] = useState('');
-  const [label, setLabel] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [amount, setAmount] = useState('');
-  const [status, setStatus] = useState('UNPAID');
+  // add form
+  const [studentId, setStudentId] = useState('')
+  const [installmentNo, setInstallmentNo] = useState('')
+  const [label, setLabel] = useState('')
+  const [dueDate, setDueDate] = useState('')
+  const [amount, setAmount] = useState('')
+  const [status, setStatus] = useState('UNPAID')
+  const [showForm, setShowForm] = useState(false)
 
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [togglingId, setTogglingId] = useState('');
-  const [deletingId, setDeletingId] = useState('');
-
-  const [filterStudentId, setFilterStudentId] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  // filters
+  const [filterStudentId, setFilterStudentId] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
+  const [search, setSearch] = useState('')
 
   const studentMap = useMemo(() => {
-    const map: Record<string, Student> = {};
-    students.forEach((student) => {
-      map[student.id] = student;
-    });
-    return map;
-  }, [students]);
+    const map: Record<string, Student> = {}
+    students.forEach(s => {
+      map[s.id] = s
+    })
+    return map
+  }, [students])
 
+  // load
   const loadData = async () => {
     try {
-      setLoading(true);
-      setMessage('');
+      setLoading(true)
+      setMessage('')
 
-      const studentResult = await supabase
-        .from('students')
-        .select('id, name, student_code, batch_id')
-        .order('name', { ascending: true });
+      const [sRes, fRes] = await Promise.all([
+        supabase.from('students').select('id, name, studentcode, batchid').order('name'),
+        supabase
+          .from('feeinstallments')
+          .select('id, studentid, installmentno, label, duedate, amount, status, paidat, createdat, updatedat')
+          .order('duedate', { ascending: false }),
+      ])
 
-      if (studentResult.error) {
-        setMessage(`Failed to load students: ${studentResult.error.message}`);
-        setStudents([]);
-        return;
+      if (sRes.error) {
+        setMessage(`Failed to load students: ${sRes.error.message}`)
+        return
+      }
+      if (fRes.error) {
+        setMessage(`Failed to load fees: ${fRes.error.message}`)
+        return
       }
 
-      const studentRows = (studentResult.data || []) as Student[];
-      setStudents(studentRows);
-
-      if (studentRows.length > 0) {
-        setStudentId((prev) => prev || studentRows[0].id);
-      }
-
-      const feeResult = await supabase
-        .from('fee_installments')
-        .select('id, student_id, installment_no, label, due_date, amount, status, paid_at, created_at, updated_at')
-        .order('due_date', { ascending: false });
-
-      if (feeResult.error) {
-        setMessage(`Failed to load fee installments: ${feeResult.error.message}`);
-        setInstallments([]);
-        return;
-      }
-
-      setInstallments((feeResult.data || []) as FeeInstallment[]);
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while loading fees page.');
+      setStudents((sRes.data ?? []) as Student[])
+      setInstallments((fRes.data ?? []) as FeeInstallment[])
+      if (!studentId && sRes.data?.length) setStudentId(sRes.data[0].id)
+    } catch {
+      setMessage('Unexpected error while loading data.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    loadData();
-  }, []);
+    loadData()
+  }, [])
 
-  const handleAddInstallment = async () => {
-    const cleanStudentId = String(studentId ?? '').trim();
-    const cleanInstallmentNo = String(installmentNo ?? '').trim();
-    const cleanLabel = String(label ?? '').trim();
-    const cleanDueDate = String(dueDate ?? '').trim();
-    const cleanAmount = String(amount ?? '').trim();
-    const cleanStatus = String(status ?? 'UNPAID').trim().toUpperCase();
+  // add installment
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cId = studentId.trim()
+    const cNo = installmentNo.trim()
+    const cLabel = label.trim()
+    const cDate = dueDate.trim()
+    const cAmount = amount.trim()
+    const cStatus = (status || 'UNPAID').toUpperCase()
 
-    if (!cleanStudentId) {
-      setMessage('Please select a student.');
-      return;
-    }
-
-    if (!cleanInstallmentNo) {
-      setMessage('Please enter installment number.');
-      return;
-    }
-
-    if (!cleanLabel) {
-      setMessage('Please enter installment label.');
-      return;
-    }
-
-    if (!cleanDueDate) {
-      setMessage('Please select due date.');
-      return;
-    }
-
-    if (!cleanAmount) {
-      setMessage('Please enter amount.');
-      return;
-    }
+    if (!cId) return setMessage('Please select a student.')
+    if (!cNo) return setMessage('Please enter installment number.')
+    if (!cLabel) return setMessage('Please enter a label (e.g. Term 1).')
+    if (!cDate) return setMessage('Please select a due date.')
+    if (!cAmount) return setMessage('Please enter amount.')
 
     try {
-      setSaving(true);
-      setMessage('');
+      setSaving(true)
+      setMessage('')
 
-      const finalPaidAt = cleanStatus === 'PAID' ? new Date().toISOString() : null;
+      const { error } = await supabase.from('feeinstallments').insert({
+        studentid: cId,
+        installmentno: Number(cNo),
+        label: cLabel,
+        duedate: cDate,
+        amount: Number(cAmount),
+        status: cStatus,
+        paidat: cStatus === 'PAID' ? new Date().toISOString() : null,
+      })
 
-      const insertResult = await supabase.from('fee_installments').insert([
-        {
-          student_id: cleanStudentId,
-          installment_no: Number(cleanInstallmentNo),
-          label: cleanLabel,
-          due_date: cleanDueDate,
-          amount: Number(cleanAmount),
-          status: cleanStatus,
-          paid_at: finalPaidAt,
-        },
-      ]);
+      if (error) return setMessage(`Failed to add: ${error.message}`)
 
-      if (insertResult.error) {
-        setMessage(`Failed to add installment: ${insertResult.error.message}`);
-        return;
-      }
-
-      setInstallmentNo('');
-      setLabel('');
-      setDueDate('');
-      setAmount('');
-      setStatus('UNPAID');
-
-      await loadData();
-      setMessage('Fee installment added successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while adding installment.');
+      setInstallmentNo('')
+      setLabel('')
+      setDueDate('')
+      setAmount('')
+      setStatus('UNPAID')
+      setShowForm(false)
+      await loadData()
+      setMessage('✓ Installment added successfully.')
+    } catch {
+      setMessage('Unexpected error while adding installment.')
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
+  }
 
-  const handleToggleStatus = async (item: FeeInstallment) => {
+  // toggle status
+  const handleToggle = async (item: FeeInstallment) => {
+    const next = item.status?.toUpperCase() === 'PAID' ? 'UNPAID' : 'PAID'
     try {
-      setTogglingId(item.id);
-      setMessage('');
-
-      const nextStatus = String(item.status ?? '').toUpperCase() === 'PAID' ? 'UNPAID' : 'PAID';
-
-      const updateResult = await supabase
-        .from('fee_installments')
+      setTogglingId(item.id)
+      setMessage('')
+      const { error } = await supabase
+        .from('feeinstallments')
         .update({
-          status: nextStatus,
-          paid_at: nextStatus === 'PAID' ? new Date().toISOString() : null,
+          status: next,
+          paidat: next === 'PAID' ? new Date().toISOString() : null,
         })
-        .eq('id', item.id);
-
-      if (updateResult.error) {
-        setMessage(`Failed to update fee status: ${updateResult.error.message}`);
-        return;
-      }
-
-      await loadData();
-      setMessage(`Installment marked ${nextStatus}.`);
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while updating fee status.');
+        .eq('id', item.id)
+      if (error) return setMessage(`Failed to update: ${error.message}`)
+      await loadData()
+      setMessage(`✓ Marked as ${next}.`)
+    } catch {
+      setMessage('Unexpected error while updating status.')
     } finally {
-      setTogglingId('');
+      setTogglingId('')
     }
-  };
+  }
 
-  const handleDeleteInstallment = async (item: FeeInstallment) => {
-    const confirmed = window.confirm(
-      `Delete installment "${item.label || 'Installment'}" for this student?`
-    );
-
-    if (!confirmed) return;
-
+  // delete
+  const handleDelete = async () => {
+    if (!deleteTarget) return
     try {
-      setDeletingId(item.id);
-      setMessage('');
-
-      const deleteResult = await supabase
-        .from('fee_installments')
-        .delete()
-        .eq('id', item.id);
-
-      if (deleteResult.error) {
-        setMessage(`Failed to delete installment: ${deleteResult.error.message}`);
-        return;
-      }
-
-      await loadData();
-      setMessage('Installment deleted successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while deleting installment.');
+      setDeletingId(deleteTarget.id)
+      setMessage('')
+      const { error } = await supabase.from('feeinstallments').delete().eq('id', deleteTarget.id)
+      if (error) return setMessage(`Failed to delete: ${error.message}`)
+      await loadData()
+      setMessage('✓ Installment deleted.')
+    } catch {
+      setMessage('Unexpected error while deleting.')
     } finally {
-      setDeletingId('');
+      setDeletingId('')
+      setDeleteTarget(null)
     }
-  };
+  }
 
-  const filteredInstallments = useMemo(() => {
-    return installments.filter((item) => {
-      const matchesStudent = !filterStudentId || item.student_id === filterStudentId;
-      const matchesStatus =
-        !filterStatus || String(item.status ?? '').toUpperCase() === String(filterStatus).toUpperCase();
+  // export CSV
+  const handleExportCSV = () => {
+    const rows = filtered.map(item => {
+      const s = studentMap[item.studentid]
+      return [
+        s?.name ?? 'Unknown',
+        s?.studentcode ?? '',
+        item.label ?? '',
+        item.installmentno ?? '',
+        item.duedate ?? '',
+        item.amount ?? '',
+        item.status ?? '',
+        item.paidat ?? '',
+      ]
+        .map(v => `"${v}"`)
+        .join(',')
+    })
+    const csv = ['Name,Code,Label,No,Due Date,Amount,Status,Paid At', ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'fees.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
-      return matchesStudent && matchesStatus;
-    });
-  }, [installments, filterStudentId, filterStatus]);
+  // filtered
+  const filtered = useMemo(
+    () =>
+      installments.filter(item => {
+        const matchStudent = !filterStudentId || item.studentid === filterStudentId
+        const matchStatus =
+          !filterStatus ||
+          (item.status ?? '').toUpperCase() === filterStatus.toUpperCase()
+        const s = studentMap[item.studentid]
+        const matchSearch =
+          !search ||
+          [s?.name, s?.studentcode, item.label].some(v =>
+            v?.toLowerCase().includes(search.toLowerCase()),
+          )
+        return matchStudent && matchStatus && matchSearch
+      }),
+    [installments, filterStudentId, filterStatus, search, studentMap],
+  )
 
-  const getStudentLabel = (studentIdValue: string) => {
-    const student = studentMap[studentIdValue];
-    if (!student) return 'Unknown Student';
-    return `${student.name || 'Unnamed Student'}${student.student_code ? ` (${student.student_code})` : ''}`;
-  };
+  // stats
+  const stats = useMemo(() => {
+    const paid = filtered.filter(i => i.status === 'PAID')
+    const unpaid = filtered.filter(i => i.status !== 'PAID')
+    const overdue = filtered.filter(isOverdue)
+    const collected = paid.reduce((sum, i) => sum + (i.amount ?? 0), 0)
+    const pending = unpaid.reduce((sum, i) => sum + (i.amount ?? 0), 0)
+    return {
+      total: filtered.length,
+      paidCount: paid.length,
+      unpaidCount: unpaid.length,
+      overdueCount: overdue.length,
+      collected,
+      pending,
+    }
+  }, [filtered])
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Fees</h1>
-        <div className="text-sm text-gray-600">
-          Total installments: <span className="font-medium">{filteredInstallments.length}</span>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Fee Management</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {filtered.length} record{filtered.length !== 1 ? 's' : ''} shown
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            ↓ Export CSV
+          </button>
+          <button
+            onClick={() => setShowForm(v => !v)}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+          >
+            {showForm ? '✕ Cancel' : '+ Add Installment'}
+          </button>
         </div>
       </div>
 
+      {/* Message */}
       {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+        <div
+          className={`rounded-lg px-4 py-3 text-sm font-medium border ${
+            message.startsWith('✓')
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-400'
+              : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400'
+          }`}
+        >
           {message}
         </div>
       )}
 
-      <div className="border rounded p-4 space-y-4">
-        <h2 className="text-lg font-medium">Add fee installment</h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Student</label>
-            <select
-              className="border rounded px-2 py-1 text-sm"
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-            >
-              <option value="">Select student</option>
-              {students.map((student) => (
-                <option key={student.id} value={student.id}>
-                  {student.name || 'Unnamed Student'}{student.student_code ? ` (${student.student_code})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Installment no.</label>
-            <input
-              type="number"
-              className="border rounded px-2 py-1 text-sm"
-              value={installmentNo}
-              onChange={(e) => setInstallmentNo(e.target.value)}
-              placeholder="e.g. 1"
-            />
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Label</label>
-            <input
-              type="text"
-              className="border rounded px-2 py-1 text-sm"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. April"
-            />
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Due date</label>
-            <input
-              type="date"
-              className="border rounded px-2 py-1 text-sm"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Amount</label>
-            <input
-              type="number"
-              className="border rounded px-2 py-1 text-sm"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="e.g. 5000"
-            />
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Status</label>
-            <select
-              className="border rounded px-2 py-1 text-sm"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="UNPAID">UNPAID</option>
-              <option value="PAID">PAID</option>
-            </select>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleAddInstallment}
-          disabled={saving}
-          className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-        >
-          {saving ? 'Saving...' : 'Add installment'}
-        </button>
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatCard label="Total Records" value={stats.total} />
+        <StatCard
+          label="Amount Collected"
+          value={fmt(stats.collected)}
+          accent="green"
+          sub={`${stats.paidCount} paid`}
+        />
+        <StatCard
+          label="Amount Pending"
+          value={fmt(stats.pending)}
+          accent="amber"
+          sub={`${stats.unpaidCount} unpaid`}
+        />
+        <StatCard label="Overdue" value={stats.overdueCount} accent="red" sub="past due date" />
       </div>
 
-      <div className="border rounded p-4 space-y-4">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <h2 className="text-lg font-medium">All installments</h2>
+      {/* Add form */}
+      {showForm && (
+        <form
+          onSubmit={handleAdd}
+          className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 shadow-sm"
+        >
+          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            Add New Installment
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Student *
+              </label>
+              <select
+                value={studentId}
+                onChange={e => setStudentId(e.target.value)}
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              >
+                <option value="">Select student…</option>
+                {students.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.studentcode ? `(${s.studentcode})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Label *
+              </label>
+              <input
+                type="text"
+                value={label}
+                onChange={e => setLabel(e.target.value)}
+                placeholder="e.g. Term 1 Fee"
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Installment No *
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={installmentNo}
+                onChange={e => setInstallmentNo(e.target.value)}
+                placeholder="1"
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Due Date *
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={e => setDueDate(e.target.value)}
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Amount (₹) *
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={amount}
+                onChange={e => setAmount(e.target.value)}
+                placeholder="5000"
+                required
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
+                Status
+              </label>
+              <select
+                value={status}
+                onChange={e => setStatus(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              >
+                <option value="UNPAID">UNPAID</option>
+                <option value="PAID">PAID</option>
+              </select>
+            </div>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition-colors"
+            >
+              {saving ? 'Saving…' : 'Add Installment'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Filters */}
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-sm flex flex-wrap gap-3 items-end">
+        <div className="flex-1 min-w-[180px]">
+          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">
+            Search
+          </label>
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Name, code or label…"
+            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+          />
+        </div>
+        <div className="min-w-[200px]">
+          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">
+            Student
+          </label>
+          <select
+            value={filterStudentId}
+            onChange={e => setFilterStudentId(e.target.value)}
+            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+          >
+            <option value="">All Students</option>
+            {students.map(s => (
+              <option key={s.id} value={s.id}>
+                {s.name} {s.studentcode ? `(${s.studentcode})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="min-w-[140px]">
+          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">
+            Status
+          </label>
+          <select
+            value={filterStatus}
+            onChange={e => setFilterStatus(e.target.value)}
+            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+          >
+            <option value="">All</option>
+            <option value="PAID">Paid</option>
+            <option value="UNPAID">Unpaid</option>
+          </select>
+        </div>
+        {(filterStudentId || filterStatus || search) && (
           <button
-            type="button"
             onClick={() => {
-              setFilterStudentId('');
-              setFilterStatus('');
+              setFilterStudentId('')
+              setFilterStatus('')
+              setSearch('')
             }}
-            className="text-sm text-gray-600 hover:underline"
+            className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
             Clear filters
           </button>
-        </div>
+        )}
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Filter by student</label>
-            <select
-              className="border rounded px-2 py-1 text-sm"
-              value={filterStudentId}
-              onChange={(e) => setFilterStudentId(e.target.value)}
-            >
-              <option value="">All students</option>
-              {students.map((student) => (
-                <option key={student.id} value={student.id}>
-                  {student.name || 'Unnamed Student'}{student.student_code ? ` (${student.student_code})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Filter by status</label>
-            <select
-              className="border rounded px-2 py-1 text-sm"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-            >
-              <option value="">All statuses</option>
-              <option value="PAID">PAID</option>
-              <option value="UNPAID">UNPAID</option>
-            </select>
-          </div>
-        </div>
-
+      {/* Table */}
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
         {loading ? (
-          <div className="text-sm text-gray-500">Loading installments...</div>
-        ) : filteredInstallments.length === 0 ? (
-          <div className="text-sm text-gray-500">No fee installments found.</div>
+          <div className="p-12 text-center text-sm text-gray-400">Loading…</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-12 text-center">
+            <p className="text-gray-400 text-sm">No records found.</p>
+            {(filterStudentId || filterStatus || search) && (
+              <button
+                onClick={() => {
+                  setFilterStudentId('')
+                  setFilterStatus('')
+                  setSearch('')
+                }}
+                className="mt-2 text-xs text-indigo-600 hover:underline"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
         ) : (
-          <div className="overflow-auto">
-            <table className="min-w-full border text-sm">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border px-2 py-1 text-left">#</th>
-                  <th className="border px-2 py-1 text-left">Student</th>
-                  <th className="border px-2 py-1 text-left">Installment</th>
-                  <th className="border px-2 py-1 text-left">Label</th>
-                  <th className="border px-2 py-1 text-left">Due Date</th>
-                  <th className="border px-2 py-1 text-left">Amount</th>
-                  <th className="border px-2 py-1 text-left">Status</th>
-                  <th className="border px-2 py-1 text-left">Paid At</th>
-                  <th className="border px-2 py-1 text-left">Actions</th>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Student
+                  </th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Label
+                  </th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Amount
+                  </th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Due Date
+                  </th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Status
+                  </th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Paid On
+                  </th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody>
-                {filteredInstallments.map((item, index) => (
-                  <tr key={item.id}>
-                    <td className="border px-2 py-1">{index + 1}</td>
-                    <td className="border px-2 py-1">{getStudentLabel(item.student_id)}</td>
-                    <td className="border px-2 py-1">{item.installment_no ?? '-'}</td>
-                    <td className="border px-2 py-1">{item.label || '-'}</td>
-                    <td className="border px-2 py-1">{item.due_date || '-'}</td>
-                    <td className="border px-2 py-1">{item.amount ?? '-'}</td>
-                    <td className="border px-2 py-1">{item.status || '-'}</td>
-                    <td className="border px-2 py-1">{item.paid_at ? new Date(item.paid_at).toLocaleString() : '-'}</td>
-                    <td className="border px-2 py-1">
-                      <div className="flex gap-3 flex-wrap">
-                        <Link
-                          href={`/dashboard/admin/fees/${item.id}/edit`}
-                          className="text-green-600 hover:underline"
-                        >
-                          Edit
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(item)}
-                          disabled={togglingId === item.id}
-                          className="text-blue-600 hover:underline disabled:opacity-60"
-                        >
-                          {togglingId === item.id
-                            ? 'Updating...'
-                            : String(item.status ?? '').toUpperCase() === 'PAID'
-                            ? 'Mark unpaid'
-                            : 'Mark paid'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteInstallment(item)}
-                          disabled={deletingId === item.id}
-                          className="text-red-600 hover:underline disabled:opacity-60"
-                        >
-                          {deletingId === item.id ? 'Deleting...' : 'Delete'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
+                {filtered.map(item => {
+                  const s = studentMap[item.studentid]
+                  const overdue = isOverdue(item)
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/30 ${
+                        overdue ? 'bg-red-50/40 dark:bg-red-900/10' : ''
+                      }`}
+                    >
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-gray-900 dark:text-gray-100">
+                          {s?.name ?? 'Unknown'}
+                        </p>
+                        {s?.studentcode && (
+                          <p className="text-xs text-gray-400">{s.studentcode}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                        <span className="font-medium">{item.label ?? '—'}</span>
+                        {item.installmentno && (
+                          <span className="ml-1 text-xs text-gray-400">
+                            #{item.installmentno}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                        {fmt(item.amount)}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                        {fmtDate(item.duedate)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={item.status} dueDate={item.duedate} />
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap text-xs">
+                        {item.paidat ? fmtDate(item.paidat) : '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleToggle(item)}
+                            disabled={togglingId === item.id}
+                            title={item.status === 'PAID' ? 'Mark Unpaid' : 'Mark Paid'}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                              item.status === 'PAID'
+                                ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400'
+                                : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400'
+                            } disabled:opacity-50`}
+                          >
+                            {togglingId === item.id
+                              ? '…'
+                              : item.status === 'PAID'
+                              ? 'Unpaid'
+                              : 'Paid ✓'}
+                          </button>
+                          <Link
+                            href={`/dashboard/admin/fees/${item.id}/edit`}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            onClick={() => setDeleteTarget(item)}
+                            disabled={deletingId === item.id}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 disabled:opacity-50 transition-colors"
+                          >
+                            {deletingId === item.id ? '…' : 'Delete'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={!!deleteTarget}
+        title="Delete Installment?"
+        message={`This will permanently delete "${
+          deleteTarget?.label ?? 'this installment'
+        }" for the student. This action cannot be undone.`}
+        confirmLabel="Delete"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
-  );
+  )
 }

@@ -1,541 +1,181 @@
-// src/app/dashboard/admin/exams/page.tsx
-// @ts-nocheck
+'use client'
 
-'use client';
-
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
-type Batch = {
-  id: string;
-  name: string;
-  academic_year: string | null;
-};
-
-type Subject = {
-  id: string;
-  name: string;
-  code?: string | null;
-};
-
+type Batch = { id: string; name: string | null }
 type Exam = {
-  id: string;
-  name: string | null;
-  date: string | null;
-  batch_id: string | null;
-  max_marks: number | null;
-};
+  id: string
+  title: string
+  subject: string | null
+  exam_date: string | null
+  total_marks: number | null
+  batch_id: string | null
+  is_published: boolean
+  batches: { name: string | null }[] | null
+}
 
-type ExamSubjectRow = {
-  subject_id: string;
-  max_marks: string;
-};
+export default function AdminExamsPage() {
+  const [batches, setBatches] = useState<Batch[]>([])
+  const [exams, setExams] = useState<Exam[]>([])
+  const [form, setForm] = useState({ title: '', subject: '', exam_date: '', total_marks: '', batch_id: '' })
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
-export default function ExamsPage() {
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [exams, setExams] = useState<any[]>([]);
+  const loadAll = async () => {
+    setLoading(true)
+    const [batchRes, examRes] = await Promise.all([
+      supabase.from('batches').select('id, name').eq('is_active', true).order('name'),
+      supabase.from('exams').select('id, title, subject, exam_date, total_marks, batch_id, is_published, batches(name)').order('exam_date', { ascending: false }),
+    ])
+    setBatches((batchRes.data ?? []) as Batch[])
+    setExams((examRes.data ?? []) as Exam[])
+    setLoading(false)
+  }
 
-  const [newExamName, setNewExamName] = useState('');
-  const [newExamDate, setNewExamDate] = useState(() => {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  });
-  const [newBatchId, setNewBatchId] = useState('');
-  const [subjectRows, setSubjectRows] = useState<ExamSubjectRow[]>([
-    { subject_id: '', max_marks: '100' },
-  ]);
+  useEffect(() => { loadAll() }, [])
 
-  const [loadingMeta, setLoadingMeta] = useState(false);
-  const [loadingExams, setLoadingExams] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [deletingExamId, setDeletingExamId] = useState('');
-  const [message, setMessage] = useState('');
+  const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }))
 
-  const batchMap = useMemo(() => {
-    const map: Record<string, Batch> = {};
-    batches.forEach((b) => {
-      map[b.id] = b;
-    });
-    return map;
-  }, [batches]);
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.title.trim() || !form.batch_id) { setMessage('Title and batch are required.'); return }
+    setSaving(true); setMessage('')
 
-  const subjectMap = useMemo(() => {
-    const map: Record<string, Subject> = {};
-    subjects.forEach((s) => {
-      map[s.id] = s;
-    });
-    return map;
-  }, [subjects]);
+    const { error } = await supabase.from('exams').insert({
+      title: form.title.trim(),
+      subject: form.subject.trim() || null,
+      exam_date: form.exam_date || null,
+      total_marks: form.total_marks ? Number(form.total_marks) : null,
+      batch_id: form.batch_id,
+      is_published: false,
+    })
 
-  const loadMeta = async () => {
-    try {
-      setLoadingMeta(true);
+    setSaving(false)
+    if (error) { setMessage(error.message); return }
+    setForm({ title: '', subject: '', exam_date: '', total_marks: '', batch_id: '' })
+    setMessage('Exam created!')
+    await loadAll()
+  }
 
-      const batchResult = await supabase
-        .from('batches')
-        .select('id, name, academic_year')
-        .order('name', { ascending: true });
+  const togglePublish = async (exam: Exam) => {
+    await supabase.from('exams').update({ is_published: !exam.is_published }).eq('id', exam.id)
+    await loadAll()
+  }
 
-      const subjectResult = await supabase
-        .from('subjects')
-        .select('id, name, code')
-        .order('name', { ascending: true });
-
-      if (batchResult.error) {
-        setMessage(`Failed to load batches: ${batchResult.error.message}`);
-      } else {
-        const batchData = (batchResult.data || []) as Batch[];
-        setBatches(batchData);
-        if (batchData.length > 0) {
-          setNewBatchId((prev) => prev || batchData[0].id);
-        }
-      }
-
-      if (subjectResult.error) {
-        setMessage((prev) =>
-          prev
-            ? `${prev} | Failed to load subjects: ${subjectResult.error.message}`
-            : `Failed to load subjects: ${subjectResult.error.message}`
-        );
-      } else {
-        setSubjects((subjectResult.data || []) as Subject[]);
-      }
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while loading batches/subjects.');
-    } finally {
-      setLoadingMeta(false);
-    }
-  };
-
-  const loadExams = async () => {
-    try {
-      setLoadingExams(true);
-
-      const examResult = await supabase
-        .from('exams')
-        .select('id, name, date, batch_id, max_marks')
-        .order('date', { ascending: false });
-
-      if (examResult.error) {
-        setMessage((prev) =>
-          prev
-            ? `${prev} | Failed to load exams: ${examResult.error.message}`
-            : `Failed to load exams: ${examResult.error.message}`
-        );
-        setExams([]);
-        return;
-      }
-
-      const examRows = (examResult.data || []) as Exam[];
-
-      if (examRows.length === 0) {
-        setExams([]);
-        return;
-      }
-
-      const examIds = examRows.map((e) => e.id);
-
-      const examSubjectsResult = await supabase
-        .from('exam_subjects')
-        .select('exam_id, subject_id, max_marks')
-        .in('exam_id', examIds);
-
-      if (examSubjectsResult.error) {
-        setMessage((prev) =>
-          prev
-            ? `${prev} | Failed to load exam subjects: ${examSubjectsResult.error.message}`
-            : `Failed to load exam subjects: ${examSubjectsResult.error.message}`
-        );
-        setExams(
-          examRows.map((e) => ({
-            ...e,
-            exam_subjects: [],
-            total_max_marks: Number(e.max_marks || 0),
-          }))
-        );
-        return;
-      }
-
-      const grouped: Record<string, any[]> = {};
-      ((examSubjectsResult.data || []) as any[]).forEach((row) => {
-        if (!grouped[row.exam_id]) grouped[row.exam_id] = [];
-        grouped[row.exam_id].push(row);
-      });
-
-      const finalExams = examRows.map((exam) => {
-        const subs = grouped[exam.id] || [];
-        const totalMax = subs.length
-          ? subs.reduce((sum, s) => sum + Number(s.max_marks || 0), 0)
-          : Number(exam.max_marks || 0);
-
-        return {
-          ...exam,
-          exam_subjects: subs,
-          total_max_marks: totalMax,
-        };
-      });
-
-      setExams(finalExams);
-    } catch (err) {
-      console.log(err);
-      setMessage((prev) =>
-        prev
-          ? `${prev} | Unexpected error while loading exams.`
-          : 'Unexpected error while loading exams.'
-      );
-      setExams([]);
-    } finally {
-      setLoadingExams(false);
-    }
-  };
-
-  useEffect(() => {
-    loadMeta();
-    loadExams();
-  }, []);
-
-  const addSubjectRow = () => {
-    setSubjectRows((prev) => [...prev, { subject_id: '', max_marks: '100' }]);
-  };
-
-  const removeSubjectRow = (index: number) => {
-    setSubjectRows((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const updateSubjectRow = (
-    index: number,
-    key: 'subject_id' | 'max_marks',
-    value: string
-  ) => {
-    setSubjectRows((prev) =>
-      prev.map((row, i) => (i === index ? { ...row, [key]: value } : row))
-    );
-  };
-
-  const handleCreateExam = async () => {
-    if (!newExamName.trim()) {
-      setMessage('Please enter exam name.');
-      return;
-    }
-
-    if (!newBatchId) {
-      setMessage('Please select a batch.');
-      return;
-    }
-
-    const cleanRows = subjectRows.filter(
-      (row) => row.subject_id && row.max_marks !== ''
-    );
-
-    if (cleanRows.length === 0) {
-      setMessage('Please add at least one subject with max marks.');
-      return;
-    }
-
-    const uniqueSubjectIds = new Set(cleanRows.map((r) => r.subject_id));
-    if (uniqueSubjectIds.size !== cleanRows.length) {
-      setMessage('Please do not select the same subject twice.');
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setMessage('');
-
-      const totalMaxMarks = cleanRows.reduce(
-        (sum, row) => sum + (parseFloat(row.max_marks || '0') || 0),
-        0
-      );
-
-      const examInsert = await supabase
-        .from('exams')
-        .insert([
-          {
-            name: newExamName.trim(),
-            date: newExamDate || null,
-            batch_id: newBatchId,
-            max_marks: totalMaxMarks,
-          },
-        ])
-        .select('id')
-        .single();
-
-      if (examInsert.error) {
-        setMessage(`Failed to create exam: ${examInsert.error.message}`);
-        return;
-      }
-
-      const examId = examInsert.data.id;
-
-      const examSubjectRows = cleanRows.map((row) => ({
-        exam_id: examId,
-        subject_id: row.subject_id,
-        max_marks: parseFloat(row.max_marks || '0') || 0,
-      }));
-
-      const examSubjectsInsert = await supabase
-        .from('exam_subjects')
-        .insert(examSubjectRows);
-
-      if (examSubjectsInsert.error) {
-        setMessage(`Exam created, but failed to add subjects: ${examSubjectsInsert.error.message}`);
-        return;
-      }
-
-      setNewExamName('');
-      setSubjectRows([{ subject_id: '', max_marks: '100' }]);
-
-      await loadExams();
-      setMessage('Exam created successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while creating exam.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteExam = async (examId: string, examName: string | null) => {
-    const confirmed = window.confirm(
-      `Delete exam "${examName || 'Untitled Exam'}"? This will also delete linked subject rows and marks.`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingExamId(examId);
-      setMessage('');
-
-      const deleteResult = await supabase
-        .from('exams')
-        .delete()
-        .eq('id', examId);
-
-      if (deleteResult.error) {
-        setMessage(`Failed to delete exam: ${deleteResult.error.message}`);
-        return;
-      }
-
-      await loadExams();
-      setMessage('Exam deleted successfully.');
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while deleting exam.');
-    } finally {
-      setDeletingExamId('');
-    }
-  };
-
-  const batchLabelById = (id: string | null) => {
-    if (!id) return '-';
-    const batch = batchMap[id];
-    if (!batch) return '-';
-    return `${batch.name}${batch.academic_year ? ` (${batch.academic_year})` : ''}`;
-  };
+  const deleteExam = async (id: string) => {
+    if (!window.confirm('Delete this exam and all its marks?')) return
+    await supabase.from('exam_results').delete().eq('exam_id', id)
+    await supabase.from('exams').delete().eq('id', id)
+    await loadAll()
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      <h1 className="text-xl font-semibold">Exams</h1>
+    <div className="p-6 max-w-5xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Exams & Results</h1>
 
-      {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
-          {message}
-        </div>
-      )}
+      <form onSubmit={handleCreate} className="bg-white rounded-xl border border-gray-200 p-5 mb-8 space-y-4">
+        <h2 className="font-semibold text-gray-700">Create New Exam</h2>
 
-      <div className="border rounded p-4 space-y-4">
-        <h2 className="text-lg font-medium">Create exam</h2>
+        {message && (
+          <p className={`text-sm px-3 py-2 rounded-lg ${message.includes('!') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
+            {message}
+          </p>
+        )}
 
-        <div className="flex flex-wrap gap-4 items-end">
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Test name</label>
-            <input
-              type="text"
-              placeholder="e.g. Test 1"
-              className="border rounded px-2 py-1 text-sm min-w-[180px]"
-              value={newExamName}
-              onChange={(e) => setNewExamName(e.target.value)}
-            />
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Exam Title *</label>
+            <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Unit Test 1 – Physics"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
           </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Date</label>
-            <input
-              type="date"
-              className="border rounded px-2 py-1 text-sm"
-              value={newExamDate}
-              onChange={(e) => setNewExamDate(e.target.value)}
-            />
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
+            <select value={form.batch_id} onChange={e => set('batch_id', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Select batch</option>
+              {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
           </div>
-
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Batch</label>
-            {loadingMeta ? (
-              <div className="text-sm text-gray-500">Loading batches...</div>
-            ) : (
-              <select
-                className="border rounded px-2 py-1 text-sm min-w-[220px]"
-                value={newBatchId}
-                onChange={(e) => setNewBatchId(e.target.value)}
-              >
-                <option value="">Select batch</option>
-                {batches.map((batch) => (
-                  <option key={batch.id} value={batch.id}>
-                    {batch.name}{batch.academic_year ? ` (${batch.academic_year})` : ''}
-                  </option>
-                ))}
-              </select>
-            )}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+            <input value={form.subject} onChange={e => set('subject', e.target.value)} placeholder="e.g. Maths"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <input type="date" value={form.exam_date} onChange={e => set('exam_date', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Total Marks</label>
+            <input type="number" value={form.total_marks} onChange={e => set('total_marks', e.target.value)} placeholder="e.g. 100"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
           </div>
         </div>
 
-        <div className="space-y-3">
-          <div className="text-sm font-medium">Subjects in this test</div>
-
-          {subjectRows.map((row, index) => (
-            <div key={index} className="flex flex-wrap gap-3 items-end">
-              <div className="flex flex-col">
-                <label className="text-sm mb-1">Subject</label>
-                <select
-                  className="border rounded px-2 py-1 text-sm min-w-[180px]"
-                  value={row.subject_id}
-                  onChange={(e) => updateSubjectRow(index, 'subject_id', e.target.value)}
-                >
-                  <option value="">Select subject</option>
-                  {subjects.map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col">
-                <label className="text-sm mb-1">Max marks</label>
-                <input
-                  type="number"
-                  min="0"
-                  className="border rounded px-2 py-1 text-sm w-28"
-                  value={row.max_marks}
-                  onChange={(e) => updateSubjectRow(index, 'max_marks', e.target.value)}
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => removeSubjectRow(index)}
-                disabled={subjectRows.length === 1}
-                className="border rounded px-3 py-2 text-sm disabled:opacity-50"
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-
-          <button
-            type="button"
-            onClick={addSubjectRow}
-            className="border rounded px-3 py-2 text-sm"
-          >
-            + Add subject
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleCreateExam}
-          disabled={saving || loadingMeta}
-          className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-        >
-          {saving ? 'Creating...' : 'Create exam'}
+        <button type="submit" disabled={saving}
+          className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition">
+          {saving ? 'Creating...' : 'Create Exam'}
         </button>
-      </div>
+      </form>
 
-      <div className="border rounded p-4">
-        <h2 className="text-lg font-medium mb-4">All exams</h2>
-
-        {loadingExams ? (
-          <div className="text-sm text-gray-500">Loading exams...</div>
-        ) : exams.length === 0 ? (
-          <div className="text-sm text-gray-500">No exams found.</div>
-        ) : (
-          <table className="min-w-full border text-sm">
-            <thead className="bg-gray-100">
+      {loading ? (
+        <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />)}</div>
+      ) : exams.length === 0 ? (
+        <p className="text-center text-gray-400 py-10">No exams yet.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
               <tr>
-                <th className="border px-2 py-1 text-left">#</th>
-                <th className="border px-2 py-1 text-left">Test</th>
-                <th className="border px-2 py-1 text-left">Date</th>
-                <th className="border px-2 py-1 text-left">Batch</th>
-                <th className="border px-2 py-1 text-left">Subjects</th>
-                <th className="border px-2 py-1 text-left">Total Max</th>
-                <th className="border px-2 py-1 text-left">Actions</th>
+                <th className="px-4 py-3 text-left">Exam</th>
+                <th className="px-4 py-3 text-left">Batch</th>
+                <th className="px-4 py-3 text-left">Date</th>
+                <th className="px-4 py-3 text-left">Marks</th>
+                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {exams.map((exam, index) => (
-                <tr key={exam.id}>
-                  <td className="border px-2 py-1">{index + 1}</td>
-                  <td className="border px-2 py-1">{exam.name || '-'}</td>
-                  <td className="border px-2 py-1">{exam.date || '-'}</td>
-                  <td className="border px-2 py-1">{batchLabelById(exam.batch_id)}</td>
-                  <td className="border px-2 py-1">
-                    {(exam.exam_subjects || []).length === 0
-                      ? '-'
-                      : (exam.exam_subjects || [])
-                          .map((s: any) => {
-                            const subject = subjectMap[s.subject_id];
-                            return `${subject?.name || 'Subject'} (${s.max_marks})`;
-                          })
-                          .join(', ')}
+            <tbody className="divide-y divide-gray-100">
+              {exams.map(exam => (
+                <tr key={exam.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 font-medium text-gray-800">
+                    {exam.title}
+                    {exam.subject && <span className="ml-2 text-xs text-gray-400">· {exam.subject}</span>}
                   </td>
-                  <td className="border px-2 py-1">{exam.total_max_marks}</td>
-                  <td className="border px-2 py-1">
-                    <div className="flex gap-3 flex-wrap">
-                      <Link
-                        href={`/dashboard/admin/exams/${exam.id}/marks`}
-                        className="text-blue-600 hover:underline"
-                      >
-                        Marks
-                      </Link>
-                      <Link
-                        href={`/dashboard/admin/exams/${exam.id}/upload`}
-                        className="text-blue-600 hover:underline"
-                      >
-                        Upload CSV
-                      </Link>
-                      <Link
-                        href={`/dashboard/admin/exams/${exam.id}/edit`}
-                        className="text-blue-600 hover:underline"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteExam(exam.id, exam.name)}
-                        disabled={deletingExamId === exam.id}
-                        className="text-red-600 hover:underline disabled:opacity-60"
-                      >
-                        {deletingExamId === exam.id ? 'Deleting...' : 'Delete'}
+                  <td className="px-4 py-3 text-gray-500">{exam.batches?.[0]?.name ?? '—'}</td>
+                  <td className="px-4 py-3 text-gray-500">
+                    {exam.exam_date ? new Date(exam.exam_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-gray-500">{exam.total_marks ?? '—'}</td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${exam.is_published ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                      {exam.is_published ? 'Published' : 'Draft'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-3 text-sm">
+                      <Link href={`/dashboard/admin/exams/${exam.id}/marks`} className="text-teal-600 hover:underline">Enter Marks</Link>
+                      <button onClick={() => togglePublish(exam)} className="text-gray-500 hover:text-gray-700">
+                        {exam.is_published ? 'Unpublish' : 'Publish'}
                       </button>
+                      <button onClick={() => deleteExam(exam.id)} className="text-red-400 hover:text-red-600">Delete</button>
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
     </div>
-  );
+  )
 }

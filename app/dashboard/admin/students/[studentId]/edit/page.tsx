@@ -1,258 +1,162 @@
-// src/app/dashboard/admin/students/[studentId]/edit/page.tsx
-// @ts-nocheck
+'use client'
 
-'use client';
-
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
-type Batch = {
-  id: string;
-  name: string;
-  academic_year: string | null;
-};
+type Batch = { id: string; name: string | null }
 
 export default function EditStudentPage() {
-  const params = useParams();
-  const router = useRouter();
-  const studentId = params?.studentId as string;
+  const { studentId } = useParams<{ studentId: string }>()
+  const router = useRouter()
 
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [name, setName] = useState('');
-  const [studentCode, setStudentCode] = useState('');
-  const [schoolName, setSchoolName] = useState('');
-  const [classLevel, setClassLevel] = useState('');
-  const [stream, setStream] = useState('');
-  const [parentPhone, setParentPhone] = useState('');
-  const [batchId, setBatchId] = useState('');
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState('')
+  const [studentCode, setStudentCode] = useState('')
+  const [batchId, setBatchId] = useState('')
+  const [isActive, setIsActive] = useState(true)
+  const [batches, setBatches] = useState<Batch[]>([])
+  const [saving, setSaving] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [newTempPassword, setNewTempPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const loadPage = async () => {
-      if (!studentId) return;
+    const load = async () => {
+      const [studentRes, batchRes] = await Promise.all([
+        supabase.from('students').select('name, student_code, batch_id, is_active').eq('id', studentId).single(),
+        supabase.from('batches').select('id, name').eq('is_active', true).order('name'),
+      ])
 
-      try {
-        setLoading(true);
-        setMessage('');
-
-        const batchResult = await supabase
-          .from('batches')
-          .select('id, name, academic_year')
-          .order('name', { ascending: true });
-
-        if (batchResult.error) {
-          setMessage(`Failed to load batches: ${batchResult.error.message}`);
-          return;
-        }
-
-        setBatches((batchResult.data || []) as Batch[]);
-
-        const studentResult = await supabase
-          .from('students')
-          .select('id, name, student_code, school_name, class_level, stream, parent_phone_whatsapp, batch_id')
-          .eq('id', studentId)
-          .single();
-
-        if (studentResult.error) {
-          setMessage(`Failed to load student: ${studentResult.error.message}`);
-          return;
-        }
-
-        const student = studentResult.data as any;
-
-        setName(String(student?.name ?? ''));
-        setStudentCode(String(student?.student_code ?? ''));
-        setSchoolName(String(student?.school_name ?? ''));
-        setClassLevel(String(student?.class_level ?? ''));
-        setStream(String(student?.stream ?? ''));
-        setParentPhone(String(student?.parent_phone_whatsapp ?? ''));
-        setBatchId(String(student?.batch_id ?? ''));
-      } catch (err) {
-        console.log(err);
-        setMessage('Unexpected error while loading student.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadPage();
-  }, [studentId]);
-
-  const handleSave = async () => {
-    const cleanName = String(name ?? '').trim();
-    const cleanStudentCode = String(studentCode ?? '').trim();
-    const cleanSchoolName = String(schoolName ?? '').trim();
-    const cleanClassLevel = String(classLevel ?? '').trim();
-    const cleanStream = String(stream ?? '').trim();
-    const cleanParentPhone = String(parentPhone ?? '').trim();
-    const cleanBatchId = String(batchId ?? '').trim();
-
-    if (!cleanName) {
-      setMessage('Please enter student name.');
-      return;
-    }
-
-    if (!cleanClassLevel) {
-      setMessage('Please enter class level.');
-      return;
-    }
-
-    if (!cleanBatchId) {
-      setMessage('Please select a batch.');
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setMessage('');
-
-      const updateResult = await supabase
-        .from('students')
-        .update({
-          name: cleanName,
-          student_code: cleanStudentCode || null,
-          school_name: cleanSchoolName || null,
-          class_level: cleanClassLevel,
-          stream: cleanStream || null,
-          parent_phone_whatsapp: cleanParentPhone || null,
-          batch_id: cleanBatchId,
-        })
-        .eq('id', studentId);
-
-      if (updateResult.error) {
-        setMessage(`Failed to update student: ${updateResult.error.message}`);
-        return;
+      if (studentRes.data) {
+        setName(studentRes.data.name ?? '')
+        setStudentCode(studentRes.data.student_code ?? '')
+        setBatchId(studentRes.data.batch_id ?? '')
+        setIsActive(studentRes.data.is_active ?? true)
       }
 
-      setMessage('Student updated successfully.');
-
-      setTimeout(() => {
-        router.push('/dashboard/admin/students');
-      }, 700);
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while updating student.');
-    } finally {
-      setSaving(false);
+      setBatches((batchRes.data ?? []) as Batch[])
+      setLoading(false)
     }
-  };
+    load()
+  }, [studentId])
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true); setMessage('')
+
+    const { error } = await supabase
+      .from('students')
+      .update({
+        name: name.trim(),
+        student_code: studentCode.trim() || null,
+        batch_id: batchId || null,
+        is_active: isActive,
+      })
+      .eq('id', studentId)
+
+    setSaving(false)
+    if (error) { setMessage(error.message); return }
+    setMessage('Student updated successfully!')
+    setTimeout(() => router.push('/dashboard/admin/students'), 1200)
+  }
+
+  const handleResetPassword = async () => {
+    if (!newTempPassword.trim()) { setMessage('Enter a new temporary password.'); return }
+    setResetting(true); setMessage('')
+
+    const res = await fetch('/api/admin/reset-student-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: studentId, new_password: newTempPassword.trim() }),
+    })
+
+    const json = await res.json()
+    setResetting(false)
+    setMessage(res.ok ? 'Password reset successfully!' : (json.error ?? 'Failed to reset password.'))
+    if (res.ok) setNewTempPassword('')
+  }
+
+  if (loading) {
+    return <div className="p-6 max-w-xl mx-auto space-y-4">{[...Array(4)].map((_, i) => <div key={i} className="h-10 bg-gray-100 rounded-lg animate-pulse" />)}</div>
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Edit Student</h1>
-        <Link href="/dashboard/admin/students" className="text-blue-600 hover:underline text-sm">
-          Back to Students
-        </Link>
+    <div className="p-6 max-w-xl mx-auto">
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => router.push('/dashboard/admin/students')} className="text-gray-400 hover:text-gray-600 text-sm">← Back</button>
+        <h1 className="text-2xl font-bold text-gray-800">Edit Student</h1>
       </div>
 
       {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+        <p className={`mb-4 text-sm px-4 py-2 rounded-lg ${message.includes('success') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
           {message}
-        </div>
+        </p>
       )}
 
-      {loading ? (
-        <div className="text-sm text-gray-500">Loading student...</div>
-      ) : (
-        <div className="border rounded p-4 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Student name</label>
-              <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
+      <form onSubmit={handleSave} className="bg-white rounded-xl border border-gray-200 p-5 space-y-4 mb-6">
+        <h2 className="font-semibold text-gray-700">Profile Details</h2>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Student code</label>
-              <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={studentCode}
-                onChange={(e) => setStudentCode(e.target.value)}
-              />
-            </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+          <input value={name} onChange={e => setName(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">School name</label>
-              <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={schoolName}
-                onChange={(e) => setSchoolName(e.target.value)}
-              />
-            </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Student Code</label>
+          <input value={studentCode} onChange={e => setStudentCode(e.target.value)} placeholder="e.g. BSL2025001"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Class level</label>
-              <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={classLevel}
-                onChange={(e) => setClassLevel(e.target.value)}
-              />
-            </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Batch</label>
+          <select value={batchId} onChange={e => setBatchId(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="">— No Batch —</option>
+            {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </div>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Stream</label>
-              <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={stream}
-                onChange={(e) => setStream(e.target.value)}
-              />
-            </div>
+        <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+          <input type="checkbox" checked={isActive} onChange={e => setIsActive(e.target.checked)} className="rounded accent-teal-600" />
+          Active student
+        </label>
 
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Parent WhatsApp</label>
-              <input
-                type="text"
-                className="border rounded px-2 py-1 text-sm"
-                value={parentPhone}
-                onChange={(e) => setParentPhone(e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col">
-              <label className="text-sm font-medium mb-1">Batch</label>
-              <select
-                className="border rounded px-2 py-1 text-sm"
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-              >
-                <option value="">Select batch</option>
-                {batches.map((batch) => (
-                  <option key={batch.id} value={batch.id}>
-                    {batch.name}{batch.academic_year ? ` (${batch.academic_year})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : 'Save changes'}
+        <div className="flex gap-3 pt-1">
+          <button type="submit" disabled={saving}
+            className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition">
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+          <button type="button" onClick={() => router.push('/dashboard/admin/students')}
+            className="px-5 py-2 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50 transition">
+            Cancel
           </button>
         </div>
-      )}
+      </form>
+
+      <div className="bg-white rounded-xl border border-orange-200 p-5 space-y-3">
+        <h2 className="font-semibold text-orange-700">Reset Password</h2>
+        <p className="text-xs text-gray-500">This will set a new temporary password and force the student to change it on next login.</p>
+        <div className="flex gap-3">
+          <input
+            type="text"
+            value={newTempPassword}
+            onChange={e => setNewTempPassword(e.target.value)}
+            placeholder="New temporary password"
+            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+          />
+          <button onClick={handleResetPassword} disabled={resetting}
+            className="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition">
+            {resetting ? 'Resetting...' : 'Reset'}
+          </button>
+        </div>
+      </div>
     </div>
-  );
+  )
 }

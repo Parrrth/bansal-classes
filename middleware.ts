@@ -1,92 +1,53 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
 
-export async function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+export async function middleware(req: NextRequest) {
+  const res = NextResponse.next()
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value;
+        getAll() {
+          return req.cookies.getAll()
         },
-        set(name: string, value: string, options: any) {
-          response.cookies.set({
-            name,
-            value,
-            ...options,
-          });
-        },
-        remove(name: string, options: any) {
-          response.cookies.set({
-            name,
-            value: '',
-            ...options,
-            maxAge: 0,
-          });
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            res.cookies.set(name, value, options)
+          })
         },
       },
     }
-  );
+  )
 
-  const {
-     { user },
-  } = await supabase.auth.getUser();
+  const { data: { session } } = await supabase.auth.getSession()
 
-  const pathname = request.nextUrl.pathname;
+  const { pathname } = req.nextUrl
 
-  const isDashboardRoute = pathname.startsWith('/dashboard');
-  const isAdminRoute = pathname.startsWith('/dashboard/admin');
-  const isStudentRoute = pathname.startsWith('/dashboard/student');
-  const isLoginRoute = pathname === '/login';
-  const isStudentLoginRoute = pathname === '/login/student';
-
-  if (isDashboardRoute && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = isStudentRoute ? '/login/student' : '/login';
-    return NextResponse.redirect(url);
+  // Always allow public routes
+  if (
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/_next') ||
+    pathname === '/favicon.ico'
+  ) {
+    return res
   }
 
-  if (user && (isLoginRoute || isStudentLoginRoute)) {
-    const role = String(user.app_metadata?.role || '').toLowerCase();
-    const url = request.nextUrl.clone();
-
-    if (role === 'admin') {
-      url.pathname = '/dashboard/admin';
-      return NextResponse.redirect(url);
-    }
-
-    if (role === 'student') {
-      url.pathname = '/dashboard/student';
-      return NextResponse.redirect(url);
-    }
+  // No session → redirect to login
+  if (!session) {
+    const loginUrl = req.nextUrl.clone()
+    loginUrl.pathname = '/login'
+    return NextResponse.redirect(loginUrl)
   }
 
-  if (user && isAdminRoute) {
-    const role = String(user.app_metadata?.role || '').toLowerCase();
-
-    if (role !== 'admin') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/dashboard/student';
-      return NextResponse.redirect(url);
-    }
-  }
-
-  if (user && isStudentRoute) {
-    const role = String(user.app_metadata?.role || '').toLowerCase();
-
-    if (role !== 'student') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/dashboard/admin';
-      return NextResponse.redirect(url);
-    }
-  }
-
-  return response;
+  return res
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/login', '/login/student'],
-};
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
+}

@@ -1,327 +1,142 @@
-// src/app/dashboard/admin/exams/[examId]/marks/page.tsx
-// @ts-nocheck
+'use client'
 
-'use client';
-
-import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'next/navigation';
-import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
-export default function ExamMarksPage() {
-  const params = useParams();
-  const examId = params?.examId as string;
+type Student = { id: string; name: string | null }
+type ExamInfo = { id: string; title: string; total_marks: number | null; batch_id: string | null }
+type MarksMap = Record<string, string>
 
-  const [exam, setExam] = useState<any>(null);
-  const [examSubjects, setExamSubjects] = useState<any[]>([]);
-  const [students, setStudents] = useState<any[]>([]);
-  const [marksMap, setMarksMap] = useState<Record<string, Record<string, string>>>({});
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+export default function EnterMarksPage() {
+  const { examId } = useParams<{ examId: string }>()
+  const router = useRouter()
 
-  const totalMaxMarks = useMemo(() => {
-    return examSubjects.reduce((sum, s) => sum + Number(s.max_marks || 0), 0);
-  }, [examSubjects]);
-
-  const loadPage = async () => {
-    if (!examId) return;
-
-    try {
-      setLoading(true);
-      setMessage('');
-
-      const examResult = await supabase
-        .from('exams')
-        .select('id, name, date, batch_id')
-        .eq('id', examId)
-        .single();
-
-      if (examResult.error) {
-        setMessage(`Failed to load exam: ${examResult.error.message}`);
-        return;
-      }
-
-      const examData = examResult.data;
-      setExam(examData);
-
-      const examSubjectsResult = await supabase
-        .from('exam_subjects')
-        .select('id, exam_id, subject_id, max_marks, subjects(id, name)')
-        .eq('exam_id', examId);
-
-      if (examSubjectsResult.error) {
-        setMessage(`Failed to load exam subjects: ${examSubjectsResult.error.message}`);
-        return;
-      }
-
-      const examSubs = (examSubjectsResult.data || []) as any[];
-      setExamSubjects(examSubs);
-
-      const studentResult = await supabase
-        .from('students')
-        .select('id, name, school_name, batch_id')
-        .eq('batch_id', examData.batch_id);
-
-      if (studentResult.error) {
-        setMessage(`Failed to load students: ${studentResult.error.message}`);
-        return;
-      }
-
-      const studentsData = ((studentResult.data || []) as any[])
-        .sort((a, b) =>
-          String(a.name || a.school_name || '').localeCompare(
-            String(b.name || b.school_name || '')
-          )
-        );
-
-      setStudents(studentsData);
-
-      const studentIds = studentsData.map((s) => s.id);
-
-      if (studentIds.length === 0 || examSubs.length === 0) {
-        setMarksMap({});
-        return;
-      }
-
-      const marksResult = await supabase
-        .from('marks')
-        .select('student_id, subject_id, marks_obtained')
-        .eq('exam_id', examId)
-        .in('student_id', studentIds);
-
-      if (marksResult.error) {
-        setMessage(`Failed to load marks: ${marksResult.error.message}`);
-        return;
-      }
-
-      const nextMap: Record<string, Record<string, string>> = {};
-
-      studentsData.forEach((student) => {
-        nextMap[student.id] = {};
-        examSubs.forEach((sub) => {
-          nextMap[student.id][sub.subject_id] = '';
-        });
-      });
-
-      ((marksResult.data || []) as any[]).forEach((row) => {
-        if (!nextMap[row.student_id]) nextMap[row.student_id] = {};
-        nextMap[row.student_id][row.subject_id] =
-          row.marks_obtained != null ? String(row.marks_obtained) : '';
-      });
-
-      setMarksMap(nextMap);
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while loading marks page.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [exam, setExam] = useState<ExamInfo | null>(null)
+  const [students, setStudents] = useState<Student[]>([])
+  const [marks, setMarks] = useState<MarksMap>({})
+  const [remarks, setRemarks] = useState<MarksMap>({})
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadPage();
-  }, [examId]);
+    const load = async () => {
+      const { data: examData } = await supabase
+        .from('exams')
+        .select('id, title, total_marks, batch_id')
+        .eq('id', examId)
+        .single()
 
-  const handleMarkChange = (studentId: string, subjectId: string, value: string) => {
-    setMarksMap((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...(prev[studentId] || {}),
-        [subjectId]: value,
-      },
-    }));
-  };
+      if (!examData) { setLoading(false); return }
+      setExam(examData as ExamInfo)
 
-  const getStudentTotal = (studentId: string) => {
-    const row = marksMap[studentId] || {};
-    return examSubjects.reduce((sum, sub) => {
-      const val = parseFloat(row[sub.subject_id] || '0');
-      return sum + (Number.isNaN(val) ? 0 : val);
-    }, 0);
-  };
+      const [studentRes, existingMarksRes] = await Promise.all([
+        supabase.from('students').select('id, name').eq('batch_id', examData.batch_id).eq('is_active', true).order('name'),
+        supabase.from('exam_results').select('student_id, marks_obtained, remarks').eq('exam_id', examId),
+      ])
+
+      const rows = (studentRes.data ?? []) as Student[]
+      setStudents(rows)
+
+      const marksInit: MarksMap = {}
+      const remarksInit: MarksMap = {}
+      rows.forEach(s => { marksInit[s.id] = ''; remarksInit[s.id] = '' })
+
+      ;(existingMarksRes.data ?? []).forEach((r: { student_id: string; marks_obtained: number | null; remarks: string | null }) => {
+        marksInit[r.student_id] = r.marks_obtained?.toString() ?? ''
+        remarksInit[r.student_id] = r.remarks ?? ''
+      })
+
+      setMarks(marksInit)
+      setRemarks(remarksInit)
+      setLoading(false)
+    }
+    load()
+  }, [examId])
 
   const handleSave = async () => {
-    if (!examId || students.length === 0 || examSubjects.length === 0) {
-      setMessage('No students or subjects available.');
-      return;
-    }
+    setSaving(true); setMessage('')
 
-    try {
-      setSaving(true);
-      setMessage('');
+    const upsertData = students.map(s => ({
+      exam_id: examId,
+      student_id: s.id,
+      marks_obtained: marks[s.id] !== '' ? Number(marks[s.id]) : null,
+      remarks: remarks[s.id].trim() || null,
+    }))
 
-      const rowsToUpsert: any[] = [];
+    const { error } = await supabase
+      .from('exam_results')
+      .upsert(upsertData, { onConflict: 'exam_id,student_id' })
 
-      for (const student of students) {
-        for (const sub of examSubjects) {
-          const raw = String(marksMap?.[student.id]?.[sub.subject_id] || '').trim();
-          if (raw === '') continue;
+    setSaving(false)
+    if (error) { setMessage(error.message); return }
+    setMessage('Marks saved successfully!')
+  }
 
-          const num = parseFloat(raw);
-          if (Number.isNaN(num)) continue;
-
-          if (num < 0) {
-            setMessage('Marks cannot be negative.');
-            setSaving(false);
-            return;
-          }
-
-          if (num > Number(sub.max_marks || 0)) {
-            setMessage(
-              `Marks cannot exceed subject max marks (${sub.max_marks}) for ${sub.subjects?.name || 'subject'}.`
-            );
-            setSaving(false);
-            return;
-          }
-
-          rowsToUpsert.push({
-            exam_id: examId,
-            student_id: student.id,
-            subject_id: sub.subject_id,
-            marks_obtained: num,
-          });
-        }
-      }
-
-      const saveResult = await supabase
-        .from('marks')
-        .upsert(rowsToUpsert, {
-          onConflict: 'exam_id,student_id,subject_id',
-        });
-
-      if (saveResult.error) {
-        setMessage(`Failed to save marks: ${saveResult.error.message}`);
-        return;
-      }
-
-      setMessage('Marks saved successfully.');
-      await loadPage();
-    } catch (err) {
-      console.log(err);
-      setMessage('Unexpected error while saving marks.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  if (loading) {
+    return <div className="p-6 max-w-3xl mx-auto space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="h-10 bg-gray-100 rounded-lg animate-pulse" />)}</div>
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Marks Entry</h1>
-        <div className="flex gap-3 text-sm">
-          <Link href="/dashboard/admin/exams" className="text-blue-600 hover:underline">
-            Back to Exams
-          </Link>
-          <Link
-            href={`/dashboard/admin/exams/${examId}/upload`}
-            className="text-blue-600 hover:underline"
-          >
-            Upload CSV
-          </Link>
-        </div>
-      </div>
+    <div className="p-6 max-w-3xl mx-auto">
+      <button onClick={() => router.push('/dashboard/admin/exams')} className="text-sm text-gray-400 hover:text-gray-600 mb-4 block">← Back to Exams</button>
+
+      <h1 className="text-2xl font-bold text-gray-800 mb-1">{exam?.title ?? 'Enter Marks'}</h1>
+      {exam?.total_marks && <p className="text-sm text-gray-500 mb-6">Total Marks: {exam.total_marks}</p>}
 
       {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+        <p className={`mb-4 text-sm px-4 py-2 rounded-lg ${message.includes('success') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
           {message}
-        </div>
+        </p>
       )}
 
-      {loading ? (
-        <div className="text-sm text-gray-500">Loading exam...</div>
-      ) : !exam ? (
-        <div className="text-sm text-gray-500">Exam not found.</div>
+      {students.length === 0 ? (
+        <p className="text-center text-gray-400 py-10">No active students in this batch.</p>
       ) : (
         <>
-          <div className="border rounded p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
-              <div>
-                <div className="font-medium">Test</div>
-                <div>{exam.name || '-'}</div>
-              </div>
-              <div>
-                <div className="font-medium">Date</div>
-                <div>{exam.date || '-'}</div>
-              </div>
-              <div>
-                <div className="font-medium">Subjects</div>
-                <div>{examSubjects.length}</div>
-              </div>
-              <div>
-                <div className="font-medium">Total Max Marks</div>
-                <div>{totalMaxMarks}</div>
-              </div>
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4">
+            <div className="bg-gray-50 px-4 py-3 grid grid-cols-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <span>Student</span>
+              <span>Marks Obtained</span>
+              <span>Remarks</span>
             </div>
-
-            <div className="mt-4">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="bg-blue-600 text-white text-sm px-4 py-2 rounded disabled:opacity-60"
-              >
-                {saving ? 'Saving...' : 'Save marks'}
-              </button>
-            </div>
+            <ul className="divide-y divide-gray-100">
+              {students.map(s => (
+                <li key={s.id} className="px-4 py-3 grid grid-cols-3 gap-3 items-center">
+                  <span className="text-sm font-medium text-gray-800">{s.name ?? '—'}</span>
+                  <input
+                    type="number"
+                    value={marks[s.id] ?? ''}
+                    onChange={e => setMarks(prev => ({ ...prev, [s.id]: e.target.value }))}
+                    placeholder={`/ ${exam?.total_marks ?? '?'}`}
+                    min="0"
+                    max={exam?.total_marks ?? undefined}
+                    className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 w-full"
+                  />
+                  <input
+                    type="text"
+                    value={remarks[s.id] ?? ''}
+                    onChange={e => setRemarks(prev => ({ ...prev, [s.id]: e.target.value }))}
+                    placeholder="Optional"
+                    className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 w-full"
+                  />
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {students.length === 0 ? (
-            <div className="text-sm text-gray-500">No students found for this batch.</div>
-          ) : examSubjects.length === 0 ? (
-            <div className="text-sm text-gray-500">No subjects found for this test.</div>
-          ) : (
-            <table className="min-w-full border text-sm">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border px-2 py-1 text-left">#</th>
-                  <th className="border px-2 py-1 text-left">Student</th>
-                  {examSubjects.map((sub) => (
-                    <th key={sub.id} className="border px-2 py-1 text-left">
-                      {sub.subjects?.name || 'Subject'} / {sub.max_marks}
-                    </th>
-                  ))}
-                  <th className="border px-2 py-1 text-left">Total Obtained</th>
-                  <th className="border px-2 py-1 text-left">Total Max</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((student, index) => (
-                  <tr key={student.id}>
-                    <td className="border px-2 py-1">{index + 1}</td>
-                    <td className="border px-2 py-1">
-                      {student.name || student.school_name || 'Unnamed Student'}
-                    </td>
-
-                    {examSubjects.map((sub) => (
-                      <td key={sub.id} className="border px-2 py-1">
-                        <input
-                          type="number"
-                          min="0"
-                          max={sub.max_marks}
-                          className="border rounded px-2 py-1 text-sm w-24"
-                          value={marksMap?.[student.id]?.[sub.subject_id] || ''}
-                          onChange={(e) =>
-                            handleMarkChange(student.id, sub.subject_id, e.target.value)
-                          }
-                        />
-                      </td>
-                    ))}
-
-                    <td className="border px-2 py-1">{getStudentTotal(student.id)}</td>
-                    <td className="border px-2 py-1">{totalMaxMarks}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <button onClick={handleSave} disabled={saving}
+            className="bg-teal-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-teal-700 disabled:opacity-50 transition">
+            {saving ? 'Saving...' : 'Save All Marks'}
+          </button>
         </>
       )}
     </div>
-  );
+  )
 }

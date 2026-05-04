@@ -1,279 +1,163 @@
-// src/app/dashboard/admin/resources/page.tsx
-'use client';
+'use client'
 
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
 
-type ResourceRow = {
-  id: string;
-  title: string;
-  subject: string | null;
-  class_level: number | null;
-  type: string | null;
-  file_path: string;
-  created_at: string;
-  url?: string;
-};
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
+
+type Batch = { id: string; name: string | null }
+type Resource = {
+  id: string
+  title: string
+  description: string | null
+  url: string | null
+  category: string | null
+  batch_id: string | null
+  is_active: boolean
+  created_at: string
+  batches: { name: string | null }[] | null
+}
 
 export default function AdminResourcesPage() {
-  const [resources, setResources] = useState<ResourceRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [batches, setBatches] = useState<Batch[]>([])
+  const [resources, setResources] = useState<Resource[]>([])
+  const [form, setForm] = useState({ title: '', description: '', url: '', category: '', batch_id: '' })
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState('');
-  const [classLevel, setClassLevel] = useState<number | ''>('');
-  const [type, setType] = useState('NOTES');
-  const [file, setFile] = useState<File | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function loadResources() {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const { data, error: resError } = await supabase
-        .from('resources')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (resError) {
-        setError(resError.message);
-        return;
-      }
-
-      const rows = (data ?? []) as ResourceRow[];
-
-      // add public URLs
-      const withUrls = rows.map((r) => {
-        const { data } = supabase.storage
-          .from('resources')
-          .getPublicUrl(r.file_path); // public bucket → direct URL[web:12][web:15][web:116]
-
-        return {
-          ...r,
-          url: data.publicUrl,
-        };
-      });
-
-      setResources(withUrls);
-    } catch (err: any) {
-      setError(err.message ?? 'Unknown error');
-    } finally {
-      setLoading(false);
-    }
+  const load = async () => {
+    setLoading(true)
+    const [batchRes, resourceRes] = await Promise.all([
+      supabase.from('batches').select('id, name').eq('is_active', true).order('name'),
+      supabase.from('resources').select('id, title, description, url, category, batch_id, is_active, created_at, batches(name)').order('created_at', { ascending: false }),
+    ])
+    setBatches((batchRes.data ?? []) as Batch[])
+    setResources((resourceRes.data ?? []) as Resource[])
+    setLoading(false)
   }
 
-  useEffect(() => {
-    loadResources();
-  }, []);
+  useEffect(() => { load() }, [])
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0] ?? null;
-    setFile(f);
+  const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }))
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.title.trim()) { setMessage('Title is required.'); return }
+    setSaving(true); setMessage('')
+
+    const { error } = await supabase.from('resources').insert({
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      url: form.url.trim() || null,
+      category: form.category.trim() || null,
+      batch_id: form.batch_id || null,
+      is_active: true,
+    })
+
+    setSaving(false)
+    if (error) { setMessage(error.message); return }
+    setForm({ title: '', description: '', url: '', category: '', batch_id: '' })
+    setMessage('Resource added!')
+    await load()
   }
 
-  async function handleUpload(e: React.FormEvent) {
-    e.preventDefault();
-    if (!file || !title.trim()) return;
+  const toggleActive = async (r: Resource) => {
+    await supabase.from('resources').update({ is_active: !r.is_active }).eq('id', r.id)
+    await load()
+  }
 
-    setSaving(true);
-    setError(null);
-
-    try {
-      const safeTitle = title.trim().replace(/\s+/g, '-').toLowerCase();
-      const path = [
-        classLevel ? `class-${classLevel}` : 'class-unknown',
-        type || 'OTHER',
-        `${Date.now()}-${safeTitle}-${file.name}`,
-      ].join('/');
-
-      // 1) upload file
-      const { error: uploadError } = await supabase.storage
-        .from('resources')
-        .upload(path, file, {
-          cacheControl: '3600',
-          upsert: false,
-        });
-
-      if (uploadError) {
-        setError(uploadError.message);
-        setSaving(false);
-        return;
-      }
-
-      // 2) save metadata
-      const { error: insertError } = await supabase.from('resources').insert({
-        title: title.trim(),
-        subject: subject || null,
-        class_level: classLevel || null,
-        type: type || null,
-        file_path: path,
-      });
-
-      if (insertError) {
-        setError(insertError.message);
-        setSaving(false);
-        return;
-      }
-
-      setTitle('');
-      setSubject('');
-      setClassLevel('');
-      setType('NOTES');
-      setFile(null);
-
-      await loadResources();
-    } catch (err: any) {
-      setError(err.message ?? 'Unknown error');
-    } finally {
-      setSaving(false);
-    }
+  const deleteResource = async (id: string) => {
+    if (!window.confirm('Delete this resource?')) return
+    await supabase.from('resources').delete().eq('id', id)
+    setResources(prev => prev.filter(r => r.id !== id))
   }
 
   return (
-    <div>
-      <h2 className="text-2xl font-bold mb-4">Resources (Notes & DPPs)</h2>
+    <div className="p-6 max-w-5xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Resources</h1>
 
-      <form
-        onSubmit={handleUpload}
-        className="mb-8 grid gap-4 max-w-4xl md:grid-cols-3"
-      >
-        <div className="space-y-1 md:col-span-3">
-          <label className="block text-sm" htmlFor="title">
-            Title
-          </label>
-          <input
-            id="title"
-            className="w-full rounded-md px-3 py-2 bg-neutral-900 border border-white/10 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            placeholder="Chapter 1 – Motion (DPP)"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-        </div>
+      <form onSubmit={handleAdd} className="bg-white rounded-xl border border-gray-200 p-5 mb-8 space-y-4">
+        <h2 className="font-semibold text-gray-700">Add New Resource</h2>
 
-        <div className="space-y-1">
-          <label className="block text-sm" htmlFor="subject">
-            Subject
-          </label>
-          <input
-            id="subject"
-            className="w-full rounded-md px-3 py-2 bg-neutral-900 border border-white/10 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            placeholder="Physics"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="block text-sm" htmlFor="class-level">
-            Class (5–12)
-          </label>
-          <input
-            id="class-level"
-            type="number"
-            min={5}
-            max={12}
-            className="w-full rounded-md px-3 py-2 bg-neutral-900 border border-white/10 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            value={classLevel}
-            onChange={(e) => setClassLevel(e.target.value ? Number(e.target.value) : '')}
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="block text-sm" htmlFor="type">
-            Type
-          </label>
-          <select
-            id="type"
-            className="w-full rounded-md px-3 py-2 bg-neutral-900 border border-white/10 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-          >
-            <option value="NOTES">NOTES</option>
-            <option value="DPP">DPP</option>
-            <option value="TEST">TEST</option>
-            <option value="OTHER">OTHER</option>
-          </select>
-        </div>
-
-        <div className="space-y-1 md:col-span-3">
-          <label className="block text-sm" htmlFor="file">
-            File (PDF)
-          </label>
-          <input
-            id="file"
-            type="file"
-            accept=".pdf,application/pdf"
-            onChange={handleFileChange}
-            className="block text-sm"
-          />
-          <p className="text-xs text-white/60">
-            Uploaded to Supabase Storage in the &quot;resources&quot; bucket.
-          </p>
-        </div>
-
-        {error && (
-          <p className="text-sm text-red-400 md:col-span-3">
-            {error}
+        {message && (
+          <p className={`text-sm px-3 py-2 rounded-lg ${message.includes('!') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
+            {message}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={saving || !file}
-          className="mt-2 rounded-md bg-teal-500 hover:bg-teal-400 text-black font-semibold px-4 py-2 text-sm disabled:opacity-60 md:col-span-3 w-fit"
-        >
-          {saving ? 'Uploading...' : 'Upload resource'}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
+            <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Physics Chapter 3 Notes"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">URL / Link</label>
+            <input value={form.url} onChange={e => set('url', e.target.value)} placeholder="https://drive.google.com/..."
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+            <input value={form.category} onChange={e => set('category', e.target.value)} placeholder="e.g. Notes, Assignment, Video"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Batch (optional)</label>
+            <select value={form.batch_id} onChange={e => set('batch_id', e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">All batches</option>
+              {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <input value={form.description} onChange={e => set('description', e.target.value)} placeholder="Optional short description"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <button type="submit" disabled={saving}
+          className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition">
+          {saving ? 'Adding...' : 'Add Resource'}
         </button>
       </form>
 
       {loading ? (
-        <p>Loading resources...</p>
+        <div className="space-y-3">{[...Array(4)].map((_, i) => <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />)}</div>
       ) : resources.length === 0 ? (
-        <p>No resources uploaded yet.</p>
+        <p className="text-center text-gray-400 py-10">No resources added yet.</p>
       ) : (
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-left">
-              <th className="py-2 pr-4">Title</th>
-              <th className="py-2 pr-4">Subject</th>
-              <th className="py-2 pr-4">Class</th>
-              <th className="py-2 pr-4">Type</th>
-              <th className="py-2 pr-4">Uploaded</th>
-              <th className="py-2 pr-4">Link</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resources.map((r) => (
-              <tr key={r.id} className="border-b border-white/5">
-                <td className="py-2 pr-4">{r.title}</td>
-                <td className="py-2 pr-4">{r.subject ?? '—'}</td>
-                <td className="py-2 pr-4">{r.class_level ?? '—'}</td>
-                <td className="py-2 pr-4">{r.type ?? '—'}</td>
-                <td className="py-2 pr-4">
-                  {new Date(r.created_at).toLocaleDateString()}
-                </td>
-                <td className="py-2 pr-4">
-                  {r.url ? (
-                    <a
-                      href={r.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-teal-400 hover:underline"
-                    >
-                      Open
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="space-y-3">
+          {resources.map(r => (
+            <div key={r.id} className={`bg-white border rounded-xl p-4 flex justify-between items-start gap-4 ${r.is_active ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap gap-2 items-center mb-1">
+                  <p className="font-medium text-gray-800 truncate">{r.title}</p>
+                  {r.category && <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{r.category}</span>}
+                  {r.batches?.[0]?.name && <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{r.batches[0].name}</span>}
+                </div>
+                {r.description && <p className="text-sm text-gray-500">{r.description}</p>}
+                {r.url && (
+                  <a href={r.url} target="_blank" rel="noopener noreferrer"
+                    className="text-xs text-teal-600 hover:underline mt-1 block truncate max-w-xs">
+                    {r.url}
+                  </a>
+                )}
+              </div>
+              <div className="flex gap-3 text-sm shrink-0">
+                <button onClick={() => toggleActive(r)} className="text-gray-500 hover:text-gray-700">
+                  {r.is_active ? 'Hide' : 'Show'}
+                </button>
+                <button onClick={() => deleteResource(r.id)} className="text-red-400 hover:text-red-600">Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
-  );
+  )
 }
