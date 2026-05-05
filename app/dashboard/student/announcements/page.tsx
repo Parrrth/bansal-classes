@@ -3,8 +3,6 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
-
-import { createClient } from '@/lib/supabase/client'
 const supabase = createClient()
 
 type Announcement = {

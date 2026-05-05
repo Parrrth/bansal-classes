@@ -1,33 +1,22 @@
-// src/app/api/admin/update-settings/route.ts
-// @ts-nocheck
-import { createClient } from '@/lib/supabase/client';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
-export async function POST(request: Request) {
-  try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-    );
+export async function POST(req: NextRequest) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const body = await request.json();
-    const { id, ...updates } = body;
+  const { data: caller } = await supabase
+    .from('users').select('role').eq('auth_user_id', user.id).single()
+  if (caller?.role !== 'admin')
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    if (!id) {
-      return NextResponse.json({ error: 'Missing settings id' }, { status: 400 });
-    }
+  const body = await req.json()
+  const service = createServiceClient()
+  const { error } = await service
+    .from('tenant_settings')
+    .upsert({ id: 1, ...body }, { onConflict: 'id' })
 
-    const { error } = await supabase
-      .from('tenant_settings')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('id', id);
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Unknown error' }, { status: 500 });
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ success: true })
 }

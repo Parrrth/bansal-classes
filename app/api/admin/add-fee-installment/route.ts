@@ -2,16 +2,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/client';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.SUPABASE_SERVICE_ROLE_KEY as string,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  }
-);
+const supabaseAdmin = createClient();
 
 function getBearerToken(request: Request): string | null {
   const authHeader = request.headers.get('authorization') || '';

@@ -3,10 +3,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { createClient } from '@/lib/supabase/client'
 import type { FeeInstallment } from '@/lib/types'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { StatCard } from '@/components/ui/StatCard'
+
+const supabase = createClient()
 
 const fmt = (n: number | null) => (n != null ? `₹${n.toLocaleString('en-IN')}` : '—')
 const fmtDate = (d: string | null) =>

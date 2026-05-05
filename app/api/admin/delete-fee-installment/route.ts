@@ -1,17 +1,8 @@
 // src/app/api/admin/delete-fee-installment/route.ts
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.SUPABASE_SERVICE_ROLE_KEY as string,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  }
-);
+const supabaseAdmin = createClient();
 
 function getBearerToken(request: Request): string | null {
   const authHeader = request.headers.get('authorization') || '';
@@ -26,7 +17,7 @@ async function requireAdminUser(request: Request) {
     return { ok: false, status: 401, error: 'Missing access token.' };
   }
 
-  const userResult = await supabaseAdmin.auth.getUser(accessToken);
+  const userResult = await (await supabaseAdmin).auth.getUser(accessToken);
 
   if (userResult.error || !userResult.data.user) {
     return { ok: false, status: 401, error: 'Invalid or expired session.' };
@@ -62,7 +53,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const deleteResult = await supabaseAdmin
+    const deleteResult = await (await supabaseAdmin)
       .from('fee_installments')
       .delete()
       .eq('id', id);

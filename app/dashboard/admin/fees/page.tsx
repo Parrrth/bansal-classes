@@ -4,11 +4,13 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { createClient } from '@/lib/supabase/client'
 import type { FeeInstallment, Student } from '@/lib/types'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { StatCard } from '@/components/ui/StatCard'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
+
+const supabase = createClient()
 
 // helpers
 const fmt = (n: number | null) => (n != null ? `₹${n.toLocaleString('en-IN')}` : '—')

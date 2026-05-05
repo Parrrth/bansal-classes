@@ -5,8 +5,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { createClient } from '@/lib/supabase/client'
 import type { FeeInstallment, Student } from '@/lib/types'
+
+const supabase = createClient()
 
 export default function EditInstallmentPage() {
   const params = useParams()

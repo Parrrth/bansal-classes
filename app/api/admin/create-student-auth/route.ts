@@ -1,75 +1,43 @@
-// src/app/api/admin/create-student-auth/route.ts
-// @ts-nocheck
-import { createClient } from '@/lib/supabase/client';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
-export async function POST(request: Request) {
-  try {
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-      process.env.SUPABASE_SERVICE_ROLE_KEY as string
-    );
+export async function POST(req: NextRequest) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const body = await request.json();
-    const { email, password, studentId, studentName } = body;
+  const { data: caller } = await supabase
+    .from('users').select('role').eq('auth_user_id', user.id).single()
+  if (caller?.role !== 'admin')
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    if (!email || !password || !studentId) {
-      return NextResponse.json(
-        { error: 'email, password, and studentId are required' },
-        { status: 400 }
-      );
-    }
+  const { email, password, name, loginId, phone } = await req.json()
+  if (!email || !password)
+    return NextResponse.json({ error: 'Email and password required' }, { status: 400 })
 
-    // 1. Create Supabase Auth user
-    const {  authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-    });
+  const service = createServiceClient()
 
-    if (authError) {
-      return NextResponse.json({ error: authError.message }, { status: 500 });
-    }
+  const { data: authData, error: authError } = await service.auth.admin.createUser({
+    email, password, email_confirm: true,
+  })
+  if (authError || !authData.user)
+    return NextResponse.json({ error: authError?.message ?? 'Auth user creation failed' }, { status: 500 })
 
-    // 2. Create row in public.users (role = student)
-    const { error: userInsertError } = await supabaseAdmin
-      .from('users')
-      .insert([{
-        auth_user_id: authData.user.id,
-        role: 'student',
-        name: studentName || null,
-        full_name: studentName || null,
-        email: email,
-        student_id: studentId,
-        is_temp_password: true,
-        force_password_reset: true,
-        is_active: true,
-        temp_password_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      }]);
+  const { error: insertError } = await service.from('users').insert({
+    auth_user_id: authData.user.id,
+    email,
+    name: name ?? '',
+    login_id: loginId ?? null,
+    phone: phone ?? null,
+    role: 'student',
+    is_temp_password: true,
+    force_password_reset: true,
+  })
 
-    if (userInsertError) {
-      await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
-      return NextResponse.json({ error: userInsertError.message }, { status: 500 });
-    }
-
-    // 3. Update students table with auth_user_id
-    const { error: studentUpdateError } = await supabaseAdmin
-      .from('students')
-      .update({
-        auth_user_id: authData.user.id,
-        is_login_enabled: true,
-        is_temp_password: true,
-        force_password_reset: true,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', studentId);
-
-    if (studentUpdateError) {
-      return NextResponse.json({ error: studentUpdateError.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true, authUserId: authData.user.id });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Unknown error' }, { status: 500 });
+  if (insertError) {
+    await service.auth.admin.deleteUser(authData.user.id)
+    return NextResponse.json({ error: insertError.message }, { status: 500 })
   }
+
+  return NextResponse.json({ success: true, userId: authData.user.id })
 }
