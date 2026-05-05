@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
 import StudentPerformanceChart from '@/components/charts/StudentPerformanceChart';
 
 const supabase = createClient(

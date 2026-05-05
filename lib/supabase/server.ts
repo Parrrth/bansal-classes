@@ -1,5 +1,5 @@
 // src/lib/supabase/server.ts
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient } from '@/lib/supabase/client';
 import { cookies } from 'next/headers';
 
 export async function createSupabaseServerClient() {

@@ -1,6 +1,6 @@
 // src/app/api/admin/create-student-auth/route.ts
 // @ts-nocheck
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {

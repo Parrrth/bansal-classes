@@ -1,12 +1,9 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/client'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+const supabase = createClient()
 
 type TenantConfig = {
   name: string
@@ -40,6 +37,8 @@ type GlobalConfigContextType = {
   config: TenantConfig | null
   user: AppUser | null
   loading: boolean
+  name?: string | null
+  logo_url?: string | null
   refreshConfig: () => Promise<void>
 }
 
@@ -106,7 +105,7 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
     }
     init()
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string) => {
       if (event === 'SIGNED_IN') await loadUser()
       if (event === 'SIGNED_OUT') setUser(null)
     })

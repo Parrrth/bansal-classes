@@ -1,7 +1,7 @@
 // src/lib/requireAdmin.ts
 // @ts-nocheck
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
 
 export async function requireAdminOrThrow() {
   const supabase = createClient(

@@ -1,9 +1,9 @@
+// middleware.ts
 import { createServerClient } from '@supabase/ssr'
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 
-export async function middleware(req: NextRequest) {
-  const res = NextResponse.next()
+export async function middleware(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -11,39 +11,42 @@ export async function middleware(req: NextRequest) {
     {
       cookies: {
         getAll() {
-          return req.cookies.getAll()
+          return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            res.cookies.set(name, value, options)
-          })
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          )
+          supabaseResponse = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          )
         },
       },
     }
   )
 
-  const { data: { session } } = await supabase.auth.getSession()
+  // Refresh session — DO NOT remove this line
+  const { data: { user } } = await supabase.auth.getUser()
 
-  const { pathname } = req.nextUrl
+  const { pathname } = request.nextUrl
 
-  // Always allow public routes
-  if (
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/api/') ||
-    pathname.startsWith('/_next') ||
-    pathname === '/favicon.ico'
-  ) {
-    return res
+  // Public routes — always allow
+  const publicPaths = ['/login', '/login/student', '/']
+  if (publicPaths.some(p => pathname === p || pathname.startsWith(p + '/'))) {
+    // If already logged in and trying to access login, redirect to dashboard
+    if (user && (pathname === '/login' || pathname === '/login/student')) {
+      return NextResponse.redirect(new URL('/dashboard', request.url))
+    }
+    return supabaseResponse
   }
 
-  // No session → redirect to login
-  if (!session) {
-    const loginUrl = req.nextUrl.clone()
-    loginUrl.pathname = '/login'
-    return NextResponse.redirect(loginUrl)
+  // Protected routes — require session
+  if (!user) {
+    return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  return res
+  return supabaseResponse
 }
 
 export const config = {

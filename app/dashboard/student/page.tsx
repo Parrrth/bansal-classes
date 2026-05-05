@@ -1,14 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import MarqueeBanner from '@/components/ui/MarqueeBanner'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+import { createClient } from '@/lib/supabase/client'
+const supabase = createClient()
 
 type FeeSummary = { total: number; paid: number; unpaid: number }
 type NextClass = { subject: string | null; start_time: string; end_time: string; day_of_week: string } | null
