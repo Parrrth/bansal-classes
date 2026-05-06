@@ -8,204 +8,220 @@ import { createClient } from '@/lib/supabase/client'
 const supabase = createClient()
 
 type Batch = { id: string; name: string }
-type Student = { id: string; name: string; login_id: string | null }
+type Student = { id: string; name: string }
 type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE'
 
-type AttendanceRecord = {
-  student_id: string
+type AttendanceRow = {
+  studentId: string
+  name: string
   status: AttendanceStatus
 }
 
 export default function AttendancePage() {
   const [batches, setBatches] = useState<Batch[]>([])
   const [selectedBatch, setSelectedBatch] = useState('')
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split('T')[0]
-  )
-  const [students, setStudents] = useState<Student[]>([])
-  const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>({})
-  const [existingRecords, setExistingRecords] = useState<Record<string, AttendanceStatus>>({})
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [subject, setSubject] = useState('')
+  const [rows, setRows] = useState<AttendanceRow[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [subject, setSubject] = useState('')
+  const [error, setError] = useState('')
+  const [alreadySaved, setAlreadySaved] = useState(false)
 
   useEffect(() => {
-    supabase.from('batches').select('id, name').order('name')
+    supabase.from('batches')
+      .select('id, name')
+      .eq('is_active', true)
+      .order('name')
       .then(({ data }) => setBatches(data ?? []))
   }, [])
 
-  const loadStudentsAndAttendance = useCallback(async () => {
-    if (!selectedBatch) return
+  const loadStudents = useCallback(async () => {
+    if (!selectedBatch || !date) return
     setLoading(true)
+    setError('')
     setSaved(false)
 
-    // Load students in batch
+    // Load students in this batch
     const { data: enrollments } = await supabase
-      .from('batch_enrollments')
-      .select('users(id, name, login_id)')
+      .from('student_batch_enrollments')
+      .select('student_id, users(id, name)')
       .eq('batch_id', selectedBatch)
+      .order('users(name)')
 
-    const studs: Student[] = (enrollments ?? [])
-      .map((e: any) => e.users)
-      .filter(Boolean)
-      .sort((a: Student, b: Student) => a.name.localeCompare(b.name))
-
-    // Load existing attendance for this batch+date
+    // Check if attendance already marked for this batch+date+subject
     const { data: existing } = await supabase
-      .from('attendance')
+      .from('attendance_records')
       .select('student_id, status')
       .eq('batch_id', selectedBatch)
-      .eq('date', selectedDate)
+      .eq('date', date)
+      .eq('subject', subject || 'General')
 
-    const existingMap: Record<string, AttendanceStatus> = {}
-    ;(existing ?? []).forEach((r: AttendanceRecord) => {
-      existingMap[r.student_id] = r.status
-    })
+    const existingMap = new Map(
+      (existing ?? []).map(r => [r.student_id, r.status as AttendanceStatus])
+    )
+    setAlreadySaved(existing ? existing.length > 0 : false)
 
-    // Pre-fill attendance — existing first, else default PRESENT
-    const attMap: Record<string, AttendanceStatus> = {}
-    studs.forEach(s => {
-      attMap[s.id] = existingMap[s.id] ?? 'PRESENT'
-    })
+    const students: AttendanceRow[] = (enrollments ?? []).map((e: any) => ({
+      studentId: e.users?.id ?? e.student_id,
+      name: e.users?.name ?? '—',
+      status: existingMap.get(e.users?.id ?? e.student_id) ?? 'PRESENT',
+    }))
 
-    setStudents(studs)
-    setAttendance(attMap)
-    setExistingRecords(existingMap)
+    setRows(students)
     setLoading(false)
-  }, [selectedBatch, selectedDate])
+  }, [selectedBatch, date, subject])
 
-  useEffect(() => {
-    loadStudentsAndAttendance()
-  }, [loadStudentsAndAttendance])
+  useEffect(() => { loadStudents() }, [loadStudents])
 
-  function setAll(status: AttendanceStatus) {
-    const updated: Record<string, AttendanceStatus> = {}
-    students.forEach(s => { updated[s.id] = status })
-    setAttendance(updated)
+  function setStatus(studentId: string, status: AttendanceStatus) {
+    setRows(prev => prev.map(r =>
+      r.studentId === studentId ? { ...r, status } : r
+    ))
   }
 
-  function toggle(studentId: string, status: AttendanceStatus) {
-    setAttendance(prev => ({ ...prev, [studentId]: status }))
+  function markAll(status: AttendanceStatus) {
+    setRows(prev => prev.map(r => ({ ...r, status })))
   }
 
   async function handleSave() {
-    if (!selectedBatch || students.length === 0) return
+    if (!selectedBatch || rows.length === 0) return
     setSaving(true)
-    setSaved(false)
+    setError('')
 
-    const res = await fetch('/api/admin/save-attendance', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        batchId: selectedBatch,
-        date: selectedDate,
-        subject: subject.trim() || null,
-        records: students.map(s => ({
-          student_id: s.id,
-          status: attendance[s.id] ?? 'PRESENT',
-        })),
-      }),
-    })
+    const records = rows.map(r => ({
+      batch_id: selectedBatch,
+      student_id: r.studentId,
+      date,
+      subject: subject || 'General',
+      status: r.status,
+    }))
 
+    // Upsert — works for both fresh save and corrections
+    const { error } = await supabase
+      .from('attendance_records')
+      .upsert(records, {
+        onConflict: 'student_id,batch_id,date,subject',
+        ignoreDuplicates: false,
+      })
+
+    if (error) setError(error.message)
+    else { setSaved(true); setAlreadySaved(true) }
     setSaving(false)
-    if (res.ok) {
-      setSaved(true)
-      loadStudentsAndAttendance()
-    }
   }
 
-  const presentCount = Object.values(attendance).filter(v => v === 'PRESENT').length
-  const absentCount = Object.values(attendance).filter(v => v === 'ABSENT').length
-  const lateCount = Object.values(attendance).filter(v => v === 'LATE').length
-  const isAlreadySaved = Object.keys(existingRecords).length > 0
+  const presentCount = rows.filter(r => r.status === 'PRESENT').length
+  const absentCount = rows.filter(r => r.status === 'ABSENT').length
+  const lateCount = rows.filter(r => r.status === 'LATE').length
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
 
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Attendance</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Mark or edit attendance by batch and date</p>
+          <p className="text-sm text-gray-500 mt-0.5">Mark daily batch attendance</p>
         </div>
         <Link href="/dashboard/admin/attendance/history"
-              className="text-sm text-blue-600 hover:underline">
+              className="text-sm text-blue-600 hover:underline font-medium">
           View History →
         </Link>
       </div>
 
-      {/* Controls */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5">
+      {/* Filters */}
+      <div className="bg-white border border-gray-200 rounded-xl px-6 py-5">
+        <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">
+          Select Session
+        </h2>
         <div className="grid sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">Batch *</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
             <select
               value={selectedBatch}
               onChange={e => setSelectedBatch(e.target.value)}
-              className={inputCls}
+              className={INPUT}
             >
-              <option value="">— Select batch —</option>
+              <option value="">Select batch…</option>
               {batches.map(b => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
           </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">Date *</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
             <input
               type="date"
-              value={selectedDate}
-              onChange={e => setSelectedDate(e.target.value)}
-              className={inputCls}
+              value={date}
+              max={new Date().toISOString().split('T')[0]}
+              onChange={e => setDate(e.target.value)}
+              className={INPUT}
             />
           </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">Subject (optional)</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Subject <span className="text-gray-400 font-normal">(optional)</span>
+            </label>
             <input
               type="text"
               value={subject}
               onChange={e => setSubject(e.target.value)}
               placeholder="e.g. Physics, Maths"
-              className={inputCls}
+              className={INPUT}
             />
           </div>
         </div>
       </div>
 
-      {/* Student list */}
-      {selectedBatch && !loading && students.length > 0 && (
-        <>
-          {/* Summary + bulk actions */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3 text-sm">
-              <span className="px-2.5 py-1 bg-green-50 text-green-700 rounded-full font-medium">
-                ✓ {presentCount} Present
-              </span>
-              <span className="px-2.5 py-1 bg-red-50 text-red-700 rounded-full font-medium">
-                ✗ {absentCount} Absent
-              </span>
-              {lateCount > 0 && (
-                <span className="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-full font-medium">
-                  ⏱ {lateCount} Late
-                </span>
+      {error && (
+        <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+          {error}
+        </div>
+      )}
+
+      {saved && (
+        <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+          ✅ Attendance saved successfully.
+        </div>
+      )}
+
+      {/* Attendance sheet */}
+      {selectedBatch && (
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+
+          {/* Toolbar */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between
+                          gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50">
+            <div className="flex items-center gap-4 text-sm">
+              {rows.length > 0 && (
+                <>
+                  <span className="text-green-700 font-semibold">✅ {presentCount}</span>
+                  <span className="text-red-600 font-semibold">❌ {absentCount}</span>
+                  <span className="text-amber-600 font-semibold">⏰ {lateCount}</span>
+                  <span className="text-gray-400">/ {rows.length} students</span>
+                </>
               )}
-              {isAlreadySaved && (
-                <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full text-xs">
-                  Previously saved
+              {alreadySaved && !saved && (
+                <span className="text-xs text-amber-600 bg-amber-50 border border-amber-100
+                                 px-2 py-0.5 rounded-full">
+                  Already marked — editing
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-400">Mark all:</span>
+              <span className="text-xs text-gray-500 mr-1">Mark all:</span>
               {(['PRESENT', 'ABSENT', 'LATE'] as AttendanceStatus[]).map(s => (
                 <button
                   key={s}
-                  onClick={() => setAll(s)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition
-                    ${s === 'PRESENT' ? 'border-green-200 text-green-700 hover:bg-green-50' :
-                      s === 'ABSENT' ? 'border-red-200 text-red-700 hover:bg-red-50' :
-                      'border-amber-200 text-amber-700 hover:bg-amber-50'}`}
+                  onClick={() => markAll(s)}
+                  className={`text-xs px-2.5 py-1 rounded-full font-medium border transition
+                    ${s === 'PRESENT'
+                      ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
+                      : s === 'ABSENT'
+                      ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
+                      : 'bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100'
+                    }`}
                 >
                   {s}
                 </button>
@@ -214,93 +230,99 @@ export default function AttendancePage() {
           </div>
 
           {/* Student rows */}
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+          {loading ? (
+            <div className="divide-y">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex items-center gap-4 px-5 py-4 animate-pulse">
+                  <div className="h-8 w-8 rounded-full bg-gray-200 flex-shrink-0" />
+                  <div className="h-4 bg-gray-200 rounded flex-1" />
+                  <div className="flex gap-2">
+                    <div className="h-8 w-20 bg-gray-100 rounded-full" />
+                    <div className="h-8 w-20 bg-gray-100 rounded-full" />
+                    <div className="h-8 w-16 bg-gray-100 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : rows.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-12">
+              No students enrolled in this batch
+            </p>
+          ) : (
             <div className="divide-y divide-gray-50">
-              {students.map((s, i) => (
-                <div key={s.id}
-                     className="flex items-center justify-between px-5 py-3 hover:bg-gray-50">
+              {rows.map((r, i) => (
+                <div key={r.studentId}
+                     className={`flex items-center justify-between px-5 py-3.5 transition
+                       ${r.status === 'ABSENT' ? 'bg-red-50/40' : ''}`}>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-gray-400 w-6 text-right">{i + 1}</span>
-                    <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center
-                                    justify-center text-blue-700 text-xs font-semibold">
-                      {s.name.charAt(0).toUpperCase()}
+                    <span className="text-xs text-gray-400 w-5 tabular-nums">{i + 1}</span>
+                    <div className={`h-8 w-8 rounded-full flex items-center justify-center
+                                    text-xs font-semibold flex-shrink-0
+                                    ${r.status === 'PRESENT'
+                                      ? 'bg-green-100 text-green-700'
+                                      : r.status === 'ABSENT'
+                                      ? 'bg-red-100 text-red-600'
+                                      : 'bg-amber-100 text-amber-600'}`}>
+                      {r.name.charAt(0).toUpperCase()}
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{s.name}</p>
-                      {s.login_id && (
-                        <p className="text-xs text-gray-400 font-mono">{s.login_id}</p>
-                      )}
-                    </div>
+                    <p className="text-sm font-medium text-gray-900">{r.name}</p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {(['PRESENT', 'ABSENT', 'LATE'] as AttendanceStatus[]).map(status => (
+                  <div className="flex items-center gap-1.5">
+                    {(['PRESENT', 'ABSENT', 'LATE'] as AttendanceStatus[]).map(s => (
                       <button
-                        key={status}
-                        onClick={() => toggle(s.id, status)}
-                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition
-                          ${attendance[s.id] === status
-                            ? status === 'PRESENT'
-                              ? 'bg-green-600 text-white border-green-600'
-                              : status === 'ABSENT'
-                              ? 'bg-red-600 text-white border-red-600'
-                              : 'bg-amber-500 text-white border-amber-500'
-                            : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
+                        key={s}
+                        onClick={() => setStatus(r.studentId, s)}
+                        className={`text-xs px-3 py-1.5 rounded-full font-medium transition
+                          ${r.status === s
+                            ? s === 'PRESENT'
+                              ? 'bg-green-600 text-white'
+                              : s === 'ABSENT'
+                              ? 'bg-red-500 text-white'
+                              : 'bg-amber-500 text-white'
+                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                           }`}
                       >
-                        {status === 'PRESENT' ? 'P' : status === 'ABSENT' ? 'A' : 'L'}
+                        {s === 'PRESENT' ? '✓ P' : s === 'ABSENT' ? '✗ A' : '⏰ L'}
                       </button>
                     ))}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          )}
 
           {/* Save bar */}
-          <div className="flex items-center justify-between bg-white border border-gray-200
-                          rounded-xl px-5 py-4">
-            {saved ? (
-              <span className="text-sm text-green-700 font-medium">✓ Attendance saved successfully</span>
-            ) : (
-              <span className="text-sm text-gray-500">
-                {isAlreadySaved ? 'This will overwrite existing records for this date.' : 'Ready to save.'}
-              </span>
-            )}
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="px-6 py-2 bg-blue-700 hover:bg-blue-800 text-white
-                         text-sm font-semibold rounded-lg transition disabled:opacity-60"
-            >
-              {saving ? 'Saving…' : isAlreadySaved ? 'Update Attendance' : 'Save Attendance'}
-            </button>
-          </div>
-        </>
-      )}
-
-      {selectedBatch && !loading && students.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 text-center bg-white
-                        border border-gray-200 rounded-xl">
-          <span className="text-3xl mb-3">👥</span>
-          <p className="text-gray-500">No students enrolled in this batch yet.</p>
-          <Link href="/dashboard/admin/students/create"
-                className="mt-3 text-sm text-blue-600 hover:underline">
-            Add students →
-          </Link>
+          {rows.length > 0 && (
+            <div className="px-5 py-4 border-t border-gray-100 bg-gray-50
+                            flex items-center justify-between">
+              <p className="text-xs text-gray-500">
+                {presentCount} present · {absentCount} absent · {lateCount} late
+              </p>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white
+                           font-semibold text-sm rounded-lg transition
+                           disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {saving ? 'Saving…' : alreadySaved ? 'Update Attendance' : 'Save Attendance'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {loading && (
-        <div className="bg-white border border-gray-200 rounded-xl p-8 text-center">
-          <div className="animate-spin h-6 w-6 border-2 border-blue-600 border-t-transparent
-                          rounded-full mx-auto" />
-          <p className="text-sm text-gray-400 mt-3">Loading students…</p>
+      {!selectedBatch && (
+        <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
+          <p className="text-4xl mb-3">✅</p>
+          <p className="text-gray-500 text-sm font-medium">Select a batch to begin</p>
+          <p className="text-gray-400 text-xs mt-1">Choose batch, date and subject above</p>
         </div>
       )}
     </div>
   )
 }
 
-const inputCls = `w-full px-3 py-2 border border-gray-200 rounded-lg text-sm
-  focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition`
+const INPUT = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition`

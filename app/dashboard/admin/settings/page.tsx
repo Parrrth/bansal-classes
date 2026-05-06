@@ -1,238 +1,240 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-import { createClient } from '@/lib/supabase/client'
 const supabase = createClient()
+const INPUT = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-white'
+const LABEL = 'block text-sm font-medium text-gray-700 mb-1'
 
-type SettingsForm = {
-  name: string
-  slug: string
-  address: string
-  phone: string
-  email: string
-  website: string
-  footer_text: string
-  academic_year: string
-  timezone: string
-  primary_color: string
-  logo_url: string
-  feature_timetable: boolean
-  feature_exams: boolean
-  feature_resources: boolean
-  feature_announcements: boolean
+type Settings = {
+  id: string; name: string; slug: string; logo_url: string
+  address: string; phone: string; email: string; website: string
+  primary_color: string; footer_text: string; academic_year: string
+  feature_timetable: boolean; feature_exams: boolean
+  feature_resources: boolean; feature_announcements: boolean
 }
 
-type StringFieldKey = 'name' | 'slug' | 'address' | 'phone' | 'email' | 'website' | 'footer_text' | 'academic_year' | 'timezone' | 'primary_color' | 'logo_url'
-type BooleanFieldKey = 'feature_timetable' | 'feature_exams' | 'feature_resources' | 'feature_announcements'
-
 export default function SettingsPage() {
-  const { refreshConfig } = useGlobalConfig()
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  const [form, setForm] = useState<SettingsForm>({
-    name: '', slug: '', address: '', phone: '', email: '', website: '',
-    footer_text: '', academic_year: '', timezone: 'Asia/Kolkata',
-    primary_color: '#01696f', logo_url: '',
-    feature_timetable: true, feature_exams: true,
-    feature_resources: true, feature_announcements: true,
-  })
-
-  const [tenantId, setTenantId] = useState<string | null>(null)
+  const [form, setForm] = useState<Partial<Settings>>({})
+  const [settingsId, setSettingsId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [message, setMessage] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
 
   useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase.from('tenant_settings').select('*').single()
-      if (!data) return
-      setTenantId(data.id ?? null)
-      setForm({
-        name: data.name ?? '',
-        slug: data.slug ?? '',
-        address: data.address ?? '',
-        phone: data.phone ?? '',
-        email: data.email ?? '',
-        website: data.website ?? '',
-        footer_text: data.footer_text ?? '',
-        academic_year: data.academic_year ?? '',
-        timezone: data.timezone ?? 'Asia/Kolkata',
-        primary_color: data.primary_color ?? '#01696f',
-        logo_url: data.logo_url ?? '',
-        feature_timetable: data.feature_timetable ?? true,
-        feature_exams: data.feature_exams ?? true,
-        feature_resources: data.feature_resources ?? true,
-        feature_announcements: data.feature_announcements ?? true,
+    supabase.from('tenant_settings').select('*').single()
+      .then(({ data }) => {
+        if (data) { setForm(data); setSettingsId(data.id) }
+        setLoading(false)
       })
-    }
-    load()
   }, [])
 
-  const setStr = (key: StringFieldKey, val: string) =>
-    setForm(f => ({ ...f, [key]: val }))
+  function set(k: string, v: any) { setForm(p => ({ ...p, [k]: v })) }
 
-  const setBool = (key: BooleanFieldKey, val: boolean) =>
-    setForm(f => ({ ...f, [key]: val }))
-
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploading(true)
-    setMessage('')
+    setLogoFile(file)
+    setLogoPreview(URL.createObjectURL(file))
+  }
 
-    const ext = file.name.split('.').pop()
-    const path = `logos/logo-${Date.now()}.${ext}`
-
-    const { error: uploadError } = await supabase.storage
+  async function uploadLogo(): Promise<string | null> {
+    if (!logoFile) return null
+    setUploadingLogo(true)
+    const ext = logoFile.name.split('.').pop()
+    const path = `logos/institute-logo.${ext}`
+    const { error } = await supabase.storage
       .from('institute-assets')
-      .upload(path, file, { upsert: true })
+      .upload(path, logoFile, { upsert: true })
+    setUploadingLogo(false)
+    if (error) { setError('Logo upload failed: ' + error.message); return null }
+    const { data } = supabase.storage.from('institute-assets').getPublicUrl(path)
+    return data.publicUrl
+  }
 
-    if (uploadError) {
-      setMessage('Logo upload failed: ' + uploadError.message)
-      setUploading(false)
-      return
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    setSaving(true); setError(''); setSaved(false)
+
+    let logoUrl = form.logo_url ?? null
+    if (logoFile) {
+      const uploaded = await uploadLogo()
+      if (!uploaded) { setSaving(false); return }
+      logoUrl = uploaded
     }
 
-    const { data: urlData } = supabase.storage
-      .from('institute-assets')
-      .getPublicUrl(path)
+    const payload = {
+      name: form.name?.trim() || 'My Institute',
+      slug: form.slug?.trim() || null,
+      logo_url: logoUrl,
+      address: form.address?.trim() || null,
+      phone: form.phone?.trim() || null,
+      email: form.email?.trim() || null,
+      website: form.website?.trim() || null,
+      primary_color: form.primary_color || '#1d4ed8',
+      footer_text: form.footer_text?.trim() || null,
+      academic_year: form.academic_year?.trim() || '2025-26',
+      feature_timetable: form.feature_timetable ?? true,
+      feature_exams: form.feature_exams ?? true,
+      feature_resources: form.feature_resources ?? true,
+      feature_announcements: form.feature_announcements ?? true,
+    }
 
-    setStr('logo_url', urlData.publicUrl)
-    setUploading(false)
-    setMessage('Logo uploaded! Save settings to apply.')
+    const { error } = settingsId
+      ? await supabase.from('tenant_settings').update(payload).eq('id', settingsId)
+      : await supabase.from('tenant_settings').insert(payload)
+
+    if (error) { setError(error.message); setSaving(false); return }
+    if (logoUrl) set('logo_url', logoUrl)
+    setLogoFile(null); setLogoPreview(null)
+    setSaved(true); setSaving(false)
+    setTimeout(() => setSaved(false), 4000)
   }
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setSaving(true)
-    setMessage('')
-
-    const result = tenantId
-      ? await supabase.from('tenant_settings').update(form).eq('id', tenantId)
-      : await supabase.from('tenant_settings').insert(form)
-
-    setSaving(false)
-    if (result.error) { setMessage(result.error.message); return }
-    await refreshConfig()
-    setMessage('Settings saved successfully!')
+  if (loading) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-4 animate-pulse">
+        <div className="h-6 bg-gray-200 rounded w-32" />
+        {[...Array(6)].map((_,i) => <div key={i} className="h-10 bg-gray-100 rounded-lg" />)}
+      </div>
+    )
   }
-
-  const field = (key: StringFieldKey, label: string, type = 'text', placeholder = '') => (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-      <input
-        type={type}
-        value={form[key]}
-        onChange={e => setStr(key, e.target.value)}
-        placeholder={placeholder}
-        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-      />
-    </div>
-  )
-
-  const toggle = (key: BooleanFieldKey, label: string) => (
-    <label className="flex items-center gap-3 cursor-pointer">
-      <input
-        type="checkbox"
-        checked={form[key]}
-        onChange={e => setBool(key, e.target.checked)}
-        className="w-4 h-4 rounded accent-teal-600"
-      />
-      <span className="text-sm text-gray-700">{label}</span>
-    </label>
-  )
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Institute Settings</h1>
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Institute Settings</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Branding, contact info and feature toggles</p>
+      </div>
 
-      {message && (
-        <p className={`mb-4 text-sm px-4 py-2 rounded-lg ${message.includes('successfully') ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
-          {message}
-        </p>
-      )}
+      <form onSubmit={handleSave} className="space-y-6">
 
-      <form onSubmit={handleSave} className="space-y-5">
         {/* Branding */}
-        <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-          <h2 className="font-semibold text-gray-700">Branding</h2>
-
-          {/* Logo upload */}
+        <Section title="Branding">
+          {/* Logo */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Logo</label>
-            {form.logo_url && (
-              <img
-                src={form.logo_url}
-                alt="Institute logo"
-                className="h-14 object-contain mb-3 rounded border border-gray-200 p-1"
-              />
-            )}
-            <div className="flex gap-3 items-center">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition"
-              >
-                {uploading ? 'Uploading...' : 'Upload Logo'}
-              </button>
-              {form.logo_url && (
-                <button
-                  type="button"
-                  onClick={() => setStr('logo_url', '')}
-                  className="text-xs text-red-400 hover:text-red-600"
-                >
-                  Remove
-                </button>
+            <label className={LABEL}>Institute Logo</label>
+            <div className="flex items-center gap-4">
+              {(logoPreview || form.logo_url) && (
+                <img src={logoPreview ?? form.logo_url!} alt="Logo"
+                  className="h-14 w-auto object-contain border border-gray-200 rounded-lg p-1 bg-white" />
+              )}
+              <label className="cursor-pointer px-4 py-2 border border-gray-300 rounded-lg text-sm
+                                text-gray-600 hover:bg-gray-50 transition">
+                {uploadingLogo ? 'Uploading…' : logoPreview ? 'Change Logo' : 'Upload Logo'}
+                <input type="file" accept="image/*" onChange={handleLogoChange} className="hidden" />
+              </label>
+              {logoPreview && (
+                <button type="button" onClick={() => { setLogoFile(null); setLogoPreview(null) }}
+                  className="text-xs text-red-400 hover:underline">Remove</button>
               )}
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleLogoUpload}
-              className="hidden"
-            />
-            <p className="text-xs text-gray-400 mt-1">PNG, JPG, SVG — max 2MB</p>
+            <p className="text-xs text-gray-400 mt-1">PNG or SVG recommended. Max 2MB.</p>
           </div>
 
-          {field('name', 'Institute Name *', 'text', 'Bansal Classes')}
-          {field('slug', 'Slug', 'text', 'bansal-classes')}
-          {field('primary_color', 'Primary Color', 'color')}
-          {field('academic_year', 'Academic Year', 'text', '2025-26')}
-          {field('footer_text', 'Footer Text', 'text', '© 2025 Bansal Classes')}
-          {field('timezone', 'Timezone', 'text', 'Asia/Kolkata')}
-        </section>
+          <div>
+            <label className={LABEL}>Institute Name *</label>
+            <input value={form.name ?? ''} onChange={e => set('name', e.target.value)}
+              placeholder="e.g. Bansal Classes" className={INPUT} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={LABEL}>Academic Year</label>
+              <input value={form.academic_year ?? ''} onChange={e => set('academic_year', e.target.value)}
+                placeholder="2025-26" className={INPUT} />
+            </div>
+            <div>
+              <label className={LABEL}>Primary Color</label>
+              <div className="flex items-center gap-2">
+                <input type="color" value={form.primary_color ?? '#1d4ed8'}
+                  onChange={e => set('primary_color', e.target.value)}
+                  className="h-9 w-14 rounded-lg border border-gray-300 cursor-pointer p-0.5" />
+                <input value={form.primary_color ?? ''} onChange={e => set('primary_color', e.target.value)}
+                  placeholder="#1d4ed8" className={INPUT} />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className={LABEL}>Footer Text</label>
+            <input value={form.footer_text ?? ''} onChange={e => set('footer_text', e.target.value)}
+              placeholder="© 2025 Bansal Classes. All rights reserved." className={INPUT} />
+          </div>
+        </Section>
 
         {/* Contact */}
-        <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-          <h2 className="font-semibold text-gray-700">Contact Details</h2>
-          {field('address', 'Address')}
-          {field('phone', 'Phone', 'tel', '+91 99999 00000')}
-          {field('email', 'Email', 'email', 'info@institute.com')}
-          {field('website', 'Website', 'url', 'https://yoursite.com')}
-        </section>
+        <Section title="Contact Information">
+          <div>
+            <label className={LABEL}>Address</label>
+            <textarea value={form.address ?? ''} onChange={e => set('address', e.target.value)}
+              rows={2} placeholder="Institute address" className={INPUT + ' resize-none'} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={LABEL}>Phone</label>
+              <input value={form.phone ?? ''} onChange={e => set('phone', e.target.value)}
+                placeholder="+91 99999 00000" className={INPUT} />
+            </div>
+            <div>
+              <label className={LABEL}>Email</label>
+              <input type="email" value={form.email ?? ''} onChange={e => set('email', e.target.value)}
+                placeholder="info@institute.com" className={INPUT} />
+            </div>
+          </div>
+          <div>
+            <label className={LABEL}>Website</label>
+            <input value={form.website ?? ''} onChange={e => set('website', e.target.value)}
+              placeholder="https://yoursite.com" className={INPUT} />
+          </div>
+        </Section>
 
-        {/* Feature flags */}
-        <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-          <h2 className="font-semibold text-gray-700">Feature Flags</h2>
-          {toggle('feature_timetable', 'Enable Timetable')}
-          {toggle('feature_exams', 'Enable Exams & Results')}
-          {toggle('feature_resources', 'Enable Resources')}
-          {toggle('feature_announcements', 'Enable Announcements')}
-        </section>
+        {/* Features */}
+        <Section title="Feature Toggles">
+          <p className="text-xs text-gray-400 -mt-1">
+            Disabled features are hidden from student and admin navigation.
+          </p>
+          <div className="space-y-3">
+            {[
+              { key: 'feature_timetable',     label: 'Timetable' },
+              { key: 'feature_exams',         label: 'Exams & Results' },
+              { key: 'feature_resources',     label: 'Resources / Study Material' },
+              { key: 'feature_announcements', label: 'Announcements' },
+            ].map(f => (
+              <label key={f.key} className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox"
+                  checked={(form as any)[f.key] ?? true}
+                  onChange={e => set(f.key, e.target.checked)}
+                  className="w-4 h-4 rounded accent-blue-600" />
+                <span className="text-sm text-gray-700">{f.label}</span>
+              </label>
+            ))}
+          </div>
+        </Section>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="w-full bg-teal-600 text-white py-2.5 rounded-lg font-semibold hover:bg-teal-700 disabled:opacity-50 transition"
-        >
-          {saving ? 'Saving...' : 'Save Settings'}
+        {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</p>}
+        {saved && <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">✅ Settings saved successfully.</p>}
+
+        <button type="submit" disabled={saving || uploadingLogo}
+          className="w-full py-2.5 bg-blue-700 text-white text-sm font-semibold rounded-lg
+                     hover:bg-blue-800 disabled:opacity-50 transition">
+          {saving ? 'Saving…' : 'Save Settings'}
         </button>
       </form>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl px-6 py-5 space-y-4">
+      <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">{title}</h2>
+      {children}
     </div>
   )
 }

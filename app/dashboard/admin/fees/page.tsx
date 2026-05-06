@@ -1,608 +1,484 @@
 // app/dashboard/admin/fees/page.tsx
-// @ts-nocheck
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import type { FeeInstallment, Student } from '@/lib/types'
-import { StatusBadge } from '@/components/ui/StatusBadge'
-import { StatCard } from '@/components/ui/StatCard'
-import { ConfirmModal } from '@/components/ui/ConfirmModal'
 
 const supabase = createClient()
 
-// helpers
-const fmt = (n: number | null) => (n != null ? `₹${n.toLocaleString('en-IN')}` : '—')
-const fmtDate = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
-const isOverdue = (item: FeeInstallment) =>
-  item.status !== 'PAID' && item.duedate && new Date(item.duedate) < new Date()
+type Student = { id: string; name: string; email: string }
+type Installment = {
+  id: string
+  student_id: string
+  student_name: string
+  description: string
+  amount: number
+  due_date: string
+  status: 'PAID' | 'UNPAID'
+  paid_at: string | null
+  payment_mode: string | null
+}
 
-export default function AdminFeesPage() {
+const PAYMENT_MODES = ['Cash', 'UPI', 'Bank Transfer', 'Cheque', 'Card', 'Other']
+
+export default function FeesPage() {
   const [students, setStudents] = useState<Student[]>([])
-  const [installments, setInstallments] = useState<FeeInstallment[]>([])
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [togglingId, setTogglingId] = useState('')
-  const [deletingId, setDeletingId] = useState('')
-  const [deleteTarget, setDeleteTarget] = useState<FeeInstallment | null>(null)
+  const [installments, setInstallments] = useState<Installment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
-  // add form
-  const [studentId, setStudentId] = useState('')
-  const [installmentNo, setInstallmentNo] = useState('')
-  const [label, setLabel] = useState('')
-  const [dueDate, setDueDate] = useState('')
-  const [amount, setAmount] = useState('')
-  const [status, setStatus] = useState('UNPAID')
-  const [showForm, setShowForm] = useState(false)
-
-  // filters
-  const [filterStudentId, setFilterStudentId] = useState('')
-  const [filterStatus, setFilterStatus] = useState('')
+  // Filters
+  const [filterStudent, setFilterStudent] = useState('')
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'PAID' | 'UNPAID'>('ALL')
   const [search, setSearch] = useState('')
 
-  const studentMap = useMemo(() => {
-    const map: Record<string, Student> = {}
-    students.forEach(s => {
-      map[s.id] = s
-    })
-    return map
-  }, [students])
+  // Add installment form
+  const [showAdd, setShowAdd] = useState(false)
+  const [addForm, setAddForm] = useState({
+    student_id: '', description: '', amount: '', due_date: '',
+  })
+  const [adding, setAdding] = useState(false)
 
-  // load
-  const loadData = async () => {
-    try {
-      setLoading(true)
-      setMessage('')
+  // Mark paid modal
+  const [markPaidTarget, setMarkPaidTarget] = useState<Installment | null>(null)
+  const [paymentMode, setPaymentMode] = useState('Cash')
+  const [marking, setMarking] = useState(false)
 
-      const [sRes, fRes] = await Promise.all([
-        supabase.from('students').select('id, name, studentcode, batchid').order('name'),
-        supabase
-          .from('feeinstallments')
-          .select('id, studentid, installmentno, label, duedate, amount, status, paidat, createdat, updatedat')
-          .order('duedate', { ascending: false }),
-      ])
+  // Edit modal
+  const [editTarget, setEditTarget] = useState<Installment | null>(null)
+  const [editForm, setEditForm] = useState({
+    description: '', amount: '', due_date: '',
+  })
+  const [editSaving, setEditSaving] = useState(false)
 
-      if (sRes.error) {
-        setMessage(`Failed to load students: ${sRes.error.message}`)
-        return
-      }
-      if (fRes.error) {
-        setMessage(`Failed to load fees: ${fRes.error.message}`)
-        return
-      }
+  const load = useCallback(async () => {
+    setLoading(true)
+    const [{ data: studentData }, { data: feeData }] = await Promise.all([
+      supabase.from('users').select('id, name, email').eq('role', 'student').order('name'),
+      supabase.from('fee_installments')
+        .select('id, student_id, description, amount, due_date, status, paid_at, payment_mode, users(name)')
+        .order('due_date', { ascending: false }),
+    ])
 
-      setStudents((sRes.data ?? []) as Student[])
-      setInstallments((fRes.data ?? []) as FeeInstallment[])
-      if (!studentId && sRes.data?.length) setStudentId(sRes.data[0].id)
-    } catch {
-      setMessage('Unexpected error while loading data.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadData()
+    setStudents(studentData ?? [])
+    setInstallments((feeData ?? []).map((f: any) => ({
+      ...f,
+      student_name: f.users?.name ?? '—',
+    })))
+    setLoading(false)
   }, [])
 
-  // add installment
-  const handleAdd = async (e: React.FormEvent) => {
+  useEffect(() => { load() }, [load])
+
+  const filtered = useMemo(() => {
+    let result = installments
+    if (filterStudent) result = result.filter(f => f.student_id === filterStudent)
+    if (filterStatus !== 'ALL') result = result.filter(f => f.status === filterStatus)
+    if (search.trim()) {
+      const q = search.toLowerCase()
+      result = result.filter(f =>
+        f.student_name.toLowerCase().includes(q) ||
+        f.description.toLowerCase().includes(q)
+      )
+    }
+    return result
+  }, [installments, filterStudent, filterStatus, search])
+
+  // Stats
+  const totalDue = useMemo(() =>
+    installments.filter(f => f.status === 'UNPAID').reduce((s, f) => s + Number(f.amount), 0),
+    [installments])
+  const totalCollected = useMemo(() =>
+    installments.filter(f => f.status === 'PAID').reduce((s, f) => s + Number(f.amount), 0),
+    [installments])
+  const overdueCount = useMemo(() =>
+    installments.filter(f => f.status === 'UNPAID' && new Date(f.due_date) < new Date()).length,
+    [installments])
+
+  async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
-    const cId = studentId.trim()
-    const cNo = installmentNo.trim()
-    const cLabel = label.trim()
-    const cDate = dueDate.trim()
-    const cAmount = amount.trim()
-    const cStatus = (status || 'UNPAID').toUpperCase()
-
-    if (!cId) return setMessage('Please select a student.')
-    if (!cNo) return setMessage('Please enter installment number.')
-    if (!cLabel) return setMessage('Please enter a label (e.g. Term 1).')
-    if (!cDate) return setMessage('Please select a due date.')
-    if (!cAmount) return setMessage('Please enter amount.')
-
-    try {
-      setSaving(true)
-      setMessage('')
-
-      const { error } = await supabase.from('feeinstallments').insert({
-        studentid: cId,
-        installmentno: Number(cNo),
-        label: cLabel,
-        duedate: cDate,
-        amount: Number(cAmount),
-        status: cStatus,
-        paidat: cStatus === 'PAID' ? new Date().toISOString() : null,
-      })
-
-      if (error) return setMessage(`Failed to add: ${error.message}`)
-
-      setInstallmentNo('')
-      setLabel('')
-      setDueDate('')
-      setAmount('')
-      setStatus('UNPAID')
-      setShowForm(false)
-      await loadData()
-      setMessage('✓ Installment added successfully.')
-    } catch {
-      setMessage('Unexpected error while adding installment.')
-    } finally {
-      setSaving(false)
+    if (!addForm.student_id || !addForm.amount || !addForm.due_date) {
+      setError('Student, amount and due date are required.')
+      return
     }
-  }
+    setAdding(true); setError(''); setSuccess('')
 
-  // toggle status
-  const handleToggle = async (item: FeeInstallment) => {
-    const next = item.status?.toUpperCase() === 'PAID' ? 'UNPAID' : 'PAID'
-    try {
-      setTogglingId(item.id)
-      setMessage('')
-      const { error } = await supabase
-        .from('feeinstallments')
-        .update({
-          status: next,
-          paidat: next === 'PAID' ? new Date().toISOString() : null,
-        })
-        .eq('id', item.id)
-      if (error) return setMessage(`Failed to update: ${error.message}`)
-      await loadData()
-      setMessage(`✓ Marked as ${next}.`)
-    } catch {
-      setMessage('Unexpected error while updating status.')
-    } finally {
-      setTogglingId('')
-    }
-  }
-
-  // delete
-  const handleDelete = async () => {
-    if (!deleteTarget) return
-    try {
-      setDeletingId(deleteTarget.id)
-      setMessage('')
-      const { error } = await supabase.from('feeinstallments').delete().eq('id', deleteTarget.id)
-      if (error) return setMessage(`Failed to delete: ${error.message}`)
-      await loadData()
-      setMessage('✓ Installment deleted.')
-    } catch {
-      setMessage('Unexpected error while deleting.')
-    } finally {
-      setDeletingId('')
-      setDeleteTarget(null)
-    }
-  }
-
-  // export CSV
-  const handleExportCSV = () => {
-    const rows = filtered.map(item => {
-      const s = studentMap[item.studentid]
-      return [
-        s?.name ?? 'Unknown',
-        s?.studentcode ?? '',
-        item.label ?? '',
-        item.installmentno ?? '',
-        item.duedate ?? '',
-        item.amount ?? '',
-        item.status ?? '',
-        item.paidat ?? '',
-      ]
-        .map(v => `"${v}"`)
-        .join(',')
+    const { error } = await supabase.from('fee_installments').insert({
+      student_id: addForm.student_id,
+      description: addForm.description || 'Fee Installment',
+      amount: parseFloat(addForm.amount),
+      due_date: addForm.due_date,
+      status: 'UNPAID',
     })
-    const csv = ['Name,Code,Label,No,Due Date,Amount,Status,Paid At', ...rows].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'fees.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+
+    if (error) setError(error.message)
+    else {
+      setSuccess('Installment added.')
+      setAddForm({ student_id: '', description: '', amount: '', due_date: '' })
+      setShowAdd(false)
+      await load()
+    }
+    setAdding(false)
   }
 
-  // filtered
-  const filtered = useMemo(
-    () =>
-      installments.filter(item => {
-        const matchStudent = !filterStudentId || item.studentid === filterStudentId
-        const matchStatus =
-          !filterStatus ||
-          (item.status ?? '').toUpperCase() === filterStatus.toUpperCase()
-        const s = studentMap[item.studentid]
-        const matchSearch =
-          !search ||
-          [s?.name, s?.studentcode, item.label].some(v =>
-            v?.toLowerCase().includes(search.toLowerCase()),
-          )
-        return matchStudent && matchStatus && matchSearch
-      }),
-    [installments, filterStudentId, filterStatus, search, studentMap],
-  )
+  async function handleMarkPaid(e: React.FormEvent) {
+    e.preventDefault()
+    if (!markPaidTarget) return
+    setMarking(true)
 
-  // stats
-  const stats = useMemo(() => {
-    const paid = filtered.filter(i => i.status === 'PAID')
-    const unpaid = filtered.filter(i => i.status !== 'PAID')
-    const overdue = filtered.filter(isOverdue)
-    const collected = paid.reduce((sum, i) => sum + (i.amount ?? 0), 0)
-    const pending = unpaid.reduce((sum, i) => sum + (i.amount ?? 0), 0)
-    return {
-      total: filtered.length,
-      paidCount: paid.length,
-      unpaidCount: unpaid.length,
-      overdueCount: overdue.length,
-      collected,
-      pending,
+    const { error } = await supabase.from('fee_installments').update({
+      status: 'PAID',
+      paid_at: new Date().toISOString(),
+      payment_mode: paymentMode,
+    }).eq('id', markPaidTarget.id)
+
+    if (error) setError(error.message)
+    else {
+      setSuccess(`Marked as paid — ${markPaidTarget.student_name}`)
+      setMarkPaidTarget(null)
+      await load()
     }
-  }, [filtered])
+    setMarking(false)
+  }
+
+  async function handleMarkUnpaid(id: string) {
+    if (!confirm('Mark this installment as unpaid?')) return
+    const { error } = await supabase.from('fee_installments').update({
+      status: 'UNPAID', paid_at: null, payment_mode: null,
+    }).eq('id', id)
+    if (error) setError(error.message)
+    else await load()
+  }
+
+  async function handleDelete(id: string, name: string) {
+    if (!confirm(`Delete this installment for ${name}?`)) return
+    const { error } = await supabase.from('fee_installments').delete().eq('id', id)
+    if (error) setError(error.message)
+    else await load()
+  }
+
+  async function handleEditSave(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editTarget) return
+    setEditSaving(true)
+
+    const { error } = await supabase.from('fee_installments').update({
+      description: editForm.description,
+      amount: parseFloat(editForm.amount),
+      due_date: editForm.due_date,
+    }).eq('id', editTarget.id)
+
+    if (error) setError(error.message)
+    else { setEditTarget(null); await load() }
+    setEditSaving(false)
+  }
+
+  const isOverdue = (inst: Installment) =>
+    inst.status === 'UNPAID' && new Date(inst.due_date) < new Date()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 max-w-6xl mx-auto">
+
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Fee Management</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {filtered.length} record{filtered.length !== 1 ? 's' : ''} shown
+          <h1 className="text-xl font-bold text-gray-900">Fees</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Manage installments and payments</p>
+        </div>
+        <button
+          onClick={() => setShowAdd(!showAdd)}
+          className="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white
+                     text-sm font-semibold rounded-lg transition"
+        >
+          {showAdd ? 'Cancel' : '+ Add Installment'}
+        </button>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-gray-200 rounded-xl p-4">
+          <p className="text-xs text-gray-500">Total Collected</p>
+          <p className="text-xl font-bold text-green-700 mt-1 tabular-nums">
+            ₹{totalCollected.toLocaleString('en-IN')}
           </p>
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-          >
-            ↓ Export CSV
-          </button>
-          <button
-            onClick={() => setShowForm(v => !v)}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
-          >
-            {showForm ? '✕ Cancel' : '+ Add Installment'}
-          </button>
+        <div className="bg-white border border-gray-200 rounded-xl p-4">
+          <p className="text-xs text-gray-500">Total Pending</p>
+          <p className="text-xl font-bold text-amber-600 mt-1 tabular-nums">
+            ₹{totalDue.toLocaleString('en-IN')}
+          </p>
+        </div>
+        <div className="bg-white border border-gray-200 rounded-xl p-4 col-span-2 sm:col-span-1">
+          <p className="text-xs text-gray-500">Overdue Installments</p>
+          <p className={`text-xl font-bold mt-1 tabular-nums ${overdueCount > 0 ? 'text-red-600' : 'text-gray-700'}`}>
+            {overdueCount}
+          </p>
         </div>
       </div>
 
-      {/* Message */}
-      {message && (
-        <div
-          className={`rounded-lg px-4 py-3 text-sm font-medium border ${
-            message.startsWith('✓')
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-400'
-              : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400'
-          }`}
-        >
-          {message}
+      {/* Messages */}
+      {error && (
+        <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+          ✅ {success}
         </div>
       )}
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatCard label="Total Records" value={stats.total} />
-        <StatCard
-          label="Amount Collected"
-          value={fmt(stats.collected)}
-          accent="green"
-          sub={`${stats.paidCount} paid`}
-        />
-        <StatCard
-          label="Amount Pending"
-          value={fmt(stats.pending)}
-          accent="amber"
-          sub={`${stats.unpaidCount} unpaid`}
-        />
-        <StatCard label="Overdue" value={stats.overdueCount} accent="red" sub="past due date" />
-      </div>
-
       {/* Add form */}
-      {showForm && (
-        <form
-          onSubmit={handleAdd}
-          className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 shadow-sm"
-        >
-          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            Add New Installment
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
-                Student *
-              </label>
-              <select
-                value={studentId}
-                onChange={e => setStudentId(e.target.value)}
-                required
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-              >
+      {showAdd && (
+        <form onSubmit={handleAdd}
+              className="bg-white border border-blue-200 rounded-xl px-6 py-5 space-y-4">
+          <h2 className="text-sm font-semibold text-gray-700">New Installment</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="lg:col-span-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Student *</label>
+              <select value={addForm.student_id}
+                      onChange={e => setAddForm(p => ({ ...p, student_id: e.target.value }))}
+                      className={INPUT} required disabled={adding}>
                 <option value="">Select student…</option>
                 {students.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} {s.studentcode ? `(${s.studentcode})` : ''}
-                  </option>
+                  <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
-                Label *
-              </label>
-              <input
-                type="text"
-                value={label}
-                onChange={e => setLabel(e.target.value)}
-                placeholder="e.g. Term 1 Fee"
-                required
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <input type="text" value={addForm.description}
+                     onChange={e => setAddForm(p => ({ ...p, description: e.target.value }))}
+                     placeholder="e.g. Term 1 Fee" className={INPUT} disabled={adding} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
-                Installment No *
-              </label>
-              <input
-                type="number"
-                min="1"
-                value={installmentNo}
-                onChange={e => setInstallmentNo(e.target.value)}
-                placeholder="1"
-                required
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Amount (₹) *</label>
+              <input type="number" value={addForm.amount} min={1} required
+                     onChange={e => setAddForm(p => ({ ...p, amount: e.target.value }))}
+                     placeholder="15000" className={INPUT} disabled={adding} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
-                Due Date *
-              </label>
-              <input
-                type="date"
-                value={dueDate}
-                onChange={e => setDueDate(e.target.value)}
-                required
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
-                Amount (₹) *
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={amount}
-                onChange={e => setAmount(e.target.value)}
-                placeholder="5000"
-                required
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1">
-                Status
-              </label>
-              <select
-                value={status}
-                onChange={e => setStatus(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-              >
-                <option value="UNPAID">UNPAID</option>
-                <option value="PAID">PAID</option>
-              </select>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Due Date *</label>
+              <input type="date" value={addForm.due_date} required
+                     onChange={e => setAddForm(p => ({ ...p, due_date: e.target.value }))}
+                     className={INPUT} disabled={adding} />
             </div>
           </div>
-          <div className="mt-4 flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition-colors"
-            >
-              {saving ? 'Saving…' : 'Add Installment'}
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setShowAdd(false)}
+                    className="text-sm text-gray-500 hover:text-gray-800">Cancel</button>
+            <button type="submit" disabled={adding}
+                    className="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white
+                               text-sm font-semibold rounded-lg transition disabled:opacity-60">
+              {adding ? 'Adding…' : 'Add Installment'}
             </button>
           </div>
         </form>
       )}
 
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-sm flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-[180px]">
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">
-            Search
-          </label>
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Name, code or label…"
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-          />
+      <div className="flex flex-col sm:flex-row gap-3">
+        <input type="text" placeholder="Search student or description…"
+               value={search} onChange={e => setSearch(e.target.value)}
+               className={INPUT + ' flex-1'} />
+        <select value={filterStudent}
+                onChange={e => setFilterStudent(e.target.value)}
+                className={INPUT + ' sm:w-48'}>
+          <option value="">All Students</option>
+          {students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+        <div className="flex rounded-lg border border-gray-300 overflow-hidden text-sm">
+          {(['ALL', 'UNPAID', 'PAID'] as const).map(s => (
+            <button key={s} onClick={() => setFilterStatus(s)}
+                    className={`px-4 py-2 font-medium transition
+                      ${filterStatus === s
+                        ? 'bg-blue-700 text-white'
+                        : 'bg-white text-gray-600 hover:bg-gray-50'}`}>
+              {s}
+            </button>
+          ))}
         </div>
-        <div className="min-w-[200px]">
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">
-            Student
-          </label>
-          <select
-            value={filterStudentId}
-            onChange={e => setFilterStudentId(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-          >
-            <option value="">All Students</option>
-            {students.map(s => (
-              <option key={s.id} value={s.id}>
-                {s.name} {s.studentcode ? `(${s.studentcode})` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="min-w-[140px]">
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">
-            Status
-          </label>
-          <select
-            value={filterStatus}
-            onChange={e => setFilterStatus(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
-          >
-            <option value="">All</option>
-            <option value="PAID">Paid</option>
-            <option value="UNPAID">Unpaid</option>
-          </select>
-        </div>
-        {(filterStudentId || filterStatus || search) && (
-          <button
-            onClick={() => {
-              setFilterStudentId('')
-              setFilterStatus('')
-              setSearch('')
-            }}
-            className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            Clear filters
-          </button>
-        )}
       </div>
+
+      {/* Mark Paid modal */}
+      {markPaidTarget && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-xl">
+            <h2 className="text-base font-semibold text-gray-900">Mark as Paid</h2>
+            <div className="text-sm text-gray-600 space-y-1">
+              <p><span className="font-medium">Student:</span> {markPaidTarget.student_name}</p>
+              <p><span className="font-medium">Amount:</span> ₹{Number(markPaidTarget.amount).toLocaleString('en-IN')}</p>
+              <p><span className="font-medium">Description:</span> {markPaidTarget.description}</p>
+            </div>
+            <form onSubmit={handleMarkPaid} className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Mode</label>
+                <select value={paymentMode} onChange={e => setPaymentMode(e.target.value)}
+                        className={INPUT}>
+                  {PAYMENT_MODES.map(m => <option key={m}>{m}</option>)}
+                </select>
+              </div>
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setMarkPaidTarget(null)}
+                        className="flex-1 py-2 border border-gray-300 rounded-lg text-sm
+                                   text-gray-700 hover:bg-gray-50 transition">
+                  Cancel
+                </button>
+                <button type="submit" disabled={marking}
+                        className="flex-1 py-2 bg-green-600 hover:bg-green-700 text-white
+                                   text-sm font-semibold rounded-lg transition disabled:opacity-60">
+                  {marking ? 'Saving…' : 'Confirm Paid'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit modal */}
+      {editTarget && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-xl">
+            <h2 className="text-base font-semibold text-gray-900">Edit Installment</h2>
+            <form onSubmit={handleEditSave} className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <input type="text" value={editForm.description}
+                       onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
+                       className={INPUT} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Amount (₹)</label>
+                <input type="number" value={editForm.amount} min={1}
+                       onChange={e => setEditForm(p => ({ ...p, amount: e.target.value }))}
+                       className={INPUT} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+                <input type="date" value={editForm.due_date}
+                       onChange={e => setEditForm(p => ({ ...p, due_date: e.target.value }))}
+                       className={INPUT} />
+              </div>
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setEditTarget(null)}
+                        className="flex-1 py-2 border border-gray-300 rounded-lg text-sm
+                                   text-gray-700 hover:bg-gray-50 transition">
+                  Cancel
+                </button>
+                <button type="submit" disabled={editSaving}
+                        className="flex-1 py-2 bg-blue-700 hover:bg-blue-800 text-white
+                                   text-sm font-semibold rounded-lg transition disabled:opacity-60">
+                  {editSaving ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Table */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-sm text-gray-400">Loading…</div>
+          <div className="divide-y">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="flex gap-4 px-5 py-4 animate-pulse">
+                <div className="h-4 bg-gray-200 rounded flex-1" />
+                <div className="h-4 bg-gray-100 rounded w-24" />
+                <div className="h-4 bg-gray-100 rounded w-16" />
+              </div>
+            ))}
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-gray-400 text-sm">No records found.</p>
-            {(filterStudentId || filterStatus || search) && (
-              <button
-                onClick={() => {
-                  setFilterStudentId('')
-                  setFilterStatus('')
-                  setSearch('')
-                }}
-                className="mt-2 text-xs text-indigo-600 hover:underline"
-              >
-                Clear filters
-              </button>
-            )}
+          <div className="text-center py-14">
+            <p className="text-3xl mb-3">💰</p>
+            <p className="text-gray-500 text-sm font-medium">No installments found</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Student
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Label
-                  </th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Amount
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Due Date
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Status
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Paid On
-                  </th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
-                {filtered.map(item => {
-                  const s = studentMap[item.studentid]
-                  const overdue = isOverdue(item)
-                  return (
-                    <tr
-                      key={item.id}
-                      className={`transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/30 ${
-                        overdue ? 'bg-red-50/40 dark:bg-red-900/10' : ''
-                      }`}
+          <>
+            {/* Table head */}
+            <div className="hidden md:grid grid-cols-[1fr_1fr_100px_110px_80px_140px]
+                            px-5 py-3 bg-gray-50 border-b border-gray-200
+                            text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <span>Student</span>
+              <span>Description</span>
+              <span>Amount</span>
+              <span>Due Date</span>
+              <span>Status</span>
+              <span className="text-right">Actions</span>
+            </div>
+
+            <div className="divide-y divide-gray-50">
+              {filtered.map(f => (
+                <div key={f.id}
+                     className={`grid md:grid-cols-[1fr_1fr_100px_110px_80px_140px]
+                                 px-5 py-3.5 items-center gap-2
+                                 hover:bg-gray-50 transition
+                                 ${isOverdue(f) ? 'border-l-2 border-red-400' : ''}`}>
+                  <p className="text-sm font-medium text-gray-900">{f.student_name}</p>
+                  <p className="text-sm text-gray-600">{f.description}</p>
+                  <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                    ₹{Number(f.amount).toLocaleString('en-IN')}
+                  </p>
+                  <div>
+                    <p className="text-xs text-gray-600">
+                      {new Date(f.due_date).toLocaleDateString('en-IN')}
+                    </p>
+                    {isOverdue(f) && (
+                      <p className="text-xs text-red-500 font-medium">Overdue</p>
+                    )}
+                  </div>
+                  <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full
+                    ${f.status === 'PAID'
+                      ? 'bg-green-50 text-green-700'
+                      : 'bg-amber-50 text-amber-700'}`}>
+                    {f.status}
+                  </span>
+                  <div className="flex items-center justify-end gap-2 flex-wrap">
+                    {f.status === 'UNPAID' ? (
+                      <button
+                        onClick={() => setMarkPaidTarget(f)}
+                        className="text-xs text-green-600 hover:underline font-medium"
+                      >
+                        Mark Paid
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleMarkUnpaid(f.id)}
+                        className="text-xs text-gray-400 hover:underline"
+                      >
+                        Undo
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setEditTarget(f)
+                        setEditForm({
+                          description: f.description,
+                          amount: f.amount.toString(),
+                          due_date: f.due_date,
+                        })
+                      }}
+                      className="text-xs text-blue-600 hover:underline font-medium"
                     >
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-gray-900 dark:text-gray-100">
-                          {s?.name ?? 'Unknown'}
-                        </p>
-                        {s?.studentcode && (
-                          <p className="text-xs text-gray-400">{s.studentcode}</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-                        <span className="font-medium">{item.label ?? '—'}</span>
-                        {item.installmentno && (
-                          <span className="ml-1 text-xs text-gray-400">
-                            #{item.installmentno}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-gray-900 dark:text-gray-100">
-                        {fmt(item.amount)}
-                      </td>
-                      <td className="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                        {fmtDate(item.duedate)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={item.status} dueDate={item.duedate} />
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap text-xs">
-                        {item.paidat ? fmtDate(item.paidat) : '—'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => handleToggle(item)}
-                            disabled={togglingId === item.id}
-                            title={item.status === 'PAID' ? 'Mark Unpaid' : 'Mark Paid'}
-                            className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
-                              item.status === 'PAID'
-                                ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400'
-                                : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400'
-                            } disabled:opacity-50`}
-                          >
-                            {togglingId === item.id
-                              ? '…'
-                              : item.status === 'PAID'
-                              ? 'Unpaid'
-                              : 'Paid ✓'}
-                          </button>
-                          <Link
-                            href={`/dashboard/admin/fees/${item.id}/edit`}
-                            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors"
-                          >
-                            Edit
-                          </Link>
-                          <button
-                            onClick={() => setDeleteTarget(item)}
-                            disabled={deletingId === item.id}
-                            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50 disabled:opacity-50 transition-colors"
-                          >
-                            {deletingId === item.id ? '…' : 'Delete'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(f.id, f.student_name)}
+                      className="text-xs text-red-400 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
-
-      <ConfirmModal
-        open={!!deleteTarget}
-        title="Delete Installment?"
-        message={`This will permanently delete "${
-          deleteTarget?.label ?? 'this installment'
-        }" for the student. This action cannot be undone.`}
-        confirmLabel="Delete"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
     </div>
   )
 }
+
+const INPUT = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition`

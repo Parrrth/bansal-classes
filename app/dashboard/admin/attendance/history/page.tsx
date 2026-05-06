@@ -1,187 +1,190 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+
 const supabase = createClient()
 
-type Batch = { id: string; name: string | null }
-type AttendanceRow = {
+type Record_ = {
   id: string
+  student_name: string
   date: string
-  subject: string | null
   status: string
-  students: { name: string | null }[] | null
+  subject: string | null
+  batch_name: string
 }
 
 export default function AttendanceHistoryPage() {
-  const [batches, setBatches] = useState<Batch[]>([])
-  const [selectedBatch, setSelectedBatch] = useState('')
-  const [fromDate, setFromDate] = useState(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 7)
-    return d.toISOString().split('T')[0]
-  })
-  const [toDate, setToDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [records, setRecords] = useState<AttendanceRow[]>([])
+  const [records, setRecords] = useState<Record_[]>([])
+  const [batches, setBatches] = useState<{ id: string; name: string }[]>([])
+  const [students, setStudents] = useState<{ id: string; name: string }[]>([])
   const [loading, setLoading] = useState(false)
-  const [searched, setSearched] = useState(false)
+  const [filterBatch, setFilterBatch] = useState('')
+  const [filterStudent, setFilterStudent] = useState('')
+  const [filterFrom, setFilterFrom] = useState('')
+  const [filterTo, setFilterTo] = useState('')
 
   useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase
-        .from('batches')
-        .select('id, name')
-        .eq('is_active', true)
-        .order('name')
-      setBatches((data ?? []) as Batch[])
-    }
-    load()
+    Promise.all([
+      supabase.from('batches').select('id, name').eq('is_active', true).order('name'),
+      supabase.from('students').select('id, name').eq('is_active', true).order('name'),
+    ]).then(([b, s]) => { setBatches(b.data ?? []); setStudents(s.data ?? []) })
   }, [])
 
-  const handleSearch = async () => {
-    if (!selectedBatch) return
+  const fetchRecords = useCallback(async () => {
     setLoading(true)
-    setSearched(true)
-
-    const { data } = await supabase
+    let query = supabase
       .from('attendance')
-      .select(`
-        id,
-        date,
-        subject,
-        status,
-        students ( name )
-      `)
-      .eq('batch_id', selectedBatch)
-      .gte('date', fromDate)
-      .lte('date', toDate)
+      .select('id, date, status, subject, batch_id, student_id, students(name), batches(name)')
       .order('date', { ascending: false })
-      .order('status', { ascending: true })
+      .limit(200)
 
-    setRecords((data ?? []) as AttendanceRow[])
+    if (filterBatch) query = query.eq('batch_id', filterBatch)
+    if (filterStudent) query = query.eq('student_id', filterStudent)
+    if (filterFrom) query = query.gte('date', filterFrom)
+    if (filterTo) query = query.lte('date', filterTo)
+
+    const { data } = await query
+    setRecords((data ?? []).map((r: any) => ({
+      id: r.id,
+      student_name: Array.isArray(r.students) ? r.students[0]?.name : r.students?.name ?? '—',
+      date: r.date,
+      status: r.status,
+      subject: r.subject,
+      batch_name: Array.isArray(r.batches) ? r.batches[0]?.name : r.batches?.name ?? '—',
+    })))
     setLoading(false)
-  }
+  }, [filterBatch, filterStudent, filterFrom, filterTo])
 
-  // Group records by date
-  const grouped = records.reduce<Record<string, AttendanceRow[]>>((acc, r) => {
-    const key = r.date
-    if (!acc[key]) acc[key] = []
-    acc[key].push(r)
-    return acc
-  }, {})
+  useEffect(() => { fetchRecords() }, [fetchRecords])
 
-  const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a))
+  // Per-student summary
+  const summary: Record<string, { present: number; absent: number; late: number }> = {}
+  records.forEach(r => {
+    if (!summary[r.student_name]) summary[r.student_name] = { present: 0, absent: 0, late: 0 }
+    if (r.status === 'PRESENT') summary[r.student_name].present++
+    else if (r.status === 'ABSENT') summary[r.student_name].absent++
+    else if (r.status === 'LATE') summary[r.student_name].late++
+  })
 
-  const statusStyle: Record<string, string> = {
-    PRESENT: 'bg-green-100 text-green-700',
-    ABSENT: 'bg-red-100 text-red-700',
-    LATE: 'bg-yellow-100 text-yellow-700',
+  const statusBadge = (status: string) => {
+    if (status === 'PRESENT') return 'bg-green-50 text-green-700'
+    if (status === 'ABSENT') return 'bg-red-50 text-red-600'
+    if (status === 'LATE') return 'bg-amber-50 text-amber-700'
+    return 'bg-gray-100 text-gray-500'
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Attendance History</h1>
+    <div className="space-y-5 max-w-6xl mx-auto">
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Attendance History</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Filter and review past attendance records</p>
+      </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
-            <select
-              value={selectedBatch}
-              onChange={e => setSelectedBatch(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option value="">Select batch</option>
-              {batches.map(b => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
+            <label className="block text-xs font-medium text-gray-500 mb-1">Batch</label>
+            <select value={filterBatch} onChange={e => setFilterBatch(e.target.value)}
+                    className={inputCls}>
+              <option value="">All</option>
+              {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">From</label>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={e => setFromDate(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
+            <label className="block text-xs font-medium text-gray-500 mb-1">Student</label>
+            <select value={filterStudent} onChange={e => setFilterStudent(e.target.value)}
+                    className={inputCls}>
+              <option value="">All</option>
+              {students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">To</label>
-            <input
-              type="date"
-              value={toDate}
-              onChange={e => setToDate(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
+            <label className="block text-xs font-medium text-gray-500 mb-1">From</label>
+            <input type="date" value={filterFrom}
+                   onChange={e => setFilterFrom(e.target.value)} className={inputCls} />
           </div>
-          <div className="flex items-end">
-            <button
-              onClick={handleSearch}
-              disabled={!selectedBatch || loading}
-              className="w-full bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition"
-            >
-              {loading ? 'Loading...' : 'Search'}
-            </button>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">To</label>
+            <input type="date" value={filterTo}
+                   onChange={e => setFilterTo(e.target.value)} className={inputCls} />
           </div>
         </div>
       </div>
 
-      {/* Results */}
-      {loading ? (
-        <div className="space-y-3">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-16 bg-gray-100 rounded-xl animate-pulse" />
-          ))}
-        </div>
-      ) : searched && dates.length === 0 ? (
-        <p className="text-center text-gray-400 py-10">No attendance records found for this range.</p>
-      ) : (
-        <div className="space-y-5">
-          {dates.map(date => {
-            const rows = grouped[date]
-            const present = rows.filter(r => r.status === 'PRESENT').length
-            const absent = rows.filter(r => r.status === 'ABSENT').length
-            const late = rows.filter(r => r.status === 'LATE').length
-            const subject = rows[0]?.subject
+      {/* Summary cards — only show when filtering by student */}
+      {filterStudent && Object.keys(summary).length > 0 && (() => {
+        const name = Object.keys(summary)[0]
+        const s = summary[name]
+        const total = s.present + s.absent + s.late
+        const pct = total ? ((s.present + s.late) / total * 100).toFixed(1) : '0'
+        return (
+          <div className="grid grid-cols-4 gap-3">
+            {[
+              { label: 'Total Classes', value: total, color: 'text-gray-900' },
+              { label: 'Present', value: s.present, color: 'text-green-700' },
+              { label: 'Absent', value: s.absent, color: 'text-red-600' },
+              { label: 'Attendance %', value: `${pct}%`, color: parseFloat(pct) >= 75 ? 'text-green-700' : 'text-red-600' },
+            ].map(item => (
+              <div key={item.label}
+                   className="bg-white rounded-xl border border-gray-200 px-4 py-3 text-center">
+                <p className={`text-xl font-bold tabular-nums ${item.color}`}>{item.value}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        )
+      })()}
 
-            return (
-              <div key={date} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <div className="bg-gray-50 px-4 py-3 flex justify-between items-center">
-                  <div>
-                    <span className="font-semibold text-gray-800">
-                      {new Date(date).toLocaleDateString('en-IN', {
-                        weekday: 'long', day: '2-digit', month: 'short', year: 'numeric',
-                      })}
-                    </span>
-                    {subject && (
-                      <span className="ml-2 text-sm text-gray-500">· {subject}</span>
-                    )}
-                  </div>
-                  <div className="flex gap-3 text-xs font-medium">
-                    <span className="text-green-600">{present} Present</span>
-                    <span className="text-red-500">{absent} Absent</span>
-                    {late > 0 && <span className="text-yellow-600">{late} Late</span>}
-                  </div>
-                </div>
-                <div className="divide-y divide-gray-100">
-                  {rows.map(r => (
-                    <div key={r.id} className="px-4 py-2.5 flex justify-between items-center">
-                      <span className="text-sm text-gray-800">
-                        {r.students?.[0]?.name ?? '—'}
-                      </span>
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusStyle[r.status] ?? 'bg-gray-100 text-gray-600'}`}>
+      {/* Records table */}
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {loading ? (
+          <div className="p-8 space-y-3 animate-pulse">
+            {[...Array(6)].map((_, i) => <div key={i} className="h-10 bg-gray-100 rounded" />)}
+          </div>
+        ) : records.length === 0 ? (
+          <p className="py-16 text-center text-sm text-gray-400">No records found.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Student</th>
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Batch</th>
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Date</th>
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Subject</th>
+                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {records.map(r => (
+                  <tr key={r.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-2.5 font-medium text-gray-900">{r.student_name}</td>
+                    <td className="px-4 py-2.5 text-gray-500">{r.batch_name}</td>
+                    <td className="px-4 py-2.5 text-gray-500 tabular-nums">
+                      {new Date(r.date).toLocaleDateString('en-IN')}
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-500">{r.subject ?? '—'}</td>
+                    <td className="px-4 py-2.5">
+                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                        ${statusBadge(r.status)}`}>
                         {r.status}
                       </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="px-4 py-2 text-xs text-gray-400 border-t border-gray-100">
+              Showing latest 200 records. Use filters to narrow down.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
+
+const inputCls = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+  focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition`

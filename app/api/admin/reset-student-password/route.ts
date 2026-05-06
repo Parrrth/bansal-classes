@@ -1,27 +1,90 @@
+// app/api/admin/reset-student-password/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient as createServerClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  try {
+    const supabase = await createServerClient()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
 
-  const { data: caller } = await supabase
-    .from('users').select('role').eq('auth_user_id', user.id).single()
-  if (caller?.role !== 'admin')
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const { data: caller } = await supabase
+      .from('users')
+      .select('role')
+      .eq('auth_user_id', user.id)
+      .single()
 
-  const { targetAuthUserId, newPassword } = await req.json()
-  if (!targetAuthUserId || !newPassword)
-    return NextResponse.json({ error: 'targetAuthUserId and newPassword required' }, { status: 400 })
+    if (caller?.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
-  const service = createServiceClient()
-  const { error } = await service.auth.admin.updateUserById(targetAuthUserId, { password: newPassword })
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    const body = await req.json()
+    // Supports both flows:
+    //   new flow:    { userId, newPassword }         — userId is public.users.id
+    //   legacy flow: { studentId, authUserId, newPassword } — from student-accounts page
+    const { userId, newPassword, authUserId, studentId } = body
 
-  await service.from('users')
-    .update({ is_temp_password: true, force_password_reset: true })
-    .eq('auth_user_id', targetAuthUserId)
+    const password = newPassword?.trim()
+    if (!password || password.length < 6) {
+      return NextResponse.json(
+        { error: 'Password must be at least 6 characters' },
+        { status: 400 }
+      )
+    }
 
-  return NextResponse.json({ success: true })
+    const service = createServiceClient()
+
+    // Resolve the auth UUID
+    let resolvedAuthId = authUserId?.trim() || null
+
+    if (!resolvedAuthId && userId) {
+      const { data: userRow } = await service
+        .from('users')
+        .select('auth_user_id')
+        .eq('id', userId)
+        .single()
+      resolvedAuthId = userRow?.auth_user_id ?? null
+    }
+
+    if (!resolvedAuthId) {
+      return NextResponse.json(
+        { error: 'Could not find auth user ID for this student' },
+        { status: 400 }
+      )
+    }
+
+    // Reset password via admin API
+    const { error: resetError } = await service.auth.admin.updateUserById(
+      resolvedAuthId,
+      { password }
+    )
+
+    if (resetError) {
+      return NextResponse.json({ error: resetError.message }, { status: 400 })
+    }
+
+    // Mark force_password_reset on users table (new flow)
+    if (userId) {
+      await service
+        .from('users')
+        .update({ force_password_reset: true })
+        .eq('id', userId)
+    }
+
+    // Mark must_change_password on students table (legacy flow)
+    if (studentId) {
+      await service
+        .from('students')
+        .update({ must_change_password: true })
+        .eq('id', studentId)
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (err: any) {
+    console.error('[reset-student-password]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

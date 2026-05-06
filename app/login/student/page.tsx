@@ -4,15 +4,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { createBrowserClient } from '@supabase/ssr'
+import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
+const supabase = createClient()
 
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
-// ─── STUDENT PANEL CONTENT — edit for each institute ─────────────────────────
 const STUDENT_HIGHLIGHTS = [
   { icon: '📅', text: 'Check your attendance anytime' },
   { icon: '📝', text: 'View your exam results & marks' },
@@ -20,7 +16,6 @@ const STUDENT_HIGHLIGHTS = [
   { icon: '💳', text: 'Track fee payment status' },
   { icon: '📚', text: 'Download study resources' },
 ]
-// ──────────────────────────────────────────────────────────────────────────────
 
 export default function StudentLoginPage() {
   const router = useRouter()
@@ -28,11 +23,11 @@ export default function StudentLoginPage() {
   const instituteName = config?.name ?? 'Bansal Classes'
   const logoUrl = config?.logo_url ?? null
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const [error, setError]       = useState('')
+  const [loading, setLoading]   = useState(false)
+  const [mounted, setMounted]   = useState(false)
 
   useEffect(() => { setMounted(true) }, [])
 
@@ -52,7 +47,7 @@ export default function StudentLoginPage() {
 
     const { data: userRow, error: userError } = await supabase
       .from('users')
-      .select('role, name, force_password_reset')
+      .select('role, name')
       .eq('auth_user_id', authData.user.id)
       .single()
 
@@ -70,9 +65,22 @@ export default function StudentLoginPage() {
       return
     }
 
-    // Force password reset if flagged
-    if (userRow.force_password_reset) {
-      router.push('/change-password')
+    // Check must_change_password on students table
+    const { data: studentRow } = await supabase
+      .from('students')
+      .select('must_change_password, account_status')
+      .eq('auth_user_id', authData.user.id)
+      .single()
+
+    if (studentRow?.account_status === 'SUSPENDED') {
+      setError('Your account has been suspended. Contact your institute.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    if (studentRow?.must_change_password) {
+      router.push('/dashboard/student/change-password')
       return
     }
 
@@ -84,14 +92,10 @@ export default function StudentLoginPage() {
     <div className="min-h-screen flex">
 
       {/* ── LEFT: Branded Panel ── */}
-      {/* TODO: Replace bg-gradient with a coaching photo:
-          style={{ backgroundImage: "url('/coaching-photo.jpg')", backgroundSize: 'cover' }}
-          Add overlay: <div className="absolute inset-0 bg-emerald-900/70" /> */}
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12
                       bg-gradient-to-br from-emerald-900 via-teal-800 to-cyan-900
                       text-white relative overflow-hidden">
 
-        {/* Decorative circles */}
         <div className="absolute top-[-80px] right-[-80px] w-[320px] h-[320px]
                         rounded-full bg-white/5 pointer-events-none" />
         <div className="absolute bottom-[-60px] left-[-60px] w-[240px] h-[240px]
@@ -100,28 +104,26 @@ export default function StudentLoginPage() {
         {/* Logo */}
         <div className="relative z-10 flex items-center gap-3">
           {logoUrl ? (
-            <img src={logoUrl} alt={instituteName} className="h-12 w-auto object-contain" />
+            <img src={logoUrl} alt={instituteName}
+                 className="h-12 w-auto object-contain" />
           ) : (
-            <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center
-                            text-2xl font-bold">
+            <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center
+                            justify-center text-2xl font-bold">
               {instituteName.charAt(0)}
             </div>
           )}
           <span className="text-xl font-semibold">{instituteName}</span>
         </div>
 
-        {/* Hero text */}
+        {/* Hero */}
         <div className="relative z-10 space-y-6">
-          {/* TODO: Add real student success photo/illustration here as an <img> */}
           <h1 className="text-4xl font-bold leading-tight">
             Your academics,<br />
             <span className="text-emerald-300">at your fingertips.</span>
           </h1>
           <p className="text-emerald-200 text-lg max-w-xs">
-            {/* TODO: Coaching's student-facing tagline */}
             Track progress, check results, and stay updated — all in one place.
           </p>
-
           <ul className="space-y-3 pt-2">
             {STUDENT_HIGHLIGHTS.map((h, i) => (
               <li key={i} className="flex items-center gap-3 text-emerald-100">
@@ -139,15 +141,15 @@ export default function StudentLoginPage() {
 
       {/* ── RIGHT: Login Form ── */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 bg-white">
-        <div
-          className="w-full max-w-sm space-y-8"
-          style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.4s ease' }}
-        >
-          {/* Mobile-only logo */}
+        <div className="w-full max-w-sm space-y-8"
+             style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.4s ease' }}>
+
+          {/* Mobile logo */}
           <div className="lg:hidden text-center">
-            {logoUrl ? (
-              <img src={logoUrl} alt={instituteName} className="h-10 mx-auto mb-2 object-contain" />
-            ) : null}
+            {logoUrl && (
+              <img src={logoUrl} alt={instituteName}
+                   className="h-10 mx-auto mb-2 object-contain" />
+            )}
             <p className="text-gray-500 text-sm">{instituteName}</p>
           </div>
 
@@ -160,7 +162,8 @@ export default function StudentLoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="email"
+                     className="block text-sm font-medium text-gray-700 mb-1">
                 Email / Login ID
               </label>
               <input
@@ -171,15 +174,16 @@ export default function StudentLoginPage() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="yourname@example.com"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                           disabled:opacity-50 transition"
                 disabled={loading}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+                           focus:outline-none focus:ring-2 focus:ring-emerald-500
+                           focus:border-transparent disabled:opacity-50 transition"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="password"
+                     className="block text-sm font-medium text-gray-700 mb-1">
                 Password
               </label>
               <input
@@ -190,15 +194,16 @@ export default function StudentLoginPage() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-                           disabled:opacity-50 transition"
                 disabled={loading}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+                           focus:outline-none focus:ring-2 focus:ring-emerald-500
+                           focus:border-transparent disabled:opacity-50 transition"
               />
             </div>
 
             {error && (
-              <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <div className="text-sm text-red-600 bg-red-50 border border-red-200
+                              rounded-lg px-3 py-2">
                 {error}
               </div>
             )}
@@ -215,9 +220,9 @@ export default function StudentLoginPage() {
                 <span className="flex items-center justify-center gap-2">
                   <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
                     <circle className="opacity-25" cx="12" cy="12" r="10"
-                            stroke="currentColor" strokeWidth="4"/>
+                            stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor"
-                          d="M4 12a8 8 0 018-8v8H4z"/>
+                          d="M4 12a8 8 0 018-8v8H4z" />
                   </svg>
                   Signing in…
                 </span>
@@ -227,13 +232,14 @@ export default function StudentLoginPage() {
 
           <p className="text-center text-sm text-gray-500">
             Are you an admin?{' '}
-            <Link href="/login" className="text-emerald-700 hover:underline font-medium">
+            <Link href="/login"
+                  className="text-emerald-700 hover:underline font-medium">
               Admin login →
             </Link>
           </p>
 
-          {/* ── HELP TEXT ── */}
-          <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-500 space-y-1">
+          <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-3
+                          text-xs text-gray-500 space-y-1">
             <p className="font-medium text-gray-600">Having trouble logging in?</p>
             <p>Your login email and password were given to you by the institute.</p>
             <p>Contact your admin if you need a password reset.</p>

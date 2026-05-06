@@ -3,167 +3,244 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-const supabase = createClient()
 
-type Batch = { id: string; name: string | null }
+const supabase = createClient()
+const INPUT = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-white'
+
 type Exam = {
   id: string
-  title: string
-  subject: string | null
-  exam_date: string | null
-  total_marks: number | null
-  batch_id: string | null
-  is_published: boolean
-  batches: { name: string | null }[] | null
+  name: string
+  date: string
+  max_marks: number
+  batch_id: string
+  batch_name?: string
+  result_count?: number
 }
 
-export default function AdminExamsPage() {
-  const [batches, setBatches] = useState<Batch[]>([])
-  const [exams, setExams] = useState<Exam[]>([])
-  const [form, setForm] = useState({ title: '', subject: '', exam_date: '', total_marks: '', batch_id: '' })
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(true)
+type Batch = { id: string; name: string }
 
-  const loadAll = async () => {
-    setLoading(true)
-    const [batchRes, examRes] = await Promise.all([
+const EMPTY = { name: '', date: '', max_marks: '', batch_id: '' }
+
+export default function ExamsPage() {
+  const [exams, setExams] = useState<Exam[]>([])
+  const [batches, setBatches] = useState<Batch[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState(EMPTY)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [batchFilter, setBatchFilter] = useState('')
+  const [deleting, setDeleting] = useState<string | null>(null)
+
+  async function load() {
+    const [{ data: examList }, { data: batchList }, { data: marksCounts }] = await Promise.all([
+      supabase.from('exams').select('id, name, date, max_marks, batch_id, batches(name)').order('date', { ascending: false }),
       supabase.from('batches').select('id, name').eq('is_active', true).order('name'),
-      supabase.from('exams').select('id, title, subject, exam_date, total_marks, batch_id, is_published, batches(name)').order('exam_date', { ascending: false }),
+      supabase.from('marks').select('exam_id'),
     ])
-    setBatches((batchRes.data ?? []) as Batch[])
-    setExams((examRes.data ?? []) as Exam[])
+
+    const countMap = new Map<string, number>()
+    ;(marksCounts ?? []).forEach((m: any) => {
+      countMap.set(m.exam_id, (countMap.get(m.exam_id) ?? 0) + 1)
+    })
+
+    setExams((examList ?? []).map((e: any) => ({
+      id: e.id,
+      name: e.name,
+      date: e.date,
+      max_marks: e.max_marks,
+      batch_id: e.batch_id,
+      batch_name: e.batches?.name ?? '—',
+      result_count: countMap.get(e.id) ?? 0,
+    })))
+    setBatches(batchList ?? [])
     setLoading(false)
   }
 
-  useEffect(() => { loadAll() }, [])
+  useEffect(() => { load() }, [])
 
-  const set = (key: string, val: string) => setForm(f => ({ ...f, [key]: val }))
+  function set(k: string, v: string) { setForm(p => ({ ...p, [k]: v })) }
 
-  const handleCreate = async (e: React.FormEvent) => {
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.title.trim() || !form.batch_id) { setMessage('Title and batch are required.'); return }
-    setSaving(true); setMessage('')
-
+    if (!form.name.trim() || !form.date || !form.batch_id) {
+      setError('Name, date and batch are required.')
+      return
+    }
+    setSaving(true); setError('')
     const { error } = await supabase.from('exams').insert({
-      title: form.title.trim(),
-      subject: form.subject.trim() || null,
-      exam_date: form.exam_date || null,
-      total_marks: form.total_marks ? Number(form.total_marks) : null,
+      name: form.name.trim(),
+      date: form.date,
+      max_marks: form.max_marks ? parseInt(form.max_marks) : 100,
       batch_id: form.batch_id,
-      is_published: false,
     })
-
+    if (error) { setError(error.message); setSaving(false); return }
+    setForm(EMPTY); setShowForm(false); load()
     setSaving(false)
-    if (error) { setMessage(error.message); return }
-    setForm({ title: '', subject: '', exam_date: '', total_marks: '', batch_id: '' })
-    setMessage('Exam created!')
-    await loadAll()
   }
 
-  const togglePublish = async (exam: Exam) => {
-    await supabase.from('exams').update({ is_published: !exam.is_published }).eq('id', exam.id)
-    await loadAll()
-  }
-
-  const deleteExam = async (id: string) => {
-    if (!window.confirm('Delete this exam and all its marks?')) return
-    await supabase.from('exam_results').delete().eq('exam_id', id)
+  async function handleDelete(id: string) {
+    if (!confirm('Delete this exam and all its marks? This cannot be undone.')) return
+    setDeleting(id)
+    await supabase.from('marks').delete().eq('exam_id', id)
     await supabase.from('exams').delete().eq('id', id)
-    await loadAll()
+    setExams(prev => prev.filter(e => e.id !== id))
+    setDeleting(null)
   }
+
+  const filtered = batchFilter
+    ? exams.filter(e => e.batch_id === batchFilter)
+    : exams
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Exams & Results</h1>
+    <div className="space-y-5 max-w-5xl mx-auto">
 
-      <form onSubmit={handleCreate} className="bg-white rounded-xl border border-gray-200 p-5 mb-8 space-y-4">
-        <h2 className="font-semibold text-gray-700">Create New Exam</h2>
-
-        {message && (
-          <p className={`text-sm px-3 py-2 rounded-lg ${message.includes('!') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
-            {message}
-          </p>
-        )}
-
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Exam Title *</label>
-            <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Unit Test 1 – Physics"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
-            <select value={form.batch_id} onChange={e => set('batch_id', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-              <option value="">Select batch</option>
-              {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-            <input value={form.subject} onChange={e => set('subject', e.target.value)} placeholder="e.g. Maths"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input type="date" value={form.exam_date} onChange={e => set('exam_date', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Total Marks</label>
-            <input type="number" value={form.total_marks} onChange={e => set('total_marks', e.target.value)} placeholder="e.g. 100"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          </div>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Exams & Results</h1>
+          <p className="text-sm text-gray-500 mt-0.5">{filtered.length} exams</p>
         </div>
-
-        <button type="submit" disabled={saving}
-          className="bg-teal-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition">
-          {saving ? 'Creating...' : 'Create Exam'}
+        <button
+          onClick={() => { setShowForm(p => !p); setError('') }}
+          className="px-4 py-2 bg-blue-700 text-white text-sm font-medium rounded-lg hover:bg-blue-800 transition"
+        >
+          {showForm ? 'Cancel' : '+ New Exam'}
         </button>
-      </form>
+      </div>
 
-      {loading ? (
-        <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />)}</div>
-      ) : exams.length === 0 ? (
-        <p className="text-center text-gray-400 py-10">No exams yet.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      {/* Create form */}
+      {showForm && (
+        <form onSubmit={handleCreate}
+          className="bg-white border border-blue-200 rounded-xl px-6 py-5 space-y-4">
+          <p className="text-sm font-semibold text-gray-700">Create New Exam</p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Exam Name *</label>
+              <input value={form.name} onChange={e => set('name', e.target.value)}
+                placeholder="e.g. Unit Test 1 – Physics" className={INPUT} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
+              <select value={form.batch_id} onChange={e => set('batch_id', e.target.value)} className={INPUT}>
+                <option value="">Select batch…</option>
+                {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+              <input type="date" value={form.date} onChange={e => set('date', e.target.value)} className={INPUT} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Max Marks <span className="text-gray-400 font-normal">(default 100)</span>
+              </label>
+              <input type="number" value={form.max_marks} onChange={e => set('max_marks', e.target.value)}
+                placeholder="100" className={INPUT} />
+            </div>
+          </div>
+          {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+          <div className="flex gap-3">
+            <button type="submit" disabled={saving}
+              className="px-4 py-2 bg-blue-700 text-white text-sm font-medium rounded-lg hover:bg-blue-800 disabled:opacity-50 transition">
+              {saving ? 'Creating…' : 'Create Exam'}
+            </button>
+            <button type="button" onClick={() => { setShowForm(false); setError('') }}
+              className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Filter */}
+      <div className="flex items-center gap-3">
+        <select value={batchFilter} onChange={e => setBatchFilter(e.target.value)}
+          className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+          <option value="">All Batches</option>
+          {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+      </div>
+
+      {/* Exams table */}
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
-              <tr>
-                <th className="px-4 py-3 text-left">Exam</th>
-                <th className="px-4 py-3 text-left">Batch</th>
-                <th className="px-4 py-3 text-left">Date</th>
-                <th className="px-4 py-3 text-left">Marks</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">Actions</th>
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th className="text-left px-5 py-3">Exam</th>
+                <th className="text-left px-4 py-3 hidden sm:table-cell">Batch</th>
+                <th className="text-left px-4 py-3 hidden md:table-cell">Date</th>
+                <th className="text-left px-4 py-3 hidden md:table-cell">Max Marks</th>
+                <th className="text-left px-4 py-3">Results</th>
+                <th className="text-right px-5 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-              {exams.map(exam => (
-                <tr key={exam.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-800">
-                    {exam.title}
-                    {exam.subject && <span className="ml-2 text-xs text-gray-400">· {exam.subject}</span>}
+            <tbody className="divide-y divide-gray-50">
+              {loading && [...Array(4)].map((_, i) => (
+                <tr key={i} className="animate-pulse">
+                  <td className="px-5 py-4"><div className="h-4 bg-gray-200 rounded w-40" /></td>
+                  <td className="px-4 py-4 hidden sm:table-cell"><div className="h-4 bg-gray-100 rounded w-24" /></td>
+                  <td className="px-4 py-4 hidden md:table-cell"><div className="h-4 bg-gray-100 rounded w-20" /></td>
+                  <td className="px-4 py-4 hidden md:table-cell"><div className="h-4 bg-gray-100 rounded w-12" /></td>
+                  <td className="px-4 py-4"><div className="h-4 bg-gray-100 rounded w-16" /></td>
+                  <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-24 ml-auto" /></td>
+                </tr>
+              ))}
+              {!loading && filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center text-gray-400 text-sm">
+                    No exams found. Create your first exam above.
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{exam.batches?.[0]?.name ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-500">
-                    {exam.exam_date ? new Date(exam.exam_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                </tr>
+              )}
+              {!loading && filtered.map(exam => (
+                <tr key={exam.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-5 py-4">
+                    <p className="font-medium text-gray-900">{exam.name}</p>
+                    <p className="text-xs text-gray-400 sm:hidden">{exam.batch_name}</p>
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{exam.total_marks ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${exam.is_published ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                      {exam.is_published ? 'Published' : 'Draft'}
+                  <td className="px-4 py-4 hidden sm:table-cell">
+                    <span className="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full font-medium">
+                      {exam.batch_name}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-3 text-sm">
-                      <Link href={`/dashboard/admin/exams/${exam.id}/marks`} className="text-teal-600 hover:underline">Enter Marks</Link>
-                      <button onClick={() => togglePublish(exam)} className="text-gray-500 hover:text-gray-700">
-                        {exam.is_published ? 'Unpublish' : 'Publish'}
+                  <td className="px-4 py-4 hidden md:table-cell text-gray-600">
+                    {new Date(exam.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </td>
+                  <td className="px-4 py-4 hidden md:table-cell text-gray-600 tabular-nums">
+                    {exam.max_marks}
+                  </td>
+                  <td className="px-4 py-4">
+                    {exam.result_count && exam.result_count > 0 ? (
+                      <span className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-medium">
+                        {exam.result_count} entered
+                      </span>
+                    ) : (
+                      <span className="text-xs bg-amber-50 text-amber-600 px-2 py-0.5 rounded-full font-medium">
+                        Pending
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex items-center justify-end gap-3 text-xs">
+                      <Link href={`/dashboard/admin/exams/${exam.id}/marks`}
+                        className="text-blue-600 hover:underline font-medium">
+                        Enter Marks
+                      </Link>
+                      <span className="text-gray-200">|</span>
+                      <Link href={`/dashboard/admin/exams/${exam.id}/edit`}
+                        className="text-gray-500 hover:underline">
+                        Edit
+                      </Link>
+                      <span className="text-gray-200">|</span>
+                      <button
+                        onClick={() => handleDelete(exam.id)}
+                        disabled={deleting === exam.id}
+                        className="text-red-500 hover:underline disabled:opacity-40"
+                      >
+                        {deleting === exam.id ? '…' : 'Delete'}
                       </button>
-                      <button onClick={() => deleteExam(exam.id)} className="text-red-400 hover:text-red-600">Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -171,7 +248,7 @@ export default function AdminExamsPage() {
             </tbody>
           </table>
         </div>
-      )}
+      </div>
     </div>
   )
 }

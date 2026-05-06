@@ -1,238 +1,250 @@
 // app/dashboard/student/fees/page.tsx
-// @ts-nocheck
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import type { FeeInstallment } from '@/lib/types'
-import { StatusBadge } from '@/components/ui/StatusBadge'
-import { StatCard } from '@/components/ui/StatCard'
 
 const supabase = createClient()
 
-const fmt = (n: number | null) => (n != null ? `₹${n.toLocaleString('en-IN')}` : '—')
-const fmtDate = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
-const isOverdue = (item: FeeInstallment) =>
-  item.status !== 'PAID' && item.duedate && new Date(item.duedate) < new Date()
+type Installment = {
+  id: string
+  installment_no: number
+  label: string | null
+  due_date: string
+  amount: number
+  status: string
+  paid_at: string | null
+  payment_request_status: string
+  payment_request_note: string | null
+  notes: string | null
+}
 
 export default function StudentFeesPage() {
-  const [installments, setInstallments] = useState<FeeInstallment[]>([])
+  const [installments, setInstallments] = useState<Installment[]>([])
   const [loading, setLoading] = useState(true)
-  const [message, setMessage] = useState('')
+  const [requesting, setRequesting] = useState<string | null>(null)
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true)
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          setMessage('Not logged in.')
-          return
-        }
+  const totalAmount = installments.reduce((s, i) => s + i.amount, 0)
+  const totalPaid = installments.filter(i => i.status === 'PAID').reduce((s, i) => s + i.amount, 0)
+  const totalDue = totalAmount - totalPaid
+  const overdue = installments.filter(i =>
+    i.status === 'UNPAID' && new Date(i.due_date) < new Date()
+  ).length
 
-        const { data: stuData, error: stuErr } = await supabase
-          .from('students')
-          .select('id')
-          .eq('userid', user.id)
-          .single()
+  useEffect(() => { load() }, [])
 
-        if (stuErr || !stuData) {
-          setMessage('Student profile not found.')
-          return
-        }
+  async function load() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) { setLoading(false); return }
 
-        const { data, error } = await supabase
-          .from('feeinstallments')
-          .select('*')
-          .eq('studentid', stuData.id)
-          .order('duedate', { ascending: true })
+    const { data: studentData } = await supabase
+      .from('students')
+      .select('id')
+      .eq('auth_user_id', user.id)
+      .single()
 
-        if (error) {
-          setMessage(`Error: ${error.message}`)
-          return
-        }
+    if (!studentData) { setLoading(false); return }
 
-        setInstallments((data ?? []) as FeeInstallment[])
-      } catch {
-        setMessage('Unexpected error loading fees.')
-      } finally {
-        setLoading(false)
-      }
+    const { data } = await supabase
+      .from('fee_installments')
+      .select('id, installment_no, label, due_date, amount, status, paid_at, payment_request_status, payment_request_note, notes')
+      .eq('student_id', studentData.id)
+      .order('installment_no')
+
+    setInstallments(data ?? [])
+    setLoading(false)
+  }
+
+  async function requestPayment(installmentId: string) {
+    setRequesting(installmentId)
+    setMessage(null)
+
+    const { error } = await supabase
+      .from('fee_installments')
+      .update({
+        payment_request_status: 'REQUESTED',
+        payment_requested_at: new Date().toISOString(),
+      })
+      .eq('id', installmentId)
+
+    if (error) {
+      setMessage({ type: 'error', text: 'Could not send request. Try again.' })
+    } else {
+      setMessage({ type: 'success', text: 'Payment request sent to admin.' })
+      load()
     }
+    setRequesting(null)
+    setTimeout(() => setMessage(null), 5000)
+  }
 
-    load()
-  }, [])
+  const statusConfig: Record<string, { label: string; cls: string }> = {
+    PAID:   { label: 'Paid',   cls: 'bg-green-50 text-green-700 border-green-100' },
+    UNPAID: { label: 'Unpaid', cls: 'bg-red-50 text-red-600 border-red-100' },
+  }
 
-  const stats = useMemo(() => {
-    const paid = installments.filter(i => i.status === 'PAID')
-    const unpaid = installments.filter(i => i.status !== 'PAID')
-    const overdue = installments.filter(isOverdue)
-    return {
-      totalDue: installments.reduce((s, i) => s + (i.amount ?? 0), 0),
-      paid: paid.reduce((s, i) => s + (i.amount ?? 0), 0),
-      pending: unpaid.reduce((s, i) => s + (i.amount ?? 0), 0),
-      overdueCount: overdue.length,
-    }
-  }, [installments])
-
-  const nextDue = useMemo(
-    () =>
-      installments
-        .filter(i => i.status !== 'PAID')
-        .sort(
-          (a, b) =>
-            new Date(a.duedate ?? 0).getTime() -
-            new Date(b.duedate ?? 0).getTime(),
-        )[0] ?? null,
-    [installments],
-  )
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <p className="text-gray-400 text-sm">Loading your fees…</p>
-      </div>
-    )
+  const requestConfig: Record<string, { label: string; cls: string }> = {
+    NONE:     { label: '',          cls: '' },
+    REQUESTED:{ label: 'Requested', cls: 'bg-amber-50 text-amber-700 border-amber-100' },
+    APPROVED: { label: 'Approved',  cls: 'bg-green-50 text-green-700 border-green-100' },
+    REJECTED: { label: 'Rejected',  cls: 'bg-red-50 text-red-600 border-red-100' },
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">My Fees</h1>
-
-      {message && (
-        <div className="rounded-lg px-4 py-3 text-sm border bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400">
-          {message}
-        </div>
-      )}
-
-      {nextDue && (
-        <div
-          className={`rounded-xl px-5 py-4 border flex items-start gap-3 ${
-            isOverdue(nextDue)
-              ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800'
-              : 'bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-800'
-          }`}
-        >
-          <span className="text-xl mt-0.5">{isOverdue(nextDue) ? '🚨' : '📅'}</span>
-          <div>
-            <p
-              className={`text-sm font-semibold ${
-                isOverdue(nextDue)
-                  ? 'text-red-700 dark:text-red-400'
-                  : 'text-amber-700 dark:text-amber-400'
-              }`}
-            >
-              {isOverdue(nextDue) ? 'Overdue Payment' : 'Next Payment Due'}
-            </p>
-            <p
-              className={`text-sm ${
-                isOverdue(nextDue)
-                  ? 'text-red-600 dark:text-red-300'
-                  : 'text-amber-600 dark:text-amber-300'
-              }`}
-            >
-              <strong>{nextDue.label}</strong> — {fmt(nextDue.amount)} due on{' '}
-              {fmtDate(nextDue.duedate)}
-            </p>
-            <p
-              className={`text-xs mt-1 ${
-                isOverdue(nextDue) ? 'text-red-500' : 'text-amber-500'
-              }`}
-            >
-              Please contact your institute administrator to clear this payment.
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <StatCard label="Total Fees" value={fmt(stats.totalDue)} />
-        <StatCard label="Amount Paid" value={fmt(stats.paid)} accent="green" />
-        <StatCard
-          label="Amount Pending"
-          value={fmt(stats.pending)}
-          accent={stats.overdueCount > 0 ? 'red' : 'amber'}
-          sub={stats.overdueCount > 0 ? `${stats.overdueCount} overdue` : undefined}
-        />
+    <div className="max-w-4xl mx-auto space-y-5">
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Fee Details</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Your installments and payment status</p>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
-        {installments.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-gray-400 text-sm">No fee records found.</p>
-            <p className="text-gray-400 text-xs mt-1">
-              Contact your administrator if you believe this is an error.
-            </p>
+      {loading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-24 bg-white border border-gray-100 rounded-xl animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* Summary cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
+              <p className="text-xs text-gray-500 font-medium">Total Fees</p>
+              <p className="text-xl font-bold text-gray-900 tabular-nums mt-1">
+                ₹{totalAmount.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
+              <p className="text-xs text-gray-500 font-medium">Paid</p>
+              <p className="text-xl font-bold text-green-600 tabular-nums mt-1">
+                ₹{totalPaid.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
+              <p className="text-xs text-gray-500 font-medium">Due</p>
+              <p className="text-xl font-bold text-red-600 tabular-nums mt-1">
+                ₹{totalDue.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
+              <p className="text-xs text-gray-500 font-medium">Overdue</p>
+              <p className={`text-xl font-bold tabular-nums mt-1 ${overdue > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                {overdue}
+              </p>
+              <p className="text-xs text-gray-400">installment{overdue !== 1 ? 's' : ''}</p>
+            </div>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    #
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Description
-                  </th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Amount
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Due Date
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Status
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    Paid On
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
-                {installments.map(item => {
-                  const overdue = isOverdue(item)
+
+          {/* Message */}
+          {message && (
+            <div className={`px-4 py-3 rounded-lg text-sm border ${
+              message.type === 'success'
+                ? 'bg-green-50 text-green-700 border-green-100'
+                : 'bg-red-50 text-red-700 border-red-100'
+            }`}>{message.text}</div>
+          )}
+
+          {/* Installments */}
+          {installments.length === 0 ? (
+            <div className="bg-white border border-gray-200 rounded-xl py-16
+                            flex flex-col items-center text-gray-400">
+              <span className="text-4xl mb-3">💳</span>
+              <p className="text-sm font-medium text-gray-500">No fee installments yet</p>
+            </div>
+          ) : (
+            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="divide-y divide-gray-50">
+                {installments.map(inst => {
+                  const sc = statusConfig[inst.status] ?? { label: inst.status, cls: 'bg-gray-100 text-gray-600 border-gray-200' }
+                  const rc = requestConfig[inst.payment_request_status] ?? requestConfig['NONE']
+                  const isOverdue = inst.status === 'UNPAID' && new Date(inst.due_date) < new Date()
+                  const canRequest = inst.status === 'UNPAID' && inst.payment_request_status === 'NONE'
+
                   return (
-                    <tr
-                      key={item.id}
-                      className={`transition-colors ${
-                        overdue
-                          ? 'bg-red-50/40 dark:bg-red-900/10 hover:bg-red-50 dark:hover:bg-red-900/20'
-                          : 'hover:bg-gray-50 dark:hover:bg-gray-700/30'
-                      }`}
-                    >
-                      <td className="px-4 py-3 text-gray-400 dark:text-gray-500 tabular-nums">
-                        {item.installmentno ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">
-                        {item.label ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-gray-900 dark:text-gray-100">
-                        {fmt(item.amount)}
-                      </td>
-                      <td className="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                        {fmtDate(item.duedate)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={item.status} dueDate={item.duedate} />
-                      </td>
-                      <td className="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap text-xs">
-                        {item.paidat ? fmtDate(item.paidat) : '—'}
-                      </td>
-                    </tr>
+                    <div key={inst.id}
+                         className={`flex items-start gap-4 px-5 py-4
+                                     ${isOverdue ? 'bg-red-50/30' : ''}`}>
+                      {/* Installment number */}
+                      <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center
+                                      text-xs font-bold text-gray-600 flex-shrink-0 mt-0.5">
+                        {inst.installment_no}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold text-gray-900">
+                            {inst.label || `Installment ${inst.installment_no}`}
+                          </p>
+                          <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${sc.cls}`}>
+                            {sc.label}
+                          </span>
+                          {rc.label && (
+                            <span className={`text-xs px-2 py-0.5 rounded-full border ${rc.cls}`}>
+                              {rc.label}
+                            </span>
+                          )}
+                          {isOverdue && (
+                            <span className="text-xs text-red-600 font-medium">⚠ Overdue</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-0.5 flex-wrap text-xs text-gray-500">
+                          <span>Due: {new Date(inst.due_date).toLocaleDateString('en-IN', {
+                            day: 'numeric', month: 'short', year: 'numeric',
+                          })}</span>
+                          {inst.paid_at && (
+                            <span className="text-green-600">
+                              Paid: {new Date(inst.paid_at).toLocaleDateString('en-IN', {
+                                day: 'numeric', month: 'short', year: 'numeric',
+                              })}
+                            </span>
+                          )}
+                        </div>
+                        {inst.payment_request_status === 'REJECTED' && inst.payment_request_note && (
+                          <p className="text-xs text-red-600 mt-1">
+                            Rejection note: {inst.payment_request_note}
+                          </p>
+                        )}
+                        {inst.notes && (
+                          <p className="text-xs text-gray-400 mt-1">{inst.notes}</p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 flex-shrink-0 text-right">
+                        <p className="text-sm font-bold text-gray-900 tabular-nums">
+                          ₹{inst.amount.toLocaleString('en-IN')}
+                        </p>
+                        {canRequest && (
+                          <button
+                            onClick={() => requestPayment(inst.id)}
+                            disabled={requesting === inst.id}
+                            className="text-xs px-3 py-1.5 bg-blue-700 text-white rounded-lg
+                                       hover:bg-blue-800 transition disabled:opacity-50 font-medium"
+                          >
+                            {requesting === inst.id ? '…' : 'Mark Paid'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   )
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-700/50">
-          <p className="text-xs text-gray-400 dark:text-gray-500">
-            For any discrepancy in fee records, please contact your institute administrator.
+              </div>
+
+              {/* Footer total */}
+              <div className="flex items-center justify-between px-5 py-3 bg-gray-50 border-t border-gray-200">
+                <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                  Total
+                </span>
+                <span className="text-sm font-bold text-gray-900 tabular-nums">
+                  ₹{totalAmount.toLocaleString('en-IN')}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <p className="text-xs text-gray-400 text-center">
+            To report a payment issue, contact the admin. Click "Mark Paid" to notify admin after you've paid.
           </p>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   )
 }

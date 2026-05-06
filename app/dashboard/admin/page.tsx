@@ -67,10 +67,15 @@ export default function AdminDashboardPage() {
           id: e.id,
           title: e.title,
           exam_date: e.exam_date,
-          batch_name: e.batches?.name ?? '—',
+          // Cast here — Supabase returns the join as array OR object depending on FK type
+          batch_name: Array.isArray(e.batches)
+            ? (e.batches[0]?.name ?? '—')
+            : (e.batches?.name ?? '—'),
         })),
         pendingFees: (pendingFeesRaw ?? []).map((f: any) => ({
-          student_name: f.users?.name ?? '—',
+          student_name: Array.isArray(f.users)
+            ? (f.users[0]?.name ?? '—')
+            : (f.users?.name ?? '—'),
           amount: f.amount,
           due_date: f.due_date,
         })),

@@ -1,143 +1,140 @@
 // app/dashboard/admin/students/[studentId]/edit/page.tsx
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
 
-type Batch = { id: string; name: string }
+type Batch = { id: string; name: string; academic_year: string | null }
+
+const STREAMS = ['PCM', 'PCB', 'PCMB', 'Commerce', 'Arts', 'Foundation', 'Other']
+const CLASSES = ['6th', '7th', '8th', '9th', '10th', '11th', '12th', 'Dropper', 'Other']
 
 export default function EditStudentPage() {
   const router = useRouter()
-  const { studentId } = useParams<{ studentId: string }>()
+  const params = useParams()
+  const studentId = params?.studentId as string
 
   const [batches, setBatches] = useState<Batch[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [resetting, setResetting] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [notFound, setNotFound] = useState(false)
 
   const [form, setForm] = useState({
     name: '',
-    email: '',
+    student_code: '',
+    dob: '',
+    gender: '',
     phone: '',
-    address: '',
-    parent_name: '',
     parent_phone: '',
+    address: '',
+    class_level: '',
+    stream: '',
     batch_id: '',
-    login_id: '',
-    is_active: true,
+    login_email: '',
+    is_login_enabled: true,
+    must_change_password: false,
+    account_status: 'ACTIVE',
   })
 
   useEffect(() => {
+    if (!studentId) return
     async function load() {
-      const [{ data: student }, { data: batchList }] = await Promise.all([
-        supabase
-          .from('users')
-          .select(`id, name, email, phone, address, parent_name, parent_phone,
-                   login_id, is_active,
-                   batch_enrollments(batch_id, batches(name))`)
-          .eq('id', studentId)
-          .single(),
-        supabase.from('batches').select('id, name').order('name'),
+      const [{ data: batchData }, { data: student, error: sErr }] = await Promise.all([
+        supabase.from('batches').select('id, name, academic_year').order('name'),
+        supabase.from('students').select('*').eq('id', studentId).single(),
       ])
 
-      if (student) {
-        setForm({
-          name: student.name ?? '',
-          email: student.email ?? '',
-          phone: student.phone ?? '',
-          address: student.address ?? '',
-          parent_name: student.parent_name ?? '',
-          parent_phone: student.parent_phone ?? '',
-          batch_id: student.batch_enrollments?.[0]?.batch_id ?? '',
-          login_id: student.login_id ?? '',
-          is_active: student.is_active ?? true,
-        })
-      }
-      setBatches(batchList ?? [])
+      setBatches(batchData ?? [])
+
+      if (sErr || !student) { setNotFound(true); setLoading(false); return }
+
+      setForm({
+        name:                student.name ?? '',
+        student_code:        student.student_code ?? '',
+        dob:                 student.dob ?? '',
+        gender:              student.gender ?? '',
+        phone:               student.phone ?? '',
+        parent_phone:        student.parent_phone ?? '',
+        address:             student.address ?? '',
+        class_level:         student.class_level ?? '',
+        stream:              student.stream ?? '',
+        batch_id:            student.batch_id ?? '',
+        login_email:         student.login_email ?? '',
+        is_login_enabled:    student.is_login_enabled ?? true,
+        must_change_password: student.must_change_password ?? false,
+        account_status:      student.account_status ?? 'ACTIVE',
+      })
       setLoading(false)
     }
     load()
   }, [studentId])
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
-    const { name, value, type } = e.target
-    setForm(f => ({
-      ...f,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-    }))
+  function set(field: string, value: any) {
+    setForm(prev => ({ ...prev, [field]: value }))
+    setError('')
   }
 
-  async function handleSave(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!form.name.trim()) { setError('Student name is required.'); return }
+    if (!form.class_level) { setError('Class is required.'); return }
+
     setSaving(true)
     setError('')
-    setSuccess('')
 
-    const { error: updateError } = await supabase
-      .from('users')
+    const { error: updateErr } = await supabase
+      .from('students')
       .update({
-        name: form.name.trim(),
-        phone: form.phone.trim() || null,
-        address: form.address.trim() || null,
-        parent_name: form.parent_name.trim() || null,
-        parent_phone: form.parent_phone.trim() || null,
-        login_id: form.login_id.trim() || form.email,
-        is_active: form.is_active,
+        name:                 form.name.trim(),
+        student_code:         form.student_code.trim() || null,
+        dob:                  form.dob || null,
+        gender:               form.gender || null,
+        phone:                form.phone.trim() || null,
+        parent_phone:         form.parent_phone.trim() || null,
+        address:              form.address.trim() || null,
+        class_level:          form.class_level || null,
+        stream:               form.stream || null,
+        batch_id:             form.batch_id || null,
+        login_email:          form.login_email.trim().toLowerCase() || null,
+        is_login_enabled:     form.is_login_enabled,
+        must_change_password: form.must_change_password,
+        account_status:       form.account_status,
       })
       .eq('id', studentId)
 
-    if (updateError) {
-      setError(updateError.message)
+    if (updateErr) {
+      setError(updateErr.message)
       setSaving(false)
       return
     }
 
-    // Update batch enrollment if changed
-    if (form.batch_id) {
-      // Upsert enrollment
-      await supabase.from('batch_enrollments').upsert(
-        { user_id: studentId, batch_id: form.batch_id },
-        { onConflict: 'user_id' }
-      )
-    } else {
-      // Remove enrollment if cleared
-      await supabase.from('batch_enrollments').delete().eq('user_id', studentId)
-    }
-
-    setSuccess('Student updated successfully.')
-    setSaving(false)
-    setTimeout(() => router.push('/dashboard/admin/students'), 1200)
-  }
-
-  async function handleResetPassword() {
-    setResetting(true)
-    setError('')
-    const newPassword = 'Bansal@' + Math.floor(1000 + Math.random() * 9000)
-    const res = await fetch('/api/admin/reset-student-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: studentId, new_password: newPassword }),
-    })
-    const result = await res.json()
-    if (!res.ok) {
-      setError(result.error ?? 'Reset failed.')
-    } else {
-      setSuccess(`Password reset to: ${newPassword} — share this with the student.`)
-    }
-    setResetting(false)
+    router.push('/dashboard/admin/students')
+    router.refresh()
   }
 
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto space-y-4 animate-pulse">
-        <div className="h-8 bg-gray-200 rounded w-48" />
-        <div className="h-96 bg-gray-200 rounded-xl" />
+        <div className="h-7 bg-gray-200 rounded w-48" />
+        <div className="h-96 bg-gray-100 rounded-xl" />
+      </div>
+    )
+  }
+
+  if (notFound) {
+    return (
+      <div className="max-w-2xl mx-auto text-center py-20">
+        <p className="text-4xl mb-4">🔍</p>
+        <p className="text-gray-700 font-medium">Student not found</p>
+        <Link href="/dashboard/admin/students"
+              className="mt-4 inline-block text-sm text-blue-600 hover:underline">
+          ← Back to Students
+        </Link>
       </div>
     )
   }
@@ -148,139 +145,191 @@ export default function EditStudentPage() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Link href="/dashboard/admin/students"
-              className="text-gray-400 hover:text-gray-600 transition">
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7"/>
-          </svg>
+              className="text-sm text-gray-500 hover:text-gray-700">
+          ← Students
         </Link>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">Edit Student</h1>
-          <p className="text-sm text-gray-500">{form.email}</p>
-        </div>
+        <span className="text-gray-300">/</span>
+        <h1 className="text-xl font-bold text-gray-900">Edit Student</h1>
       </div>
 
-      <form onSubmit={handleSave} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <form onSubmit={handleSubmit}>
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
 
-        {/* Personal Info */}
-        <div className="px-6 py-5 border-b border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Personal Information</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-              <input name="name" type="text" required value={form.name} onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          {/* ── Personal Information ── */}
+          <div className="p-6 space-y-5">
+            <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+              Personal Information
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Full Name *">
+                <input type="text" value={form.name} onChange={e => set('name', e.target.value)}
+                       placeholder="e.g. Rahul Sharma" className={inputCls} required />
+              </Field>
+              <Field label="Student Code">
+                <input type="text" value={form.student_code}
+                       onChange={e => set('student_code', e.target.value)}
+                       placeholder="e.g. BS2024001" className={inputCls} />
+              </Field>
+              <Field label="Date of Birth">
+                <input type="date" value={form.dob} onChange={e => set('dob', e.target.value)}
+                       className={inputCls} />
+              </Field>
+              <Field label="Gender">
+                <select value={form.gender} onChange={e => set('gender', e.target.value)}
+                        className={inputCls}>
+                  <option value="">Select</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </Field>
+              <Field label="Student Phone">
+                <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)}
+                       placeholder="10-digit mobile" className={inputCls} />
+              </Field>
+              <Field label="Parent Phone">
+                <input type="tel" value={form.parent_phone}
+                       onChange={e => set('parent_phone', e.target.value)}
+                       placeholder="10-digit mobile" className={inputCls} />
+              </Field>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input name="email" type="email" value={form.email} disabled
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500 cursor-not-allowed" />
-              <p className="text-xs text-gray-400 mt-1">Email cannot be changed here</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-              <input name="phone" type="tel" value={form.phone} onChange={handleChange}
-                placeholder="9876543210"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-              <textarea name="address" rows={2} value={form.address} onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+
+            <Field label="Address">
+              <textarea value={form.address} onChange={e => set('address', e.target.value)}
+                        rows={2} placeholder="Full address" className={inputCls} />
+            </Field>
+          </div>
+
+          <div className="border-t border-gray-100" />
+
+          {/* ── Academic Details ── */}
+          <div className="p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+              Academic Details
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Field label="Class *">
+                <select value={form.class_level} onChange={e => set('class_level', e.target.value)}
+                        className={inputCls} required>
+                  <option value="">Select class</option>
+                  {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </Field>
+              <Field label="Stream">
+                <select value={form.stream} onChange={e => set('stream', e.target.value)}
+                        className={inputCls}>
+                  <option value="">Select</option>
+                  {STREAMS.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </Field>
+              <Field label="Batch">
+                <select value={form.batch_id} onChange={e => set('batch_id', e.target.value)}
+                        className={inputCls}>
+                  <option value="">No batch</option>
+                  {batches.map(b => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}{b.academic_year ? ` (${b.academic_year})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             </div>
           </div>
-        </div>
 
-        {/* Parent Info */}
-        <div className="px-6 py-5 border-b border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Parent / Guardian</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Parent Name</label>
-              <input name="parent_name" type="text" value={form.parent_name} onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Parent Phone</label>
-              <input name="parent_phone" type="tel" value={form.parent_phone} onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-        </div>
+          <div className="border-t border-gray-100" />
 
-        {/* Enrollment */}
-        <div className="px-6 py-5 border-b border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Enrollment & Access</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Batch</label>
-              <select name="batch_id" value={form.batch_id} onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                <option value="">— No batch —</option>
-                {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+          {/* ── Login & Access ── */}
+          <div className="p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+              Login & Access
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Login Email">
+                <input type="email" value={form.login_email}
+                       onChange={e => set('login_email', e.target.value)}
+                       placeholder="student@example.com" className={inputCls} />
+              </Field>
+              <Field label="Account Status">
+                <select value={form.account_status}
+                        onChange={e => set('account_status', e.target.value)}
+                        className={inputCls}>
+                  <option value="ACTIVE">Active</option>
+                  <option value="SUSPENDED">Suspended</option>
+                  <option value="LEFT">Left</option>
+                </select>
+              </Field>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Login ID</label>
-              <input name="login_id" type="text" value={form.login_id} onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-                           focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div className="sm:col-span-2 flex items-center gap-3">
-              <input type="checkbox" id="is_active" name="is_active"
-                checked={form.is_active} onChange={handleChange}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-              <label htmlFor="is_active" className="text-sm text-gray-700">
-                Account is active (student can log in)
+            <div className="flex flex-wrap gap-5">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={form.is_login_enabled}
+                       onChange={e => set('is_login_enabled', e.target.checked)} />
+                Login enabled
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={form.must_change_password}
+                       onChange={e => set('must_change_password', e.target.checked)} />
+                Force password change on next login
               </label>
             </div>
+            <p className="text-xs text-gray-400">
+              To reset the password or create/link an auth account, use{' '}
+              <Link href="/dashboard/admin/student-accounts"
+                    className="text-blue-600 hover:underline">
+                Student Accounts
+              </Link>.
+            </p>
           </div>
-        </div>
 
-        {/* Actions */}
-        <div className="px-6 py-4 bg-gray-50 space-y-3">
+          {/* Error */}
           {error && (
-            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
+            <div className="mx-6 mb-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200
+                            text-sm text-red-700">
+              {error}
+            </div>
           )}
-          {success && (
-            <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">✅ {success}</p>
-          )}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={handleResetPassword}
-              disabled={resetting}
-              className="text-sm text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2
-                         rounded-lg hover:bg-amber-100 transition disabled:opacity-50"
-            >
-              {resetting ? 'Resetting…' : '🔑 Reset Password'}
-            </button>
-            <div className="flex gap-3">
-              <Link href="/dashboard/admin/students"
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border
-                           border-gray-300 rounded-lg hover:bg-gray-50 transition">
-                Cancel
-              </Link>
-              <button type="submit" disabled={saving}
-                className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg
-                           hover:bg-blue-800 transition disabled:opacity-60 flex items-center gap-2">
-                {saving && (
+
+          {/* Footer */}
+          <div className="flex items-center justify-between px-6 py-4 bg-gray-50
+                          border-t border-gray-200">
+            <Link href="/dashboard/admin/students"
+                  className="text-sm text-gray-500 hover:text-gray-700">
+              Cancel
+            </Link>
+            <button type="submit" disabled={saving}
+                    className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold
+                               rounded-lg hover:bg-blue-800 transition
+                               disabled:opacity-60 disabled:cursor-not-allowed
+                               flex items-center gap-2">
+              {saving ? (
+                <>
                   <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                    <circle className="opacity-25" cx="12" cy="12" r="10"
+                            stroke="currentColor" strokeWidth="4"/>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
                   </svg>
-                )}
-                {saving ? 'Saving…' : 'Save Changes'}
-              </button>
-            </div>
+                  Saving…
+                </>
+              ) : 'Save Changes'}
+            </button>
           </div>
+
         </div>
       </form>
+    </div>
+  )
+}
+
+// Helpers
+const inputCls = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+                  transition bg-white`
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      {children}
     </div>
   )
 }
