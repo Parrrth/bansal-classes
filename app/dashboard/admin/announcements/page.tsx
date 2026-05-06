@@ -9,18 +9,18 @@ const supabase = createClient()
 type Announcement = {
   id: string
   title: string
-  content: string | null
+  body: string | null
+  priority: number
+  target_role: string | null
+  is_marquee: boolean
   is_pinned: boolean
-  target_batch_id: string | null
-  batch_name?: string | null
+  publish_at: string | null
+  expires_at: string | null
   created_at: string
 }
 
-type Batch = { id: string; name: string }
-
 export default function AnnouncementsPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
-  const [batches, setBatches] = useState<Batch[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -29,27 +29,26 @@ export default function AnnouncementsPage() {
 
   const [form, setForm] = useState({
     title: '',
-    content: '',
-    target_batch_id: '',
+    body: '',
+    target_role: 'all',
+    priority: 0,
     is_pinned: false,
+    is_marquee: false,
+    publish_at: '',
+    expires_at: '',
   })
 
   useEffect(() => { loadData() }, [])
 
   async function loadData() {
     setLoading(true)
-    const [{ data: bData }, { data: aData }] = await Promise.all([
-      supabase.from('batches').select('id, name').order('name'),
-      supabase
-        .from('announcements')
-        .select('id, title, content, is_pinned, target_batch_id, created_at, batches(name)')
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false }),
-    ])
-    setBatches(bData ?? [])
-    setAnnouncements((aData ?? []).map((a: any) => ({
-      ...a, batch_name: a.batches?.name ?? null,
-    })))
+    const { data } = await supabase
+      .from('announcements')
+      .select('id, title, body, priority, target_role, is_marquee, is_pinned, publish_at, expires_at, created_at')
+      .order('is_pinned', { ascending: false })
+      .order('priority', { ascending: false })
+      .order('created_at', { ascending: false })
+    setAnnouncements(data ?? [])
     setLoading(false)
   }
 
@@ -65,17 +64,21 @@ export default function AnnouncementsPage() {
     setMessage(null)
 
     const { error } = await supabase.from('announcements').insert({
-      title:           form.title.trim(),
-      content:         form.content.trim() || null,
-      target_batch_id: form.target_batch_id || null,
-      is_pinned:       form.is_pinned,
+      title:       form.title.trim(),
+      body:        form.body.trim() || null,
+      target_role: form.target_role || 'all',
+      priority:    form.priority,
+      is_pinned:   form.is_pinned,
+      is_marquee:  form.is_marquee,
+      publish_at:  form.publish_at || null,
+      expires_at:  form.expires_at || null,
     })
 
     if (error) {
       setMessage({ type: 'error', text: error.message })
     } else {
       setMessage({ type: 'success', text: 'Announcement posted.' })
-      setForm({ title: '', content: '', target_batch_id: '', is_pinned: false })
+      setForm({ title: '', body: '', target_role: 'all', priority: 0, is_pinned: false, is_marquee: false, publish_at: '', expires_at: '' })
       setShowForm(false)
       loadData()
     }
@@ -104,6 +107,13 @@ export default function AnnouncementsPage() {
     setTimeout(() => setMessage(null), 4000)
   }
 
+  const roleLabel = (role: string | null) => {
+    if (!role || role === 'all') return { label: 'All', cls: 'bg-blue-50 text-blue-600 border-blue-100' }
+    if (role === 'student') return { label: 'Students', cls: 'bg-purple-50 text-purple-700 border-purple-100' }
+    if (role === 'admin') return { label: 'Admins', cls: 'bg-orange-50 text-orange-700 border-orange-100' }
+    return { label: role, cls: 'bg-gray-50 text-gray-600 border-gray-100' }
+  }
+
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
 
@@ -111,7 +121,7 @@ export default function AnnouncementsPage() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Announcements</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Post notices to all students or specific batches</p>
+          <p className="text-sm text-gray-500 mt-0.5">Post notices to all students or by role</p>
         </div>
         <button onClick={() => setShowForm(v => !v)}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-700 text-white
@@ -144,27 +154,57 @@ export default function AnnouncementsPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
-              <textarea value={form.content} onChange={e => setF('content', e.target.value)}
+              <textarea value={form.body} onChange={e => setF('body', e.target.value)}
                         rows={4} placeholder="Write the full notice here…"
                         className={inputCls} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Target</label>
-                <select value={form.target_batch_id}
-                        onChange={e => setF('target_batch_id', e.target.value)}
+                <label className="block text-sm font-medium text-gray-700 mb-1">Target Audience</label>
+                <select value={form.target_role}
+                        onChange={e => setF('target_role', e.target.value)}
                         className={inputCls}>
-                  <option value="">All students</option>
-                  {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  <option value="all">All (Students + Admins)</option>
+                  <option value="student">Students only</option>
+                  <option value="admin">Admins only</option>
                 </select>
               </div>
-              <div className="flex items-end pb-1">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" checked={form.is_pinned}
-                         onChange={e => setF('is_pinned', e.target.checked)} />
-                  📌 Pin this announcement
-                </label>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                <select value={form.priority}
+                        onChange={e => setF('priority', Number(e.target.value))}
+                        className={inputCls}>
+                  <option value={0}>Normal</option>
+                  <option value={1}>Important</option>
+                  <option value={2}>Urgent</option>
+                </select>
               </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Publish At (optional)</label>
+                <input type="datetime-local" value={form.publish_at}
+                       onChange={e => setF('publish_at', e.target.value)}
+                       className={inputCls} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Expires At (optional)</label>
+                <input type="datetime-local" value={form.expires_at}
+                       onChange={e => setF('expires_at', e.target.value)}
+                       className={inputCls} />
+              </div>
+            </div>
+            <div className="flex items-center gap-6">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={form.is_pinned}
+                       onChange={e => setF('is_pinned', e.target.checked)} />
+                📌 Pin this announcement
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={form.is_marquee}
+                       onChange={e => setF('is_marquee', e.target.checked)} />
+                📣 Show as marquee ticker
+              </label>
             </div>
             <div className="flex justify-end gap-3 pt-1">
               <button type="button" onClick={() => setShowForm(false)}
@@ -205,54 +245,67 @@ export default function AnnouncementsPage() {
             <p className="text-xs mt-1">Post your first notice above</p>
           </div>
         ) : (
-          announcements.map(a => (
-            <div key={a.id}
-                 className={`bg-white border rounded-xl px-5 py-4 transition
-                             ${a.is_pinned ? 'border-amber-200 bg-amber-50/30' : 'border-gray-200'}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {a.is_pinned && <span className="text-sm">📌</span>}
-                    <h3 className="text-sm font-semibold text-gray-900">{a.title}</h3>
-                    {a.batch_name ? (
-                      <span className="text-xs bg-purple-50 text-purple-700 border border-purple-100
-                                       px-2 py-0.5 rounded-full">
-                        {a.batch_name}
+          announcements.map(a => {
+            const rl = roleLabel(a.target_role)
+            return (
+              <div key={a.id}
+                   className={`bg-white border rounded-xl px-5 py-4 transition
+                               ${a.is_pinned ? 'border-amber-200 bg-amber-50/30' : 'border-gray-200'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {a.is_pinned && <span className="text-sm">📌</span>}
+                      {a.is_marquee && <span className="text-sm">📣</span>}
+                      <h3 className="text-sm font-semibold text-gray-900">{a.title}</h3>
+                      <span className={`text-xs border px-2 py-0.5 rounded-full ${rl.cls}`}>
+                        {rl.label}
                       </span>
-                    ) : (
-                      <span className="text-xs bg-blue-50 text-blue-600 border border-blue-100
-                                       px-2 py-0.5 rounded-full">
-                        All students
-                      </span>
+                      {a.priority === 2 && (
+                        <span className="text-xs bg-red-50 text-red-600 border border-red-100 px-2 py-0.5 rounded-full font-medium">
+                          Urgent
+                        </span>
+                      )}
+                      {a.priority === 1 && (
+                        <span className="text-xs bg-orange-50 text-orange-600 border border-orange-100 px-2 py-0.5 rounded-full font-medium">
+                          Important
+                        </span>
+                      )}
+                    </div>
+                    {a.body && (
+                      <p className="text-sm text-gray-600 mt-1.5 whitespace-pre-line">{a.body}</p>
                     )}
+                    <div className="flex items-center gap-3 mt-2 flex-wrap">
+                      <p className="text-xs text-gray-400">
+                        {new Date(a.created_at).toLocaleDateString('en-IN', {
+                          day: 'numeric', month: 'short', year: 'numeric',
+                          hour: '2-digit', minute: '2-digit',
+                        })}
+                      </p>
+                      {a.expires_at && (
+                        <p className="text-xs text-gray-400">
+                          Expires: {new Date(a.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  {a.content && (
-                    <p className="text-sm text-gray-600 mt-1.5 whitespace-pre-line">{a.content}</p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-2">
-                    {new Date(a.created_at).toLocaleDateString('en-IN', {
-                      day: 'numeric', month: 'short', year: 'numeric',
-                      hour: '2-digit', minute: '2-digit',
-                    })}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <button onClick={() => handleTogglePin(a)}
-                          className={`text-xs font-medium px-2 py-1 rounded transition
-                                      ${a.is_pinned
-                                        ? 'text-amber-700 hover:bg-amber-100'
-                                        : 'text-gray-500 hover:bg-gray-100'}`}>
-                    {a.is_pinned ? 'Unpin' : 'Pin'}
-                  </button>
-                  <button onClick={() => handleDelete(a)} disabled={deleting === a.id}
-                          className="text-xs text-red-500 hover:underline font-medium
-                                     disabled:opacity-50">
-                    {deleting === a.id ? '…' : 'Delete'}
-                  </button>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <button onClick={() => handleTogglePin(a)}
+                            className={`text-xs font-medium px-2 py-1 rounded transition
+                                        ${a.is_pinned
+                                          ? 'text-amber-700 hover:bg-amber-100'
+                                          : 'text-gray-500 hover:bg-gray-100'}`}>
+                      {a.is_pinned ? 'Unpin' : 'Pin'}
+                    </button>
+                    <button onClick={() => handleDelete(a)} disabled={deleting === a.id}
+                            className="text-xs text-red-500 hover:underline font-medium
+                                       disabled:opacity-50">
+                      {deleting === a.id ? '…' : 'Delete'}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            )
+          })
         )}
       </div>
     </div>

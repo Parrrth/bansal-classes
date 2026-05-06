@@ -6,21 +6,13 @@ import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
 
-type ExamResult = {
-  exam_id: string
-  exam_name: string
-  exam_date: string | null
-  subject_name: string
-  marks_obtained: number | null
-  max_marks: number
-}
-
 type ExamGroup = {
   exam_id: string
   exam_name: string
   exam_date: string | null
   batch_name: string | null
   subjects: {
+    subject_id: string
     subject_name: string
     marks_obtained: number | null
     max_marks: number
@@ -48,30 +40,43 @@ export default function StudentExamsPage() {
 
       if (!studentData) { setLoading(false); return }
 
-      // Get marks with exam + subject details
+      // ✅ CORRECT path: marks → exams (name, date, batch → batches.name)
+      //                  marks → subjects (name)
       const { data: marksData } = await supabase
         .from('marks')
         .select(`
           marks_obtained,
-          exam_subjects (
-            max_marks,
-            subjects ( name ),
-            exams (
-              id, name, date, batch_id,
-              batches ( name )
-            )
+          subject_id,
+          exam_id,
+          subjects ( name ),
+          exams (
+            id, name, date,
+            batches ( name )
           )
         `)
         .eq('student_id', studentData.id)
 
-      if (!marksData) { setLoading(false); return }
+      if (!marksData || marksData.length === 0) { setLoading(false); return }
 
-      // Group by exam
+      // Collect all unique exam_ids to fetch max_marks from exam_subjects
+      const examIds = [...new Set((marksData as any[]).map(r => r.exam_id))]
+
+      // ✅ Fetch max_marks: exam_subjects keyed by (exam_id, subject_id)
+      const { data: examSubjectsData } = await supabase
+        .from('exam_subjects')
+        .select('exam_id, subject_id, max_marks')
+        .in('exam_id', examIds)
+
+      // Build lookup map: examId+subjectId → max_marks
+      const maxMap: Record<string, number> = {}
+      for (const es of examSubjectsData ?? []) {
+        maxMap[`${es.exam_id}__${es.subject_id}`] = Number(es.max_marks)
+      }
+
+      // Group marks by exam
       const examMap: Record<string, ExamGroup> = {}
       for (const row of marksData as any[]) {
-        const es = row.exam_subjects
-        if (!es) continue
-        const exam = es.exams
+        const exam = row.exams
         if (!exam) continue
         const eid = exam.id
 
@@ -87,20 +92,25 @@ export default function StudentExamsPage() {
             percentage: 0,
           }
         }
-        const marks = row.marks_obtained ?? 0
-        const max = es.max_marks ?? 0
+
+        const obtained = Number(row.marks_obtained ?? 0)
+        const max = maxMap[`${eid}__${row.subject_id}`] ?? 0
+
         examMap[eid].subjects.push({
-          subject_name: es.subjects?.name ?? 'Unknown',
+          subject_id: row.subject_id,
+          subject_name: row.subjects?.name ?? 'Unknown',
           marks_obtained: row.marks_obtained,
           max_marks: max,
         })
-        examMap[eid].total_obtained += marks
+        examMap[eid].total_obtained += obtained
         examMap[eid].total_max += max
       }
 
       const grouped = Object.values(examMap).map(e => ({
         ...e,
-        percentage: e.total_max > 0 ? Math.round((e.total_obtained / e.total_max) * 100) : 0,
+        percentage: e.total_max > 0
+          ? Math.round((e.total_obtained / e.total_max) * 100)
+          : 0,
       })).sort((a, b) => {
         if (!a.exam_date) return 1
         if (!b.exam_date) return -1
@@ -118,9 +128,10 @@ export default function StudentExamsPage() {
     if (pct >= 75) return { label: 'A',  color: 'text-green-600 bg-green-50 border-green-100' }
     if (pct >= 60) return { label: 'B',  color: 'text-blue-600 bg-blue-50 border-blue-100' }
     if (pct >= 45) return { label: 'C',  color: 'text-amber-600 bg-amber-50 border-amber-100' }
-    return                { label: 'F',  color: 'text-red-600 bg-red-50 border-red-100' }
+    return               { label: 'F',  color: 'text-red-600 bg-red-50 border-red-100' }
   }
 
+  // --- JSX unchanged from original below ---
   return (
     <div className="max-w-4xl mx-auto space-y-5">
       <div>
@@ -149,18 +160,15 @@ export default function StudentExamsPage() {
             return (
               <div key={exam.exam_id}
                    className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-                {/* Exam header row */}
                 <button
                   onClick={() => setExpanded(isOpen ? null : exam.exam_id)}
-                  className="w-full flex items-center gap-4 px-5 py-4 hover:bg-gray-50
-                             transition text-left"
+                  className="w-full flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition text-left"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-gray-900">{exam.exam_name}</p>
                       {exam.batch_name && (
-                        <span className="text-xs bg-purple-50 text-purple-700 border border-purple-100
-                                         px-2 py-0.5 rounded-full">
+                        <span className="text-xs bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
                           {exam.batch_name}
                         </span>
                       )}
@@ -193,21 +201,14 @@ export default function StudentExamsPage() {
                   </div>
                 </button>
 
-                {/* Subject breakdown */}
                 {isOpen && (
                   <div className="border-t border-gray-100">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="bg-gray-50 border-b border-gray-100">
-                          <th className="text-left px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            Subject
-                          </th>
-                          <th className="text-right px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            Marks
-                          </th>
-                          <th className="text-right px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                            %
-                          </th>
+                          <th className="text-left px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">Subject</th>
+                          <th className="text-right px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">Marks</th>
+                          <th className="text-right px-5 py-2.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">%</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
