@@ -19,15 +19,15 @@ const STUDENT_HIGHLIGHTS = [
 
 export default function StudentLoginPage() {
   const router = useRouter()
-  const { config } = useGlobalConfig()          // ✅ correct destructure
+  const { config } = useGlobalConfig()
   const instituteName = config?.name ?? 'Bansal Classes'
   const logoUrl       = config?.logo_url ?? null
 
-  const [email, setEmail]       = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError]       = useState('')
-  const [loading, setLoading]   = useState(false)
-  const [mounted, setMounted]   = useState(false)
+  const [studentCode, setStudentCode] = useState('')
+  const [password, setPassword]       = useState('')
+  const [error, setError]             = useState('')
+  const [loading, setLoading]         = useState(false)
+  const [mounted, setMounted]         = useState(false)
 
   useEffect(() => { setMounted(true) }, [])
 
@@ -36,24 +36,79 @@ export default function StudentLoginPage() {
     setLoading(true)
     setError('')
 
-    const { data: authData, error: authError } =
-      await supabase.auth.signInWithPassword({ email, password })
+    const code = studentCode.trim().toUpperCase()
 
-    if (authError || !authData.user) {
-      setError(authError?.message ?? 'Login failed. Check your credentials.')
+    // Step 1: Look up student by student_code to get their login_email
+    // This query uses the service-level anon key — students table has
+    // a public read policy restricted by auth_user_id, but for the
+    // login_email lookup we use a dedicated RPC or a select on login_email.
+    // Since the student is not yet logged in, we use the anon role.
+    // The students table allows reading login_email by student_code
+    // via the policy below (added in migration).
+    const { data: studentLookup, error: lookupError } = await supabase
+      .from('students')
+      .select('id, login_email, account_status, is_login_enabled')
+      .eq('student_code', code)
+      .maybeSingle()
+
+    if (lookupError || !studentLookup) {
+      setError('Student ID not found. Check your ID or contact your institute.')
       setLoading(false)
       return
     }
 
-    // ✅ Query students table directly — students have NO row in users table
+    if (!studentLookup.login_email) {
+      setError('Your account is not set up for login yet. Contact your institute.')
+      setLoading(false)
+      return
+    }
+
+    if (!studentLookup.is_login_enabled) {
+      setError('Login is disabled for your account. Contact your institute.')
+      setLoading(false)
+      return
+    }
+
+    if (studentLookup.account_status === 'SUSPENDED') {
+      setError('Your account has been suspended. Contact your institute.')
+      setLoading(false)
+      return
+    }
+
+    // Step 2: Sign in using the login_email (stored in students table)
+    const { data: authData, error: authError } =
+      await supabase.auth.signInWithPassword({
+        email:    studentLookup.login_email,
+        password,
+      })
+
+    if (authError || !authData.user) {
+      // Give a friendly message — don't expose internal email
+      setError('Incorrect password. Please try again or contact your institute.')
+      setLoading(false)
+      return
+    }
+
+    // Step 3: Wait for session to commit, then verify the student row
+    await new Promise(res => setTimeout(res, 300))
+    const { data: { session } } = await supabase.auth.getSession()
+
+    if (!session) {
+      setError('Session could not be established. Please try again.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    // Step 4: Re-fetch student row using the now-authenticated session
     const { data: studentRow, error: studentError } = await supabase
       .from('students')
       .select('id, account_status, must_change_password')
-      .eq('auth_user_id', authData.user.id)
+      .eq('auth_user_id', session.user.id)
       .maybeSingle()
 
     if (studentError || !studentRow) {
-      setError('No student account found for this email. Contact your institute.')
+      setError('No student account linked to this login. Contact your institute.')
       await supabase.auth.signOut()
       setLoading(false)
       return
@@ -66,6 +121,7 @@ export default function StudentLoginPage() {
       return
     }
 
+    // Step 5: Redirect — if must_change_password send to change-password first
     if (studentRow.must_change_password) {
       router.push('/dashboard/student/change-password')
       return
@@ -143,29 +199,33 @@ export default function StudentLoginPage() {
           <div>
             <h2 className="text-2xl font-bold text-gray-900">Student Sign In</h2>
             <p className="mt-1 text-sm text-gray-500">
-              Use the email and password given by your institute.
+              Use the Student ID and password given by your institute.
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="email"
+              <label htmlFor="studentCode"
                      className="block text-sm font-medium text-gray-700 mb-1">
-                Email / Login ID
+                Student ID
               </label>
               <input
-                id="email"
-                type="email"
-                autoComplete="email"
+                id="studentCode"
+                type="text"
+                autoComplete="username"
                 required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="yourname@example.com"
+                value={studentCode}
+                onChange={e => setStudentCode(e.target.value)}
+                placeholder="e.g. B10F001"
                 disabled={loading}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+                           uppercase placeholder:normal-case
                            focus:outline-none focus:ring-2 focus:ring-emerald-500
                            focus:border-transparent disabled:opacity-50 transition"
               />
+              <p className="mt-1 text-xs text-gray-400">
+                Your Student ID was given to you at the time of admission.
+              </p>
             </div>
 
             <div>
@@ -228,7 +288,7 @@ export default function StudentLoginPage() {
           <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-3
                           text-xs text-gray-500 space-y-1">
             <p className="font-medium text-gray-600">Having trouble logging in?</p>
-            <p>Your login email and password were given to you by the institute.</p>
+            <p>Your Student ID and initial password were given to you by the institute.</p>
             <p>Contact your admin if you need a password reset.</p>
           </div>
         </div>
