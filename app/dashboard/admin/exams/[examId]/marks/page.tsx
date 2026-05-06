@@ -65,7 +65,7 @@ export default function AdminMarksUploadPage() {
     // 3. Students in this exam's batch
     const { data: studentData } = await supabase
       .from('students')
-      .select('id, first_name, last_name, roll_number')
+      .select('id, name, student_code')
       .eq('batch_id', exam.batch_id)
       .order('roll_number', { ascending: true })
 
@@ -87,8 +87,8 @@ export default function AdminMarksUploadPage() {
 
     const rows: StudentRow[] = (studentData ?? []).map((s: any) => ({
       id:          s.id,
-      name:        `${s.first_name} ${s.last_name}`.trim(),
-      roll_number: s.roll_number ?? null,
+      name: s.name ?? '—',
+      roll_number: s.student_code ?? null,
       marks:       existingMarksMap[s.id] ?? {},
     }))
     setStudents(rows)
