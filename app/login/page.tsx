@@ -18,7 +18,7 @@ const FEATURES = [
 
 export default function AdminLoginPage() {
   const router = useRouter()
-  const { config } = useGlobalConfig()          // ✅ correct destructure
+  const { config } = useGlobalConfig()
   const instituteName = config?.name ?? 'Bansal Classes'
   const logoUrl       = config?.logo_url ?? null
 
@@ -35,6 +35,7 @@ export default function AdminLoginPage() {
     setLoading(true)
     setError('')
 
+    // Step 1: Authenticate with Supabase Auth
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({ email, password })
 
@@ -44,20 +45,41 @@ export default function AdminLoginPage() {
       return
     }
 
-    // Check admins table directly — not users table
+    // Step 2: Wait briefly so the session cookie is fully committed,
+    // then re-fetch the session to get a guaranteed fresh token.
+    await new Promise(res => setTimeout(res, 300))
+    const { data: { session } } = await supabase.auth.getSession()
+
+    if (!session) {
+      setError('Session could not be established. Please try again.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    // Step 3: Check admins table with confirmed session
     const { data: adminRow, error: adminError } = await supabase
       .from('admins')
       .select('id')
-      .eq('auth_user_id', authData.user.id)
+      .eq('auth_user_id', session.user.id)
       .maybeSingle()
 
-    if (adminError || !adminRow) {
+    if (adminError) {
+      console.error('Admin check error:', adminError)
+      setError('Unable to verify admin access. Please try again.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    if (!adminRow) {
       setError('This portal is for admins only. Are you a student?')
       await supabase.auth.signOut()
       setLoading(false)
       return
     }
 
+    // Step 4: Admin confirmed — redirect
     router.push('/dashboard/admin')
     router.refresh()
   }
