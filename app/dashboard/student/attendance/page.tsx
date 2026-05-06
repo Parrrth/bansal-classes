@@ -32,7 +32,6 @@ export default function StudentAttendancePage() {
 
   useEffect(() => {
     async function load() {
-      // Get current student id via auth_user_id
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { setLoading(false); return }
 
@@ -50,8 +49,10 @@ export default function StudentAttendancePage() {
         .eq('student_id', studentData.id)
         .order('date', { ascending: false })
 
+      // Normalize status to lowercase so all comparisons are consistent
       const rows: AttendanceRow[] = (attData ?? []).map((a: any) => ({
         ...a,
+        status: (a.status as string).toLowerCase(),
         batch_name: a.batches?.name ?? null,
       }))
 
