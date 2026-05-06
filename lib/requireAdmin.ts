@@ -1,37 +1,56 @@
-// src/lib/requireAdmin.ts
-// @ts-nocheck
+// lib/requireAdmin.ts
+// Uses the modern @supabase/ssr createServerClient with async cookies()
+// Compatible with Next.js 14/15 App Router
 
-import { createClient } from '@/lib/supabase/client';
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import { NextRequest } from 'next/server'
 
-export async function requireAdminOrThrow() {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-  );
+export async function requireAdmin(_req?: NextRequest) {
+  const cookieStore = await cookies()   // ← await is required in Next.js 15
 
-  const authResult = await supabase.auth.getUser();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll()
+        },
+        setAll(cookiesToSet) {
+          // In a Route Handler we can set cookies directly
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            )
+          } catch {
+            // setAll called from a Server Component — safe to ignore
+          }
+        },
+      },
+    }
+  )
 
-  if (authResult.error || !authResult.data?.user) {
-    throw new Error('You must be logged in.');
+  // Verify the session
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+
+  if (authError || !user) {
+    return { user: null, supabase, error: 'Unauthorized' }
   }
 
-  const userId = authResult.data.user.id;
-
-  const roleResult = await supabase
+  // Check admin role from public.users
+  const { data: profile } = await supabase
     .from('users')
     .select('role')
-    .eq('id', userId)
-    .single();
+    .eq('auth_user_id', user.id)
+    .single()
 
-  if (roleResult.error || !roleResult.data) {
-    throw new Error('Unable to verify user role.');
+  if (!profile || profile.role !== 'admin') {
+    return { user: null, supabase, error: 'Forbidden: admin only' }
   }
 
-  const role = String(roleResult.data.role || '').toUpperCase();
-
-  if (role !== 'ADMIN') {
-    throw new Error('Only admin users can access this page.');
-  }
-
-  return roleResult.data;
+  return { user, supabase, error: null }
 }
