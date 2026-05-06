@@ -18,9 +18,9 @@ const FEATURES = [
 
 export default function AdminLoginPage() {
   const router = useRouter()
-  const config = useGlobalConfig()
+  const { config } = useGlobalConfig()          // ✅ correct destructure
   const instituteName = config?.name ?? 'Bansal Classes'
-  const logoUrl = config?.logo_url ?? null
+  const logoUrl       = config?.logo_url ?? null
 
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
@@ -44,21 +44,15 @@ export default function AdminLoginPage() {
       return
     }
 
-    const { data: userRow, error: userError } = await supabase
-      .from('users')
-      .select('role, name')
+    // Check admins table directly — not users table
+    const { data: adminRow, error: adminError } = await supabase
+      .from('admins')
+      .select('id')
       .eq('auth_user_id', authData.user.id)
-      .single()
+      .maybeSingle()
 
-    if (userError || !userRow) {
-      setError('Account not configured. Contact your administrator.')
-      await supabase.auth.signOut()
-      setLoading(false)
-      return
-    }
-
-    if (userRow.role !== 'admin') {
-      setError('This portal is for admins only.')
+    if (adminError || !adminRow) {
+      setError('This portal is for admins only. Are you a student?')
       await supabase.auth.signOut()
       setLoading(false)
       return

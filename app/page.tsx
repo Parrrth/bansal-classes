@@ -16,18 +16,13 @@ export default function RootPage() {
       return
     }
 
+    // user.role is now reliably 'admin' | 'student' from GlobalConfigContext
     switch (user.role) {
       case 'admin':
         router.replace('/dashboard/admin')
         break
       case 'student':
         router.replace('/dashboard/student')
-        break
-      case 'faculty':
-        router.replace('/dashboard/admin')
-        break
-      case 'accountant':
-        router.replace('/dashboard/admin/fees')
         break
       default:
         router.replace('/login')

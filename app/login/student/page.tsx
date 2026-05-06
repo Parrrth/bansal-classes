@@ -19,9 +19,9 @@ const STUDENT_HIGHLIGHTS = [
 
 export default function StudentLoginPage() {
   const router = useRouter()
-  const config = useGlobalConfig()
+  const { config } = useGlobalConfig()          // ✅ correct destructure
   const instituteName = config?.name ?? 'Bansal Classes'
-  const logoUrl = config?.logo_url ?? null
+  const logoUrl       = config?.logo_url ?? null
 
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
@@ -45,41 +45,28 @@ export default function StudentLoginPage() {
       return
     }
 
-    const { data: userRow, error: userError } = await supabase
-      .from('users')
-      .select('role, name')
-      .eq('auth_user_id', authData.user.id)
-      .single()
-
-    if (userError || !userRow) {
-      setError('Account not found. Contact your institute.')
-      await supabase.auth.signOut()
-      setLoading(false)
-      return
-    }
-
-    if (userRow.role !== 'student') {
-      setError('This portal is for students only.')
-      await supabase.auth.signOut()
-      setLoading(false)
-      return
-    }
-
-    // Check must_change_password on students table
-    const { data: studentRow } = await supabase
+    // ✅ Query students table directly — students have NO row in users table
+    const { data: studentRow, error: studentError } = await supabase
       .from('students')
-      .select('must_change_password, account_status')
+      .select('id, account_status, must_change_password')
       .eq('auth_user_id', authData.user.id)
-      .single()
+      .maybeSingle()
 
-    if (studentRow?.account_status === 'SUSPENDED') {
+    if (studentError || !studentRow) {
+      setError('No student account found for this email. Contact your institute.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    if (studentRow.account_status === 'SUSPENDED') {
       setError('Your account has been suspended. Contact your institute.')
       await supabase.auth.signOut()
       setLoading(false)
       return
     }
 
-    if (studentRow?.must_change_password) {
+    if (studentRow.must_change_password) {
       router.push('/dashboard/student/change-password')
       return
     }

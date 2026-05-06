@@ -31,64 +31,96 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  // ── Public routes — always allow ──
-  const publicRoutes = ['/', '/login', '/student-login', '/student']
-  if (publicRoutes.includes(pathname)) {
-    // If already logged in, redirect away from login pages
-    if (user && (pathname === '/login' || pathname === '/student-login')) {
-      const { data: userRow } = await supabase
-        .from('users')
-        .select('role')
-        .eq('auth_user_id', user.id)
-        .single()
+  // ── Public login routes — always allow when not logged in ──
+  // /login        = admin login
+  // /login/student = student login
+  const isAdminLoginPage   = pathname === '/login'
+  const isStudentLoginPage = pathname === '/login/student'
+  const isLoginPage        = isAdminLoginPage || isStudentLoginPage
 
-      const role = userRow?.role
-      if (role === 'admin') {
+  if (isLoginPage) {
+    if (user) {
+      // Already logged in — figure out where to send them
+      // Check admin table first (fast path for admin)
+      const { data: adminRow } = await supabase
+        .from('admins')
+        .select('id')
+        .eq('auth_user_id', user.id)
+        .maybeSingle()
+
+      if (adminRow) {
         return NextResponse.redirect(new URL('/dashboard/admin', request.url))
       }
-      if (role === 'student') {
+
+      // Check students table
+      const { data: studentRow } = await supabase
+        .from('students')
+        .select('id')
+        .eq('auth_user_id', user.id)
+        .maybeSingle()
+
+      if (studentRow) {
         return NextResponse.redirect(new URL('/dashboard/student', request.url))
       }
     }
     return supabaseResponse
   }
 
+  // ── Root page — always allow (it does its own redirect) ──
+  if (pathname === '/') {
+    return supabaseResponse
+  }
+
   // ── Protected: must be authenticated ──
   if (!user) {
     const isStudentRoute = pathname.startsWith('/dashboard/student')
-    const redirectTo = isStudentRoute ? '/student-login' : '/login'
+    const redirectTo = isStudentRoute ? '/login/student' : '/login'
     return NextResponse.redirect(new URL(redirectTo, request.url))
   }
 
-  // ── Role enforcement ──
+  // ── Role enforcement for admin routes ──
   if (pathname.startsWith('/dashboard/admin')) {
-    const { data: userRow } = await supabase
-      .from('users')
-      .select('role')
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('id')
       .eq('auth_user_id', user.id)
-      .single()
+      .maybeSingle()
 
-    if (!userRow || userRow.role !== 'admin') {
-      // Student hitting admin route → send to their dashboard
-      if (userRow?.role === 'student') {
+    if (!adminRow) {
+      // Maybe it's a student — send them to their dashboard
+      const { data: studentRow } = await supabase
+        .from('students')
+        .select('id')
+        .eq('auth_user_id', user.id)
+        .maybeSingle()
+
+      if (studentRow) {
         return NextResponse.redirect(new URL('/dashboard/student', request.url))
       }
       return NextResponse.redirect(new URL('/login', request.url))
     }
   }
 
+  // ── Role enforcement for student routes ──
   if (pathname.startsWith('/dashboard/student')) {
-    const { data: userRow } = await supabase
-      .from('users')
-      .select('role')
+    const { data: studentRow } = await supabase
+      .from('students')
+      .select('id')
       .eq('auth_user_id', user.id)
-      .single()
+      .maybeSingle()
 
-    if (!userRow || userRow.role !== 'student') {
-      if (userRow?.role === 'admin') {
+    if (!studentRow) {
+      // Maybe it's an admin — send them to their dashboard
+      const { data: adminRow } = await supabase
+        .from('admins')
+        .select('id')
+        .eq('auth_user_id', user.id)
+        .maybeSingle()
+
+      if (adminRow) {
         return NextResponse.redirect(new URL('/dashboard/admin', request.url))
       }
-      return NextResponse.redirect(new URL('/student-login', request.url))
+      return NextResponse.redirect(new URL('/login/student', request.url))
     }
   }
 
