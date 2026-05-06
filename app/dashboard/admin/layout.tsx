@@ -2,7 +2,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import Sidebar, { NavItem } from '@/components/layout/Sidebar'
@@ -24,33 +24,36 @@ const ADMIN_NAV: NavItem[] = [
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const config = useGlobalConfig()
+  const router  = useRouter()
+  const { config } = useGlobalConfig()
 
-  const [adminName, setAdminName] = useState('')
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [signingOut, setSigningOut] = useState(false)
-  const [authChecked, setAuthChecked] = useState(false)
+  const [adminName,    setAdminName]    = useState('')
+  const [sidebarOpen,  setSidebarOpen]  = useState(false)
+  const [signingOut,   setSigningOut]   = useState(false)
+  const [authChecked,  setAuthChecked]  = useState(false)
 
-  const instituteName = config?.name ?? 'Bansal Classes'
-  const logoUrl = config?.logo_url ?? null
+  const instituteName = config?.name     ?? 'Bansal Classes'
+  const logoUrl       = config?.logo_url ?? null
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) { router.replace('/login'); return }
 
+      // Check admins table directly — NOT the users table
+      // (The users table may not exist or may not have this user)
       supabase
-        .from('users')
-        .select('name, role')
+        .from('admins')
+        .select('id, name')
         .eq('auth_user_id', user.id)
-        .single()
-        .then(({ data }) => {
-          if (!data || data.role !== 'admin') {
+        .maybeSingle()
+        .then(({ data: adminRow }) => {
+          if (!adminRow) {
+            // Not an admin — redirect away
             router.replace('/login')
             return
           }
-          setAdminName(data.name ?? 'Admin')
+          // Use name from admins table, fall back to auth email
+          setAdminName(adminRow.name ?? user.email ?? 'Admin')
           setAuthChecked(true)
         })
     })
@@ -58,11 +61,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   async function handleSignOut() {
     setSigningOut(true)
-    await supabase.auth.signOut()
-    router.replace('/login')
+    try {
+      await supabase.auth.signOut()
+    } catch (_) {
+      // ignore errors — still redirect
+    }
+    // Hard navigate so Next.js re-runs middleware with cleared session
+    window.location.href = '/login'
   }
 
-  // Show spinner until auth verified
   if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -108,7 +115,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </span>
         </header>
 
-        {/* Page content */}
         <main className="flex-1 overflow-y-auto px-4 lg:px-6 py-6">
           {children}
         </main>

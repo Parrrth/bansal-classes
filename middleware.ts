@@ -1,4 +1,4 @@
-// middleware.ts  (root of project)
+// middleware.ts
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
@@ -31,54 +31,63 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  // ── Public login routes — always allow when not logged in ──
-  // /login        = admin login
-  // /login/student = student login
   const isAdminLoginPage   = pathname === '/login'
   const isStudentLoginPage = pathname === '/login/student'
-  const isLoginPage        = isAdminLoginPage || isStudentLoginPage
 
-  if (isLoginPage) {
-    if (user) {
-      // Already logged in — figure out where to send them
-      // Check admin table first (fast path for admin)
+  // ── Root — always allow ──
+  if (pathname === '/') return supabaseResponse
+
+  // ── Login pages ──
+  if (isAdminLoginPage || isStudentLoginPage) {
+    // If NOT logged in → always allow through (show the login form)
+    if (!user) return supabaseResponse
+
+    // If logged in → only redirect away if they're on THEIR OWN login page
+    // i.e. an admin on /login gets sent to admin dashboard
+    //      a student on /login/student gets sent to student dashboard
+    // But an admin visiting /login/student (to test) → leave alone
+    // And a student visiting /login (admin page) → leave alone
+
+    if (isAdminLoginPage) {
+      // Check if this logged-in user is an admin
       const { data: adminRow } = await supabase
         .from('admins')
         .select('id')
         .eq('auth_user_id', user.id)
         .maybeSingle()
-
       if (adminRow) {
         return NextResponse.redirect(new URL('/dashboard/admin', request.url))
       }
+      // Not an admin visiting admin login → let them see it
+      // (they'll get an error when they try to submit)
+    }
 
-      // Check students table
+    if (isStudentLoginPage) {
+      // Check if this logged-in user is a student
       const { data: studentRow } = await supabase
         .from('students')
         .select('id')
         .eq('auth_user_id', user.id)
         .maybeSingle()
-
       if (studentRow) {
         return NextResponse.redirect(new URL('/dashboard/student', request.url))
       }
+      // Not a student visiting student login → let them through
+      // (admin testing student login, etc.)
     }
+
     return supabaseResponse
   }
 
-  // ── Root page — always allow (it does its own redirect) ──
-  if (pathname === '/') {
-    return supabaseResponse
-  }
-
-  // ── Protected: must be authenticated ──
+  // ── Protected routes — must be authenticated ──
   if (!user) {
-    const isStudentRoute = pathname.startsWith('/dashboard/student')
-    const redirectTo = isStudentRoute ? '/login/student' : '/login'
+    const redirectTo = pathname.startsWith('/dashboard/student')
+      ? '/login/student'
+      : '/login'
     return NextResponse.redirect(new URL(redirectTo, request.url))
   }
 
-  // ── Role enforcement for admin routes ──
+  // ── Admin route guard ──
   if (pathname.startsWith('/dashboard/admin')) {
     const { data: adminRow } = await supabase
       .from('admins')
@@ -87,21 +96,19 @@ export async function middleware(request: NextRequest) {
       .maybeSingle()
 
     if (!adminRow) {
-      // Maybe it's a student — send them to their dashboard
+      // Could be a student who navigated here manually
       const { data: studentRow } = await supabase
         .from('students')
         .select('id')
         .eq('auth_user_id', user.id)
         .maybeSingle()
-
-      if (studentRow) {
-        return NextResponse.redirect(new URL('/dashboard/student', request.url))
-      }
-      return NextResponse.redirect(new URL('/login', request.url))
+      return NextResponse.redirect(
+        new URL(studentRow ? '/dashboard/student' : '/login', request.url)
+      )
     }
   }
 
-  // ── Role enforcement for student routes ──
+  // ── Student route guard ──
   if (pathname.startsWith('/dashboard/student')) {
     const { data: studentRow } = await supabase
       .from('students')
@@ -110,17 +117,14 @@ export async function middleware(request: NextRequest) {
       .maybeSingle()
 
     if (!studentRow) {
-      // Maybe it's an admin — send them to their dashboard
       const { data: adminRow } = await supabase
         .from('admins')
         .select('id')
         .eq('auth_user_id', user.id)
         .maybeSingle()
-
-      if (adminRow) {
-        return NextResponse.redirect(new URL('/dashboard/admin', request.url))
-      }
-      return NextResponse.redirect(new URL('/login/student', request.url))
+      return NextResponse.redirect(
+        new URL(adminRow ? '/dashboard/admin' : '/login/student', request.url)
+      )
     }
   }
 
