@@ -20,6 +20,7 @@ export default function AttendanceHistoryPage() {
   const [batches, setBatches] = useState<{ id: string; name: string }[]>([])
   const [students, setStudents] = useState<{ id: string; name: string }[]>([])
   const [loading, setLoading] = useState(false)
+  const [hitLimit, setHitLimit] = useState(false)
   const [filterBatch, setFilterBatch] = useState('')
   const [filterStudent, setFilterStudent] = useState('')
   const [filterFrom, setFilterFrom] = useState('')
@@ -46,18 +47,23 @@ export default function AttendanceHistoryPage() {
     if (filterTo) query = query.lte('date', filterTo)
 
     const { data } = await query
-    setRecords((data ?? []).map((r: any) => ({
+    const mapped = (data ?? []).map((r: any) => ({
       id: r.id,
-      student_id: r.student_id,   // ADD THIS
+      student_id: r.student_id,
       student_name: Array.isArray(r.students) ? r.students[0]?.name : r.students?.name ?? '—',
-      ...
-})))
+      date: r.date,
+      status: r.status,
+      subject: r.subject,
+      batch_name: Array.isArray(r.batches) ? r.batches[0]?.name : r.batches?.name ?? '—',
+    }))
+    setRecords(mapped)
+    setHitLimit((data ?? []).length === 200)
     setLoading(false)
   }, [filterBatch, filterStudent, filterFrom, filterTo])
 
   useEffect(() => { fetchRecords() }, [fetchRecords])
 
-  // Per-student summary
+  // Per-student summary keyed by student_id (not name) to avoid collision
   const summary: Record<string, { name: string; present: number; absent: number; late: number }> = {}
   records.forEach(r => {
     if (!summary[r.student_id]) summary[r.student_id] = { name: r.student_name, present: 0, absent: 0, late: 0 }
@@ -112,7 +118,7 @@ export default function AttendanceHistoryPage() {
         </div>
       </div>
 
-      {/* Summary cards — only show when filtering by student */}
+      {/* Summary cards — only show when filtering by a specific student */}
       {filterStudent && summary[filterStudent] && (() => {
         const s = summary[filterStudent]
         const name = s.name
@@ -175,9 +181,11 @@ export default function AttendanceHistoryPage() {
                 ))}
               </tbody>
             </table>
-            <p className="px-4 py-2 text-xs text-gray-400 border-t border-gray-100">
-              Showing latest 200 records. Use filters to narrow down.
-            </p>
+            {hitLimit && (
+              <p className="px-4 py-2 text-xs text-amber-600 border-t border-gray-100">
+                ⚠ Showing latest 200 records — use date filters to narrow down.
+              </p>
+            )}
           </div>
         )}
       </div>
