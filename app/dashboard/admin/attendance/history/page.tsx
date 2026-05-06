@@ -7,6 +7,7 @@ const supabase = createClient()
 
 type Record_ = {
   id: string
+  student_id: string
   student_name: string
   date: string
   status: string
@@ -47,24 +48,22 @@ export default function AttendanceHistoryPage() {
     const { data } = await query
     setRecords((data ?? []).map((r: any) => ({
       id: r.id,
+      student_id: r.student_id,   // ADD THIS
       student_name: Array.isArray(r.students) ? r.students[0]?.name : r.students?.name ?? '—',
-      date: r.date,
-      status: r.status,
-      subject: r.subject,
-      batch_name: Array.isArray(r.batches) ? r.batches[0]?.name : r.batches?.name ?? '—',
-    })))
+      ...
+})))
     setLoading(false)
   }, [filterBatch, filterStudent, filterFrom, filterTo])
 
   useEffect(() => { fetchRecords() }, [fetchRecords])
 
   // Per-student summary
-  const summary: Record<string, { present: number; absent: number; late: number }> = {}
+  const summary: Record<string, { name: string; present: number; absent: number; late: number }> = {}
   records.forEach(r => {
-    if (!summary[r.student_name]) summary[r.student_name] = { present: 0, absent: 0, late: 0 }
-    if (r.status === 'PRESENT') summary[r.student_name].present++
-    else if (r.status === 'ABSENT') summary[r.student_name].absent++
-    else if (r.status === 'LATE') summary[r.student_name].late++
+    if (!summary[r.student_id]) summary[r.student_id] = { name: r.student_name, present: 0, absent: 0, late: 0 }
+    if (r.status === 'PRESENT') summary[r.student_id].present++
+    else if (r.status === 'ABSENT') summary[r.student_id].absent++
+    else if (r.status === 'LATE') summary[r.student_id].late++
   })
 
   const statusBadge = (status: string) => {
@@ -114,9 +113,9 @@ export default function AttendanceHistoryPage() {
       </div>
 
       {/* Summary cards — only show when filtering by student */}
-      {filterStudent && Object.keys(summary).length > 0 && (() => {
-        const name = Object.keys(summary)[0]
-        const s = summary[name]
+      {filterStudent && summary[filterStudent] && (() => {
+        const s = summary[filterStudent]
+        const name = s.name
         const total = s.present + s.absent + s.late
         const pct = total ? ((s.present + s.late) / total * 100).toFixed(1) : '0'
         return (

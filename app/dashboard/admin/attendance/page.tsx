@@ -98,7 +98,7 @@ export default function AttendancePage() {
 
     const { error: upsertErr } = await supabase
       .from('attendance')
-      .upsert(records, { onConflict: 'student_id,batch_id,date,subject', ignoreDuplicates: false })
+      .upsert(records, { onConflict: 'student_id,date,lecture_slot', ignoreDuplicates: false })
 
     if (upsertErr) setError(upsertErr.message)
     else { setSaved(true); setAlreadySaved(true) }
