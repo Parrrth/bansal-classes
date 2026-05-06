@@ -44,7 +44,7 @@ export default function StudentMarksPage() {
 
       if (!studentData) { setLoading(false); return }
 
-      // Fetch marks joined with subjects and exams
+      // Fetch marks joined with subjects and exams (no max_marks on exams table)
       const { data: marksData } = await supabase
         .from('marks')
         .select(`
@@ -53,23 +53,39 @@ export default function StudentMarksPage() {
           subject_id,
           exam_id,
           subjects ( name ),
-          exams ( name, date, max_marks )
+          exams ( name, date )
         `)
         .eq('student_id', studentData.id)
         .order('exam_id')
 
-      if (!marksData) { setLoading(false); return }
+      if (!marksData || marksData.length === 0) { setLoading(false); return }
+
+      // Collect unique exam_ids to fetch max_marks from exam_subjects
+      const examIds = [...new Set((marksData as any[]).map(r => r.exam_id).filter(Boolean))]
+
+      const { data: examSubjectsData } = await supabase
+        .from('exam_subjects')
+        .select('exam_id, subject_id, max_marks')
+        .in('exam_id', examIds)
+
+      // Build lookup: "examId__subjectId" → max_marks
+      const maxMap: Record<string, number> = {}
+      for (const es of examSubjectsData ?? []) {
+        maxMap[`${es.exam_id}__${es.subject_id}`] = Number(es.max_marks)
+      }
 
       // Build flat rows
-      const rows: MarkRow[] = marksData.map((m: any) => ({
-        id:            m.id,
+      const rows: MarkRow[] = (marksData as any[]).map(m => ({
+        id:             m.id,
         marks_obtained: Number(m.marks_obtained),
-        subject_id:    m.subject_id,
-        subject_name:  m.subjects?.name ?? null,
-        exam_id:       m.exam_id,
-        exam_name:     m.exams?.name ?? null,
-        exam_date:     m.exams?.date ?? null,
-        max_marks:     m.exams?.max_marks ?? null,
+        subject_id:     m.subject_id,
+        subject_name:   m.subjects?.name ?? null,
+        exam_id:        m.exam_id,
+        exam_name:      m.exams?.name ?? null,
+        exam_date:      m.exams?.date ?? null,
+        max_marks:      m.subject_id && m.exam_id
+                          ? (maxMap[`${m.exam_id}__${m.subject_id}`] ?? null)
+                          : null,
       }))
 
       // Group by exam
@@ -173,13 +189,11 @@ export default function StudentMarksPage() {
                     className="w-full flex items-center gap-4 px-5 py-4 hover:bg-gray-50
                                transition text-left"
                   >
-                    {/* Chevron */}
                     <span className={`text-gray-400 transition-transform duration-200 flex-shrink-0
                                       ${isOpen ? 'rotate-90' : ''}`}>
                       ▶
                     </span>
 
-                    {/* Exam info */}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-gray-900">{group.exam_name}</p>
                       {group.exam_date && (
@@ -191,7 +205,6 @@ export default function StudentMarksPage() {
                       )}
                     </div>
 
-                    {/* Score */}
                     <div className="flex-shrink-0 text-right">
                       {group.total_max > 0 ? (
                         <>
@@ -209,7 +222,7 @@ export default function StudentMarksPage() {
                     </div>
                   </button>
 
-                  {/* Progress bar (always visible) */}
+                  {/* Progress bar */}
                   {pct !== null && (
                     <div className="px-5 pb-3 -mt-2">
                       <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
@@ -251,7 +264,7 @@ export default function StudentMarksPage() {
                                 </td>
                                 <td className="px-5 py-3 text-right tabular-nums font-semibold text-gray-900">
                                   {sub.marks_obtained}
-                                  {sub.max_marks && (
+                                  {sub.max_marks != null && (
                                     <span className="text-xs font-normal text-gray-400"> / {sub.max_marks}</span>
                                   )}
                                 </td>
@@ -263,7 +276,6 @@ export default function StudentMarksPage() {
                             )
                           })}
                         </tbody>
-                        {/* Subtotal row */}
                         {group.total_max > 0 && (
                           <tfoot>
                             <tr className="bg-gray-50 border-t border-gray-200">
