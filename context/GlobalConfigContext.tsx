@@ -23,12 +23,12 @@ type TenantConfig = {
   feature_announcements: boolean
 }
 
-// Role can be 'admin' (from admins table) or 'student' (from students table)
 type AppUser = {
-  id: string             // row id in admins or students table
+  id: string
   auth_user_id: string
   name: string | null
-  role: 'admin' | 'student'
+  role: 'admin' | 'student' | 'faculty' | 'accountant'
+  force_password_reset?: boolean
 }
 
 type GlobalConfigContextType = {
