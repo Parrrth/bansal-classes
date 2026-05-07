@@ -1,9 +1,7 @@
 // app/dashboard/admin/layout.tsx
-// Auth is already enforced by middleware.ts — this layout only handles
-// UI shell (sidebar, topbar) and fetches the admin name for display.
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { createClient } from '@/lib/supabase/client'
 import Sidebar, { NavItem } from '@/components/layout/Sidebar'
@@ -21,6 +19,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/dashboard/admin/announcements',    label: 'Announcements',   icon: '📢' },
   { href: '/dashboard/admin/resources',        label: 'Resources',       icon: '📁' },
   { href: '/dashboard/admin/student-accounts', label: 'Accounts',        icon: '👤' },
+  { href: '/dashboard/admin/subjects',         label: 'Subjects',        icon: '📖' },
   { href: '/dashboard/admin/settings',         label: 'Settings',        icon: '⚙️' },
 ]
 
@@ -34,7 +33,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const instituteName = config?.name     ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
-  // Fetch admin name if GlobalConfigContext hasn't resolved it yet
   useEffect(() => {
     if (user?.name) { setAdminName(user.name); return }
     supabase.auth.getUser().then(({ data: { user: u } }) => {
@@ -46,8 +44,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   async function handleSignOut() {
     setSigningOut(true)
-    try { await supabase.auth.signOut() } catch (_) {}
-    window.location.href = '/login'
+    try {
+      await supabase.auth.signOut()
+      // onAuthStateChange in GlobalConfigContext handles the redirect to /login
+    } catch (_) {
+      // Fallback: force redirect even if signOut throws
+      window.location.href = '/login'
+    }
   }
 
   return (

@@ -6,12 +6,20 @@ import { useGlobalConfig } from '@/context/GlobalConfigContext'
 export function AppLoadingGate({ children }: { children: React.ReactNode }) {
   const { config, loading } = useGlobalConfig()
 
-  // Dynamically set the browser tab title from tenant_settings
+  // Set tab title as soon as config is available (covers hard refresh + navigation)
   useEffect(() => {
-    if (config?.name) {
-      document.title = config.name
+    const name = config?.name
+    if (name) {
+      document.title = name
     }
   }, [config?.name])
+
+  // Also set a sensible default immediately on mount (before config loads)
+  useEffect(() => {
+    if (!document.title || document.title === 'bansal-classes-beta.vercel.app') {
+      document.title = 'Loading…'
+    }
+  }, [])
 
   if (loading) {
     return (

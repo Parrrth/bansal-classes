@@ -78,10 +78,12 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
   }, [])
 
   const loadUser = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session?.user) { setUser(null); return }
+    // Use getUser() (server-verified) not getSession() (localStorage only)
+    // This is what makes hard refresh work reliably in all browsers
+    const { data: { user: authUser } } = await supabase.auth.getUser()
+    if (!authUser) { setUser(null); return }
 
-    const uid = session.user.id
+    const uid = authUser.id
 
     // Try admins table first
     const { data: adminRow } = await supabase
@@ -98,12 +100,18 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
     // Try students table
     const { data: studentRow } = await supabase
       .from('students')
-      .select('id, auth_user_id, name')
+      .select('id, auth_user_id, name, force_password_reset')
       .eq('auth_user_id', uid)
       .maybeSingle()
 
     if (studentRow) {
-      setUser({ id: studentRow.id, auth_user_id: studentRow.auth_user_id, name: studentRow.name, role: 'student' })
+      setUser({
+        id: studentRow.id,
+        auth_user_id: studentRow.auth_user_id,
+        name: studentRow.name,
+        role: 'student',
+        force_password_reset: studentRow.force_password_reset ?? false,
+      })
       return
     }
 
@@ -122,8 +130,12 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
     init()
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string) => {
-      if (event === 'SIGNED_IN')  await loadUser()
-      if (event === 'SIGNED_OUT') setUser(null)
+      if (event === 'SIGNED_IN')  { await loadUser() }
+      if (event === 'SIGNED_OUT') {
+        setUser(null)
+        // Hard redirect to login — clears all client state
+        window.location.href = '/login'
+      }
     })
 
     return () => { authListener.subscription.unsubscribe() }
