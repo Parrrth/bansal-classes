@@ -1,8 +1,8 @@
-// proxy.ts (formerly middleware.ts — renamed for Next.js 16)
+// proxy.ts — Next.js 16 (replaces middleware.ts)
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
