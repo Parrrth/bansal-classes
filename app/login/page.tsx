@@ -21,7 +21,7 @@ type Mode = 'login' | 'forgot'
 export default function AdminLoginPage() {
   const router = useRouter()
   const { config } = useGlobalConfig()
-  const instituteName = config?.name ?? 'Bansal Classes'
+  const instituteName = config?.name ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
   const [mode, setMode]         = useState<Mode>('login')

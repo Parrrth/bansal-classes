@@ -1,9 +1,17 @@
 'use client'
 
+import { useEffect } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 export function AppLoadingGate({ children }: { children: React.ReactNode }) {
-  const { loading } = useGlobalConfig()
+  const { config, loading } = useGlobalConfig()
+
+  // Dynamically set the browser tab title from tenant_settings
+  useEffect(() => {
+    if (config?.name) {
+      document.title = config.name
+    }
+  }, [config?.name])
 
   if (loading) {
     return (

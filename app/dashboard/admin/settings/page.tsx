@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 const INPUT = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-white'
@@ -16,6 +17,8 @@ type Settings = {
 }
 
 export default function SettingsPage() {
+  const { refreshConfig } = useGlobalConfig()
+
   const [form, setForm] = useState<Partial<Settings>>({})
   const [settingsId, setSettingsId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -90,8 +93,13 @@ export default function SettingsPage() {
       : await supabase.from('tenant_settings').insert(payload)
 
     if (error) { setError(error.message); setSaving(false); return }
+
     if (logoUrl) set('logo_url', logoUrl)
     setLogoFile(null); setLogoPreview(null)
+
+    // Refresh global config so sidebar, title, and all consumers update immediately
+    await refreshConfig()
+
     setSaved(true); setSaving(false)
     setTimeout(() => setSaved(false), 4000)
   }
@@ -140,7 +148,7 @@ export default function SettingsPage() {
           <div>
             <label className={LABEL}>Institute Name *</label>
             <input value={form.name ?? ''} onChange={e => set('name', e.target.value)}
-              placeholder="e.g. Bansal Classes" className={INPUT} />
+              placeholder="e.g. My Institute" className={INPUT} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -164,7 +172,7 @@ export default function SettingsPage() {
           <div>
             <label className={LABEL}>Footer Text</label>
             <input value={form.footer_text ?? ''} onChange={e => set('footer_text', e.target.value)}
-              placeholder="© 2025 Bansal Classes. All rights reserved." className={INPUT} />
+              placeholder="© 2025 My Institute. All rights reserved." className={INPUT} />
           </div>
         </Section>
 

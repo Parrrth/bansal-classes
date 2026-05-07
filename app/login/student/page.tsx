@@ -20,7 +20,7 @@ const STUDENT_HIGHLIGHTS = [
 export default function StudentLoginPage() {
   const router = useRouter()
   const { config } = useGlobalConfig()
-  const instituteName = config?.name ?? 'Bansal Classes'
+  const instituteName = config?.name ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
   const [studentCode, setStudentCode] = useState('')
@@ -38,13 +38,6 @@ export default function StudentLoginPage() {
 
     const code = studentCode.trim().toUpperCase()
 
-    // Step 1: Look up student by student_code to get their login_email
-    // This query uses the service-level anon key — students table has
-    // a public read policy restricted by auth_user_id, but for the
-    // login_email lookup we use a dedicated RPC or a select on login_email.
-    // Since the student is not yet logged in, we use the anon role.
-    // The students table allows reading login_email by student_code
-    // via the policy below (added in migration).
     const { data: studentLookup, error: lookupError } = await supabase
       .from('students')
       .select('id, login_email, account_status, is_login_enabled')
@@ -75,7 +68,6 @@ export default function StudentLoginPage() {
       return
     }
 
-    // Step 2: Sign in using the login_email (stored in students table)
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({
         email:    studentLookup.login_email,
@@ -83,13 +75,11 @@ export default function StudentLoginPage() {
       })
 
     if (authError || !authData.user) {
-      // Give a friendly message — don't expose internal email
       setError('Incorrect password. Please try again or contact your institute.')
       setLoading(false)
       return
     }
 
-    // Step 3: Wait for session to commit, then verify the student row
     await new Promise(res => setTimeout(res, 300))
     const { data: { session } } = await supabase.auth.getSession()
 
@@ -100,7 +90,6 @@ export default function StudentLoginPage() {
       return
     }
 
-    // Step 4: Re-fetch student row using the now-authenticated session
     const { data: studentRow, error: studentError } = await supabase
       .from('students')
       .select('id, account_status, must_change_password')
@@ -121,7 +110,6 @@ export default function StudentLoginPage() {
       return
     }
 
-    // Step 5: Redirect — if must_change_password send to change-password first
     if (studentRow.must_change_password) {
       router.push('/dashboard/student/change-password')
       return
@@ -216,7 +204,7 @@ export default function StudentLoginPage() {
                 required
                 value={studentCode}
                 onChange={e => setStudentCode(e.target.value)}
-                placeholder="e.g. B10F001"
+                placeholder="e.g. BC10F001"
                 disabled={loading}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
                            uppercase placeholder:normal-case
