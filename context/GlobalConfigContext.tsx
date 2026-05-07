@@ -54,7 +54,7 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
     const { data } = await supabase
       .from('tenant_settings')
       .select('*')
-      .single()
+      .maybeSingle()
 
     if (data) {
       setConfig({

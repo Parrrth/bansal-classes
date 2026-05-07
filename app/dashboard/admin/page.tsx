@@ -12,7 +12,7 @@ type Stats = {
   totalBatches: number
   feesPendingCount: number
   overdueCount: number
-  recentStudents: { id: string; name: string; login_email: string; created_at: string }[]
+  recentStudents: { id: string; name: string; login_email: string; updated_at: string }[]
   upcomingExams: { id: string; name: string; date: string; batch_name: string }[]
   overdueFees: { student_name: string; amount: number; due_date: string }[]
 }
@@ -52,8 +52,8 @@ export default function AdminDashboardPage() {
         // Overdue = due_date < today AND not paid
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
           .lt('due_date', todayISO).not('status', 'eq', 'paid'),
-        supabase.from('students').select('id, name, login_email, created_at')
-          .order('created_at', { ascending: false }).limit(5),
+        supabase.from('students').select('id, name, login_email, updated_at')
+          .order('updated_at', { ascending: false }).limit(5),
         // Fixed: use 'name' and 'date' (not title/exam_date)
         supabase.from('exams').select('id, name, date, batches(name)')
           .gte('date', todayISO)
@@ -175,7 +175,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
                 <span className="text-xs text-gray-400">
-                  {new Date(s.created_at).toLocaleDateString('en-IN')}
+                  {new Date(s.updated_at).toLocaleDateString('en-IN')}
                 </span>
               </div>
             ))}
