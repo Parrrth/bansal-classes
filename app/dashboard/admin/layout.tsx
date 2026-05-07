@@ -44,11 +44,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   async function handleSignOut() {
     setSigningOut(true)
+    // Always redirect after signOut — don't rely on onAuthStateChange
+    // because Safari ITP can silently block the SIGNED_OUT event
     try {
       await supabase.auth.signOut()
-      // onAuthStateChange in GlobalConfigContext handles the redirect to /login
     } catch (_) {
-      // Fallback: force redirect even if signOut throws
+      // ignore — we redirect regardless
+    } finally {
       window.location.href = '/login'
     }
   }
