@@ -1,26 +1,39 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+
+// Routes that should NEVER be blocked by the loading gate
+const PUBLIC_PATHS = ['/', '/login', '/login/student', '/reset-password']
+
+function isPublicPath(pathname: string) {
+  if (PUBLIC_PATHS.includes(pathname)) return true
+  if (pathname.startsWith('/auth/')) return true
+  return false
+}
 
 export function AppLoadingGate({ children }: { children: React.ReactNode }) {
   const { config, loading } = useGlobalConfig()
+  const pathname = usePathname()
 
-  // Set tab title as soon as config is available (covers hard refresh + navigation)
+  // Set tab title as soon as config is available
   useEffect(() => {
     const name = config?.name
-    if (name) {
-      document.title = name
-    }
+    if (name) document.title = name
   }, [config?.name])
 
-  // Also set a sensible default immediately on mount (before config loads)
+  // Sensible default immediately on mount
   useEffect(() => {
     if (!document.title || document.title === 'bansal-classes-beta.vercel.app') {
       document.title = 'Loading…'
     }
   }, [])
 
+  // Never block public pages — they handle their own state
+  if (isPublicPath(pathname)) return <>{children}</>
+
+  // Only block dashboard/protected routes while loading
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">

@@ -78,14 +78,11 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
   }, [])
 
   const loadUser = useCallback(async () => {
-    // Use getUser() (server-verified) not getSession() (localStorage only)
-    // This is what makes hard refresh work reliably in all browsers
     const { data: { user: authUser } } = await supabase.auth.getUser()
     if (!authUser) { setUser(null); return }
 
     const uid = authUser.id
 
-    // Try admins table first
     const { data: adminRow } = await supabase
       .from('admins')
       .select('id, auth_user_id, name')
@@ -97,7 +94,6 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
       return
     }
 
-    // Try students table
     const { data: studentRow } = await supabase
       .from('students')
       .select('id, auth_user_id, name, force_password_reset')
@@ -124,7 +120,17 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     const init = async () => {
-      await Promise.all([loadConfig(), loadUser()])
+      // Start both fetches in parallel
+      // But don't let a slow/failed auth check block the whole app
+      const authTimeout = new Promise<void>((resolve) =>
+        setTimeout(resolve, 3000) // max 3s wait for auth
+      )
+
+      await Promise.all([
+        loadConfig(),
+        Promise.race([loadUser(), authTimeout]),
+      ])
+
       setLoading(false)
     }
     init()
@@ -133,7 +139,6 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
       if (event === 'SIGNED_IN')  { await loadUser() }
       if (event === 'SIGNED_OUT') {
         setUser(null)
-        // Hard redirect to login — clears all client state
         window.location.href = '/login'
       }
     })
