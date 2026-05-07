@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -49,6 +49,8 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
   const [config, setConfig] = useState<TenantConfig | null>(null)
   const [user, setUser]     = useState<AppUser | null>(null)
   const [loading, setLoading] = useState(true)
+  // Once init() finishes, never go back to loading=true
+  const initDone = useRef(false)
 
   const loadConfig = useCallback(async () => {
     const { data } = await supabase
@@ -120,23 +122,22 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     const init = async () => {
-      // Start both fetches in parallel
-      // But don't let a slow/failed auth check block the whole app
-      const authTimeout = new Promise<void>((resolve) =>
-        setTimeout(resolve, 3000) // max 3s wait for auth
-      )
-
+      const authTimeout = new Promise<void>((resolve) => setTimeout(resolve, 3000))
       await Promise.all([
         loadConfig(),
         Promise.race([loadUser(), authTimeout]),
       ])
-
+      initDone.current = true
       setLoading(false)
     }
     init()
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string) => {
-      if (event === 'SIGNED_IN')  { await loadUser() }
+      if (event === 'SIGNED_IN') {
+        await loadUser()
+        // Make sure loading is cleared even if init raced
+        if (initDone.current) setLoading(false)
+      }
       if (event === 'SIGNED_OUT') {
         setUser(null)
         window.location.href = '/login'
