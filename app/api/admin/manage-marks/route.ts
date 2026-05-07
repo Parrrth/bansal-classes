@@ -3,17 +3,20 @@
 // Upsert conflict key: (exam_id, subject_id, student_id)
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/requireAdmin'
-import { createClient } from '@supabase/supabase-js'
-
-const service = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
-  const { error: adminError } = await requireAdmin(req)
-  if (adminError) return NextResponse.json({ error: adminError }, { status: 403 })
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow)
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { examId, subjectId, marks } = await req.json()
   if (!examId || !subjectId || !Array.isArray(marks))
@@ -26,6 +29,7 @@ export async function POST(req: NextRequest) {
     marks_obtained: m.isAbsent ? null : (m.marksObtained ?? null),
   }))
 
+  const service = createServiceClient()
   const { error } = await service
     .from('marks')
     .upsert(records, { onConflict: 'exam_id,subject_id,student_id', ignoreDuplicates: false })

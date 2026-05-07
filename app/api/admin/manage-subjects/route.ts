@@ -1,18 +1,22 @@
 // app/api/admin/manage-subjects/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/requireAdmin'
-import { createClient } from '@supabase/supabase-js'
-
-const service = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
-  const { error: adminError } = await requireAdmin(req)
-  if (adminError) return NextResponse.json({ error: adminError }, { status: 403 })
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow)
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { action, subject, subjectId } = await req.json()
+  const service = createServiceClient()
 
   if (action === 'create') {
     if (!subject?.name?.trim())

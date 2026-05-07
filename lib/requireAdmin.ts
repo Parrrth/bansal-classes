@@ -1,13 +1,13 @@
 // lib/requireAdmin.ts
-// Uses the modern @supabase/ssr createServerClient with async cookies()
-// Compatible with Next.js 14/15 App Router
+// Checks public.admins table (not users.role) for admin identity.
+// Compatible with Next.js 14/15 App Router.
 
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest } from 'next/server'
 
 export async function requireAdmin(_req?: NextRequest) {
-  const cookieStore = await cookies()   // ← await is required in Next.js 15
+  const cookieStore = await cookies()
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,20 +18,18 @@ export async function requireAdmin(_req?: NextRequest) {
           return cookieStore.getAll()
         },
         setAll(cookiesToSet) {
-          // In a Route Handler we can set cookies directly
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)
             )
           } catch {
-            // setAll called from a Server Component — safe to ignore
+            // Called from a Server Component — safe to ignore
           }
         },
       },
     }
   )
 
-  // Verify the session
   const {
     data: { user },
     error: authError,
@@ -41,14 +39,14 @@ export async function requireAdmin(_req?: NextRequest) {
     return { user: null, supabase, error: 'Unauthorized' }
   }
 
-  // Check admin role from public.users
-  const { data: profile } = await supabase
-    .from('users')
-    .select('role')
+  // Check admins table — the authoritative admin store
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id')
     .eq('auth_user_id', user.id)
-    .single()
+    .maybeSingle()
 
-  if (!profile || profile.role !== 'admin') {
+  if (!adminRow) {
     return { user: null, supabase, error: 'Forbidden: admin only' }
   }
 

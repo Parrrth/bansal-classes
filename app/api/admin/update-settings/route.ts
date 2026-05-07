@@ -6,9 +6,12 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: caller } = await supabase
-    .from('users').select('role').eq('auth_user_id', user.id).single()
-  if (caller?.role !== 'admin')
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow)
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = await req.json()
@@ -16,7 +19,6 @@ export async function POST(req: NextRequest) {
 
   if (!id) return NextResponse.json({ error: 'Missing settings id' }, { status: 400 })
 
-  // Strip any keys that shouldn't be written directly
   const allowed = [
     'name', 'slug', 'logo_url', 'favicon_url', 'primary_color',
     'address', 'phone', 'email', 'website', 'footer_text',

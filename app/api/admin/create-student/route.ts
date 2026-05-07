@@ -1,18 +1,23 @@
 // app/api/admin/create-student/route.ts
-// Single atomic endpoint: creates auth.users + public.users + public.students
+// Single atomic endpoint: creates auth.users + public.students
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/requireAdmin'
-import { createClient } from '@supabase/supabase-js'
-
-const serviceSupabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
-  const { error: adminError } = await requireAdmin(req)
-  if (adminError) return NextResponse.json({ error: adminError }, { status: 403 })
+  // ── Auth check ─────────────────────────────────────────
+  const supabase = await createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow)
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = await req.json()
   const {
@@ -23,10 +28,13 @@ export async function POST(req: NextRequest) {
     account_status = 'ACTIVE',
   } = body
 
-  if (!name?.trim()) return NextResponse.json({ error: 'Name is required' }, { status: 400 })
-  if (!class_level) return NextResponse.json({ error: 'Class level is required' }, { status: 400 })
+  if (!name?.trim())
+    return NextResponse.json({ error: 'Name is required' }, { status: 400 })
+  if (!class_level)
+    return NextResponse.json({ error: 'Class level is required' }, { status: 400 })
   if (create_login) {
-    if (!login_email?.trim()) return NextResponse.json({ error: 'Login email required' }, { status: 400 })
+    if (!login_email?.trim())
+      return NextResponse.json({ error: 'Login email required' }, { status: 400 })
     if (!temp_password || temp_password.length < 6)
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
   }
@@ -34,20 +42,24 @@ export async function POST(req: NextRequest) {
   let authUserId: string | null = null
   let publicUserId: string | null = null
 
+  const service = createServiceClient()
+
   try {
     // ── Step 1: Create auth.users ──────────────────────────
     if (create_login) {
-      const { data: authData, error: authErr } = await serviceSupabase.auth.admin.createUser({
-        email: login_email.trim().toLowerCase(),
-        password: temp_password,
-        email_confirm: true,
-      })
-      if (authErr) return NextResponse.json({ error: `Auth creation failed: ${authErr.message}` }, { status: 500 })
+      const { data: authData, error: authErr } =
+        await service.auth.admin.createUser({
+          email: login_email.trim().toLowerCase(),
+          password: temp_password,
+          email_confirm: true,
+        })
+      if (authErr)
+        return NextResponse.json({ error: `Auth creation failed: ${authErr.message}` }, { status: 500 })
       authUserId = authData.user.id
     }
 
     // ── Step 2: Create public.users ────────────────────────
-    const { data: newUser, error: userErr } = await serviceSupabase
+    const { data: newUser, error: userErr } = await service
       .from('users')
       .insert({
         email: login_email?.trim().toLowerCase() ?? null,
@@ -64,14 +76,13 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (userErr || !newUser) {
-      // Rollback auth user if we created one
-      if (authUserId) await serviceSupabase.auth.admin.deleteUser(authUserId)
+      if (authUserId) await service.auth.admin.deleteUser(authUserId)
       return NextResponse.json({ error: `User profile creation failed: ${userErr?.message}` }, { status: 500 })
     }
     publicUserId = newUser.id
 
     // ── Step 3: Create public.students ────────────────────
-    const { data: newStudent, error: studentErr } = await serviceSupabase
+    const { data: newStudent, error: studentErr } = await service
       .from('students')
       .insert({
         name: name.trim(),
@@ -87,36 +98,34 @@ export async function POST(req: NextRequest) {
         school_name: school_name?.trim() || null,
         admission_date: admission_date || new Date().toISOString().split('T')[0],
         login_email: create_login ? login_email.trim().toLowerCase() : null,
+        is_login_enabled: create_login ? is_login_enabled : false,
+        must_change_password: create_login ? must_change_password : false,
+        account_status,
         auth_user_id: authUserId,
         user_id: publicUserId,
-        is_login_enabled: create_login ? is_login_enabled : false,
-        must_change_password: create_login ? must_change_password : true,
-        is_temp_password: create_login ? true : false,
-        force_password_reset: create_login ? must_change_password : false,
-        account_status,
-        is_active: true,
       })
       .select('id')
       .single()
 
     if (studentErr || !newStudent) {
-      // Rollback both
-      await serviceSupabase.from('users').delete().eq('id', publicUserId)
-      if (authUserId) await serviceSupabase.auth.admin.deleteUser(authUserId)
+      // Rollback
+      await service.from('users').delete().eq('id', publicUserId)
+      if (authUserId) await service.auth.admin.deleteUser(authUserId)
       return NextResponse.json({ error: `Student record creation failed: ${studentErr?.message}` }, { status: 500 })
     }
 
-    // ── Step 4: Link student_id back to public.users ──────
-    await serviceSupabase
-      .from('users')
-      .update({ student_id: newStudent.id })
-      .eq('id', publicUserId)
+    return NextResponse.json({
+      success: true,
+      studentId: newStudent.id,
+      userId: publicUserId,
+      authUserId,
+    }, { status: 201 })
 
-    return NextResponse.json({ studentId: newStudent.id, userId: publicUserId }, { status: 201 })
   } catch (err: any) {
     // Best-effort rollback
-    if (publicUserId) await serviceSupabase.from('users').delete().eq('id', publicUserId)
-    if (authUserId) await serviceSupabase.auth.admin.deleteUser(authUserId)
-    return NextResponse.json({ error: err.message ?? 'Unexpected error' }, { status: 500 })
+    if (publicUserId) await service.from('users').delete().eq('id', publicUserId)
+    if (authUserId) await service.auth.admin.deleteUser(authUserId)
+    console.error('[create-student]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

@@ -1,32 +1,26 @@
 // app/api/admin/create-student-auth/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createServerClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
   try {
-    // Verify the caller is an authenticated admin
-    const supabase = await createServerClient()
+    const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
+    if (authError || !user)
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
 
-    const { data: caller } = await supabase
-      .from('users')
-      .select('role')
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('id')
       .eq('auth_user_id', user.id)
-      .single()
-
-    if (caller?.role !== 'admin') {
+      .maybeSingle()
+    if (!adminRow)
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
 
     const body = await req.json()
     const {
       name, email, phone, batchId, tempPassword,
       loginId, address, parentName, parentPhone, dob, gender,
-      // legacy support: studentId passed from student-accounts page
       studentId,
       password,
     } = body
@@ -34,19 +28,11 @@ export async function POST(req: NextRequest) {
     const resolvedEmail = email?.trim().toLowerCase()
     const resolvedPassword = tempPassword?.trim() || password?.trim()
 
-    if (!resolvedEmail || !resolvedPassword) {
-      return NextResponse.json(
-        { error: 'Email and password are required' },
-        { status: 400 }
-      )
-    }
+    if (!resolvedEmail || !resolvedPassword)
+      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
 
-    if (resolvedPassword.length < 6) {
-      return NextResponse.json(
-        { error: 'Password must be at least 6 characters' },
-        { status: 400 }
-      )
-    }
+    if (resolvedPassword.length < 6)
+      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
 
     const service = createServiceClient()
 
@@ -58,16 +44,12 @@ export async function POST(req: NextRequest) {
         email_confirm: true,
       })
 
-    if (createError || !authData.user) {
-      return NextResponse.json(
-        { error: createError?.message ?? 'Failed to create auth user' },
-        { status: 400 }
-      )
-    }
+    if (createError || !authData.user)
+      return NextResponse.json({ error: createError?.message ?? 'Failed to create auth user' }, { status: 400 })
 
     const authUserId = authData.user.id
 
-    // 2a. If called from new Create Student flow — insert users row
+    // 2a. New Create Student flow — insert users row
     if (!studentId && name) {
       const { error: insertError } = await service.from('users').insert({
         auth_user_id: authUserId,
@@ -86,12 +68,8 @@ export async function POST(req: NextRequest) {
       })
 
       if (insertError) {
-        // Rollback: delete the auth user we just created
         await service.auth.admin.deleteUser(authUserId)
-        return NextResponse.json(
-          { error: insertError.message },
-          { status: 500 }
-        )
+        return NextResponse.json({ error: insertError.message }, { status: 500 })
       }
 
       // 2b. Enroll in batch if provided

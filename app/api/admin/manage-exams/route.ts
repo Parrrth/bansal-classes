@@ -2,19 +2,23 @@
 // Schema: exams(id, name, batch_id, subject_id, date, max_marks)
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/requireAdmin'
-import { createClient } from '@supabase/supabase-js'
-
-const service = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
-  const { error: adminError } = await requireAdmin(req)
-  if (adminError) return NextResponse.json({ error: adminError }, { status: 403 })
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow)
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { action, exam, examId } = await req.json()
+  const service = createServiceClient()
 
   if (action === 'create') {
     if (!exam?.name || !exam?.batch_id || !exam?.date)
@@ -33,7 +37,6 @@ export async function POST(req: NextRequest) {
 
   if (action === 'delete') {
     if (!examId) return NextResponse.json({ error: 'examId required' }, { status: 400 })
-    // Delete child rows first
     await service.from('marks').delete().eq('exam_id', examId)
     await service.from('exam_subjects').delete().eq('exam_id', examId)
     await service.from('exam_results').delete().eq('exam_id', examId)
