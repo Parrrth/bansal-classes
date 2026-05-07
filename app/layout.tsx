@@ -1,6 +1,7 @@
 import './globals.css'
 import { Inter } from 'next/font/google'
 import { GlobalConfigProvider } from '@/context/GlobalConfigContext'
+import { AppLoadingGate } from '@/components/AppLoadingGate'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -12,7 +13,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <GlobalConfigProvider>{children}</GlobalConfigProvider>
+        <GlobalConfigProvider>
+          <AppLoadingGate>{children}</AppLoadingGate>
+        </GlobalConfigProvider>
       </body>
     </html>
   )

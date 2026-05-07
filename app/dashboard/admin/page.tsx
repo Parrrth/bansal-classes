@@ -12,7 +12,7 @@ type Stats = {
   totalBatches: number
   feesPendingCount: number
   overdueCount: number
-  recentStudents: { id: string; name: string; student_code: string; created_at: string }[]
+  recentStudents: { id: string; name: string; login_email: string; updated_at: string }[]
   upcomingExams: { id: string; name: string; date: string; batch_name: string }[]
   overdueFees: { student_name: string; amount: number; due_date: string }[]
 }
@@ -51,8 +51,9 @@ export default function AdminDashboardPage() {
           .not('status', 'eq', 'paid'),
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
           .lt('due_date', todayISO).not('status', 'eq', 'paid'),
-        supabase.from('students').select('id, name, student_code, created_at')
-          .order('created_at', { ascending: false }).limit(5),
+        // Use updated_at and login_email — actual columns in students table
+        supabase.from('students').select('id, name, login_email, updated_at')
+          .order('updated_at', { ascending: false }).limit(5),
         supabase.from('exams').select('id, name, date, batches(name)')
           .gte('date', todayISO)
           .order('date', { ascending: true }).limit(5),
@@ -153,7 +154,7 @@ export default function AdminDashboardPage() {
         {/* Recent Students */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-900">Recently Added Students</h2>
+            <h2 className="text-sm font-semibold text-gray-900">Recently Updated Students</h2>
             <Link href="/dashboard/admin/students" className="text-xs text-blue-600 hover:underline">View all →</Link>
           </div>
           <div className="divide-y divide-gray-50">
@@ -168,11 +169,11 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">{s.name}</p>
-                    <p className="text-xs text-gray-400">{s.student_code}</p>
+                    <p className="text-xs text-gray-400">{s.login_email}</p>
                   </div>
                 </div>
                 <span className="text-xs text-gray-400">
-                  {new Date(s.created_at).toLocaleDateString('en-IN')}
+                  {new Date(s.updated_at).toLocaleDateString('en-IN')}
                 </span>
               </div>
             ))}
