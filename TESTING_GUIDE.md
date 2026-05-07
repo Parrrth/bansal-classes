@@ -27,7 +27,7 @@ Run tests exactly in this order. Each section depends on the previous.
 
 | # | Test | Expected Result | Pass? |
 |---|---|---|---|
-| 1.1 | Open `/` without being logged in | Landing page loads (NOT a spinner, NOT a redirect) | yes |
+| 1.1 | Open `/` without being logged in | Landing page loads (NOT a spinner, NOT a redirect) | |
 | 1.2 | Check navbar | Shows institute name + logo (or initial letter) | |
 | 1.3 | Check hero section | Gradient background, institute name large, 2 CTA buttons | |
 | 1.4 | Check Features section | 6 cards: Attendance, Exams, Fees, Timetable, Resources, Announcements | |
