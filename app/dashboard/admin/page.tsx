@@ -12,7 +12,7 @@ type Stats = {
   totalBatches: number
   feesPendingCount: number
   overdueCount: number
-  recentStudents: { id: string; name: string; login_email: string; updated_at: string }[]
+  recentStudents: { id: string; name: string; student_code: string; created_at: string }[]
   upcomingExams: { id: string; name: string; date: string; batch_name: string }[]
   overdueFees: { student_name: string; amount: number; due_date: string }[]
 }
@@ -49,16 +49,13 @@ export default function AdminDashboardPage() {
         supabase.from('batches').select('*', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
           .not('status', 'eq', 'paid'),
-        // Overdue = due_date < today AND not paid
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
           .lt('due_date', todayISO).not('status', 'eq', 'paid'),
-        supabase.from('students').select('id, name, login_email, updated_at')
-          .order('updated_at', { ascending: false }).limit(5),
-        // Fixed: use 'name' and 'date' (not title/exam_date)
+        supabase.from('students').select('id, name, student_code, created_at')
+          .order('created_at', { ascending: false }).limit(5),
         supabase.from('exams').select('id, name, date, batches(name)')
           .gte('date', todayISO)
           .order('date', { ascending: true }).limit(5),
-        // Overdue fees with student name
         supabase.from('fee_installments')
           .select('amount, due_date, students(name)')
           .lt('due_date', todayISO)
@@ -171,11 +168,11 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-900">{s.name}</p>
-                    <p className="text-xs text-gray-400">{s.login_email}</p>
+                    <p className="text-xs text-gray-400">{s.student_code}</p>
                   </div>
                 </div>
                 <span className="text-xs text-gray-400">
-                  {new Date(s.updated_at).toLocaleDateString('en-IN')}
+                  {new Date(s.created_at).toLocaleDateString('en-IN')}
                 </span>
               </div>
             ))}
