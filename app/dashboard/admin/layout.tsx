@@ -44,15 +44,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   async function handleSignOut() {
     setSigningOut(true)
-    // Always redirect after signOut — don't rely on onAuthStateChange
-    // because Safari ITP can silently block the SIGNED_OUT event
+    // Use server-side signout to properly clear sb-* cookies on Vercel.
+    // Browser-only supabase.auth.signOut() does not clear server cookies.
     try {
-      await supabase.auth.signOut()
+      await fetch('/api/auth/signout?type=admin', { method: 'POST' })
     } catch (_) {
-      // ignore — we redirect regardless
-    } finally {
-      window.location.href = '/login'
+      // ignore — redirect regardless
     }
+    window.location.href = '/login'
   }
 
   return (
