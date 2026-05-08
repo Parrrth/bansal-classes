@@ -1,7 +1,7 @@
 // app/dashboard/admin/batches/page.tsx
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -13,9 +13,6 @@ type Batch = {
   description: string | null
   capacity: number | null
   is_active: boolean
-  start_date: string | null
-  end_date: string | null
-  subject: string | null
   created_at: string
 }
 
@@ -27,44 +24,57 @@ type Student = {
 }
 
 const EMPTY_FORM = {
-  name: '', academic_year: '', description: '',
-  capacity: '', is_active: true, start_date: '', end_date: '', subject: ''
+  name: '',
+  academic_year: '',
+  description: '',
+  capacity: '',
+  is_active: true,
 }
+
+const INPUT = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
+  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition`
 
 export default function BatchesPage() {
   const [batches, setBatches] = useState<Batch[]>([])
   const [students, setStudents] = useState<Student[]>([])
+  const [loading, setLoading] = useState(true)
   const [selectedBatch, setSelectedBatch] = useState<Batch | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
-  const [assigning, setAssigning] = useState(false)
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [assigning, setAssigning] = useState<string | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [editId, setEditId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
 
-  useEffect(() => { load() }, [])
-
-  async function load() {
-    const [{ data: b }, { data: s }] = await Promise.all([
-      supabase.from('batches').select('*').order('name'),
-      supabase.from('students').select('id, name, student_code, batch_id').order('name'),
-    ])
-    setBatches(b ?? [])
-    setStudents(s ?? [])
-  }
-
-  function showMsg(type: 'success' | 'error', text: string) {
+  const showMsg = useCallback((type: 'success' | 'error', text: string) => {
     setMessage({ type, text })
     setTimeout(() => setMessage(null), 4000)
-  }
+  }, [])
+
+  const load = useCallback(async () => {
+    const [{ data: b, error: be }, { data: s, error: se }] = await Promise.all([
+      supabase.from('batches').select('id, name, academic_year, description, capacity, is_active, created_at').order('name'),
+      supabase.from('students').select('id, name, student_code, batch_id').order('name'),
+    ])
+    if (be) { showMsg('error', 'Failed to load batches: ' + be.message); return }
+    if (se) { showMsg('error', 'Failed to load students: ' + se.message); return }
+    setBatches(b ?? [])
+    setStudents(s ?? [])
+  }, [showMsg])
+
+  useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
 
   function startCreate() {
     setEditId(null)
     setForm(EMPTY_FORM)
     setShowForm(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function startEdit(b: Batch, e: React.MouseEvent) {
@@ -76,9 +86,6 @@ export default function BatchesPage() {
       description: b.description ?? '',
       capacity: b.capacity?.toString() ?? '',
       is_active: b.is_active,
-      start_date: b.start_date ?? '',
-      end_date: b.end_date ?? '',
-      subject: b.subject ?? '',
     })
     setShowForm(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -93,19 +100,16 @@ export default function BatchesPage() {
       description: form.description.trim() || null,
       capacity: form.capacity ? parseInt(form.capacity) : null,
       is_active: form.is_active,
-      start_date: form.start_date || null,
-      end_date: form.end_date || null,
-      subject: form.subject.trim() || null,
     }
     const { error } = editId
       ? await supabase.from('batches').update(payload).eq('id', editId)
       : await supabase.from('batches').insert(payload)
-    if (error) { showMsg('error', error.message); setSaving(false); return }
+    setSaving(false)
+    if (error) { showMsg('error', error.message); return }
     setShowForm(false)
     setEditId(null)
     showMsg('success', editId ? 'Batch updated.' : 'Batch created.')
     await load()
-    setSaving(false)
   }
 
   async function handleDelete(b: Batch, e: React.MouseEvent) {
@@ -118,47 +122,66 @@ export default function BatchesPage() {
     if (!confirm(`Delete batch "${b.name}"? This cannot be undone.`)) return
     setDeleting(b.id)
     const { error } = await supabase.from('batches').delete().eq('id', b.id)
-    if (error) showMsg('error', error.message)
-    else {
-      showMsg('success', `"${b.name}" deleted.`)
-      if (selectedBatch?.id === b.id) setSelectedBatch(null)
-      await load()
-    }
     setDeleting(null)
+    if (error) { showMsg('error', error.message); return }
+    showMsg('success', `"${b.name}" deleted.`)
+    if (selectedBatch?.id === b.id) setSelectedBatch(null)
+    await load()
   }
 
   async function toggleActive(b: Batch, e: React.MouseEvent) {
     e.stopPropagation()
-    await supabase.from('batches').update({ is_active: !b.is_active }).eq('id', b.id)
-    await load()
+    setTogglingId(b.id)
+    const { error } = await supabase.from('batches').update({ is_active: !b.is_active }).eq('id', b.id)
+    setTogglingId(null)
+    if (error) { showMsg('error', error.message); return }
+    // Optimistic local update — no full reload needed
+    setBatches(prev => prev.map(x => x.id === b.id ? { ...x, is_active: !x.is_active } : x))
+    if (selectedBatch?.id === b.id) setSelectedBatch(prev => prev ? { ...prev, is_active: !prev.is_active } : null)
   }
 
   async function assignStudent(studentId: string, batchId: string | null) {
-    setAssigning(true)
-    // Direct update via students table (batch_id column)
-    const { error } = await supabase
-      .from('students')
-      .update({ batch_id: batchId })
-      .eq('id', studentId)
-    if (error) showMsg('error', error.message)
-    await load()
-    setAssigning(false)
+    setAssigning(studentId)
+    const { error } = await supabase.from('students').update({ batch_id: batchId }).eq('id', studentId)
+    setAssigning(null)
+    if (error) { showMsg('error', error.message); return }
+    // Optimistic local update — no full reload
+    setStudents(prev => prev.map(s => s.id === studentId ? { ...s, batch_id: batchId } : s))
   }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return batches.filter(b => {
-      const matchSearch = !q || [b.name, b.academic_year, b.subject, b.description]
+      const matchSearch = !q || [b.name, b.academic_year, b.description]
         .some(v => v?.toLowerCase().includes(q))
-      const matchStatus = !filterStatus ||
+      const matchStatus =
+        !filterStatus ||
         (filterStatus === 'active' && b.is_active) ||
         (filterStatus === 'inactive' && !b.is_active)
       return matchSearch && matchStatus
     })
   }, [batches, search, filterStatus])
 
-  const batchStudents = selectedBatch ? students.filter(s => s.batch_id === selectedBatch.id) : []
-  const unassignedStudents = students.filter(s => !s.batch_id)
+  const batchStudents = useMemo(
+    () => selectedBatch ? students.filter(s => s.batch_id === selectedBatch.id) : [],
+    [students, selectedBatch]
+  )
+
+  const unassignedStudents = useMemo(
+    () => students.filter(s => !s.batch_id),
+    [students]
+  )
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-gray-500">Loading batches…</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5 max-w-6xl mx-auto">
@@ -168,8 +191,8 @@ export default function BatchesPage() {
         <div>
           <h1 className="text-xl font-bold text-gray-900">Batches</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            {batches.length} batch{batches.length !== 1 ? 'es' : ''} ·{' '}
-            {batches.filter(b => b.is_active).length} active
+            {batches.length} batch{batches.length !== 1 ? 'es' : ''}
+            {' · '}{batches.filter(b => b.is_active).length} active
           </p>
         </div>
         <button
@@ -180,13 +203,15 @@ export default function BatchesPage() {
         </button>
       </div>
 
-      {/* Message */}
+      {/* Message banner */}
       {message && (
         <div className={`px-4 py-3 rounded-lg text-sm border ${
           message.type === 'success'
             ? 'bg-green-50 text-green-700 border-green-100'
             : 'bg-red-50 text-red-700 border-red-100'
-        }`}>{message.text}</div>
+        }`}>
+          {message.text}
+        </div>
       )}
 
       {/* Create / Edit form */}
@@ -198,56 +223,69 @@ export default function BatchesPage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Batch Name *</label>
-              <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. 11th NEET Batch A" className={INPUT} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Subject / Stream</label>
-              <input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))}
-                placeholder="e.g. NEET, JEE, Foundation" className={INPUT} />
+              <input
+                value={form.name}
+                onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+                placeholder="e.g. 11th NEET Batch A"
+                className={INPUT}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Academic Year</label>
-              <input value={form.academic_year} onChange={e => setForm(p => ({ ...p, academic_year: e.target.value }))}
-                placeholder="e.g. 2025-26" className={INPUT} />
+              <input
+                value={form.academic_year}
+                onChange={e => setForm(p => ({ ...p, academic_year: e.target.value }))}
+                placeholder="e.g. 2025-26"
+                className={INPUT}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Capacity</label>
-              <input type="number" value={form.capacity} onChange={e => setForm(p => ({ ...p, capacity: e.target.value }))}
-                placeholder="Max students" className={INPUT} min={1} />
+              <input
+                type="number"
+                value={form.capacity}
+                onChange={e => setForm(p => ({ ...p, capacity: e.target.value }))}
+                placeholder="Max students"
+                className={INPUT}
+                min={1}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-              <select value={form.is_active ? 'active' : 'inactive'}
+              <select
+                value={form.is_active ? 'active' : 'inactive'}
                 onChange={e => setForm(p => ({ ...p, is_active: e.target.value === 'active' }))}
-                className={INPUT}>
+                className={INPUT}
+              >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-              <input type="date" value={form.start_date} onChange={e => setForm(p => ({ ...p, start_date: e.target.value }))}
-                className={INPUT} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-              <input type="date" value={form.end_date} onChange={e => setForm(p => ({ ...p, end_date: e.target.value }))}
-                className={INPUT} />
-            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-            <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-              rows={2} className={INPUT + ' resize-none'} placeholder="Optional notes about this batch" />
+            <textarea
+              value={form.description}
+              onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
+              rows={2}
+              className={INPUT + ' resize-none'}
+              placeholder="Optional notes about this batch"
+            />
           </div>
           <div className="flex gap-3 pt-2">
-            <button onClick={handleSave} disabled={saving}
-              className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 transition">
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 transition"
+            >
               {saving ? 'Saving…' : editId ? 'Update Batch' : 'Create Batch'}
             </button>
-            <button onClick={() => { setShowForm(false); setEditId(null) }}
-              className="px-5 py-2 text-sm text-gray-500 hover:text-gray-700 transition">Cancel</button>
+            <button
+              onClick={() => { setShowForm(false); setEditId(null) }}
+              className="px-5 py-2 text-sm text-gray-500 hover:text-gray-700 transition"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}
@@ -255,10 +293,18 @@ export default function BatchesPage() {
       {/* Search & filter */}
       <div className="bg-white border border-gray-200 rounded-xl p-4">
         <div className="grid sm:grid-cols-2 gap-3">
-          <input type="text" placeholder="Search batches…"
-            value={search} onChange={e => setSearch(e.target.value)}
-            className={INPUT} />
-          <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className={INPUT}>
+          <input
+            type="text"
+            placeholder="Search by name, year, description…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className={INPUT}
+          />
+          <select
+            value={filterStatus}
+            onChange={e => setFilterStatus(e.target.value)}
+            className={INPUT}
+          >
             <option value="">All Statuses</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
@@ -271,8 +317,11 @@ export default function BatchesPage() {
         {/* Batches list — 3/5 */}
         <div className="lg:col-span-3 bg-white border border-gray-200 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
-            <p className="text-sm font-semibold text-gray-700">All Batches ({filtered.length})</p>
+            <p className="text-sm font-semibold text-gray-700">
+              All Batches ({filtered.length})
+            </p>
           </div>
+
           {filtered.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-3xl mb-2">📚</p>
@@ -283,12 +332,13 @@ export default function BatchesPage() {
               {filtered.map(b => {
                 const count = students.filter(s => s.batch_id === b.id).length
                 const isFull = b.capacity != null && count >= b.capacity
+                const isSelected = selectedBatch?.id === b.id
                 return (
                   <div
                     key={b.id}
-                    onClick={() => setSelectedBatch(selectedBatch?.id === b.id ? null : b)}
-                    className={`px-5 py-4 cursor-pointer hover:bg-gray-50 transition ${
-                      selectedBatch?.id === b.id ? 'bg-blue-50 border-l-4 border-blue-600' : 'border-l-4 border-transparent'
+                    onClick={() => setSelectedBatch(isSelected ? null : b)}
+                    className={`px-5 py-4 cursor-pointer hover:bg-gray-50 transition border-l-4 ${
+                      isSelected ? 'bg-blue-50 border-blue-600' : 'border-transparent'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -307,20 +357,16 @@ export default function BatchesPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-3 mt-1 text-xs text-gray-400 flex-wrap">
-                          {b.subject && <span>📚 {b.subject}</span>}
                           {b.academic_year && <span>📅 {b.academic_year}</span>}
-                          <span className={`font-medium ${
-                            isFull ? 'text-orange-500' : 'text-gray-500'
-                          }`}>
+                          <span className={isFull ? 'text-orange-500 font-medium' : 'text-gray-500'}>
                             👥 {count}{b.capacity ? ` / ${b.capacity}` : ''} students
                           </span>
-                          {b.start_date && <span>From {new Date(b.start_date).toLocaleDateString('en-IN')}</span>}
                         </div>
                         {b.description && (
                           <p className="text-xs text-gray-400 mt-1 truncate">{b.description}</p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                         <button
                           onClick={e => startEdit(b, e)}
                           className="text-xs text-blue-600 hover:underline font-medium"
@@ -329,9 +375,10 @@ export default function BatchesPage() {
                         </button>
                         <button
                           onClick={e => toggleActive(b, e)}
-                          className="text-xs text-gray-400 hover:text-gray-600"
+                          disabled={togglingId === b.id}
+                          className="text-xs text-gray-400 hover:text-gray-700 disabled:opacity-50"
                         >
-                          {b.is_active ? 'Deactivate' : 'Activate'}
+                          {togglingId === b.id ? '…' : b.is_active ? 'Deactivate' : 'Activate'}
                         </button>
                         <button
                           onClick={e => handleDelete(b, e)}
@@ -366,37 +413,36 @@ export default function BatchesPage() {
           {!selectedBatch ? (
             <div className="text-center py-12">
               <p className="text-3xl mb-2">👈</p>
-              <p className="text-sm text-gray-400">Click any batch to manage its students</p>
+              <p className="text-sm text-gray-400">Click any batch to manage students</p>
             </div>
           ) : (
-            <div className="max-h-[520px] overflow-y-auto">
-              {/* Enrolled students */}
-              {batchStudents.length > 0 ? (
-                <div className="divide-y divide-gray-50">
-                  {batchStudents.map(s => (
-                    <div key={s.id} className="flex items-center justify-between px-4 py-3">
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{s.name}</p>
-                        {s.student_code && <p className="text-xs text-gray-400">{s.student_code}</p>}
-                      </div>
-                      <button
-                        onClick={() => assignStudent(s.id, null)}
-                        disabled={assigning}
-                        className="text-xs text-red-500 hover:text-red-700 border border-red-100
-                                   px-2 py-1 rounded-lg transition disabled:opacity-50">
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
+            <div className="max-h-[520px] overflow-y-auto divide-y divide-gray-50">
+
+              {/* Enrolled */}
+              {batchStudents.length === 0 ? (
                 <p className="text-sm text-gray-400 text-center py-6">No students in this batch yet</p>
+              ) : (
+                batchStudents.map(s => (
+                  <div key={s.id} className="flex items-center justify-between px-4 py-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{s.name}</p>
+                      {s.student_code && <p className="text-xs text-gray-400">{s.student_code}</p>}
+                    </div>
+                    <button
+                      onClick={() => assignStudent(s.id, null)}
+                      disabled={assigning === s.id}
+                      className="text-xs text-red-500 hover:text-red-700 border border-red-100 px-2 py-1 rounded-lg transition disabled:opacity-50"
+                    >
+                      {assigning === s.id ? '…' : 'Remove'}
+                    </button>
+                  </div>
+                ))
               )}
 
-              {/* Unassigned students */}
+              {/* Unassigned */}
               {unassignedStudents.length > 0 && (
                 <>
-                  <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
+                  <div className="px-4 py-2 bg-gray-50">
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                       Unassigned ({unassignedStudents.length})
                     </p>
@@ -409,18 +455,18 @@ export default function BatchesPage() {
                       </div>
                       <button
                         onClick={() => assignStudent(s.id, selectedBatch.id)}
-                        disabled={assigning}
-                        className="text-xs text-blue-600 hover:text-blue-800 border border-blue-100
-                                   px-2 py-1 rounded-lg transition disabled:opacity-50">
-                        + Add
+                        disabled={assigning === s.id}
+                        className="text-xs text-blue-600 hover:text-blue-800 border border-blue-100 px-2 py-1 rounded-lg transition disabled:opacity-50"
+                      >
+                        {assigning === s.id ? '…' : '+ Add'}
                       </button>
                     </div>
                   ))}
                 </>
               )}
 
-              {unassignedStudents.length === 0 && batchStudents.length === 0 && (
-                <p className="text-sm text-gray-400 text-center py-6">No students available</p>
+              {unassignedStudents.length === 0 && batchStudents.length > 0 && (
+                <p className="text-sm text-gray-400 text-center py-4">All students are assigned</p>
               )}
             </div>
           )}
@@ -429,6 +475,3 @@ export default function BatchesPage() {
     </div>
   )
 }
-
-const INPUT = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition`
