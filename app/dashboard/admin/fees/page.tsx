@@ -32,10 +32,10 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const REQ_COLORS: Record<string, string> = {
-  requested: 'bg-blue-50 text-blue-700 border-blue-200',
-  approved:  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  rejected:  'bg-red-50 text-red-700 border-red-200',
-  none:      'bg-gray-100 text-gray-500 border-gray-200',
+  REQUESTED: 'bg-blue-50 text-blue-700 border-blue-200',
+  APPROVED:  'bg-emerald-50 text-emerald-700 border-emerald-200',
+  REJECTED:  'bg-red-50 text-red-700 border-red-200',
+  NONE:      'bg-gray-100 text-gray-500 border-gray-200',
 }
 
 export default function AdminFeesPage() {
@@ -83,7 +83,8 @@ export default function AdminFeesPage() {
       due_date: f.due_date,
       amount: f.amount,
       status: f.status,
-      payment_request_status: f.payment_request_status ?? 'none',
+      // Normalise to uppercase so REQ_COLORS keys always match
+      payment_request_status: (f.payment_request_status ?? 'NONE').toUpperCase(),
       payment_requested_at: f.payment_requested_at,
       payment_request_note: f.payment_request_note,
       payment_method: f.payment_method,
@@ -116,7 +117,7 @@ export default function AdminFeesPage() {
     total: fees.reduce((s, f) => s + Number(f.amount), 0),
     collected: fees.filter(f => f.status === 'paid').reduce((s, f) => s + Number(f.amount), 0),
     pending: fees.filter(f => f.status !== 'paid').reduce((s, f) => s + Number(f.amount), 0),
-    requests: fees.filter(f => f.payment_request_status === 'requested').length,
+    requests: fees.filter(f => f.payment_request_status === 'REQUESTED').length,
     overdue: fees.filter(f => f.status !== 'paid' && f.due_date < today).length,
   }
 
@@ -125,52 +126,62 @@ export default function AdminFeesPage() {
     setActioning(true)
     const { fee, type } = actionModal
 
-    let update: Record<string, unknown> = {}
-    if (type === 'approve') {
-      update = {
-        payment_request_status: 'approved',
-        status: 'paid',
-        paid_at: new Date().toISOString(),
-        payment_method: actionMethod,
-        approval_note: actionNote || null,
-        approved_by: (await supabase.auth.getUser()).data.user?.id,
-      }
-    } else if (type === 'reject') {
-      update = {
-        payment_request_status: 'rejected',
-        approval_note: actionNote || null,
-      }
-    } else if (type === 'mark_paid') {
-      update = {
-        status: 'paid',
-        paid_at: new Date().toISOString(),
-        payment_method: actionMethod,
-        approval_note: actionNote || null,
-        payment_request_status: 'approved',
-        approved_by: (await supabase.auth.getUser()).data.user?.id,
-      }
-    }
+    try {
+      let body: Record<string, unknown> = { id: fee.id }
 
-    const { error } = await supabase
-      .from('fee_installments')
-      .update(update)
-      .eq('id', fee.id)
+      if (type === 'approve') {
+        body = {
+          ...body,
+          status: 'paid',
+          payment_request_status: 'APPROVED',
+          paid_at: new Date().toISOString(),
+          payment_method: actionMethod,
+          approval_note: actionNote || null,
+        }
+      } else if (type === 'reject') {
+        body = {
+          ...body,
+          payment_request_status: 'REJECTED',
+          approval_note: actionNote || null,
+        }
+      } else if (type === 'mark_paid') {
+        body = {
+          ...body,
+          status: 'paid',
+          paid_at: new Date().toISOString(),
+          payment_method: actionMethod,
+          approval_note: actionNote || null,
+          payment_request_status: 'APPROVED',
+        }
+      }
 
-    setActioning(false)
-    setActionModal(null)
-    setActionNote('')
-    setActionMethod('cash')
+      const res = await fetch('/api/admin/update-fee-installment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
 
-    if (error) {
-      showToast(error.message, 'error')
-    } else {
-      showToast(
-        type === 'approve' ? '✅ Payment approved & marked paid'
-        : type === 'reject' ? '❌ Payment request rejected'
-        : '✅ Marked as paid',
-        'success'
-      )
-      loadFees()
+      const json = await res.json()
+
+      if (!res.ok) {
+        showToast(json?.error ?? 'Something went wrong', 'error')
+      } else {
+        showToast(
+          type === 'approve' ? '✅ Payment approved & marked paid'
+          : type === 'reject' ? '❌ Payment request rejected'
+          : '✅ Marked as paid',
+          'success'
+        )
+        loadFees()
+      }
+    } catch (err) {
+      console.error('[handleAction]', err)
+      showToast('Network error. Please try again.', 'error')
+    } finally {
+      setActioning(false)
+      setActionModal(null)
+      setActionNote('')
+      setActionMethod('cash')
     }
   }
 
@@ -222,7 +233,7 @@ export default function AdminFeesPage() {
             {stats.requests} payment request{stats.requests > 1 ? 's' : ''} waiting for your approval
           </p>
           <button
-            onClick={() => setFilterRequest('requested')}
+            onClick={() => setFilterRequest('REQUESTED')}
             className="ml-auto text-xs font-semibold text-blue-700 border border-blue-300 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition"
           >
             Review Now →
@@ -250,10 +261,10 @@ export default function AdminFeesPage() {
         <select value={filterRequest} onChange={e => setFilterRequest(e.target.value)}
           className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="all">All Requests</option>
-          <option value="requested">Awaiting Approval</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="none">No Request</option>
+          <option value="REQUESTED">Awaiting Approval</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="NONE">No Request</option>
         </select>
         <select value={filterBatch} onChange={e => setFilterBatch(e.target.value)}
           className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -290,7 +301,7 @@ export default function AdminFeesPage() {
               )}
               {filtered.map(fee => {
                 const effectiveStatus = fee.status === 'pending' && fee.due_date < today ? 'overdue' : fee.status
-                const reqStatus = fee.payment_request_status ?? 'none'
+                const reqStatus = fee.payment_request_status ?? 'NONE'
                 return (
                   <tr key={fee.id} className="hover:bg-gray-50 transition">
                     <td className="px-4 py-3">
@@ -318,8 +329,8 @@ export default function AdminFeesPage() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div>
-                        <span className={`text-xs font-medium px-2 py-1 rounded-full border capitalize ${REQ_COLORS[reqStatus]}`}>
-                          {reqStatus === 'none' ? '—' : reqStatus}
+                        <span className={`text-xs font-medium px-2 py-1 rounded-full border capitalize ${REQ_COLORS[reqStatus] ?? 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                          {reqStatus === 'NONE' ? '—' : reqStatus.charAt(0) + reqStatus.slice(1).toLowerCase()}
                         </span>
                         {fee.payment_request_note && (
                           <div className="text-xs text-gray-400 mt-1 max-w-[140px] truncate" title={fee.payment_request_note}>
@@ -330,7 +341,7 @@ export default function AdminFeesPage() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex items-center justify-center gap-2">
-                        {reqStatus === 'requested' && (
+                        {reqStatus === 'REQUESTED' && (
                           <>
                             <button onClick={() => { setActionModal({ fee, type: 'approve' }); setActionNote(''); setActionMethod('cash') }}
                               className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition">
@@ -342,7 +353,7 @@ export default function AdminFeesPage() {
                             </button>
                           </>
                         )}
-                        {fee.status !== 'paid' && reqStatus !== 'requested' && (
+                        {fee.status !== 'paid' && reqStatus !== 'REQUESTED' && (
                           <button onClick={() => { setActionModal({ fee, type: 'mark_paid' }); setActionNote(''); setActionMethod('cash') }}
                             className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">
                             Mark Paid
