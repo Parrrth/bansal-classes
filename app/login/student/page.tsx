@@ -38,6 +38,7 @@ export default function StudentLoginPage() {
 
     const code = studentCode.trim().toUpperCase()
 
+    // Step 1: Look up student by student_code (anon policy allows this)
     const { data: studentLookup, error: lookupError } = await supabase
       .from('students')
       .select('id, login_email, account_status, is_login_enabled')
@@ -68,6 +69,7 @@ export default function StudentLoginPage() {
       return
     }
 
+    // Step 2: Sign in via Supabase Auth
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({
         email:    studentLookup.login_email,
@@ -90,6 +92,7 @@ export default function StudentLoginPage() {
       return
     }
 
+    // Step 3: Verify student row using auth_user_id (matches RLS policy)
     const { data: studentRow, error: studentError } = await supabase
       .from('students')
       .select('id, account_status, must_change_password')
