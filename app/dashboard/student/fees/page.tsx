@@ -12,29 +12,31 @@ type Installment = {
   label: string | null
   due_date: string
   amount: number
-  status: string
+  status: string          // DB: pending | paid | overdue | waived
   paid_at: string | null
-  payment_request_status: string
+  payment_request_status: string  // DB: NONE | REQUESTED | APPROVED | REJECTED
   payment_request_note: string | null
   notes: string | null
 }
 
 export default function StudentFeesPage() {
   const [installments, setInstallments] = useState<Installment[]>([])
-  const [loading, setLoading] = useState(true)
-  const [requesting, setRequesting] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [loading, setLoading]           = useState(true)
+  const [requesting, setRequesting]     = useState<string | null>(null)
+  const [noteModal, setNoteModal]       = useState<string | null>(null)  // installment id
+  const [noteText, setNoteText]         = useState('')
+  const [message, setMessage]           = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const today = new Date().toISOString().split('T')[0]
 
-  const totalAmount = installments.reduce((s, i) => s + i.amount, 0)
-  const totalPaid = installments.filter(i => i.status === 'PAID').reduce((s, i) => s + i.amount, 0)
-  const totalDue = totalAmount - totalPaid
-  const overdue = installments.filter(i =>
-    i.status === 'UNPAID' && new Date(i.due_date) < new Date()
-  ).length
+  const totalAmount = installments.reduce((s, i) => s + Number(i.amount), 0)
+  const totalPaid   = installments.filter(i => i.status === 'paid' || i.status === 'waived').reduce((s, i) => s + Number(i.amount), 0)
+  const totalDue    = installments.filter(i => i.status !== 'paid' && i.status !== 'waived').reduce((s, i) => s + Number(i.amount), 0)
+  const overdue     = installments.filter(i => i.status === 'pending' && i.due_date < today).length
 
   useEffect(() => { load() }, [])
 
   async function load() {
+    setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
 
@@ -56,38 +58,45 @@ export default function StudentFeesPage() {
     setLoading(false)
   }
 
-  async function requestPayment(installmentId: string) {
+  async function requestPayment(installmentId: string, note: string) {
     setRequesting(installmentId)
+    setNoteModal(null)
+    setNoteText('')
     setMessage(null)
 
-    const { error } = await supabase
-      .from('fee_installments')
-      .update({
-        payment_request_status: 'REQUESTED',
-        payment_requested_at: new Date().toISOString(),
+    try {
+      const res = await fetch('/api/student/request-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ installment_id: installmentId, payment_request_note: note || null }),
       })
-      .eq('id', installmentId)
-
-    if (error) {
-      setMessage({ type: 'error', text: 'Could not send request. Try again.' })
-    } else {
-      setMessage({ type: 'success', text: 'Payment request sent to admin.' })
-      load()
+      const json = await res.json()
+      if (!res.ok) {
+        setMessage({ type: 'error', text: json?.error ?? 'Could not send request. Try again.' })
+      } else {
+        setMessage({ type: 'success', text: 'Payment request sent to admin.' })
+        load()
+      }
+    } catch {
+      setMessage({ type: 'error', text: 'Network error. Try again.' })
     }
+
     setRequesting(null)
     setTimeout(() => setMessage(null), 5000)
   }
 
   const statusConfig: Record<string, { label: string; cls: string }> = {
-    PAID:   { label: 'Paid',   cls: 'bg-green-50 text-green-700 border-green-100' },
-    UNPAID: { label: 'Unpaid', cls: 'bg-red-50 text-red-600 border-red-100' },
+    paid:    { label: 'Paid',    cls: 'bg-green-50 text-green-700 border-green-100' },
+    pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-100' },
+    overdue: { label: 'Overdue', cls: 'bg-red-50 text-red-600 border-red-100' },
+    waived:  { label: 'Waived',  cls: 'bg-gray-100 text-gray-500 border-gray-200' },
   }
 
   const requestConfig: Record<string, { label: string; cls: string }> = {
-    NONE:     { label: '',          cls: '' },
-    REQUESTED:{ label: 'Requested', cls: 'bg-amber-50 text-amber-700 border-amber-100' },
-    APPROVED: { label: 'Approved',  cls: 'bg-green-50 text-green-700 border-green-100' },
-    REJECTED: { label: 'Rejected',  cls: 'bg-red-50 text-red-600 border-red-100' },
+    NONE:      { label: '',           cls: '' },
+    REQUESTED: { label: 'Requested',  cls: 'bg-amber-50 text-amber-700 border-amber-100' },
+    APPROVED:  { label: 'Approved',   cls: 'bg-green-50 text-green-700 border-green-100' },
+    REJECTED:  { label: 'Rejected',   cls: 'bg-red-50 text-red-600 border-red-100' },
   }
 
   return (
@@ -109,27 +118,19 @@ export default function StudentFeesPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Total Fees</p>
-              <p className="text-xl font-bold text-gray-900 tabular-nums mt-1">
-                ₹{totalAmount.toLocaleString('en-IN')}
-              </p>
+              <p className="text-xl font-bold text-gray-900 tabular-nums mt-1">₹{totalAmount.toLocaleString('en-IN')}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Paid</p>
-              <p className="text-xl font-bold text-green-600 tabular-nums mt-1">
-                ₹{totalPaid.toLocaleString('en-IN')}
-              </p>
+              <p className="text-xl font-bold text-green-600 tabular-nums mt-1">₹{totalPaid.toLocaleString('en-IN')}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Due</p>
-              <p className="text-xl font-bold text-red-600 tabular-nums mt-1">
-                ₹{totalDue.toLocaleString('en-IN')}
-              </p>
+              <p className="text-xl font-bold text-red-600 tabular-nums mt-1">₹{totalDue.toLocaleString('en-IN')}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Overdue</p>
-              <p className={`text-xl font-bold tabular-nums mt-1 ${overdue > 0 ? 'text-red-600' : 'text-gray-400'}`}>
-                {overdue}
-              </p>
+              <p className={`text-xl font-bold tabular-nums mt-1 ${overdue > 0 ? 'text-red-600' : 'text-gray-400'}`}>{overdue}</p>
               <p className="text-xs text-gray-400">installment{overdue !== 1 ? 's' : ''}</p>
             </div>
           </div>
@@ -145,8 +146,7 @@ export default function StudentFeesPage() {
 
           {/* Installments */}
           {installments.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded-xl py-16
-                            flex flex-col items-center text-gray-400">
+            <div className="bg-white border border-gray-200 rounded-xl py-16 flex flex-col items-center text-gray-400">
               <span className="text-4xl mb-3">💳</span>
               <p className="text-sm font-medium text-gray-500">No fee installments yet</p>
             </div>
@@ -154,18 +154,14 @@ export default function StudentFeesPage() {
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               <div className="divide-y divide-gray-50">
                 {installments.map(inst => {
-                  const sc = statusConfig[inst.status] ?? { label: inst.status, cls: 'bg-gray-100 text-gray-600 border-gray-200' }
+                  const effectiveStatus = inst.status === 'pending' && inst.due_date < today ? 'overdue' : inst.status
+                  const sc = statusConfig[effectiveStatus] ?? { label: effectiveStatus, cls: 'bg-gray-100 text-gray-600 border-gray-200' }
                   const rc = requestConfig[inst.payment_request_status] ?? requestConfig['NONE']
-                  const isOverdue = inst.status === 'UNPAID' && new Date(inst.due_date) < new Date()
-                  const canRequest = inst.status === 'UNPAID' && inst.payment_request_status === 'NONE'
+                  const canRequest = (inst.status === 'pending') && ['NONE', 'REJECTED'].includes(inst.payment_request_status)
 
                   return (
-                    <div key={inst.id}
-                         className={`flex items-start gap-4 px-5 py-4
-                                     ${isOverdue ? 'bg-red-50/30' : ''}`}>
-                      {/* Installment number */}
-                      <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center
-                                      text-xs font-bold text-gray-600 flex-shrink-0 mt-0.5">
+                    <div key={inst.id} className={`flex items-start gap-4 px-5 py-4 ${effectiveStatus === 'overdue' ? 'bg-red-50/30' : ''}`}>
+                      <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-600 flex-shrink-0 mt-0.5">
                         {inst.installment_no}
                       </div>
 
@@ -182,26 +178,17 @@ export default function StudentFeesPage() {
                               {rc.label}
                             </span>
                           )}
-                          {isOverdue && (
-                            <span className="text-xs text-red-600 font-medium">⚠ Overdue</span>
-                          )}
                         </div>
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap text-xs text-gray-500">
-                          <span>Due: {new Date(inst.due_date).toLocaleDateString('en-IN', {
-                            day: 'numeric', month: 'short', year: 'numeric',
-                          })}</span>
+                          <span>Due: {new Date(inst.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                           {inst.paid_at && (
                             <span className="text-green-600">
-                              Paid: {new Date(inst.paid_at).toLocaleDateString('en-IN', {
-                                day: 'numeric', month: 'short', year: 'numeric',
-                              })}
+                              Paid: {new Date(inst.paid_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                             </span>
                           )}
                         </div>
                         {inst.payment_request_status === 'REJECTED' && inst.payment_request_note && (
-                          <p className="text-xs text-red-600 mt-1">
-                            Rejection note: {inst.payment_request_note}
-                          </p>
+                          <p className="text-xs text-red-600 mt-1">Rejection note: {inst.payment_request_note}</p>
                         )}
                         {inst.notes && (
                           <p className="text-xs text-gray-400 mt-1">{inst.notes}</p>
@@ -209,18 +196,18 @@ export default function StudentFeesPage() {
                       </div>
 
                       <div className="flex items-center gap-3 flex-shrink-0 text-right">
-                        <p className="text-sm font-bold text-gray-900 tabular-nums">
-                          ₹{inst.amount.toLocaleString('en-IN')}
-                        </p>
+                        <p className="text-sm font-bold text-gray-900 tabular-nums">₹{Number(inst.amount).toLocaleString('en-IN')}</p>
                         {canRequest && (
                           <button
-                            onClick={() => requestPayment(inst.id)}
+                            onClick={() => { setNoteModal(inst.id); setNoteText('') }}
                             disabled={requesting === inst.id}
-                            className="text-xs px-3 py-1.5 bg-blue-700 text-white rounded-lg
-                                       hover:bg-blue-800 transition disabled:opacity-50 font-medium"
+                            className="text-xs px-3 py-1.5 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition disabled:opacity-50 font-medium"
                           >
-                            {requesting === inst.id ? '…' : 'Mark Paid'}
+                            {requesting === inst.id ? '…' : 'Notify Admin'}
                           </button>
+                        )}
+                        {inst.payment_request_status === 'REQUESTED' && (
+                          <span className="text-xs text-amber-600 font-medium">Awaiting admin</span>
                         )}
                       </div>
                     </div>
@@ -228,22 +215,44 @@ export default function StudentFeesPage() {
                 })}
               </div>
 
-              {/* Footer total */}
               <div className="flex items-center justify-between px-5 py-3 bg-gray-50 border-t border-gray-200">
-                <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                  Total
-                </span>
-                <span className="text-sm font-bold text-gray-900 tabular-nums">
-                  ₹{totalAmount.toLocaleString('en-IN')}
-                </span>
+                <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Total</span>
+                <span className="text-sm font-bold text-gray-900 tabular-nums">₹{totalAmount.toLocaleString('en-IN')}</span>
               </div>
             </div>
           )}
 
           <p className="text-xs text-gray-400 text-center">
-            To report a payment issue, contact the admin. Click "Mark Paid" to notify admin after you've paid.
+            Click "Notify Admin" after you have paid to send a confirmation request.
           </p>
         </>
+      )}
+
+      {/* Note modal before submitting request */}
+      {noteModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+            <h2 className="text-base font-bold text-gray-900">Send Payment Request</h2>
+            <p className="text-sm text-gray-500">Add an optional note for the admin (e.g. payment reference, date paid).</p>
+            <textarea
+              value={noteText}
+              onChange={e => setNoteText(e.target.value)}
+              rows={3}
+              placeholder="E.g. Paid via UPI on 8 May, ref #12345…"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            />
+            <div className="flex gap-3 justify-end">
+              <button onClick={() => { setNoteModal(null); setNoteText('') }}
+                className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
+                Cancel
+              </button>
+              <button onClick={() => requestPayment(noteModal!, noteText)}
+                className="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition">
+                Send Request
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

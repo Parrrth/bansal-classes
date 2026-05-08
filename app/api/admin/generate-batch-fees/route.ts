@@ -1,0 +1,99 @@
+// app/api/admin/generate-batch-fees/route.ts
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+
+export async function POST(req: NextRequest) {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('id')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
+    if (!adminRow)
+      return NextResponse.json({ error: 'Forbidden. Admin access required.' }, { status: 403 })
+
+    const body = await req.json()
+    const batch_id       = String(body?.batch_id || '').trim()
+    const label          = String(body?.label || '').trim()
+    const due_date       = String(body?.due_date || '').trim()
+    const installment_no = Number(body?.installment_no)
+    const default_amount = Number(body?.default_amount)
+    // Optional per-student overrides: [{ student_id, amount, due_date }]
+    const overrides: Record<string, { amount?: number; due_date?: string }> = body?.overrides ?? {}
+    const notes = body?.notes ? String(body.notes).trim() : null
+
+    if (!batch_id)    return NextResponse.json({ error: 'batch_id is required.' }, { status: 400 })
+    if (!label)       return NextResponse.json({ error: 'label is required.' }, { status: 400 })
+    if (!due_date)    return NextResponse.json({ error: 'due_date is required.' }, { status: 400 })
+    if (isNaN(installment_no) || installment_no <= 0)
+      return NextResponse.json({ error: 'installment_no must be a positive number.' }, { status: 400 })
+    if (isNaN(default_amount) || default_amount < 0)
+      return NextResponse.json({ error: 'default_amount must be a non-negative number.' }, { status: 400 })
+
+    const service = createServiceClient()
+
+    // Fetch all active students in the batch
+    const { data: students, error: studentsError } = await service
+      .from('students')
+      .select('id')
+      .eq('batch_id', batch_id)
+      .eq('is_active', true)
+
+    if (studentsError)
+      return NextResponse.json({ error: studentsError.message }, { status: 500 })
+    if (!students || students.length === 0)
+      return NextResponse.json({ error: 'No active students found in this batch.' }, { status: 400 })
+
+    // Check for duplicate installment_no for any of these students
+    const studentIds = students.map(s => s.id)
+    const { data: existing } = await service
+      .from('fee_installments')
+      .select('student_id')
+      .in('student_id', studentIds)
+      .eq('installment_no', installment_no)
+
+    const alreadyHas = new Set((existing ?? []).map(e => e.student_id))
+
+    // Build insert rows, skipping students who already have this installment_no
+    const rows = students
+      .filter(s => !alreadyHas.has(s.id))
+      .map(s => {
+        const ov = overrides[s.id] ?? {}
+        return {
+          student_id:             s.id,
+          installment_no,
+          label,
+          due_date:               ov.due_date ?? due_date,
+          amount:                 ov.amount   ?? default_amount,
+          status:                 'pending',
+          paid_at:                null,
+          payment_request_status: 'NONE',
+          notes,
+        }
+      })
+
+    if (rows.length === 0)
+      return NextResponse.json({ error: 'All students in this batch already have installment #' + installment_no + '.' }, { status: 400 })
+
+    const { error: insertError } = await service
+      .from('fee_installments')
+      .insert(rows)
+
+    if (insertError)
+      return NextResponse.json({ error: insertError.message }, { status: 500 })
+
+    return NextResponse.json({
+      success: true,
+      generated: rows.length,
+      skipped:   students.length - rows.length,
+      message: `Generated ${rows.length} installment(s). ${students.length - rows.length} skipped (already existed).`,
+    })
+  } catch (err) {
+    console.error('[generate-batch-fees]', err)
+    return NextResponse.json({ error: 'Unexpected server error.' }, { status: 500 })
+  }
+}
