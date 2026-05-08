@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 const VALID_STATUSES = ['pending', 'paid', 'overdue', 'waived']
+const VALID_REQUEST_STATUSES = ['NONE', 'REQUESTED', 'APPROVED', 'REJECTED']
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,24 +25,40 @@ export async function POST(req: NextRequest) {
     if (!id)
       return NextResponse.json({ error: 'Installment id is required.' }, { status: 400 })
 
-    // status must be lowercase and one of the 4 valid live DB values
-    const rawStatus = String(body?.status || '').toLowerCase()
-    const status    = VALID_STATUSES.includes(rawStatus) ? rawStatus : 'pending'
-
-    const paid_at = status === 'paid' ? new Date().toISOString() : null
-
     const update: Record<string, unknown> = {
-      status,
-      paid_at,
       updated_at: new Date().toISOString(),
     }
 
-    // Optional fields callers may also want to update in the same request
+    // status (lowercase in DB)
+    if (body?.status !== undefined) {
+      const rawStatus = String(body.status).toLowerCase()
+      update.status = VALID_STATUSES.includes(rawStatus) ? rawStatus : 'pending'
+    }
+
+    // payment_request_status (UPPERCASE in DB)
+    if (body?.payment_request_status !== undefined) {
+      const rawReqStatus = String(body.payment_request_status).toUpperCase()
+      if (VALID_REQUEST_STATUSES.includes(rawReqStatus)) {
+        update.payment_request_status = rawReqStatus
+      }
+    }
+
+    // paid_at — set explicitly if passed, else auto-set when status becomes paid
+    if (body?.paid_at !== undefined) {
+      update.paid_at = body.paid_at || null
+    } else if (update.status === 'paid') {
+      update.paid_at = new Date().toISOString()
+    } else if (update.status && update.status !== 'paid') {
+      update.paid_at = null
+    }
+
+    // Optional fields
+    if (body?.payment_method !== undefined) update.payment_method = body.payment_method || null
+    if (body?.approval_note  !== undefined) update.approval_note  = body.approval_note  || null
     if (body?.notes          !== undefined) update.notes          = body.notes          || null
     if (body?.label          !== undefined) update.label          = body.label          || null
     if (body?.due_date       !== undefined) update.due_date       = body.due_date       || null
     if (body?.amount         !== undefined) update.amount         = Number(body.amount)
-    if (body?.payment_method !== undefined) update.payment_method = body.payment_method || null
 
     const service = createServiceClient()
     const { error } = await service
