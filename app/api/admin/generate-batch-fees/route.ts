@@ -22,7 +22,6 @@ export async function POST(req: NextRequest) {
     const due_date       = String(body?.due_date || '').trim()
     const installment_no = Number(body?.installment_no)
     const default_amount = Number(body?.default_amount)
-    // Optional per-student overrides: [{ student_id, amount, due_date }]
     const overrides: Record<string, { amount?: number; due_date?: string }> = body?.overrides ?? {}
     const notes = body?.notes ? String(body.notes).trim() : null
 
@@ -36,20 +35,21 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Fetch all active students in the batch
+    // ✅ Fixed: use account_status = 'ACTIVE' (not is_active boolean)
     const { data: students, error: studentsError } = await service
       .from('students')
       .select('id')
       .eq('batch_id', batch_id)
-      .eq('is_active', true)
+      .eq('account_status', 'ACTIVE')
 
     if (studentsError)
       return NextResponse.json({ error: studentsError.message }, { status: 500 })
     if (!students || students.length === 0)
       return NextResponse.json({ error: 'No active students found in this batch.' }, { status: 400 })
 
-    // Check for duplicate installment_no for any of these students
     const studentIds = students.map(s => s.id)
+
+    // Check which students already have this installment_no (same label optional check)
     const { data: existing } = await service
       .from('fee_installments')
       .select('student_id')
@@ -58,7 +58,6 @@ export async function POST(req: NextRequest) {
 
     const alreadyHas = new Set((existing ?? []).map(e => e.student_id))
 
-    // Build insert rows, skipping students who already have this installment_no
     const rows = students
       .filter(s => !alreadyHas.has(s.id))
       .map(s => {
@@ -77,7 +76,9 @@ export async function POST(req: NextRequest) {
       })
 
     if (rows.length === 0)
-      return NextResponse.json({ error: 'All students in this batch already have installment #' + installment_no + '.' }, { status: 400 })
+      return NextResponse.json({
+        error: `All students in this batch already have installment #${installment_no}.`,
+      }, { status: 400 })
 
     const { error: insertError } = await service
       .from('fee_installments')
@@ -90,7 +91,11 @@ export async function POST(req: NextRequest) {
       success: true,
       generated: rows.length,
       skipped:   students.length - rows.length,
-      message: `Generated ${rows.length} installment(s). ${students.length - rows.length} skipped (already existed).`,
+      message: `Generated ${rows.length} installment${rows.length !== 1 ? 's' : ''}.${
+        students.length - rows.length > 0
+          ? ` ${students.length - rows.length} skipped (already existed).`
+          : ''
+      }`,
     })
   } catch (err) {
     console.error('[generate-batch-fees]', err)

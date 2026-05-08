@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
 
-/* ─── Types ───────────────────────────────────────────────────────────────── */
+/* ─── Types ──────────────────────────────────────────────────────────────────── */
 type FeeRecord = {
   id: string
   student_id: string
@@ -30,7 +30,7 @@ type FeeRecord = {
 type Batch = { id: string; name: string }
 type StudentOverride = { amount: string; due_date: string }
 
-/* ─── Constants ───────────────────────────────────────────────────────────── */
+/* ─── Constants ─────────────────────────────────────────────────────────────── */
 const STATUS_COLORS: Record<string, string> = {
   paid:    'bg-emerald-50 text-emerald-700 border-emerald-200',
   pending: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -49,7 +49,7 @@ const PAYMENT_METHOD_LABELS: Record<string,string> = {
   cheque:'Cheque', dd:'Demand Draft', online:'Online', other:'Other',
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════════════════ */
 export default function AdminFeesPage() {
   const [fees, setFees]                 = useState<FeeRecord[]>([])
   const [batches, setBatches]           = useState<Batch[]>([])
@@ -99,12 +99,13 @@ export default function AdminFeesPage() {
     setTimeout(() => setToast(null), 3500)
   }
 
-  /* ─── Load ──────────────────────────────────────────────────────────────── */
+  /* ─── Load ───────────────────────────────────────────────────────────────── */
   const loadFees = useCallback(async () => {
     setLoading(true)
     const [{ data: batchData }, { data: studentData }, { data: feeData, error }] = await Promise.all([
       supabase.from('batches').select('id, name').order('name'),
-      supabase.from('students').select('id, name, batch_id').eq('is_active', true).order('name'),
+      // ✅ Fixed: account_status = 'ACTIVE' (not is_active boolean)
+      supabase.from('students').select('id, name, batch_id').eq('account_status', 'ACTIVE').order('name'),
       supabase
         .from('fee_installments')
         .select(`id, student_id, installment_no, label, due_date, amount,
@@ -166,13 +167,13 @@ export default function AdminFeesPage() {
     overdue:   fees.filter(f => f.status==='pending' && f.due_date<today).length,
   }), [fees, today])
 
-  /* ─── Multi-select helpers ───────────────────────────────────────────────── */
+  /* ─── Multi-select helpers ─────────────────────────────────────────────── */
   const allSelected = filtered.length > 0 && selected.size === filtered.length
   const toggleRow   = (id:string) => setSelected(p => { const n=new Set(p); n.has(id)?n.delete(id):n.add(id); return n })
   const toggleAll   = () => allSelected ? setSelected(new Set()) : setSelected(new Set(filtered.map(f=>f.id)))
   const clearSel    = () => setSelected(new Set())
 
-  /* ─── Bulk action ────────────────────────────────────────────────────────── */
+  /* ─── Bulk action ───────────────────────────────────────────────────────── */
   async function executeBulk(action: string) {
     setBulking(true)
     try {
@@ -197,7 +198,7 @@ export default function AdminFeesPage() {
     setBulking(false)
   }
 
-  /* ─── Single action ──────────────────────────────────────────────────────── */
+  /* ─── Single action ─────────────────────────────────────────────────────── */
   async function handleAction() {
     if (!actionModal) return
     setActioning(true)
@@ -319,21 +320,21 @@ export default function AdminFeesPage() {
     a.download = `fees_${today}.csv`; a.click()
   }
 
-  /* ─── Drill-down student info ────────────────────────────────────────────── */
+  /* ─── Drill-down student info ─────────────────────────────────────────────── */
   const drillStudentName = drillStudent ? (fees.find(f=>f.student_id===drillStudent)?.student_name ?? '') : ''
   const drillStats = useMemo(() => {
     if (!drillStudent) return null
     const sf = fees.filter(f=>f.student_id===drillStudent)
     return {
-      total:     sf.reduce((s,f)=>s+f.amount,0),
-      paid:      sf.filter(f=>f.status==='paid'||f.status==='waived').reduce((s,f)=>s+f.amount,0),
-      due:       sf.filter(f=>f.status!=='paid'&&f.status!=='waived').reduce((s,f)=>s+f.amount,0),
-      overdue:   sf.filter(f=>f.status==='pending'&&f.due_date<today).length,
-      count:     sf.length,
+      total:   sf.reduce((s,f)=>s+f.amount,0),
+      paid:    sf.filter(f=>f.status==='paid'||f.status==='waived').reduce((s,f)=>s+f.amount,0),
+      due:     sf.filter(f=>f.status!=='paid'&&f.status!=='waived').reduce((s,f)=>s+f.amount,0),
+      overdue: sf.filter(f=>f.status==='pending'&&f.due_date<today).length,
+      count:   sf.length,
     }
   }, [drillStudent, fees, today])
 
-  /* ─── Render ─────────────────────────────────────────────────────────────── */
+  /* ─── Render ──────────────────────────────────────────────────────────────── */
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse p-4">
@@ -351,7 +352,7 @@ export default function AdminFeesPage() {
 
       {/* Toast */}
       {toast && (
-        <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-medium transition-all
+        <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-medium
           ${toast.type==='success'?'bg-emerald-600 text-white':'bg-red-600 text-white'}`}>
           {toast.msg}
         </div>
@@ -368,11 +369,11 @@ export default function AdminFeesPage() {
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
             ⬇ Export CSV
           </button>
-          <button onClick={() => { setShowAddForm(true); setShowBatchGen(false) }}
+          <button onClick={() => { setShowAddForm(v=>!v); setShowBatchGen(false) }}
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-blue-300 bg-blue-50 text-blue-700 text-sm font-medium rounded-lg hover:bg-blue-100 transition">
             + Add Installment
           </button>
-          <button onClick={() => { setShowBatchGen(true); setShowAddForm(false) }}
+          <button onClick={() => { setShowBatchGen(v=>!v); setShowAddForm(false) }}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition">
             ⚡ Generate Batch Fees
           </button>
@@ -448,7 +449,7 @@ export default function AdminFeesPage() {
                 ))}
               </select>
             </div>
-            <FormField label="Installment #  *" type="number" min="1"
+            <FormField label="Installment # *" type="number" min="1"
               value={addForm.installment_no} onChange={v=>setAddForm(p=>({...p,installment_no:v}))} />
             <FormField label="Label *" placeholder="e.g. Quarterly Fee — Q1"
               value={addForm.label} onChange={v=>setAddForm(p=>({...p,label:v}))} />
@@ -472,9 +473,7 @@ export default function AdminFeesPage() {
           </div>
           <div className="flex justify-end gap-3 pt-1">
             <button onClick={() => setShowAddForm(false)}
-              className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">
-              Cancel
-            </button>
+              className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
             <button onClick={handleAddInstallment} disabled={adding
               || !addForm.student_id || !addForm.label || !addForm.due_date
               || !addForm.installment_no || !addForm.amount}
@@ -546,7 +545,6 @@ export default function AdminFeesPage() {
                         </td>
                         <td className="px-4 py-2">
                           <input type="date"
-                            placeholder={batchGenForm.due_date || ''}
                             value={overrides[s.id]?.due_date ?? ''}
                             onChange={e => setOverrides(p => ({...p, [s.id]: {...(p[s.id]??{amount:''}), due_date: e.target.value}}))}
                             className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -560,14 +558,19 @@ export default function AdminFeesPage() {
             </div>
           )}
 
+          {batchStudents.length === 0 && batchGenForm.batch_id && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-700">
+              ⚠️ No active students found in this batch. Make sure students have <strong>ACTIVE</strong> status.
+            </div>
+          )}
+
           <div className="flex justify-end gap-3 pt-1">
             <button onClick={() => { setShowBatchGen(false); setBatchStudents([]); setOverrides({}) }}
-              className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">
-              Cancel
-            </button>
+              className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
             <button onClick={handleBatchGenerate}
               disabled={generating || !batchGenForm.batch_id || !batchGenForm.label
-                || !batchGenForm.installment_no || !batchGenForm.due_date || !batchGenForm.default_amount}
+                || !batchGenForm.installment_no || !batchGenForm.due_date || !batchGenForm.default_amount
+                || batchStudents.length === 0}
               className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-50 transition">
               {generating ? 'Generating…' : `Generate for ${batchStudents.length} student${batchStudents.length!==1?'s':''}`}
             </button>
@@ -603,7 +606,7 @@ export default function AdminFeesPage() {
         </select>
         {(filterStatus!=='all'||filterRequest!=='all'||filterBatch!=='all'||search||drillStudent) && (
           <button onClick={() => { setFilterStatus('all'); setFilterRequest('all'); setFilterBatch('all'); setSearch(''); setDrillStudent(null) }}
-            className="text-sm text-gray-500 hover:text-gray-700 underline">Clear all filters</button>
+            className="text-sm text-gray-500 hover:text-gray-700 underline">Clear all</button>
         )}
         <span className="text-sm text-gray-400 ml-auto">{filtered.length} record{filtered.length!==1?'s':''}</span>
       </div>
@@ -622,8 +625,9 @@ export default function AdminFeesPage() {
               ❌ Bulk Reject
             </button>
             <button onClick={() => { setBulkModal('waive'); setBulkNote('') }}
+              title="Waive = mark fee as forgiven/exempted. Student doesn't need to pay."
               className="text-xs font-semibold text-gray-700 bg-gray-100 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-200 transition">
-              Waive Selected
+              🎗 Waive (Exempt)
             </button>
           </div>
           <button onClick={clearSel} className="ml-auto text-sm text-gray-500 hover:text-gray-700">✕ Clear</button>
@@ -651,8 +655,8 @@ export default function AdminFeesPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filtered.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-16 text-center text-gray-400">
-                  <div className="flex flex-col items-center gap-2">
+                <tr><td colSpan={8} className="px-4 py-16 text-center">
+                  <div className="flex flex-col items-center gap-2 text-gray-400">
                     <span className="text-3xl">💳</span>
                     <p className="text-sm font-medium text-gray-500">No records found</p>
                     {fees.length === 0 && <p className="text-xs text-gray-400">Use "Generate Batch Fees" or "Add Installment" to get started.</p>}
@@ -698,7 +702,7 @@ export default function AdminFeesPage() {
                     <td className="px-4 py-3 text-center">
                       <span className={`text-xs font-medium px-2 py-1 rounded-full border capitalize
                         ${STATUS_COLORS[eff]??'bg-gray-100 text-gray-600 border-gray-200'}`}>
-                        {eff}
+                        {eff === 'waived' ? '🎗 Waived' : eff}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -733,14 +737,21 @@ export default function AdminFeesPage() {
                           </button>
                         )}
                         {fee.status!=='paid'&&fee.status!=='waived' && (
-                          <button onClick={()=>{setActionModal({fee,type:'waive'});setActionNote('')}}
+                          <button
+                            onClick={()=>{setActionModal({fee,type:'waive'});setActionNote('')}}
+                            title="Waive = exempt this student from paying this fee. Useful for scholarships or special cases."
                             className="text-xs font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2.5 py-1.5 rounded-lg hover:bg-gray-200 transition">
                             Waive
                           </button>
                         )}
-                        {(fee.status==='paid'||fee.status==='waived') && (
+                        {(fee.status==='paid') && (
                           <span className="text-xs text-gray-400">
                             {PAYMENT_METHOD_LABELS[fee.payment_method??'']??fee.payment_method??'cash'}
+                          </span>
+                        )}
+                        {fee.status==='waived' && fee.approval_note && (
+                          <span className="text-xs text-gray-400 max-w-[80px] truncate" title={fee.approval_note}>
+                            {fee.approval_note}
                           </span>
                         )}
                       </div>
@@ -760,9 +771,17 @@ export default function AdminFeesPage() {
             <h2 className="text-lg font-bold text-gray-900">
               {actionModal.type==='approve'?'✅ Approve Payment'
                :actionModal.type==='reject'?'❌ Reject Request'
-               :actionModal.type==='waive'?'Waive Installment'
+               :actionModal.type==='waive'?'🎗 Waive / Exempt Fee'
                :'💰 Mark as Paid'}
             </h2>
+
+            {/* Waive explanation */}
+            {actionModal.type==='waive' && (
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
+                <strong>What is Waiving?</strong> Waiving means the student is <em>exempted</em> from paying this installment — for example, for scholarship holders or fee concession cases. The installment will be marked as settled but no payment was actually collected. You can add a reason below.
+              </div>
+            )}
+
             <div className="bg-gray-50 rounded-xl p-4 text-sm space-y-1">
               <p><span className="text-gray-500">Student:</span> <strong>{actionModal.fee.student_name}</strong></p>
               <p><span className="text-gray-500">Installment:</span> #{actionModal.fee.installment_no}{actionModal.fee.label?` — ${actionModal.fee.label}`:''}</p>
@@ -782,17 +801,21 @@ export default function AdminFeesPage() {
             )}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Note {actionModal.type==='reject'?'(reason)':'(optional)'}
+                {actionModal.type==='reject'?'Reason for rejection *'
+                 :actionModal.type==='waive'?'Reason for waiving (e.g. scholarship, concession)'
+                 :'Note (optional)'}
               </label>
               <textarea value={actionNote} onChange={e=>setActionNote(e.target.value)} rows={3}
-                placeholder={actionModal.type==='reject'?'Reason for rejection…':'Any note, receipt number…'}
+                placeholder={
+                  actionModal.type==='reject'?'Why is this request being rejected?'
+                  :actionModal.type==='waive'?'e.g. Merit scholarship, Fee concession approved by management'
+                  :'Receipt number, payment reference…'
+                }
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
             </div>
             <div className="flex gap-3 justify-end">
               <button onClick={()=>{setActionModal(null);setActionNote('')}}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">
-                Cancel
-              </button>
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">Cancel</button>
               <button onClick={handleAction} disabled={actioning}
                 className={`px-5 py-2 text-sm font-semibold text-white rounded-lg transition disabled:opacity-60
                   ${actionModal.type==='reject'?'bg-red-600 hover:bg-red-700':'bg-emerald-600 hover:bg-emerald-700'}`}>
@@ -812,10 +835,15 @@ export default function AdminFeesPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-lg font-bold text-gray-900">
-              {bulkModal==='mark_paid'?`✅ Mark ${selected.size} Installment${selected.size>1?'s':''} as Paid`
+              {bulkModal==='mark_paid'?`✅ Mark ${selected.size} as Paid`
                :bulkModal==='reject'?`❌ Reject ${selected.size} Request${selected.size>1?'s':''}`
-               :`Waive ${selected.size} Installment${selected.size>1?'s':''}`}
+               :`🎗 Waive ${selected.size} Installment${selected.size>1?'s':''}`}
             </h2>
+            {bulkModal==='waive' && (
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
+                These students will be <strong>exempted</strong> from paying the selected installments (e.g. scholarship holders). No payment is collected.
+              </div>
+            )}
             <p className="text-sm text-gray-500">
               This will update <strong>{selected.size}</strong> selected installment{selected.size>1?'s':''}.
             </p>
@@ -829,16 +857,16 @@ export default function AdminFeesPage() {
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Note (optional)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                {bulkModal==='waive'?'Reason (e.g. scholarship batch)':'Note (optional)'}
+              </label>
               <textarea value={bulkNote} onChange={e=>setBulkNote(e.target.value)} rows={2}
-                placeholder="Batch payment note, event…"
+                placeholder={bulkModal==='waive'?'Merit scholarship, management concession…':'Batch payment note…'}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
             </div>
             <div className="flex gap-3 justify-end">
               <button onClick={()=>setBulkModal(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">
-                Cancel
-              </button>
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">Cancel</button>
               <button onClick={()=>executeBulk(bulkModal)} disabled={bulking}
                 className={`px-5 py-2 text-sm font-semibold text-white rounded-lg transition disabled:opacity-60
                   ${bulkModal==='reject'?'bg-red-600 hover:bg-red-700':'bg-emerald-600 hover:bg-emerald-700'}`}>
@@ -852,7 +880,7 @@ export default function AdminFeesPage() {
   )
 }
 
-/* ─── Helpers ─────────────────────────────────────────────────────────────── */
+/* ─── Helpers ────────────────────────────────────────────────────────────────── */
 function StatCard({ label, value, color, bg, alert=false }:
   { label:string; value:string|number; color:string; bg:string; alert?:boolean }) {
   return (
