@@ -1,9 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/client'
+// app/api/auth/student-login/route.ts
+// Single endpoint: looks up student by student_code, then signs in via Supabase Auth.
 
-const supabase = createClient()
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
+  // ── Init server client inside handler (async, cookie-aware) ──
+  const supabase = await createClient()
+
   const body = await req.json()
   const studentCode = String(body.student_code || '').trim().toUpperCase()
   const password = String(body.password || '')
@@ -22,7 +26,6 @@ export async function POST(req: NextRequest) {
     .eq('student_code', studentCode)
     .maybeSingle()
 
-  // ✅ Fix: access .data and .error separately — not destructured at top
   const studentData = studentRes.data
   const studentError = studentRes.error
 
@@ -44,13 +47,12 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // Step 2: Sign in with the mapped email
+  // Step 2: Sign in with the mapped email — server client writes session cookie
   const authRes = await supabase.auth.signInWithPassword({
     email: studentData.login_email,
     password,
   })
 
-  // ✅ Fix: access .data and .error separately — not destructured at top
   const authData = authRes.data
   const authError = authRes.error
 
