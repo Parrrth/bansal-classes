@@ -1,15 +1,11 @@
-// src/app/dashboard/admin/student-accounts/page.tsx
-// @ts-nocheck
-
+// app/dashboard/admin/student-accounts/page.tsx
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL as string,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
-);
+// createClient() reads env vars internally — no manual args needed
+const supabase = createClient();
 
 type Batch = {
   id: string;
@@ -21,7 +17,7 @@ type Student = {
   id: string;
   name: string | null;
   student_code: string | null;
-  class_level: string | null;
+  class_level: number | null;   // integer in DB
   stream: string | null;
   batch_id: string | null;
   auth_user_id: string | null;
@@ -56,15 +52,11 @@ export default function AdminStudentAccountsPage() {
     >
   >({});
 
-  const [tempPasswordMap, setTempPasswordMap] = useState<Record<string, string>>(
-    {}
-  );
+  const [tempPasswordMap, setTempPasswordMap] = useState<Record<string, string>>({});
 
   const batchMap = useMemo(() => {
     const map: Record<string, Batch> = {};
-    batches.forEach((batch) => {
-      map[batch.id] = batch;
-    });
+    batches.forEach((batch) => { map[batch.id] = batch; });
     return map;
   }, [batches]);
 
@@ -126,16 +118,14 @@ export default function AdminStudentAccountsPage() {
       setFormMap(nextMap);
       setTempPasswordMap({});
     } catch (err) {
-      console.log(err);
+      console.error(err);
       setMessage('Unexpected error while loading student accounts page.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  useEffect(() => { loadData(); }, []);
 
   const getBatchLabel = (id: string | null) => {
     if (!id || !batchMap[id]) return '-';
@@ -154,17 +144,15 @@ export default function AdminStudentAccountsPage() {
 
       const matchesStatus =
         !statusFilter ||
-        (statusFilter === 'LINKED' && linked) ||
-        (statusFilter === 'UNLINKED' && !linked) ||
-        (statusFilter === 'ACTIVE' &&
-          String(student.account_status ?? '').toUpperCase() === 'ACTIVE') ||
-        (statusFilter === 'SUSPENDED' &&
-          String(student.account_status ?? '').toUpperCase() === 'SUSPENDED');
+        (statusFilter === 'LINKED'     && linked) ||
+        (statusFilter === 'UNLINKED'   && !linked) ||
+        (statusFilter === 'ACTIVE'     && String(student.account_status ?? '').toUpperCase() === 'ACTIVE') ||
+        (statusFilter === 'SUSPENDED'  && String(student.account_status ?? '').toUpperCase() === 'SUSPENDED');
 
       const combinedText = [
         student.name,
         student.student_code,
-        student.class_level,
+        student.class_level?.toString(),
         student.stream,
         getBatchLabel(student.batch_id),
         student.auth_user_id,
@@ -180,7 +168,7 @@ export default function AdminStudentAccountsPage() {
     });
   }, [students, searchTerm, filterStatus, batchMap]);
 
-  const updateFormValue = (studentId: string, field: string, value: any) => {
+  const updateFormValue = (studentId: string, field: string, value: unknown) => {
     setFormMap((prev) => ({
       ...prev,
       [studentId]: {
@@ -192,7 +180,6 @@ export default function AdminStudentAccountsPage() {
 
   const handleSaveStudentAccount = async (student: Student) => {
     const row = formMap[student.id];
-
     try {
       setSavingStudentId(student.id);
       setMessage('');
@@ -204,8 +191,7 @@ export default function AdminStudentAccountsPage() {
           login_email: String(row?.login_email ?? '').trim().toLowerCase() || null,
           is_login_enabled: Boolean(row?.is_login_enabled),
           must_change_password: Boolean(row?.must_change_password),
-          account_status:
-            String(row?.account_status ?? 'ACTIVE').trim().toUpperCase() || 'ACTIVE',
+          account_status: String(row?.account_status ?? 'ACTIVE').trim().toUpperCase() || 'ACTIVE',
         })
         .eq('id', student.id);
 
@@ -217,7 +203,7 @@ export default function AdminStudentAccountsPage() {
       await loadData();
       setMessage(`Student account updated for ${student.name || 'student'}.`);
     } catch (err) {
-      console.log(err);
+      console.error(err);
       setMessage('Unexpected error while saving student account.');
     } finally {
       setSavingStudentId('');
@@ -228,7 +214,6 @@ export default function AdminStudentAccountsPage() {
     const confirmed = window.confirm(
       `Remove linked auth account from "${student.name || 'student'}"?`
     );
-
     if (!confirmed) return;
 
     try {
@@ -237,9 +222,7 @@ export default function AdminStudentAccountsPage() {
 
       const updateResult = await supabase
         .from('students')
-        .update({
-          auth_user_id: null,
-        })
+        .update({ auth_user_id: null })
         .eq('id', student.id);
 
       if (updateResult.error) {
@@ -250,153 +233,92 @@ export default function AdminStudentAccountsPage() {
       await loadData();
       setMessage(`Student auth link removed for ${student.name || 'student'}.`);
     } catch (err) {
-      console.log(err);
+      console.error(err);
       setMessage('Unexpected error while clearing auth link.');
     } finally {
       setSavingStudentId('');
     }
   };
 
-    const handleResetPassword = async (student: Student) => {
-        const authUserId = String(formMap[student.id]?.auth_user_id ?? '').trim();
-        const newPassword = String(tempPasswordMap[student.id] ?? '').trim();
+  const handleResetPassword = async (student: Student) => {
+    const authUserId  = String(formMap[student.id]?.auth_user_id ?? '').trim();
+    const newPassword = String(tempPasswordMap[student.id] ?? '').trim();
 
-        if (!authUserId) {
-            setMessage('Auth user id is required before resetting password.');
-            return;
-        }
+    if (!authUserId)  { setMessage('Auth user id is required before resetting password.'); return; }
+    if (!newPassword) { setMessage('Please enter a temporary password first.'); return; }
+    if (newPassword.length < 6) { setMessage('Temporary password must be at least 6 characters.'); return; }
 
-        if (!newPassword) {
-            setMessage('Please enter a temporary password first.');
-            return;
-        }
+    try {
+      setResettingStudentId(student.id);
+      setMessage('');
 
-        if (newPassword.length < 6) {
-            setMessage('Temporary password must be at least 6 characters.');
-            return;
-        }
+      const sessionResult = await supabase.auth.getSession();
+      const accessToken   = sessionResult.data.session?.access_token;
+      if (!accessToken) { setMessage('Admin session not found. Please log in again.'); return; }
 
-        try {
-            setResettingStudentId(student.id);
-            setMessage('');
+      const response = await fetch('/api/admin/reset-student-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ studentId: student.id, authUserId, newPassword }),
+      });
 
-            const sessionResult = await supabase.auth.getSession();
-            const accessToken = sessionResult.data.session?.access_token;
+      const result = await response.json();
+      if (!response.ok) { setMessage(result?.error || 'Failed to reset password.'); return; }
 
-            if (!accessToken) {
-                setMessage('Admin session not found. Please log in again.');
-                return;
-            }
+      setTempPasswordMap((prev) => ({ ...prev, [student.id]: '' }));
+      await loadData();
+      setMessage(`Temporary password reset for ${student.name || 'student'}.`);
+    } catch (error) {
+      console.error(error);
+      setMessage('Unexpected error while resetting password.');
+    } finally {
+      setResettingStudentId('');
+    }
+  };
 
-            const response = await fetch('/api/admin/reset-student-password', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${accessToken}`,
-                },
-                body: JSON.stringify({
-                    studentId: student.id,
-                    authUserId,
-                    newPassword,
-                }),
-            });
+  const handleCreateAuthUser = async (student: Student) => {
+    const row      = formMap[student.id];
+    const email    = String(row?.login_email ?? '').trim().toLowerCase();
+    const password = String(tempPasswordMap[student.id] ?? '').trim();
 
-            const result = await response.json();
+    if (!email)    { setMessage('Please enter a login email before creating auth user.'); return; }
+    if (!password) { setMessage('Please enter a temporary password.'); return; }
+    if (password.length < 6) { setMessage('Temporary password must be at least 6 characters.'); return; }
 
-            if (!response.ok) {
-                setMessage(result?.error || 'Failed to reset password.');
-                return;
-            }
+    try {
+      setCreatingStudentId(student.id);
+      setMessage('');
 
-            setTempPasswordMap((prev) => ({
-                ...prev,
-                [student.id]: '',
-            }));
+      const sessionResult = await supabase.auth.getSession();
+      const accessToken   = sessionResult.data.session?.access_token;
+      if (!accessToken) { setMessage('Admin session not found. Please log in again.'); return; }
 
-            await loadData();
-            setMessage(`Temporary password reset for ${student.name || 'student'}.`);
-        } catch (error) {
-            console.log(error);
-            setMessage('Unexpected error while resetting password.');
-        } finally {
-            setResettingStudentId('');
-        }
-    };
+      const response = await fetch('/api/admin/create-student-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ studentId: student.id, email, password }),
+      });
 
-    const handleCreateAuthUser = async (student: Student) => {
-        const row = formMap[student.id];
-        const email = String(row?.login_email ?? '').trim().toLowerCase();
-        const password = String(tempPasswordMap[student.id] ?? '').trim();
+      const result = await response.json();
+      if (!response.ok) { setMessage(result?.error || 'Failed to create auth user.'); return; }
 
-        if (!email) {
-            setMessage('Please enter a login email before creating auth user.');
-            return;
-        }
-
-        if (!password) {
-            setMessage('Please enter a temporary password.');
-            return;
-        }
-
-        if (password.length < 6) {
-            setMessage('Temporary password must be at least 6 characters.');
-            return;
-        }
-
-        try {
-            setCreatingStudentId(student.id);
-            setMessage('');
-
-            const sessionResult = await supabase.auth.getSession();
-            const accessToken = sessionResult.data.session?.access_token;
-
-            if (!accessToken) {
-                setMessage('Admin session not found. Please log in again.');
-                return;
-            }
-
-            const response = await fetch('/api/admin/create-student-auth', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${accessToken}`,
-                },
-                body: JSON.stringify({
-                    studentId: student.id,
-                    email,
-                    password,
-                }),
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                setMessage(result?.error || 'Failed to create auth user.');
-                return;
-            }
-
-            setTempPasswordMap((prev) => ({
-                ...prev,
-                [student.id]: '',
-            }));
-
-            await loadData();
-            setMessage(`Auth user created for ${student.name || 'student'}.`);
-        } catch (error) {
-            console.log(error);
-            setMessage('Unexpected error while creating auth user.');
-        } finally {
-            setCreatingStudentId('');
-        }
-    };
+      setTempPasswordMap((prev) => ({ ...prev, [student.id]: '' }));
+      await loadData();
+      setMessage(`Auth user created for ${student.name || 'student'}.`);
+    } catch (error) {
+      console.error(error);
+      setMessage('Unexpected error while creating auth user.');
+    } finally {
+      setCreatingStudentId('');
+    }
+  };
 
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className="text-xl font-semibold">Student Accounts</h1>
         <div className="text-sm text-gray-600">
-          Total students:{' '}
-          <span className="font-medium">{filteredStudents.length}</span>
+          Total students: <span className="font-medium">{filteredStudents.length}</span>
         </div>
       </div>
 
@@ -421,10 +343,7 @@ export default function AdminStudentAccountsPage() {
           <h2 className="text-lg font-medium">Manage student login accounts</h2>
           <button
             type="button"
-            onClick={() => {
-              setSearchTerm('');
-              setFilterStatus('');
-            }}
+            onClick={() => { setSearchTerm(''); setFilterStatus(''); }}
             className="text-sm text-gray-600 hover:underline"
           >
             Clear filters
@@ -442,7 +361,6 @@ export default function AdminStudentAccountsPage() {
               placeholder="Search by name, code, class, batch..."
             />
           </div>
-
           <div className="flex flex-col">
             <label className="text-sm font-medium mb-1">Filter status</label>
             <select
@@ -484,7 +402,7 @@ export default function AdminStudentAccountsPage() {
               <tbody>
                 {filteredStudents.map((student, index) => {
                   const linked = !!String(student.auth_user_id ?? '').trim();
-                  const row = formMap[student.id];
+                  const row    = formMap[student.id];
 
                   return (
                     <tr key={student.id}>
@@ -492,31 +410,23 @@ export default function AdminStudentAccountsPage() {
                       <td className="border px-2 py-1 align-top">
                         <div className="font-medium">{student.name || '-'}</div>
                         <div className="text-xs text-gray-500">
-                          {student.class_level || '-'} / {student.stream || '-'}
+                          {student.class_level != null ? `Class ${student.class_level}` : '-'} / {student.stream || '-'}
                         </div>
                       </td>
-                      <td className="border px-2 py-1 align-top">
-                        {student.student_code || '-'}
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        {getBatchLabel(student.batch_id)}
-                      </td>
+                      <td className="border px-2 py-1 align-top">{student.student_code || '-'}</td>
+                      <td className="border px-2 py-1 align-top">{getBatchLabel(student.batch_id)}</td>
                       <td className="border px-2 py-1 align-top">
                         <div className="space-y-2">
                           <div>
-                            {linked ? (
-                              <span className="text-green-700 font-medium">Linked</span>
-                            ) : (
-                              <span className="text-red-700 font-medium">Unlinked</span>
-                            )}
+                            {linked
+                              ? <span className="text-green-700 font-medium">Linked</span>
+                              : <span className="text-red-700 font-medium">Unlinked</span>}
                           </div>
                           <input
                             type="text"
                             className="border rounded px-2 py-1 text-xs w-[280px] max-w-full"
                             value={row?.auth_user_id || ''}
-                            onChange={(e) =>
-                              updateFormValue(student.id, 'auth_user_id', e.target.value)
-                            }
+                            onChange={(e) => updateFormValue(student.id, 'auth_user_id', e.target.value)}
                             placeholder="Paste Supabase Auth user id (if already created)"
                           />
                           {linked && (
@@ -536,9 +446,7 @@ export default function AdminStudentAccountsPage() {
                           type="email"
                           className="border rounded px-2 py-1 text-xs w-[240px] max-w-full"
                           value={row?.login_email || ''}
-                          onChange={(e) =>
-                            updateFormValue(student.id, 'login_email', e.target.value)
-                          }
+                          onChange={(e) => updateFormValue(student.id, 'login_email', e.target.value)}
                           placeholder="student login email"
                         />
                       </td>
@@ -547,9 +455,7 @@ export default function AdminStudentAccountsPage() {
                           <input
                             type="checkbox"
                             checked={Boolean(row?.is_login_enabled)}
-                            onChange={(e) =>
-                              updateFormValue(student.id, 'is_login_enabled', e.target.checked)
-                            }
+                            onChange={(e) => updateFormValue(student.id, 'is_login_enabled', e.target.checked)}
                           />
                           <span>{row?.is_login_enabled ? 'Enabled' : 'Disabled'}</span>
                         </label>
@@ -559,13 +465,7 @@ export default function AdminStudentAccountsPage() {
                           <input
                             type="checkbox"
                             checked={Boolean(row?.must_change_password)}
-                            onChange={(e) =>
-                              updateFormValue(
-                                student.id,
-                                'must_change_password',
-                                e.target.checked
-                              )
-                            }
+                            onChange={(e) => updateFormValue(student.id, 'must_change_password', e.target.checked)}
                           />
                           <span>{row?.must_change_password ? 'Yes' : 'No'}</span>
                         </label>
@@ -574,9 +474,7 @@ export default function AdminStudentAccountsPage() {
                         <select
                           className="border rounded px-2 py-1 text-xs"
                           value={row?.account_status || 'ACTIVE'}
-                          onChange={(e) =>
-                            updateFormValue(student.id, 'account_status', e.target.value)
-                          }
+                          onChange={(e) => updateFormValue(student.id, 'account_status', e.target.value)}
                         >
                           <option value="ACTIVE">ACTIVE</option>
                           <option value="SUSPENDED">SUSPENDED</option>
@@ -590,10 +488,7 @@ export default function AdminStudentAccountsPage() {
                             className="border rounded px-2 py-1 text-xs w-[180px] max-w-full"
                             value={tempPasswordMap[student.id] || ''}
                             onChange={(e) =>
-                              setTempPasswordMap((prev) => ({
-                                ...prev,
-                                [student.id]: e.target.value,
-                              }))
+                              setTempPasswordMap((prev) => ({ ...prev, [student.id]: e.target.value }))
                             }
                             placeholder="Temp password"
                           />
@@ -604,9 +499,7 @@ export default function AdminStudentAccountsPage() {
                               disabled={creatingStudentId === student.id}
                               className="text-orange-600 hover:underline disabled:opacity-60 text-xs"
                             >
-                              {creatingStudentId === student.id
-                                ? 'Creating...'
-                                : 'Create Auth User'}
+                              {creatingStudentId === student.id ? 'Creating...' : 'Create Auth User'}
                             </button>
                           ) : (
                             <button
@@ -615,9 +508,7 @@ export default function AdminStudentAccountsPage() {
                               disabled={resettingStudentId === student.id}
                               className="text-blue-600 hover:underline disabled:opacity-60 text-xs"
                             >
-                              {resettingStudentId === student.id
-                                ? 'Resetting...'
-                                : 'Reset Password'}
+                              {resettingStudentId === student.id ? 'Resetting...' : 'Reset Password'}
                             </button>
                           )}
                         </div>

@@ -18,13 +18,16 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json()
 
-    const student_id = String(body?.student_id || '').trim()
-    const label = String(body?.label || '').trim()
-    const due_date = String(body?.due_date || '').trim()
+    const student_id     = String(body?.student_id   || '').trim()
+    const label          = String(body?.label        || '').trim()
+    const due_date       = String(body?.due_date     || '').trim()
     const installment_no = Number(body?.installment_no)
-    const amount = Number(body?.amount)
-    const status =
-      String(body?.status || '').toUpperCase() === 'PAID' ? 'PAID' : 'UNPAID'
+    const amount         = Number(body?.amount)
+    const notes          = body?.notes ? String(body.notes).trim() : null
+
+    // status must be lowercase to match live DB values: pending | paid | overdue | waived
+    const rawStatus = String(body?.status || '').toLowerCase()
+    const status    = rawStatus === 'paid' ? 'paid' : 'pending'
 
     if (!student_id)
       return NextResponse.json({ error: 'Student is required.' }, { status: 400 })
@@ -37,12 +40,12 @@ export async function POST(req: NextRequest) {
     if (Number.isNaN(amount) || amount < 0)
       return NextResponse.json({ error: 'Amount must be a valid number.' }, { status: 400 })
 
-    const paid_at = status === 'PAID' ? new Date().toISOString() : null
+    const paid_at = status === 'paid' ? new Date().toISOString() : null
 
     const service = createServiceClient()
     const { error } = await service
       .from('fee_installments')
-      .insert({ student_id, installment_no, label, due_date, amount, status, paid_at })
+      .insert({ student_id, installment_no, label, due_date, amount, status, paid_at, notes })
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })
