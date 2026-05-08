@@ -38,7 +38,20 @@ export default function StudentsListPage() {
   const [deleting, setDeleting] = useState<string | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    async function init() {
+      // Wait for a confirmed authenticated session before querying.
+      // On Vercel the browser client may not have hydrated cookies yet
+      // causing the query to run as anon and return 0 rows due to RLS.
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        setLoading(false)
+        return
+      }
+      loadData()
+    }
+    init()
+  }, [])
 
   async function loadData() {
     setLoading(true)
