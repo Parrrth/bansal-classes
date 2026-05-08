@@ -11,15 +11,16 @@ type Student = {
   id: string
   name: string | null
   student_code: string | null
-  class_level: string | null
+  class_level: number | null
   stream: string | null
   phone: string | null
-  parent_phone: string | null
+  parent_phone_whatsapp: string | null
   account_status: string | null
   is_login_enabled: boolean | null
   batch_id: string | null
   batch_name?: string | null
   created_at: string
+  login_email: string | null
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -39,34 +40,28 @@ export default function StudentsListPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
-    async function init() {
-      // Wait for a confirmed authenticated session before querying.
-      // On Vercel the browser client may not have hydrated cookies yet
-      // causing the query to run as anon and return 0 rows due to RLS.
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) {
-        setLoading(false)
-        return
-      }
-      loadData()
-    }
-    init()
+    loadData()
   }, [])
 
   async function loadData() {
     setLoading(true)
-    const [{ data: batchData }, { data: studentData }] = await Promise.all([
+    const [{ data: batchData }, { data: studentData, error }] = await Promise.all([
       supabase.from('batches').select('id, name').order('name'),
       supabase
         .from('students')
         .select(`
           id, name, student_code, class_level, stream,
-          phone, parent_phone, account_status,
-          is_login_enabled, batch_id, created_at,
+          phone, login_email, parent_phone_whatsapp,
+          account_status, is_login_enabled, batch_id, created_at,
           batches(name)
         `)
         .order('name'),
     ])
+
+    if (error) {
+      console.error('Students query error:', error.message, error.details)
+    }
+
     setBatches(batchData ?? [])
     setStudents(
       (studentData ?? []).map((s: any) => ({
@@ -94,8 +89,10 @@ export default function StudentsListPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return students.filter(s => {
-      const matchSearch = !q || [s.name, s.student_code, s.class_level, s.stream, s.phone, s.batch_name]
-        .some(v => v?.toLowerCase().includes(q))
+      const matchSearch = !q || [
+        s.name, s.student_code, s.login_email,
+        s.class_level?.toString(), s.stream, s.phone, s.batch_name
+      ].some(v => v?.toLowerCase().includes(q))
       const matchBatch = !filterBatch || s.batch_id === filterBatch
       const matchStatus = !filterStatus || s.account_status === filterStatus
       return matchSearch && matchBatch && matchStatus
@@ -136,7 +133,7 @@ export default function StudentsListPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="text"
-            placeholder="Search name, code, class, phone…"
+            placeholder="Search name, code, email, class…"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm
@@ -196,7 +193,7 @@ export default function StudentsListPage() {
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Code</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Class / Stream</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Batch</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Phone</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Login Email</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Login</th>
                   <th className="text-right px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
@@ -222,10 +219,10 @@ export default function StudentsListPage() {
                     </td>
                     <td className="px-5 py-3.5 text-sm text-gray-600 font-mono">{s.student_code ?? '—'}</td>
                     <td className="px-5 py-3.5 text-sm text-gray-600">
-                      {s.class_level ?? '—'}{s.stream ? ` / ${s.stream}` : ''}
+                      {s.class_level ? `Class ${s.class_level}` : '—'}{s.stream ? ` / ${s.stream}` : ''}
                     </td>
                     <td className="px-5 py-3.5 text-sm text-gray-600">{s.batch_name ?? '—'}</td>
-                    <td className="px-5 py-3.5 text-sm text-gray-600">{s.phone ?? '—'}</td>
+                    <td className="px-5 py-3.5 text-sm text-gray-600">{s.login_email ?? '—'}</td>
                     <td className="px-5 py-3.5">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full
                                         text-xs font-medium border
