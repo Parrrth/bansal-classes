@@ -26,20 +26,34 @@ const ADMIN_NAV: NavItem[] = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { config, user } = useGlobalConfig()
 
-  const [adminName,   setAdminName]   = useState(user?.name ?? '')
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [signingOut,  setSigningOut]  = useState(false)
+  const [adminName,     setAdminName]     = useState(user?.name ?? '')
+  const [sidebarOpen,   setSidebarOpen]   = useState(false)
+  const [signingOut,    setSigningOut]    = useState(false)
+  // Block children from mounting until we have a confirmed session.
+  // Without this, every 'use client' page that queries on mount runs as
+  // anon on Vercel (cookies not yet hydrated) → RLS returns 0 rows.
+  const [sessionReady,  setSessionReady]  = useState(false)
 
   const instituteName = config?.name     ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
   useEffect(() => {
-    if (user?.name) { setAdminName(user.name); return }
-    supabase.auth.getUser().then(({ data: { user: u } }) => {
-      if (!u) return
-      supabase.from('admins').select('name').eq('auth_user_id', u.id).maybeSingle()
-        .then(({ data }) => { if (data?.name) setAdminName(data.name) })
-    })
+    async function boot() {
+      // 1. Confirm session exists (hydrates cookies → sets authenticated role)
+      const { data: { session } } = await supabase.auth.getSession()
+      setSessionReady(!!session)
+
+      // 2. Resolve admin display name
+      if (user?.name) { setAdminName(user.name); return }
+      if (!session?.user) return
+      const { data } = await supabase
+        .from('admins')
+        .select('name')
+        .eq('auth_user_id', session.user.id)
+        .maybeSingle()
+      if (data?.name) setAdminName(data.name)
+    }
+    boot()
   }, [user])
 
   async function handleSignOut() {
@@ -90,7 +104,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 lg:px-6 py-6">
-          {children}
+          {/* Only render page content once session is confirmed.
+              This prevents all child pages from querying as anon on Vercel. */}
+          {sessionReady ? children : (
+            <div className="flex items-center justify-center h-full">
+              <div className="flex flex-col items-center gap-3 text-gray-400">
+                <div className="h-8 w-8 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+                <p className="text-sm">Loading…</p>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     </div>
