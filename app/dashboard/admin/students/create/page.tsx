@@ -11,7 +11,17 @@ const supabase = createClient()
 type Batch = { id: string; name: string; academic_year: string | null }
 
 const STREAMS = ['PCM', 'PCB', 'PCMB', 'Commerce', 'Arts', 'Foundation', 'Other']
-const CLASSES = ['6', '7', '8', '9', '10', '11', '12', 'Dropper', 'Other']
+// class_level is integer in DB. 13 = Dropper convention.
+const CLASSES: { label: string; value: string }[] = [
+  { label: '6',       value: '6'  },
+  { label: '7',       value: '7'  },
+  { label: '8',       value: '8'  },
+  { label: '9',       value: '9'  },
+  { label: '10',      value: '10' },
+  { label: '11',      value: '11' },
+  { label: '12',      value: '12' },
+  { label: 'Dropper', value: '13' },
+]
 
 export default function CreateStudentPage() {
   const router = useRouter()
@@ -137,7 +147,7 @@ export default function CreateStudentPage() {
                   </select>
                 </Field>
                 <Field label="Student Phone"><input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="10-digit" className={INPUT} /></Field>
-                <Field label="Parent Phone"><input type="tel" value={form.parent_phone} onChange={e => set('parent_phone', e.target.value)} placeholder="10-digit" className={INPUT} /></Field>
+                <Field label="Parent WhatsApp"><input type="tel" value={form.parent_phone} onChange={e => set('parent_phone', e.target.value)} placeholder="10-digit" className={INPUT} /></Field>
                 <Field label="School Name"><input type="text" value={form.school_name} onChange={e => set('school_name', e.target.value)} className={INPUT} /></Field>
                 <Field label="Admission Date"><input type="date" value={form.admission_date} onChange={e => set('admission_date', e.target.value)} className={INPUT} /></Field>
               </div>
@@ -148,7 +158,7 @@ export default function CreateStudentPage() {
                 <Field label="Class *">
                   <select value={form.class_level} onChange={e => set('class_level', e.target.value)} className={INPUT}>
                     <option value="">Select class</option>
-                    {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+                    {CLASSES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </Field>
                 <Field label="Stream">
@@ -175,7 +185,7 @@ export default function CreateStudentPage() {
                 <input type="checkbox" checked={form.create_login} onChange={e => set('create_login', e.target.checked)} className="mt-0.5" />
                 <div>
                   <p className="text-sm font-medium text-gray-900">Create login account now</p>
-                  <p className="text-xs text-gray-500 mt-0.5">Creates auth + user + student records atomically. You can also do this later from Student Accounts.</p>
+                  <p className="text-xs text-gray-500 mt-0.5">Creates an auth account linked to this student. You can also do this later from Student Accounts.</p>
                 </div>
               </label>
 

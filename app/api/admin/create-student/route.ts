@@ -32,6 +32,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Name is required' }, { status: 400 })
   if (!class_level)
     return NextResponse.json({ error: 'Class level is required' }, { status: 400 })
+  // class_level must be a number (DB column is integer NOT NULL)
+  const classLevelInt = parseInt(class_level)
+  if (isNaN(classLevelInt))
+    return NextResponse.json({ error: 'Class level must be a number (6–12 or 13 for Dropper)' }, { status: 400 })
+
   if (create_login) {
     if (!login_email?.trim())
       return NextResponse.json({ error: 'Login email required' }, { status: 400 })
@@ -40,12 +45,11 @@ export async function POST(req: NextRequest) {
   }
 
   let authUserId: string | null = null
-  let publicUserId: string | null = null
 
   const service = createServiceClient()
 
   try {
-    // ── Step 1: Create auth.users ──────────────────────────
+    // ── Step 1: Create auth.users (only if login requested) ───
     if (create_login) {
       const { data: authData, error: authErr } =
         await service.auth.admin.createUser({
@@ -58,30 +62,7 @@ export async function POST(req: NextRequest) {
       authUserId = authData.user.id
     }
 
-    // ── Step 2: Create public.users ────────────────────────
-    const { data: newUser, error: userErr } = await service
-      .from('users')
-      .insert({
-        email: login_email?.trim().toLowerCase() ?? null,
-        full_name: name.trim(),
-        name: name.trim(),
-        role: 'student',
-        auth_user_id: authUserId,
-        phone: phone?.trim() ?? null,
-        is_temp_password: create_login ? true : false,
-        force_password_reset: create_login ? must_change_password : false,
-        is_active: true,
-      })
-      .select('id')
-      .single()
-
-    if (userErr || !newUser) {
-      if (authUserId) await service.auth.admin.deleteUser(authUserId)
-      return NextResponse.json({ error: `User profile creation failed: ${userErr?.message}` }, { status: 500 })
-    }
-    publicUserId = newUser.id
-
-    // ── Step 3: Create public.students ────────────────────
+    // ── Step 2: Create public.students ─────────────────────
     const { data: newStudent, error: studentErr } = await service
       .from('students')
       .insert({
@@ -92,7 +73,7 @@ export async function POST(req: NextRequest) {
         phone: phone?.trim() || null,
         parent_phone_whatsapp: parent_phone?.trim() || null,
         address: address?.trim() || null,
-        class_level: parseInt(class_level) || class_level,
+        class_level: classLevelInt,
         stream: stream || null,
         batch_id: batch_id || null,
         school_name: school_name?.trim() || null,
@@ -102,14 +83,11 @@ export async function POST(req: NextRequest) {
         must_change_password: create_login ? must_change_password : false,
         account_status,
         auth_user_id: authUserId,
-        user_id: publicUserId,
       })
       .select('id')
       .single()
 
     if (studentErr || !newStudent) {
-      // Rollback
-      await service.from('users').delete().eq('id', publicUserId)
       if (authUserId) await service.auth.admin.deleteUser(authUserId)
       return NextResponse.json({ error: `Student record creation failed: ${studentErr?.message}` }, { status: 500 })
     }
@@ -117,13 +95,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       studentId: newStudent.id,
-      userId: publicUserId,
       authUserId,
     }, { status: 201 })
 
   } catch (err: any) {
-    // Best-effort rollback
-    if (publicUserId) await service.from('users').delete().eq('id', publicUserId)
     if (authUserId) await service.auth.admin.deleteUser(authUserId)
     console.error('[create-student]', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
