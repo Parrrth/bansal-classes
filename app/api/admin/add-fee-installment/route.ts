@@ -45,7 +45,18 @@ export async function POST(req: NextRequest) {
     const service = createServiceClient()
     const { error } = await service
       .from('fee_installments')
-      .insert({ student_id, installment_no, label, due_date, amount, status, paid_at, notes })
+      .insert({
+        student_id,
+        installment_no,
+        label,
+        due_date,
+        amount,
+        status,
+        paid_at,
+        notes,
+        // required by DB check constraint: must be one of NONE | REQUESTED | APPROVED | REJECTED
+        payment_request_status: 'NONE',
+      })
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })

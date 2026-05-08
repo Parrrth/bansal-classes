@@ -1,6 +1,6 @@
 // app/api/admin/manage-exams/route.ts
 // Schema: exams(id, name, batch_id, subject_id, date, max_marks)
-
+// Related: exam_subjects(exam_id, subject_id, max_marks), marks(exam_id, subject_id, student_id)
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
@@ -37,9 +37,9 @@ export async function POST(req: NextRequest) {
 
   if (action === 'delete') {
     if (!examId) return NextResponse.json({ error: 'examId required' }, { status: 400 })
+    // marks and exam_subjects both exist and reference exam_id — clean them first
     await service.from('marks').delete().eq('exam_id', examId)
     await service.from('exam_subjects').delete().eq('exam_id', examId)
-    await service.from('exam_results').delete().eq('exam_id', examId)
     const { error } = await service.from('exams').delete().eq('id', examId)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true })

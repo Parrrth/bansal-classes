@@ -17,36 +17,38 @@ export async function POST(req: NextRequest) {
     if (!adminRow)
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    const { userId } = await req.json()
-    if (!userId)
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 })
+    const { studentId } = await req.json()
+    if (!studentId)
+      return NextResponse.json({ error: 'studentId is required' }, { status: 400 })
 
     const service = createServiceClient()
 
-    // Get auth_user_id before deleting
-    const { data: userRow } = await service
-      .from('users')
+    // Get auth_user_id from students table before deleting
+    const { data: studentRow } = await service
+      .from('students')
       .select('auth_user_id')
-      .eq('id', userId)
+      .eq('id', studentId)
       .single()
 
-    // Delete related data first (cascade-safe order)
-    await service.from('student_batch_enrollments').delete().eq('student_id', userId)
-    await service.from('fee_installments').delete().eq('student_id', userId)
-    await service.from('attendance_records').delete().eq('student_id', userId)
-    await service.from('exam_results').delete().eq('student_id', userId)
+    // Cascade-safe: delete related records first
+    // Note: attendance has ON DELETE CASCADE via student_id FK
+    // Note: marks has ON DELETE CASCADE via student_id FK
+    // Note: batch_id is a column on students — no join table to clean
+    await service.from('attendance').delete().eq('student_id', studentId)
+    await service.from('marks').delete().eq('student_id', studentId)
+    await service.from('fee_installments').delete().eq('student_id', studentId)
 
-    const { error: deleteUserError } = await service
-      .from('users')
+    const { error: deleteStudentError } = await service
+      .from('students')
       .delete()
-      .eq('id', userId)
+      .eq('id', studentId)
 
-    if (deleteUserError)
-      return NextResponse.json({ error: deleteUserError.message }, { status: 500 })
+    if (deleteStudentError)
+      return NextResponse.json({ error: deleteStudentError.message }, { status: 500 })
 
-    // Delete auth user (non-fatal)
-    if (userRow?.auth_user_id) {
-      await service.auth.admin.deleteUser(userRow.auth_user_id)
+    // Delete from auth.users (non-fatal if already gone)
+    if (studentRow?.auth_user_id) {
+      await service.auth.admin.deleteUser(studentRow.auth_user_id)
     }
 
     return NextResponse.json({ success: true })

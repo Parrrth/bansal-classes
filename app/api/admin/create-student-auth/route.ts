@@ -1,4 +1,6 @@
 // app/api/admin/create-student-auth/route.ts
+// PURPOSE: Link an auth.users account to an existing students row (legacy/add-login flow)
+// New student creation goes through /api/admin/create-student instead
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
@@ -18,19 +20,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
-    const {
-      name, email, phone, batchId, tempPassword,
-      loginId, address, parentName, parentPhone, dob, gender,
-      studentId,
-      password,
-    } = body
+    const { studentId, email, tempPassword, password } = body
 
-    const resolvedEmail = email?.trim().toLowerCase()
+    if (!studentId)
+      return NextResponse.json({ error: 'studentId is required' }, { status: 400 })
+
+    const resolvedEmail    = email?.trim().toLowerCase()
     const resolvedPassword = tempPassword?.trim() || password?.trim()
 
     if (!resolvedEmail || !resolvedPassword)
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
-
     if (resolvedPassword.length < 6)
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
 
@@ -49,59 +48,22 @@ export async function POST(req: NextRequest) {
 
     const authUserId = authData.user.id
 
-    // 2a. New Create Student flow — insert users row
-    if (!studentId && name) {
-      const { error: insertError } = await service.from('users').insert({
+    // 2. Link auth user to existing students row
+    const { error: updateError } = await service
+      .from('students')
+      .update({
         auth_user_id: authUserId,
-        name: name.trim(),
-        email: resolvedEmail,
-        phone: phone?.trim() || null,
-        login_id: loginId?.trim() || null,
-        role: 'student',
-        is_active: true,
-        force_password_reset: true,
-        address: address?.trim() || null,
-        parent_name: parentName?.trim() || null,
-        parent_phone: parentPhone?.trim() || null,
-        dob: dob || null,
-        gender: gender || null,
+        login_email: resolvedEmail,
+        must_change_password: true,
+        is_login_enabled: true,
+        account_status: 'ACTIVE',
       })
+      .eq('id', studentId)
 
-      if (insertError) {
-        await service.auth.admin.deleteUser(authUserId)
-        return NextResponse.json({ error: insertError.message }, { status: 500 })
-      }
-
-      // 2b. Enroll in batch if provided
-      if (batchId) {
-        const { data: newUser } = await service
-          .from('users')
-          .select('id')
-          .eq('auth_user_id', authUserId)
-          .single()
-
-        if (newUser?.id) {
-          await service.from('student_batch_enrollments').insert({
-            student_id: newUser.id,
-            batch_id: batchId,
-            enrolled_at: new Date().toISOString(),
-          })
-        }
-      }
-    }
-
-    // 2c. Legacy flow: link auth user to existing students row
-    if (studentId) {
-      await service
-        .from('students')
-        .update({
-          auth_user_id: authUserId,
-          login_email: resolvedEmail,
-          must_change_password: true,
-          is_login_enabled: true,
-          account_status: 'ACTIVE',
-        })
-        .eq('id', studentId)
+    if (updateError) {
+      // Rollback auth user if students update fails
+      await service.auth.admin.deleteUser(authUserId)
+      return NextResponse.json({ error: updateError.message }, { status: 500 })
     }
 
     return NextResponse.json({ success: true, authUserId })
