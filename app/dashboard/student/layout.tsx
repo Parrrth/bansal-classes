@@ -48,7 +48,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       if (!studentRow) { window.location.href = '/login/student'; return }
 
       if (studentRow.account_status === 'SUSPENDED') {
-        await supabase.auth.signOut()
+        await fetch('/api/auth/signout?type=student', { method: 'POST' })
         window.location.href = '/login/student?error=suspended'
         return
       }
@@ -67,8 +67,11 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
     load()
   }, [pathname, router])
 
+  // ── Server-side signout: clears sb-* cookies on Vercel properly ──
   async function handleSignOut() {
-    try { await supabase.auth.signOut() } catch (_) {}
+    try {
+      await fetch('/api/auth/signout?type=student', { method: 'POST' })
+    } catch (_) {}
     window.location.href = '/login/student'
   }
 
