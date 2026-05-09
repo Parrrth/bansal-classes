@@ -1,7 +1,7 @@
 // app/dashboard/admin/fees/page.tsx
 'use client'
 
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -91,6 +91,10 @@ export default function AdminFeesPage() {
   /* ── Per-student drill-down ── */
   const [drillStudent, setDrillStudent] = useState<string|null>(null)
 
+  /* ── Batch hover tooltip ── */
+  const [showBatchTooltip, setShowBatchTooltip] = useState(false)
+  const tooltipRef = useRef<HTMLDivElement>(null)
+
   /* ── Toast ── */
   const [toast, setToast]               = useState<{msg:string;type:'success'|'error'}|null>(null)
 
@@ -104,7 +108,6 @@ export default function AdminFeesPage() {
     setLoading(true)
     const [{ data: batchData }, { data: studentData }, { data: feeData, error }] = await Promise.all([
       supabase.from('batches').select('id, name').order('name'),
-      // ✅ Fixed: account_status = 'ACTIVE' (not is_active boolean)
       supabase.from('students').select('id, name, batch_id').eq('account_status', 'ACTIVE').order('name'),
       supabase
         .from('fee_installments')
@@ -159,13 +162,42 @@ export default function AdminFeesPage() {
     })
   }, [fees, filterStatus, filterRequest, filterBatch, search, drillStudent, today])
 
+  // ✅ FIX: waived is NOT collected cash — it's a separate stat
   const stats = useMemo(() => ({
     total:     fees.reduce((s,f) => s + f.amount, 0),
-    collected: fees.filter(f => f.status==='paid'||f.status==='waived').reduce((s,f) => s+f.amount, 0),
+    collected: fees.filter(f => f.status==='paid').reduce((s,f) => s+f.amount, 0),
+    waived:    fees.filter(f => f.status==='waived').reduce((s,f) => s+f.amount, 0),
     pending:   fees.filter(f => f.status!=='paid'&&f.status!=='waived').reduce((s,f) => s+f.amount, 0),
     requests:  fees.filter(f => f.payment_request_status==='REQUESTED').length,
     overdue:   fees.filter(f => f.status==='pending' && f.due_date<today).length,
   }), [fees, today])
+
+  // Per-batch breakdown for hover tooltip
+  const batchBreakdown = useMemo(() => {
+    const map: Record<string,{name:string;paid:number;waived:number;pending:number;total:number}> = {}
+    fees.forEach(f => {
+      const key = f.batch_id ?? '__none__'
+      const name = f.batch_name ?? 'No Batch'
+      if (!map[key]) map[key] = { name, paid:0, waived:0, pending:0, total:0 }
+      map[key].total += f.amount
+      if (f.status==='paid')   map[key].paid   += f.amount
+      else if (f.status==='waived') map[key].waived += f.amount
+      else                     map[key].pending += f.amount
+    })
+    return Object.values(map).sort((a,b) => b.total - a.total)
+  }, [fees])
+
+  // Overdue by batch — for quick insight banner
+  const overdueByBatch = useMemo(() => {
+    const map: Record<string,{name:string;count:number;amount:number}> = {}
+    fees.filter(f => f.status==='pending' && f.due_date<today).forEach(f => {
+      const key = f.batch_id ?? '__none__'
+      if (!map[key]) map[key] = { name: f.batch_name??'No Batch', count:0, amount:0 }
+      map[key].count++
+      map[key].amount += f.amount
+    })
+    return Object.values(map).sort((a,b) => b.amount - a.amount)
+  }, [fees, today])
 
   /* ─── Multi-select helpers ─────────────────────────────────────────────── */
   const allSelected = filtered.length > 0 && selected.size === filtered.length
@@ -327,7 +359,8 @@ export default function AdminFeesPage() {
     const sf = fees.filter(f=>f.student_id===drillStudent)
     return {
       total:   sf.reduce((s,f)=>s+f.amount,0),
-      paid:    sf.filter(f=>f.status==='paid'||f.status==='waived').reduce((s,f)=>s+f.amount,0),
+      paid:    sf.filter(f=>f.status==='paid').reduce((s,f)=>s+f.amount,0),
+      waived:  sf.filter(f=>f.status==='waived').reduce((s,f)=>s+f.amount,0),
       due:     sf.filter(f=>f.status!=='paid'&&f.status!=='waived').reduce((s,f)=>s+f.amount,0),
       overdue: sf.filter(f=>f.status==='pending'&&f.due_date<today).length,
       count:   sf.length,
@@ -346,6 +379,8 @@ export default function AdminFeesPage() {
       </div>
     )
   }
+
+  const collectionRate = stats.total > 0 ? Math.round((stats.collected / stats.total) * 100) : 0
 
   return (
     <div className="space-y-5 max-w-full">
@@ -381,12 +416,59 @@ export default function AdminFeesPage() {
       </div>
 
       {/* ── Stat Cards ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <StatCard label="Total Fees"        value={`₹${stats.total.toLocaleString('en-IN')}`}     color="text-gray-900"    bg="bg-white" />
-        <StatCard label="Collected"         value={`₹${stats.collected.toLocaleString('en-IN')}`} color="text-emerald-700" bg="bg-emerald-50" />
-        <StatCard label="Pending"           value={`₹${stats.pending.toLocaleString('en-IN')}`}   color="text-amber-700"   bg="bg-amber-50" />
-        <StatCard label="Overdue"           value={stats.overdue}                                  color="text-red-700"     bg="bg-red-50"     alert={stats.overdue>0} />
-        <StatCard label="Awaiting Approval" value={stats.requests}                                 color="text-blue-700"    bg="bg-blue-50"    alert={stats.requests>0} />
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+        {/* Total Fees card with hover batch breakdown */}
+        <div className="relative" ref={tooltipRef}>
+          <div
+            onMouseEnter={() => setShowBatchTooltip(true)}
+            onMouseLeave={() => setShowBatchTooltip(false)}
+            className="bg-white border border-gray-200 rounded-xl p-4 cursor-default hover:border-blue-300 hover:shadow-sm transition group">
+            <p className="text-xl font-bold tabular-nums text-gray-900">₹{stats.total.toLocaleString('en-IN')}</p>
+            <div className="flex items-center gap-1 mt-0.5">
+              <p className="text-xs text-gray-500">Total Fees</p>
+              <span className="text-xs text-gray-300 group-hover:text-blue-400 transition">ⓘ</span>
+            </div>
+            {/* Mini progress bar */}
+            <div className="mt-2 h-1 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all"
+                style={{ width: `${collectionRate}%` }} />
+            </div>
+            <p className="text-[10px] text-gray-400 mt-0.5">{collectionRate}% collected</p>
+          </div>
+          {/* Hover tooltip — batch breakdown */}
+          {showBatchTooltip && batchBreakdown.length > 0 && (
+            <div className="absolute left-0 top-full mt-2 z-30 w-80 bg-white border border-gray-200 rounded-xl shadow-xl p-4 space-y-3">
+              <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Batch-wise Breakdown</p>
+              <div className="space-y-2.5">
+                {batchBreakdown.map(b => (
+                  <div key={b.name}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-medium text-gray-800 truncate max-w-[140px]">{b.name}</span>
+                      <span className="text-xs font-bold text-gray-900 tabular-nums">₹{b.total.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex gap-1 h-1.5 rounded-full overflow-hidden bg-gray-100">
+                      <div className="bg-emerald-500" style={{ width: `${b.total>0?Math.round(b.paid/b.total*100):0}%` }} />
+                      <div className="bg-gray-300" style={{ width: `${b.total>0?Math.round(b.waived/b.total*100):0}%` }} />
+                    </div>
+                    <div className="flex gap-3 mt-1 text-[10px] text-gray-500">
+                      <span className="text-emerald-600">Paid ₹{b.paid.toLocaleString('en-IN')}</span>
+                      {b.waived>0 && <span className="text-gray-400">Waived ₹{b.waived.toLocaleString('en-IN')}</span>}
+                      <span className="text-red-500 ml-auto">Due ₹{b.pending.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-gray-400 pt-1 border-t border-gray-100">Hover off to close</p>
+            </div>
+          )}
+        </div>
+
+        <StatCard label="Collected (Cash)"  value={`₹${stats.collected.toLocaleString('en-IN')}`} color="text-emerald-700" bg="bg-emerald-50" />
+        <StatCard label="Waived / Exempted" value={`₹${stats.waived.toLocaleString('en-IN')}`}   color="text-gray-600"   bg="bg-gray-50" />
+        <StatCard label="Pending"           value={`₹${stats.pending.toLocaleString('en-IN')}`}   color="text-amber-700"  bg="bg-amber-50" />
+        <StatCard label="Overdue"           value={stats.overdue}                                  color="text-red-700"    bg="bg-red-50"    alert={stats.overdue>0} />
+        <StatCard label="Awaiting Approval" value={stats.requests}                                 color="text-blue-700"   bg="bg-blue-50"   alert={stats.requests>0} />
       </div>
 
       {/* ── Pending requests banner ── */}
@@ -403,6 +485,33 @@ export default function AdminFeesPage() {
         </div>
       )}
 
+      {/* ── Overdue by batch insights ── */}
+      {overdueByBatch.length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-red-800">⚠️ Overdue Fees by Batch</p>
+            <button
+              onClick={() => { setFilterStatus('overdue'); setFilterBatch('all') }}
+              className="text-xs font-semibold text-red-700 border border-red-300 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">
+              View All Overdue →
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {overdueByBatch.map(b => (
+              <button
+                key={b.name}
+                onClick={() => {
+                  const batch = batches.find(bt => bt.name === b.name)
+                  if (batch) { setFilterBatch(batch.id); setFilterStatus('overdue') }
+                }}
+                className="text-xs bg-white border border-red-200 text-red-700 px-3 py-1.5 rounded-lg hover:bg-red-100 transition font-medium">
+                {b.name}: {b.count} overdue · ₹{b.amount.toLocaleString('en-IN')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ── Drill-down banner ── */}
       {drillStudent && drillStats && (
         <div className="flex items-center gap-4 bg-purple-50 border border-purple-200 rounded-xl px-5 py-3 flex-wrap">
@@ -414,6 +523,7 @@ export default function AdminFeesPage() {
           <div className="flex gap-4 text-xs text-purple-700">
             <span>Total: <strong>₹{drillStats.total.toLocaleString('en-IN')}</strong></span>
             <span>Paid: <strong className="text-emerald-700">₹{drillStats.paid.toLocaleString('en-IN')}</strong></span>
+            {drillStats.waived>0 && <span>Waived: <strong className="text-gray-500">₹{drillStats.waived.toLocaleString('en-IN')}</strong></span>}
             <span>Due: <strong className="text-red-600">₹{drillStats.due.toLocaleString('en-IN')}</strong></span>
             {drillStats.overdue>0 && <span className="text-red-600 font-semibold">{drillStats.overdue} overdue</span>}
           </div>
@@ -513,7 +623,6 @@ export default function AdminFeesPage() {
               value={batchGenForm.notes} onChange={v=>setBatchGenForm(p=>({...p,notes:v}))} />
           </div>
 
-          {/* Per-student overrides */}
           {batchStudents.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -775,10 +884,9 @@ export default function AdminFeesPage() {
                :'💰 Mark as Paid'}
             </h2>
 
-            {/* Waive explanation */}
             {actionModal.type==='waive' && (
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
-                <strong>What is Waiving?</strong> Waiving means the student is <em>exempted</em> from paying this installment — for example, for scholarship holders or fee concession cases. The installment will be marked as settled but no payment was actually collected. You can add a reason below.
+                <strong>What is Waiving?</strong> Waiving means the student is <em>exempted</em> from paying this installment — for example, for scholarship holders or fee concession cases. The installment will be marked as settled but <strong>no payment is actually collected</strong>. It appears separately from collected cash in your stats. You can add a reason below.
               </div>
             )}
 
@@ -841,7 +949,7 @@ export default function AdminFeesPage() {
             </h2>
             {bulkModal==='waive' && (
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
-                These students will be <strong>exempted</strong> from paying the selected installments (e.g. scholarship holders). No payment is collected.
+                These students will be <strong>exempted</strong> from paying the selected installments (e.g. scholarship holders). No payment is collected — this appears separately in your stats.
               </div>
             )}
             <p className="text-sm text-gray-500">
