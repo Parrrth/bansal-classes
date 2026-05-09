@@ -19,13 +19,7 @@ type Slot    = {
   start_time: string; end_time: string; subject: string
   faculty_name: string|null; room: string|null; notes: string|null; is_active: boolean
 }
-// Inline cell edit state
-type CellEdit = {
-  slotId: string
-  subject: string
-  faculty_name: string
-  room: string
-}
+type CellEdit = { slotId: string; subject: string; faculty_name: string; room: string }
 
 const PALETTE = [
   {bg:'bg-blue-100',   text:'text-blue-800',   border:'border-blue-200',   dot:'bg-blue-500'},
@@ -52,18 +46,15 @@ function isLive(s:Slot) {
   const [eh,em]=s.end_time.split(':').map(Number)
   return nm>=sh*60+sm && nm<eh*60+em
 }
-// Returns true if a NEW slot (day, start, end) would overlap any existing slot in the list (excluding excludeId)
-function wouldConflict(slots:Slot[], day:string, start:string, end:string, excludeId?:string) {
+// Check if adding this time block would conflict with any existing slot on ANY day
+function wouldConflictAny(slots:Slot[], start:string, end:string) {
   return slots.some(s =>
-    s.id !== excludeId &&
-    s.day_of_week === day &&
     s.start_time.slice(0,5) < end &&
     start < s.end_time.slice(0,5)
   )
 }
 
 const INPUT = 'w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition'
-const INPUT_SM = 'w-full px-2 py-1 border border-gray-200 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white'
 
 /* ══════════════════════════════════════════════════════════════ */
 export default function TimetablePage() {
@@ -76,22 +67,18 @@ export default function TimetablePage() {
   const [hovBatch,setHovBatch] = useState<string|null>(null)
   const hoverRef               = useRef<ReturnType<typeof setTimeout>|null>(null)
 
-  // Add-time-period form
+  // Add-time-period form (no day — creates all 7 days)
   const [showAdd,setShowAdd]   = useState(false)
-  const [addDay,setAddDay]     = useState('Monday')
   const [addStart,setAddStart] = useState('09:00')
   const [addEnd,setAddEnd]     = useState('10:00')
   const [saving,setSaving]     = useState(false)
 
   // Inline cell edit
-  const [cellEdit,setCellEdit] = useState<CellEdit|null>(null)
-  const [cellSaving,setCellSaving]=useState(false)
-  const [deleting,setDeleting] = useState<string|null>(null)
+  const [cellEdit,setCellEdit]     = useState<CellEdit|null>(null)
+  const [cellSaving,setCellSaving] = useState(false)
+  const [delRow,setDelRow]         = useState<string|null>(null) // "start|end" key being deleted
 
-  // Delete time-period (all slots for same day+time across batch)
-  const [delPeriod,setDelPeriod]=useState<string|null>(null)
-
-  useEffect(()=>{ setInterval(()=>{},60_000) },[]) // re-render tick
+  useEffect(()=>{ const t=setInterval(()=>{},60_000); return ()=>clearInterval(t) },[])
 
   const loadAll = useCallback(async()=>{
     setLoading(true)
@@ -102,14 +89,12 @@ export default function TimetablePage() {
 
   useEffect(()=>{ loadAll() },[loadAll])
 
-  // Load subjects for dropdown
   useEffect(()=>{
     supabase.from('subjects').select('id,name').order('name').then(({data})=>setSubjects(data??[]))
   },[])
 
   function toast_(msg:string,type:'ok'|'err'='ok'){
-    setToast({msg,type})
-    setTimeout(()=>setToast(null),3500)
+    setToast({msg,type}); setTimeout(()=>setToast(null),3500)
   }
 
   const slotsByBatch = useMemo(()=>{
@@ -119,64 +104,81 @@ export default function TimetablePage() {
     return m
   },[batches,allSlots])
 
-  const today = todayName()
-
+  const today      = todayName()
   const selSlots   = selBatch ? (slotsByBatch[selBatch]??[]) : []
   const selBatchName = batches.find(b=>b.id===selBatch)?.name??''
 
-  // ── Add time period (creates an empty slot placeholder — subject='TBD') ──
+  // ── Add time period: create 7 slots (one per day), all blank ──
   async function handleAddPeriod(){
     if(!selBatch) return
-    if(addStart>=addEnd){toast_('End time must be after start','err');return}
-    if(wouldConflict(selSlots, addDay, addStart, addEnd)){
-      toast_('⚠️ This time overlaps an existing period — edit that period instead','err'); return
+    if(addStart>=addEnd){toast_('End time must be after start time','err');return}
+    // Conflict check — does this time overlap anything already in this batch?
+    if(wouldConflictAny(selSlots, addStart, addEnd)){
+      toast_('⚠️ This time overlaps an existing period. Please choose a different time.','err'); return
     }
     setSaving(true)
-    const res = await fetch('/api/admin/manage-timetable',{
-      method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
-      body:JSON.stringify({action:'create',slot:{
-        batch_id:selBatch, day_of_week:addDay,
-        start_time:addStart, end_time:addEnd,
-        subject:'TBD', faculty_name:null, room:null, notes:null, is_active:true,
-      }}),
-    })
-    const r = await res.json()
-    if(!res.ok){toast_(r.error??'Failed','err');setSaving(false);return}
-    toast_('✅ Time period added — click cell to fill details')
+    // Fire 7 creates in parallel, one per day
+    const results = await Promise.all(
+      DAYS.map(day =>
+        fetch('/api/admin/manage-timetable',{
+          method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
+          body:JSON.stringify({action:'create',slot:{
+            batch_id:selBatch, day_of_week:day,
+            start_time:addStart, end_time:addEnd,
+            subject:'', faculty_name:null, room:null, notes:null, is_active:true,
+          }}),
+        })
+      )
+    )
+    const anyFailed = results.some(r=>!r.ok)
+    if(anyFailed){toast_('Something went wrong adding some days','err')}
+    else{toast_('✅ Time period added for all 7 days — click any cell to fill subject, teacher, room')}
     setShowAdd(false)
     await loadAll()
     setSaving(false)
   }
 
-  // ── Delete a whole time period row ──
-  async function handleDeletePeriod(slotId:string){
-    if(!confirm('Delete this time period?')) return
-    setDelPeriod(slotId)
-    await fetch('/api/admin/manage-timetable',{
-      method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
-      body:JSON.stringify({action:'delete',slotId}),
-    })
+  // ── Delete entire time-period row: delete ALL slots with same start+end in this batch ──
+  async function handleDeleteRow(start:string, end:string){
+    if(!confirm(`Delete the ${start}–${end} period for all days?`)) return
+    const rowKey = `${start}|${end}`
+    setDelRow(rowKey)
+    const slotsToDelete = selSlots.filter(s=>fmt(s.start_time)===start&&fmt(s.end_time)===end)
+    await Promise.all(
+      slotsToDelete.map(s=>
+        fetch('/api/admin/manage-timetable',{
+          method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
+          body:JSON.stringify({action:'delete',slotId:s.id}),
+        })
+      )
+    )
     await loadAll()
-    setDelPeriod(null)
-    toast_('🗑 Time period deleted')
+    setDelRow(null)
+    toast_('🗑 Time period removed for all days')
   }
 
   // ── Open inline cell edit ──
   function openCellEdit(s:Slot){
-    setCellEdit({slotId:s.id, subject:s.subject==='TBD'?'':s.subject, faculty_name:s.faculty_name??'', room:s.room??''})
+    setCellEdit({
+      slotId:s.id,
+      subject: s.subject,           // keep as-is (may be empty string)
+      faculty_name: s.faculty_name??'',
+      room: s.room??'',
+    })
+    // Scroll edit panel into view
+    setTimeout(()=>document.getElementById('cell-edit-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'}),50)
   }
 
-  // ── Save inline cell edit ──
+  // ── Save inline cell edit — subject CAN be blank ──
   async function saveCellEdit(){
     if(!cellEdit) return
-    if(!cellEdit.subject.trim()){toast_('Subject is required','err');return}
     setCellSaving(true)
     const res = await fetch('/api/admin/manage-timetable',{
       method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
       body:JSON.stringify({action:'update',slotId:cellEdit.slotId,slot:{
-        subject:cellEdit.subject.trim(),
-        faculty_name:cellEdit.faculty_name.trim()||null,
-        room:cellEdit.room.trim()||null,
+        subject: cellEdit.subject.trim(),         // blank is fine — shows as empty cell
+        faculty_name: cellEdit.faculty_name.trim()||null,
+        room: cellEdit.room.trim()||null,
       }}),
     })
     if(!res.ok){const r=await res.json();toast_(r.error??'Failed','err');setCellSaving(false);return}
@@ -186,22 +188,9 @@ export default function TimetablePage() {
     setCellSaving(false)
   }
 
-  // ── Time blocks for selected batch ──
-  const timeBlocks = useMemo(()=>{
-    const set=new Set<string>()
-    selSlots.forEach(s=>set.add(`${fmt(s.start_time)}|${fmt(s.end_time)}`))
-    return [...set].sort((a,b)=>a.localeCompare(b))
-  },[selSlots])
-
-  // ── Print ──
-  function handlePrint(){
-    window.print()
-  }
-
   /* ══════════════════════════ RENDER ══════════════════════════ */
   return (
     <>
-      {/* Print-only styles */}
       <style>{`
         @media print {
           body * { visibility: hidden !important; }
@@ -224,13 +213,13 @@ export default function TimetablePage() {
         <div className="flex items-center justify-between flex-wrap gap-3 no-print">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Timetable Manager</h1>
-            <p className="text-sm text-gray-500 mt-0.5">All active batches · Today's schedule · Click cell to edit</p>
+            <p className="text-sm text-gray-500 mt-0.5">All active batches · Today's schedule · Click any cell to edit</p>
           </div>
           {selBatch && (
             <div className="flex gap-2 flex-wrap">
-              <button onClick={handlePrint}
+              <button onClick={()=>window.print()}
                 className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
-                🖨 Print Timetable
+                🖨 Print
               </button>
               <button onClick={()=>{setSelBatch(null);setShowAdd(false);setCellEdit(null)}}
                 className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
@@ -238,22 +227,22 @@ export default function TimetablePage() {
               </button>
               <button onClick={()=>{setShowAdd(v=>!v);setCellEdit(null)}}
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition">
-                + Add Time Period
+                {showAdd ? '✕ Cancel' : '+ Add Time Period'}
               </button>
             </div>
           )}
         </div>
 
-        {/* ── Stats bar ── */}
+        {/* ── Stats bar (overview only) ── */}
         {!loading && !selBatch && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 no-print">
-            <Stat icon="📚" label="Active Batches"   value={batches.length} />
-            <Stat icon="🗓" label="Total Weekly Slots" value={allSlots.length} />
+            <Stat icon="📚" label="Active Batches" value={batches.length} />
+            <Stat icon="🗓" label="Total Weekly Periods" value={allSlots.length} />
             <Stat icon="📅" label={`${DAY_SHORT[today]||'Today'} Classes`}
-              value={batches.filter(b=>(slotsByBatch[b.id]??[]).some(s=>s.day_of_week===today)).length} hi />
+              value={batches.filter(b=>(slotsByBatch[b.id]??[]).some(s=>s.day_of_week===today&&s.subject)).length} hi />
             <Stat icon="🔴" label="Live Right Now"
-              value={allSlots.filter(s=>s.day_of_week===today&&isLive(s)).length}
-              hi={allSlots.filter(s=>s.day_of_week===today&&isLive(s)).length>0} />
+              value={allSlots.filter(s=>s.day_of_week===today&&s.subject&&isLive(s)).length}
+              hi={allSlots.filter(s=>s.day_of_week===today&&s.subject&&isLive(s)).length>0} />
           </div>
         )}
 
@@ -265,27 +254,27 @@ export default function TimetablePage() {
             </div>
           ) : batches.length===0 ? (
             <div className="text-center py-20 bg-white rounded-2xl border border-gray-200">
-              <p className="text-4xl mb-3">📭</p><p className="text-gray-500 font-medium">No active batches found</p>
+              <p className="text-4xl mb-3">📭</p>
+              <p className="text-gray-500 font-medium">No active batches found</p>
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {batches.map(batch=>{
-                const bSlots   = slotsByBatch[batch.id]??[]
-                const todayS   = bSlots.filter(s=>s.day_of_week===today).sort((a,b)=>a.start_time.localeCompare(b.start_time))
-                const liveNow  = todayS.filter(isLive)
-                const noTT     = bSlots.length===0
-                const hasTBD   = bSlots.some(s=>s.subject==='TBD')
-                const isHov    = hovBatch===batch.id
+                const bSlots  = slotsByBatch[batch.id]??[]
+                const todayS  = bSlots.filter(s=>s.day_of_week===today&&s.subject).sort((a,b)=>a.start_time.localeCompare(b.start_time))
+                const liveNow = todayS.filter(isLive)
+                const noTT    = bSlots.length===0
+                const hasTBD  = bSlots.some(s=>!s.subject)
+                const isHov   = hovBatch===batch.id
                 return (
                   <div key={batch.id} className="relative group"
                     onMouseEnter={()=>{ if(hoverRef.current) clearTimeout(hoverRef.current); hoverRef.current=setTimeout(()=>setHovBatch(batch.id),320) }}
                     onMouseLeave={()=>{ if(hoverRef.current) clearTimeout(hoverRef.current); setHovBatch(null) }}
                   >
                     <div onClick={()=>setSelBatch(batch.id)}
-                      className={`bg-white border rounded-2xl p-5 cursor-pointer hover:shadow-md transition-all duration-200 space-y-3 h-full ${
+                      className={`bg-white border rounded-2xl p-5 cursor-pointer hover:shadow-md transition-all duration-200 space-y-3 ${
                         noTT ? 'border-amber-300' : 'border-gray-200 hover:border-blue-400'
                       }`}>
-                      {/* header */}
                       <div className="flex items-start justify-between">
                         <div>
                           <h3 className="font-bold text-gray-900 text-base">{batch.name}</h3>
@@ -298,7 +287,6 @@ export default function TimetablePage() {
                           {!noTT&&hasTBD && <Badge color="orange">📝 Incomplete</Badge>}
                         </div>
                       </div>
-                      {/* Today preview */}
                       <div>
                         <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Today — {today}</p>
                         {todayS.length===0
@@ -331,7 +319,7 @@ export default function TimetablePage() {
                       </div>
                     </div>
 
-                    {/* Hover popup — weekly grid */}
+                    {/* Hover popup */}
                     {isHov && bSlots.length>0 && (
                       <div className="absolute left-0 top-full mt-2 z-40 bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden" style={{minWidth:700}}>
                         <div className="bg-gray-900 px-5 py-3 flex items-center justify-between">
@@ -354,63 +342,56 @@ export default function TimetablePage() {
         {selBatch && (
           <div className="space-y-4">
 
-            {/* Add Time Period panel */}
+            {/* Add Time Period panel — no Day picker, just start + end */}
             {showAdd && (
               <div className="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm no-print">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-bold text-gray-900">➕ Add Time Period</h2>
+                  <div>
+                    <h2 className="text-sm font-bold text-gray-900">➕ Add Time Period</h2>
+                    <p className="text-xs text-gray-400 mt-0.5">Creates an empty row for all 7 days. Fill each cell individually.</p>
+                  </div>
                   <button onClick={()=>setShowAdd(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">Day</label>
-                    <select value={addDay} onChange={e=>setAddDay(e.target.value)} className={INPUT}>
-                      {DAYS.map(d=><option key={d} value={d}>{d}</option>)}
-                    </select>
-                  </div>
+                <div className="flex flex-wrap gap-3 items-end">
                   <div>
                     <label className="block text-xs font-semibold text-gray-500 mb-1">Start Time</label>
-                    <input type="time" value={addStart} onChange={e=>setAddStart(e.target.value)} className={INPUT}/>
+                    <input type="time" value={addStart} onChange={e=>setAddStart(e.target.value)} className={INPUT+' w-36'}/>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-500 mb-1">End Time</label>
-                    <input type="time" value={addEnd} onChange={e=>setAddEnd(e.target.value)} className={INPUT}/>
+                    <input type="time" value={addEnd} onChange={e=>setAddEnd(e.target.value)} className={INPUT+' w-36'}/>
                   </div>
-                  <div className="flex items-end">
-                    <button onClick={handleAddPeriod} disabled={saving}
-                      className="w-full px-4 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 transition">
-                      {saving?'Adding…':'Add Period'}
-                    </button>
-                  </div>
+                  <button onClick={handleAddPeriod} disabled={saving}
+                    className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 transition">
+                    {saving ? 'Adding…' : 'Add for All Days'}
+                  </button>
                 </div>
-                <p className="text-xs text-gray-400 mt-3">After adding, click the cell in the table to fill in subject, teacher and room.</p>
               </div>
             )}
 
             {/* Incomplete warning */}
-            {selSlots.some(s=>s.subject==='TBD') && (
+            {selSlots.some(s=>!s.subject) && (
               <div className="flex items-center gap-3 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 no-print">
                 <span>📝</span>
-                <p className="text-sm text-orange-800 font-medium">Some time periods don't have a subject yet — click the cell in the table to complete them.</p>
+                <p className="text-sm text-orange-800 font-medium">Some cells have no subject — click any cell to fill it in. Leave blank if no class that day.</p>
               </div>
             )}
 
-            {/* ── Inline cell edit panel ── */}
+            {/* Inline cell edit panel */}
             {cellEdit && (
               <div className="bg-white border border-blue-300 rounded-2xl p-5 shadow-md no-print" id="cell-edit-panel">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-bold text-gray-900">✏️ Edit Period Details</h2>
+                  <h2 className="text-sm font-bold text-gray-900">✏️ Edit Cell</h2>
                   <button onClick={()=>setCellEdit(null)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">Subject *</label>
-                    {/* combo: datalist + free type */}
+                    <label className="block text-xs font-semibold text-gray-500 mb-1">Subject <span className="font-normal text-gray-400">(leave blank = no class)</span></label>
                     <input
                       list="subject-list"
                       value={cellEdit.subject}
                       onChange={e=>setCellEdit(p=>p?{...p,subject:e.target.value}:null)}
-                      placeholder="Type or choose subject…"
+                      placeholder="Type, pick, or leave blank…"
                       className={INPUT}
                       autoFocus
                     />
@@ -442,13 +423,12 @@ export default function TimetablePage() {
               </div>
             )}
 
-            {/* ── MAIN TABLE ── */}
+            {/* MAIN TABLE */}
             <div id="print-area" className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-              {/* table header */}
               <div className="bg-gray-900 px-5 py-4 flex items-center justify-between no-print">
                 <div>
                   <p className="text-white font-bold text-base">{selBatchName}</p>
-                  <p className="text-gray-400 text-xs mt-0.5">Weekly Timetable · {selSlots.length} time periods · Click any cell to edit</p>
+                  <p className="text-gray-400 text-xs mt-0.5">Weekly Timetable · {selSlots.length} total periods · Click any cell to edit</p>
                 </div>
                 <button onClick={()=>{setShowAdd(v=>!v);setCellEdit(null)}}
                   className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
@@ -456,7 +436,6 @@ export default function TimetablePage() {
                 </button>
               </div>
 
-              {/* print header */}
               <div className="hidden print:block px-6 py-4 border-b border-gray-200">
                 <h2 className="text-lg font-bold text-gray-900">{selBatchName} — Weekly Timetable</h2>
               </div>
@@ -474,8 +453,8 @@ export default function TimetablePage() {
                   subjects={subjects}
                   editingId={cellEdit?.slotId??null}
                   onCellClick={openCellEdit}
-                  onDelete={handleDeletePeriod}
-                  deleting={delPeriod}
+                  onDeleteRow={handleDeleteRow}
+                  delRow={delRow}
                 />
               )}
             </div>
@@ -487,17 +466,17 @@ export default function TimetablePage() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   WeekGrid — rows = time periods, cols = days
+   WeekGrid
    ══════════════════════════════════════════════════════════════ */
 function WeekGrid({
   slots, today, subjects, readonly=false,
-  editingId=null, onCellClick, onDelete, deleting,
+  editingId=null, onCellClick, onDeleteRow, delRow,
 }:{
   slots:Slot[]; today:string; subjects:Subject[]; readonly?:boolean
   editingId?:string|null
   onCellClick?:(s:Slot)=>void
-  onDelete?:(id:string)=>void
-  deleting?:string|null
+  onDeleteRow?:(start:string,end:string)=>void
+  delRow?:string|null
 }) {
   const timeBlocks = useMemo(()=>{
     const set=new Set<string>()
@@ -505,13 +484,16 @@ function WeekGrid({
     return [...set].sort()
   },[slots])
 
+  if(timeBlocks.length===0){
+    return <div className="text-center py-12 text-gray-400 text-sm">No time periods yet.</div>
+  }
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-xs border-collapse min-w-[600px]">
+      <table className="w-full text-xs border-collapse min-w-[640px]">
         <thead>
           <tr>
-            {/* Time col */}
-            <th className="border border-gray-200 bg-gray-50 px-3 py-2.5 text-left text-gray-500 font-semibold w-28">Time</th>
+            <th className="border border-gray-200 bg-gray-50 px-3 py-2.5 text-left text-gray-500 font-semibold w-24">Time</th>
             {DAYS.map(d=>(
               <th key={d} className={`border border-gray-200 px-3 py-2.5 text-center font-semibold ${
                 d===today ? 'bg-blue-600 text-white' : 'bg-gray-50 text-gray-600'
@@ -526,79 +508,76 @@ function WeekGrid({
         <tbody>
           {timeBlocks.map(tb=>{
             const [start,end]=tb.split('|')
-            // For delete, grab any slot in this time block for this batch (same time = same period)
-            const anySlot = slots.find(s=>fmt(s.start_time)===start&&fmt(s.end_time)===end)
+            const isDeleting = delRow===tb
             return (
-              <tr key={tb} className="hover:bg-gray-50/60 transition">
-                {/* Time cell */}
+              <tr key={tb} className={`transition ${isDeleting?'opacity-40':''} hover:bg-gray-50/40`}>
+                {/* Time label */}
                 <td className="border border-gray-200 px-3 py-2 font-mono text-gray-600 whitespace-nowrap bg-gray-50 align-middle">
-                  <div className="font-semibold">{start}</div>
+                  <div className="font-semibold text-[11px]">{start}</div>
                   <div className="text-gray-400 text-[10px]">{end}</div>
                 </td>
-                {/* Day cells */}
+                {/* 7 day cells */}
                 {DAYS.map(day=>{
                   const s = slots.find(sl=>sl.day_of_week===day&&fmt(sl.start_time)===start&&fmt(sl.end_time)===end)
-                  const isToday = day===today
-                  const live = s&&isToday&&isLive(s)
-                  const editing = s&&editingId===s.id
-                  const tbd = s&&s.subject==='TBD'
-                  const c = s ? sColor(s.subject) : null
+                  const isToday  = day===today
+                  const live     = !!(s&&isToday&&isLive(s)&&s.subject)
+                  const editing  = !!(s&&editingId===s.id)
+                  const empty    = !s||!s.subject
+                  const c        = s&&s.subject ? sColor(s.subject) : null
                   return (
                     <td key={day}
                       onClick={()=>{ if(s&&!readonly) onCellClick?.(s) }}
+                      title={!readonly&&s ? 'Click to edit' : ''}
                       className={`border border-gray-200 px-2 py-1.5 align-middle ${
                         isToday?'bg-blue-50/30':''
                       } ${
-                        !readonly&&s?'cursor-pointer':readonly?'':'cursor-default'
+                        !readonly&&s?'cursor-pointer hover:bg-blue-50/50':''
                       }`}
                     >
                       {!s ? (
-                        <div className="text-center text-gray-200 text-base select-none">—</div>
+                        /* No slot exists for this day (shouldn't happen with 7-day create, but guard) */
+                        <div className="text-center text-gray-200 select-none text-base">—</div>
+                      ) : empty ? (
+                        /* Slot exists but no subject = blank / no class */
+                        <div className={`rounded-lg px-2 py-2 border border-dashed text-center ${
+                          editing ? 'ring-2 ring-blue-400 border-blue-300 bg-blue-50' : 'border-gray-200 bg-gray-50'
+                        }`}>
+                          <span className="text-gray-300 text-[10px] italic">
+                            {editing?'editing…':'no class'}
+                          </span>
+                          {!readonly&&<div className="text-[9px] text-blue-300 mt-0.5 no-print">click to add</div>}
+                        </div>
                       ) : (
+                        /* Slot with subject */
                         <div className={`rounded-lg px-2 py-1.5 border transition-all ${
                           editing ? 'ring-2 ring-blue-400 bg-blue-50 border-blue-300' :
                           live    ? 'bg-green-100 border-green-300' :
-                          tbd     ? 'bg-orange-50 border-orange-200 border-dashed' :
                           `${c!.bg} ${c!.border}`
                         }`}>
-                          {tbd ? (
-                            <div className="text-orange-500 font-semibold text-[11px] flex items-center gap-1">
-                              <span>📝</span> Click to fill
-                            </div>
-                          ) : (
-                            <>
-                              <div className={`font-semibold truncate text-[11px] ${
-                                live?'text-green-800':c!.text
-                              }`}>
-                                {live&&<span className="mr-0.5">🟢</span>}
-                                {s.subject}
-                              </div>
-                              {s.faculty_name&&<div className="text-gray-500 truncate text-[10px]">{s.faculty_name}</div>}
-                              {s.room&&<div className="text-gray-400 text-[10px]">{s.room}</div>}
-                            </>
-                          )}
-                          {!readonly&&(
-                            <div className="text-[9px] text-blue-400 mt-0.5 no-print">
-                              {editing?'editing…':'click to edit'}
-                            </div>
-                          )}
+                          <div className={`font-semibold truncate text-[11px] ${
+                            live?'text-green-800':c!.text
+                          }`}>
+                            {live&&<span className="mr-0.5">🟢</span>}
+                            {s.subject}
+                          </div>
+                          {s.faculty_name&&<div className="text-gray-500 truncate text-[10px]">{s.faculty_name}</div>}
+                          {s.room&&<div className="text-gray-400 text-[10px]">{s.room}</div>}
+                          {!readonly&&<div className="text-[9px] text-blue-400 mt-0.5 no-print">{editing?'editing…':'click to edit'}</div>}
                         </div>
                       )}
                     </td>
                   )
                 })}
-                {/* Delete row */}
+                {/* Delete entire row */}
                 {!readonly&&(
                   <td className="border border-gray-200 px-2 py-1.5 text-center align-middle no-print">
-                    {anySlot&&(
-                      <button
-                        onClick={()=>onDelete?.(anySlot.id)}
-                        disabled={deleting===anySlot.id}
-                        title="Delete this time period"
-                        className="text-red-400 hover:text-red-600 disabled:opacity-40 transition text-base">
-                        {deleting===anySlot.id?'…':'🗑'}
-                      </button>
-                    )}
+                    <button
+                      onClick={()=>onDeleteRow?.(start,end)}
+                      disabled={isDeleting}
+                      title={`Delete ${start}–${end} for all days`}
+                      className="text-red-400 hover:text-red-600 disabled:opacity-40 transition text-base">
+                      {isDeleting?'…':'🗑'}
+                    </button>
                   </td>
                 )}
               </tr>
@@ -613,11 +592,11 @@ function WeekGrid({
 /* ── Badge ── */
 function Badge({color,children,pulse}:{color:string;children:React.ReactNode;pulse?:boolean}){
   const map:Record<string,string>={
-    green:'bg-green-100 text-green-700 border-green-200',
-    blue: 'bg-blue-50 text-blue-700 border-blue-200',
-    amber:'bg-amber-50 text-amber-700 border-amber-200',
+    green: 'bg-green-100 text-green-700 border-green-200',
+    blue:  'bg-blue-50 text-blue-700 border-blue-200',
+    amber: 'bg-amber-50 text-amber-700 border-amber-200',
     orange:'bg-orange-50 text-orange-700 border-orange-200',
-    red:  'bg-red-50 text-red-600 border-red-200',
+    red:   'bg-red-50 text-red-600 border-red-200',
   }
   return (
     <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full border ${map[color]??map.blue} ${pulse?'animate-pulse':''}`}>
@@ -628,7 +607,7 @@ function Badge({color,children,pulse}:{color:string;children:React.ReactNode;pul
 
 /* ── Mini stat ── */
 function Stat({icon,label,value,hi}:{icon:string;label:string;value:number;hi?:boolean|number}){
-  const on = hi && value>0
+  const on = !!hi && value>0
   return (
     <div className={`rounded-xl border p-4 flex items-center gap-3 ${on?'bg-blue-50 border-blue-200':'bg-white border-gray-200'}`}>
       <span className="text-xl">{icon}</span>
