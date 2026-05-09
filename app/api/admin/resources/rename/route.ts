@@ -10,7 +10,7 @@ const adminSupabase = createClient(
 )
 
 export async function PATCH(req: NextRequest) {
-  const serverClient = createServerClient()
+  const serverClient = await createServerClient()
   const { data: { user } } = await serverClient.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { data: adminRow } = await serverClient.from('admins').select('id').eq('auth_user_id', user.id).single()

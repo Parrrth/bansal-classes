@@ -10,7 +10,7 @@ const adminSupabase = createClient(
 )
 
 export async function POST(req: NextRequest) {
-  const serverClient = createServerClient()
+  const serverClient = await createServerClient()
   const { data: { user }, error: authErr } = await serverClient.auth.getUser()
   if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -23,10 +23,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing ids or file_paths' }, { status: 400 })
   }
 
-  // Remove from storage
   await adminSupabase.storage.from('resources').remove(file_paths)
 
-  // Remove from DB
   const { error } = await adminSupabase.from('resources').delete().in('id', ids)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

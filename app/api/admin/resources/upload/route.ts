@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 
-// Service-role client — bypasses RLS, server-only
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -11,13 +10,11 @@ const adminSupabase = createClient(
 )
 
 export async function POST(req: NextRequest) {
-  // Verify the caller is an authenticated admin
-  const serverClient = createServerClient()
+  const serverClient = await createServerClient()
   const { data: { user }, error: authErr } = await serverClient.auth.getUser()
   if (authErr || !user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  // Check admin role
   const { data: adminRow } = await serverClient
     .from('admins')
     .select('id')
@@ -42,7 +39,6 @@ export async function POST(req: NextRequest) {
   const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
   const filePath = `${folder_id}/${safeName}`
 
-  // Upload to Storage using service role
   const arrayBuffer = await file.arrayBuffer()
   const { error: storageErr } = await adminSupabase.storage
     .from('resources')
@@ -52,7 +48,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: storageErr.message }, { status: 500 })
   }
 
-  // Insert DB record using service role
   const { data, error: dbErr } = await adminSupabase
     .from('resources')
     .insert({
@@ -69,7 +64,6 @@ export async function POST(req: NextRequest) {
     .single()
 
   if (dbErr) {
-    // Rollback storage upload
     await adminSupabase.storage.from('resources').remove([filePath])
     return NextResponse.json({ error: dbErr.message }, { status: 500 })
   }

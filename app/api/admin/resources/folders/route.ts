@@ -9,17 +9,16 @@ const adminSupabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
 
-async function verifyAdmin(serverClient: ReturnType<typeof createServerClient>) {
+async function verifyAdmin() {
+  const serverClient = await createServerClient()
   const { data: { user } } = await serverClient.auth.getUser()
   if (!user) return null
   const { data } = await serverClient.from('admins').select('id').eq('auth_user_id', user.id).single()
   return data ? user : null
 }
 
-// POST: create folder
 export async function POST(req: NextRequest) {
-  const serverClient = createServerClient()
-  const user = await verifyAdmin(serverClient)
+  const user = await verifyAdmin()
   if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = await req.json()
@@ -33,10 +32,8 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ folder: data })
 }
 
-// PATCH: rename folder
 export async function PATCH(req: NextRequest) {
-  const serverClient = createServerClient()
-  const user = await verifyAdmin(serverClient)
+  const user = await verifyAdmin()
   if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id, name } = await req.json()
@@ -47,14 +44,11 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json({ success: true })
 }
 
-// DELETE: remove folder
 export async function DELETE(req: NextRequest) {
-  const serverClient = createServerClient()
-  const user = await verifyAdmin(serverClient)
+  const user = await verifyAdmin()
   if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id } = await req.json()
-  // Null out folder_id on files that belong to this folder
   await adminSupabase.from('resources').update({ folder_id: null }).eq('folder_id', id)
   const { error } = await adminSupabase.from('resource_folders').delete().eq('id', id)
 
