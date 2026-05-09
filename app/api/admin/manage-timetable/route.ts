@@ -21,8 +21,9 @@ export async function POST(req: NextRequest) {
   const service = createServiceClient()
 
   if (action === 'create') {
-    if (!slot?.batch_id || !slot?.day_of_week || !slot?.start_time || !slot?.end_time || !slot?.subject)
-      return NextResponse.json({ error: 'batch_id, day_of_week, start_time, end_time, subject are required' }, { status: 400 })
+    // subject is intentionally optional — blank = no class that day
+    if (!slot?.batch_id || !slot?.day_of_week || !slot?.start_time || !slot?.end_time)
+      return NextResponse.json({ error: 'batch_id, day_of_week, start_time, end_time are required' }, { status: 400 })
     const { data, error } = await service.from('timetables').insert(slot).select('id').single()
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ id: data.id }, { status: 201 })
