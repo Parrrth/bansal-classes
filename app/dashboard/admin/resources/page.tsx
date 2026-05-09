@@ -7,54 +7,46 @@ import { createClient } from '@/lib/supabase/client'
 const supabase = createClient()
 const BUCKET = 'resources'
 
-type Folder = {
-  id: string
-  name: string
-  type: 'batch' | 'general'
-  batch_id: string | null
-  batch_name?: string | null
-}
-type Batch = { id: string; name: string }
+type Folder   = { id: string; name: string; type: 'batch'|'general'; batch_id: string|null; batch_name?: string|null }
+type Batch    = { id: string; name: string }
 type ResourceRow = {
-  id: string; title: string; description: string | null
-  file_path: string; file_type: string | null; file_size: number | null
-  folder_id: string | null; folder_name?: string | null
-  batch_id: string | null; uploaded_by: string | null; created_at: string
+  id: string; title: string; description: string|null
+  file_path: string; file_type: string|null; file_size: number|null
+  folder_id: string|null; folder_name?: string|null
+  batch_id: string|null; uploaded_by: string|null; created_at: string
 }
 
-/* ---- helpers ---- */
-function fileIcon(type: string | null) {
+function fileIcon(type: string|null) {
   if (!type) return '📄'
   if (type.includes('pdf'))   return '📕'
   if (type.includes('image')) return '🖼️'
   if (type.includes('video')) return '🎬'
-  if (type.includes('sheet') || type.includes('excel') || type.includes('csv')) return '📊'
-  if (type.includes('word')  || type.includes('doc'))  return '📝'
-  if (type.includes('zip')   || type.includes('rar'))  return '🗜️'
-  if (type.includes('presentation') || type.includes('ppt')) return '📑'
+  if (type.includes('sheet')||type.includes('excel')||type.includes('csv')) return '📊'
+  if (type.includes('word')||type.includes('doc'))  return '📝'
+  if (type.includes('zip')||type.includes('rar'))   return '🗜️'
+  if (type.includes('presentation')||type.includes('ppt')) return '📑'
   return '📄'
 }
-function fileCategory(type: string | null): 'pdf'|'image'|'video'|'doc'|'other' {
+function fileCategory(type: string|null): 'pdf'|'image'|'video'|'doc'|'other' {
   if (!type) return 'other'
   if (type.includes('pdf'))   return 'pdf'
   if (type.includes('image')) return 'image'
   if (type.includes('video')) return 'video'
-  if (type.includes('word') || type.includes('doc') || type.includes('presentation')) return 'doc'
+  if (type.includes('word')||type.includes('doc')||type.includes('presentation')) return 'doc'
   return 'other'
 }
-function fmtBytes(b: number | null) {
+function fmtBytes(b: number|null) {
   if (!b) return ''
-  if (b < 1024) return `${b} B`
-  if (b < 1048576) return `${(b/1024).toFixed(1)} KB`
+  if (b<1024) return `${b} B`
+  if (b<1048576) return `${(b/1024).toFixed(1)} KB`
   return `${(b/1048576).toFixed(1)} MB`
 }
-function fmtDate(s: string) {
+function fmtDate(s:string){
   return new Date(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
 }
 
 const CLS = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition'
 
-/* ════════════════════════════════════════════════════════════ */
 export default function AdminResourcesPage() {
   const [batches,   setBatches]   = useState<Batch[]>([])
   const [folders,   setFolders]   = useState<Folder[]>([])
@@ -62,34 +54,30 @@ export default function AdminResourcesPage() {
   const [loading,   setLoading]   = useState(true)
   const [toast,     setToast]     = useState<{msg:string;ok:boolean}|null>(null)
 
-  // Upload
-  const [showUpload, setShowUpload]   = useState(false)
-  const [uploading,  setUploading]    = useState(false)
-  const [uploadPct,  setUploadPct]    = useState(0)
-  const [dragOver,   setDragOver]     = useState(false)
+  const [showUpload, setShowUpload] = useState(false)
+  const [uploading,  setUploading]  = useState(false)
+  const [uploadPct,  setUploadPct]  = useState(0)
+  const [dragOver,   setDragOver]   = useState(false)
   const [upForm, setUpForm] = useState({ title:'', description:'', folder_id:'', file: null as File|null })
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Folder management
-  const [showFolderMgr, setShowFolderMgr] = useState(false)
-  const [newFolderName,  setNewFolderName] = useState('')
-  const [newFolderType,  setNewFolderType] = useState<'general'|'batch'>('general')
-  const [newFolderBatch, setNewFolderBatch]= useState('')
-  const [savingFolder,   setSavingFolder]  = useState(false)
-  const [renamingFolder, setRenamingFolder]= useState<string|null>(null)
-  const [renameVal,      setRenameVal]     = useState('')
-  const [deletingFolder, setDeletingFolder]= useState<string|null>(null)
+  const [showFolderMgr,  setShowFolderMgr]  = useState(false)
+  const [newFolderName,  setNewFolderName]  = useState('')
+  const [newFolderType,  setNewFolderType]  = useState<'general'|'batch'>('general')
+  const [newFolderBatch, setNewFolderBatch] = useState('')
+  const [savingFolder,   setSavingFolder]   = useState(false)
+  const [renamingFolder, setRenamingFolder] = useState<string|null>(null)
+  const [renameVal,      setRenameVal]      = useState('')
+  const [deletingFolder, setDeletingFolder] = useState<string|null>(null)
 
-  // Filters
   const [selFolder,  setSelFolder]  = useState<string>('all')
   const [search,     setSearch]     = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('all')
 
-  // Bulk + actions
-  const [selected,  setSelected]  = useState<Set<string>>(new Set())
-  const [deleting,  setDeleting]  = useState<string|null>(null)
-  const [bulkDel,   setBulkDel]   = useState(false)
-  const [renaming,  setRenaming]  = useState<string|null>(null)
+  const [selected,    setSelected]    = useState<Set<string>>(new Set())
+  const [deleting,    setDeleting]    = useState<string|null>(null)
+  const [bulkDel,     setBulkDel]     = useState(false)
+  const [renaming,    setRenaming]    = useState<string|null>(null)
   const [renameTitle, setRenameTitle] = useState('')
 
   const loadAll = useCallback(async () => {
@@ -102,33 +90,39 @@ export default function AdminResourcesPage() {
         .order('created_at',{ascending:false}),
     ])
     setBatches(bData ?? [])
-    setFolders((fData ?? []).map((f:any)=>({...f, batch_name: f.batches?.name??null})))
-    setResources((rData ?? []).map((r:any)=>({...r, folder_name: r.resource_folders?.name??null})))
+    setFolders((fData??[]).map((f:any)=>({...f, batch_name: f.batches?.name??null})))
+    setResources((rData??[]).map((r:any)=>({...r, folder_name: r.resource_folders?.name??null})))
     setLoading(false)
   }, [])
 
   useEffect(()=>{ loadAll() },[loadAll])
 
-  function toast_(msg:string, ok=true){ setToast({msg,ok}); setTimeout(()=>setToast(null),3500) }
+  function toast_(msg:string, ok=true){ setToast({msg,ok}); setTimeout(()=>setToast(null),4000) }
 
-  /* ---- Folder CRUD ---- */
+  /* ─── Folder CRUD via API routes ─── */
   async function createFolder() {
     if (!newFolderName.trim()) return
     setSavingFolder(true)
-    const { error } = await supabase.from('resource_folders').insert({
-      name: newFolderName.trim(),
-      type: newFolderType,
-      batch_id: newFolderType==='batch' ? newFolderBatch||null : null,
+    const res = await fetch('/api/admin/resources/folders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newFolderName.trim(), type: newFolderType, batch_id: newFolderType==='batch'?newFolderBatch||null:null }),
     })
-    if (error) { toast_(error.message, false) }
+    const json = await res.json()
+    if (!res.ok) toast_(json.error, false)
     else { toast_('✅ Folder created'); setNewFolderName(''); setNewFolderBatch('') }
     setSavingFolder(false)
     await loadAll()
   }
   async function renameFolder(id:string) {
     if (!renameVal.trim()) return
-    const { error } = await supabase.from('resource_folders').update({name:renameVal.trim()}).eq('id',id)
-    if (error) toast_(error.message, false)
+    const res = await fetch('/api/admin/resources/folders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, name: renameVal.trim() }),
+    })
+    const json = await res.json()
+    if (!res.ok) toast_(json.error, false)
     else toast_('✅ Renamed')
     setRenamingFolder(null)
     await loadAll()
@@ -136,99 +130,113 @@ export default function AdminResourcesPage() {
   async function deleteFolder(id:string, name:string) {
     const count = resources.filter(r=>r.folder_id===id).length
     if (!confirm(count>0
-      ? `Delete folder "${name}"? It has ${count} file(s) — they will become unfiled.`
-      : `Delete folder "${name}"?`
-    )) return
+      ? `Delete folder "${name}"? ${count} file(s) will become unfiled.`
+      : `Delete folder "${name}"?`)) return
     setDeletingFolder(id)
-    await supabase.from('resource_folders').delete().eq('id',id)
-    toast_('🗑 Folder deleted')
+    const res = await fetch('/api/admin/resources/folders', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
+    const json = await res.json()
+    if (!res.ok) toast_(json.error, false)
+    else toast_('🗑 Folder deleted')
     setDeletingFolder(null)
     await loadAll()
   }
 
-  /* ---- Upload ---- */
+  /* ─── Upload via API route ─── */
   function pickFile(f: File) {
     setUpForm(p=>({...p, file:f, title: p.title||f.name.replace(/\.[^.]+$/,'')}))
   }
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault()
-    if (!upForm.file)  { toast_('Please select a file.', false); return }
+    if (!upForm.file)         { toast_('Please select a file.', false); return }
     if (!upForm.title.trim()) { toast_('Title is required.', false); return }
-    if (!upForm.folder_id) { toast_('Please choose a folder.', false); return }
+    if (!upForm.folder_id)    { toast_('Please choose a folder.', false); return }
     setUploading(true); setUploadPct(0)
 
-    const file = upForm.file
-    const ext  = file.name.split('.').pop()
-    const path = `${upForm.folder_id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+    const folder   = folders.find(f=>f.id===upForm.folder_id)
+    const formData = new FormData()
+    formData.append('file',        upForm.file)
+    formData.append('title',       upForm.title.trim())
+    formData.append('description', upForm.description.trim())
+    formData.append('folder_id',   upForm.folder_id)
+    formData.append('batch_id',    folder?.batch_id ?? '')
 
-    // Simulate progress (storage API doesn't expose real %) 
-    const progTimer = setInterval(()=>setUploadPct(p=>Math.min(p+12,88)),200)
+    // Simulated progress
+    const t = setInterval(()=>setUploadPct(p=>Math.min(p+10,88)),200)
 
-    const { error: stErr } = await supabase.storage.from(BUCKET).upload(path, file, {contentType:file.type, upsert:false})
-    clearInterval(progTimer); setUploadPct(100)
+    const res  = await fetch('/api/admin/resources/upload', { method: 'POST', body: formData })
+    const json = await res.json()
+    clearInterval(t); setUploadPct(100)
 
-    if (stErr) { toast_(`Upload failed: ${stErr.message}`, false); setUploading(false); return }
-
-    const folder = folders.find(f=>f.id===upForm.folder_id)
-    const { error: dbErr } = await supabase.from('resources').insert({
-      title: upForm.title.trim(),
-      description: upForm.description.trim()||null,
-      file_path: path, file_type: file.type||null, file_size: file.size,
-      folder_id: upForm.folder_id,
-      batch_id: folder?.batch_id||null,
-    })
-    if (dbErr) { toast_(`File saved but record failed: ${dbErr.message}`, false) }
-    else {
+    if (!res.ok) {
+      toast_(`Upload failed: ${json.error}`, false)
+    } else {
       toast_(`✅ "${upForm.title}" uploaded`)
       setUpForm({title:'',description:'',folder_id:'',file:null})
       setShowUpload(false)
       if (fileRef.current) fileRef.current.value=''
+      await loadAll()
     }
     setTimeout(()=>setUploadPct(0),600)
     setUploading(false)
-    await loadAll()
   }
 
-  /* ---- Delete single ---- */
+  /* ─── Delete single via API route ─── */
   async function handleDelete(r: ResourceRow) {
     if (!confirm(`Delete "${r.title}"? This is permanent.`)) return
     setDeleting(r.id)
-    await supabase.storage.from(BUCKET).remove([r.file_path])
-    const { error } = await supabase.from('resources').delete().eq('id',r.id)
-    if (error) toast_(error.message, false)
+    const res  = await fetch('/api/admin/resources/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: [r.id], file_paths: [r.file_path] }),
+    })
+    const json = await res.json()
+    if (!res.ok) toast_(json.error, false)
     else { toast_('🗑 Deleted'); setResources(p=>p.filter(x=>x.id!==r.id)) }
     setDeleting(null)
   }
 
-  /* ---- Bulk delete ---- */
+  /* ─── Bulk delete via API route ─── */
   async function handleBulkDelete() {
     if (!confirm(`Delete ${selected.size} file(s)? This is permanent.`)) return
     setBulkDel(true)
     const toDelete = resources.filter(r=>selected.has(r.id))
-    await supabase.storage.from(BUCKET).remove(toDelete.map(r=>r.file_path))
-    await supabase.from('resources').delete().in('id',[...selected])
-    toast_(`🗑 ${selected.size} file(s) deleted`)
-    setSelected(new Set())
+    const res  = await fetch('/api/admin/resources/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: toDelete.map(r=>r.id), file_paths: toDelete.map(r=>r.file_path) }),
+    })
+    const json = await res.json()
+    if (!res.ok) toast_(json.error, false)
+    else { toast_(`🗑 ${selected.size} file(s) deleted`); setSelected(new Set()) }
     setBulkDel(false)
     await loadAll()
   }
 
-  /* ---- Rename title ---- */
+  /* ─── Rename title via API route ─── */
   async function handleRename(id:string) {
     if (!renameTitle.trim()) return
-    const { error } = await supabase.from('resources').update({title:renameTitle.trim()}).eq('id',id)
-    if (error) toast_(error.message, false)
+    const res  = await fetch('/api/admin/resources/rename', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, title: renameTitle.trim() }),
+    })
+    const json = await res.json()
+    if (!res.ok) toast_(json.error, false)
     else { toast_('✅ Renamed'); setResources(p=>p.map(r=>r.id===id?{...r,title:renameTitle.trim()}:r)) }
     setRenaming(null)
   }
 
-  /* ---- Download ---- */
+  /* ─── Download (signed URL — read-only, anon client is fine) ─── */
   async function handleDownload(r: ResourceRow) {
     const { data } = await supabase.storage.from(BUCKET).createSignedUrl(r.file_path, 120)
     if (data?.signedUrl) window.open(data.signedUrl,'_blank')
   }
 
-  /* ---- Derived ---- */
+  /* ─── Derived ─── */
   const stats = useMemo(()=>{
     const totalSize = resources.reduce((a,r)=>a+(r.file_size??0),0)
     return { files: resources.length, folders: folders.length, size: fmtBytes(totalSize)||'0 B' }
@@ -237,16 +245,18 @@ export default function AdminResourcesPage() {
   const filtered = useMemo(()=>{
     const q = search.trim().toLowerCase()
     return resources.filter(r=>{
-      const mFolder = selFolder==='all' || r.folder_id===selFolder
+      const mFolder = selFolder==='all'
+        || (selFolder==='__general__' && folders.find(f=>f.id===r.folder_id)?.type==='general')
+        || r.folder_id===selFolder
       const mType   = typeFilter==='all' || fileCategory(r.file_type)===typeFilter
-      const mSearch = !q || r.title.toLowerCase().includes(q) ||
-        (r.description??'').toLowerCase().includes(q) ||
-        (r.folder_name??'').toLowerCase().includes(q)
+      const mSearch = !q || r.title.toLowerCase().includes(q)
+        || (r.description??'').toLowerCase().includes(q)
+        || (r.folder_name??'').toLowerCase().includes(q)
       return mFolder && mType && mSearch
     })
-  },[resources, selFolder, typeFilter, search])
+  },[resources, selFolder, typeFilter, search, folders])
 
-  function toggleSelect(id:string) {
+  function toggleSelect(id:string){
     setSelected(p=>{ const n=new Set(p); n.has(id)?n.delete(id):n.add(id); return n })
   }
 
@@ -254,14 +264,13 @@ export default function AdminResourcesPage() {
   return (
     <div className="space-y-5 max-w-7xl">
 
-      {/* Toast */}
       {toast && (
-        <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-semibold ${
+        <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-semibold animate-in fade-in ${
           toast.ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
         }`}>{toast.msg}</div>
       )}
 
-      {/* ── Header ── */}
+      {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Resources</h1>
@@ -279,34 +288,34 @@ export default function AdminResourcesPage() {
         </div>
       </div>
 
-      {/* ── Stats bar ── */}
+      {/* Stats */}
       {!loading && (
         <div className="grid grid-cols-3 gap-3">
-          <MiniStat icon="📂" label="Folders" value={stats.folders} />
-          <MiniStat icon="📄" label="Total Files" value={stats.files} />
-          <MiniStatStr icon="💾" label="Total Size" value={stats.size} />
+          <StatCard icon="📂" label="Folders"     value={String(stats.folders)} />
+          <StatCard icon="📄" label="Total Files" value={String(stats.files)} />
+          <StatCard icon="💾" label="Total Size"  value={stats.size} />
         </div>
       )}
 
-      {/* ── Folder Manager ── */}
+      {/* Folder Manager */}
       {showFolderMgr && (
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
           <div className="bg-gray-900 px-5 py-3 flex items-center justify-between">
             <p className="text-white font-bold text-sm">📁 Folder Manager</p>
             <button onClick={()=>setShowFolderMgr(false)} className="text-gray-400 hover:text-white text-xl">✕</button>
           </div>
-          {/* Create new folder */}
           <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
             <p className="text-xs font-semibold text-gray-500 mb-3">CREATE NEW FOLDER</p>
             <div className="flex flex-wrap gap-3 items-end">
               <div>
                 <label className="block text-xs text-gray-500 mb-1">Folder Name</label>
                 <input value={newFolderName} onChange={e=>setNewFolderName(e.target.value)}
-                  placeholder="e.g. JEE Advanced Notes" className={CLS+' w-52'}/>
+                  placeholder="e.g. JEE Advanced Notes" className={CLS+' w-52'}
+                  onKeyDown={e=>e.key==='Enter'&&createFolder()}/>
               </div>
               <div>
                 <label className="block text-xs text-gray-500 mb-1">Type</label>
-                <select value={newFolderType} onChange={e=>setNewFolderType(e.target.value as any)} className={CLS+' w-36'}>
+                <select value={newFolderType} onChange={e=>setNewFolderType(e.target.value as any)} className={CLS+' w-44'}>
                   <option value="general">📌 General (all students)</option>
                   <option value="batch">🎓 Batch-specific</option>
                 </select>
@@ -326,8 +335,7 @@ export default function AdminResourcesPage() {
               </button>
             </div>
           </div>
-          {/* Existing folders */}
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-gray-50 max-h-80 overflow-y-auto">
             {folders.length===0 ? (
               <p className="px-5 py-6 text-sm text-gray-400 text-center">No folders yet. Create one above.</p>
             ) : folders.map(f=>(
@@ -337,7 +345,7 @@ export default function AdminResourcesPage() {
                   <div className="flex items-center gap-2 flex-1">
                     <input value={renameVal} onChange={e=>setRenameVal(e.target.value)}
                       className={CLS+' max-w-xs'} autoFocus
-                      onKeyDown={e=>{ if(e.key==='Enter') renameFolder(f.id); if(e.key==='Escape') setRenamingFolder(null) }}/>
+                      onKeyDown={e=>{ if(e.key==='Enter')renameFolder(f.id); if(e.key==='Escape')setRenamingFolder(null) }}/>
                     <button onClick={()=>renameFolder(f.id)} className="px-3 py-1.5 bg-blue-700 text-white text-xs font-semibold rounded-lg">Save</button>
                     <button onClick={()=>setRenamingFolder(null)} className="px-3 py-1.5 bg-gray-100 text-gray-600 text-xs rounded-lg">Cancel</button>
                   </div>
@@ -351,10 +359,8 @@ export default function AdminResourcesPage() {
                 )}
                 {renamingFolder!==f.id && (
                   <div className="flex gap-2 flex-shrink-0">
-                    <button onClick={()=>{setRenamingFolder(f.id);setRenameVal(f.name)}}
-                      className="text-xs text-blue-600 hover:underline">Rename</button>
-                    <button onClick={()=>deleteFolder(f.id, f.name)}
-                      disabled={deletingFolder===f.id}
+                    <button onClick={()=>{setRenamingFolder(f.id);setRenameVal(f.name)}} className="text-xs text-blue-600 hover:underline">Rename</button>
+                    <button onClick={()=>deleteFolder(f.id,f.name)} disabled={deletingFolder===f.id}
                       className="text-xs text-red-500 hover:underline disabled:opacity-50">
                       {deletingFolder===f.id?'…':'Delete'}
                     </button>
@@ -366,7 +372,7 @@ export default function AdminResourcesPage() {
         </div>
       )}
 
-      {/* ── Upload Panel ── */}
+      {/* Upload Panel */}
       {showUpload && (
         <div className="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
@@ -374,14 +380,13 @@ export default function AdminResourcesPage() {
             <button onClick={()=>setShowUpload(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
           </div>
           <form onSubmit={handleUpload} className="space-y-4">
-            {/* Drag-drop zone */}
             <div
               onDragOver={e=>{e.preventDefault();setDragOver(true)}}
               onDragLeave={()=>setDragOver(false)}
               onDrop={e=>{ e.preventDefault(); setDragOver(false); const f=e.dataTransfer.files[0]; if(f) pickFile(f) }}
               onClick={()=>fileRef.current?.click()}
               className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition ${
-                dragOver ? 'border-blue-500 bg-blue-50' : upForm.file ? 'border-green-400 bg-green-50' : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
+                dragOver?'border-blue-500 bg-blue-50':upForm.file?'border-green-400 bg-green-50':'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
               }`}>
               <input type="file" ref={fileRef} className="hidden"
                 onChange={e=>{ const f=e.target.files?.[0]; if(f) pickFile(f) }}/>
@@ -399,7 +404,6 @@ export default function AdminResourcesPage() {
                 </div>
               )}
             </div>
-            {/* Progress bar */}
             {uploading && (
               <div className="w-full bg-gray-100 rounded-full h-2">
                 <div className="bg-blue-600 h-2 rounded-full transition-all duration-200" style={{width:`${uploadPct}%`}}/>
@@ -425,7 +429,9 @@ export default function AdminResourcesPage() {
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-gray-500 mb-1">Description <span className="font-normal text-gray-400">(optional)</span></label>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">
+                  Description <span className="font-normal text-gray-400">(optional)</span>
+                </label>
                 <input type="text" value={upForm.description}
                   onChange={e=>setUpForm(p=>({...p,description:e.target.value}))}
                   placeholder="Brief note about this file" className={CLS}/>
@@ -441,59 +447,47 @@ export default function AdminResourcesPage() {
         </div>
       )}
 
-      {/* ── Main layout ── */}
+      {/* Main layout */}
       <div className="flex gap-5">
-
-        {/* Sidebar */}
         <aside className="hidden sm:block w-56 flex-shrink-0">
           <div className="bg-white border border-gray-200 rounded-xl overflow-hidden sticky top-4">
-            <p className="px-4 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">
-              Folders
-            </p>
+            <p className="px-4 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">Folders</p>
             <nav className="py-1.5 max-h-[65vh] overflow-y-auto">
               <FolderBtn label="📂 All Files" count={resources.length} active={selFolder==='all'} onClick={()=>setSelFolder('all')}/>
-              <FolderBtn label="📌 General" count={resources.filter(r=>{
-                const f=folders.find(x=>x.id===r.folder_id); return f?.type==='general'
-              }).length} active={selFolder==='__general__'} onClick={()=>setSelFolder('__general__')}/>
+              <FolderBtn label="📌 General" count={resources.filter(r=>folders.find(f=>f.id===r.folder_id)?.type==='general').length}
+                active={selFolder==='__general__'} onClick={()=>setSelFolder('__general__')}/>
               {folders.filter(f=>f.type==='batch').length>0 && (
                 <p className="px-4 pt-3 pb-1 text-[9px] font-bold text-gray-400 uppercase tracking-widest">Batch Folders</p>
               )}
               {folders.filter(f=>f.type==='batch').map(f=>(
-                <FolderBtn key={f.id}
-                  label={`🎓 ${f.name}`}
-                  sublabel={f.batch_name??undefined}
+                <FolderBtn key={f.id} label={`🎓 ${f.name}`} sublabel={f.batch_name??undefined}
                   count={resources.filter(r=>r.folder_id===f.id).length}
-                  active={selFolder===f.id}
-                  onClick={()=>setSelFolder(f.id)}/>
+                  active={selFolder===f.id} onClick={()=>setSelFolder(f.id)}/>
               ))}
             </nav>
           </div>
         </aside>
 
-        {/* File list */}
         <div className="flex-1 min-w-0 space-y-3">
-
-          {/* Filters row */}
           <div className="flex items-center gap-2 flex-wrap">
             <input type="text" placeholder="🔍 Search files…" value={search} onChange={e=>setSearch(e.target.value)}
               className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
-            {['all','pdf','image','video','doc','other'].map(t=>(
+            {(['all','pdf','image','video','doc','other'] as const).map(t=>(
               <button key={t} onClick={()=>setTypeFilter(t)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition border ${
-                  typeFilter===t ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                  typeFilter===t?'bg-blue-700 text-white border-blue-700':'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
                 }`}>
-                {{ all:'All', pdf:'PDF', image:'Image', video:'Video', doc:'Doc', other:'Other' }[t]}
+                {{all:'All',pdf:'PDF',image:'Image',video:'Video',doc:'Doc',other:'Other'}[t]}
               </button>
             ))}
-            {/* Mobile folder dropdown */}
-            <select value={selFolder} onChange={e=>setSelFolder(e.target.value)} className="sm:hidden px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white w-full">
+            <select value={selFolder} onChange={e=>setSelFolder(e.target.value)}
+              className="sm:hidden px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white w-full">
               <option value="all">All Files</option>
               <option value="__general__">📌 General</option>
               {folders.filter(f=>f.type==='batch').map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </div>
 
-          {/* Bulk delete bar */}
           {selected.size>0 && (
             <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
               <span className="text-sm font-semibold text-red-700">{selected.size} selected</span>
@@ -517,11 +511,10 @@ export default function AdminResourcesPage() {
             </div>
           ) : (
             <div className="space-y-1.5">
-              {/* Select all */}
               <div className="flex items-center gap-2 px-1 pb-1">
                 <input type="checkbox"
                   checked={selected.size===filtered.length&&filtered.length>0}
-                  onChange={e=>setSelected(e.target.checked ? new Set(filtered.map(r=>r.id)) : new Set())}
+                  onChange={e=>setSelected(e.target.checked?new Set(filtered.map(r=>r.id)):new Set())}
                   className="rounded border-gray-300 text-blue-600"/>
                 <span className="text-xs text-gray-400">{filtered.length} file{filtered.length!==1?'s':''}</span>
               </div>
@@ -556,12 +549,10 @@ export default function AdminResourcesPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button onClick={()=>handleDownload(r)}
-                      title="Download" className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition text-sm">↓</button>
-                    <button onClick={()=>{setRenaming(r.id);setRenameTitle(r.title)}}
-                      title="Rename" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition text-sm">✏️</button>
-                    <button onClick={()=>handleDelete(r)} disabled={deleting===r.id}
-                      title="Delete" className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition text-sm disabled:opacity-40">
+                    <button onClick={()=>handleDownload(r)} title="Download" className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition">↓</button>
+                    <button onClick={()=>{setRenaming(r.id);setRenameTitle(r.title)}} title="Rename" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition">✏️</button>
+                    <button onClick={()=>handleDelete(r)} disabled={deleting===r.id} title="Delete"
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition disabled:opacity-40">
                       {deleting===r.id?'…':'🗑'}
                     </button>
                   </div>
@@ -578,7 +569,7 @@ export default function AdminResourcesPage() {
 function FolderBtn({label,sublabel,count,active,onClick}:{label:string;sublabel?:string;count:number;active:boolean;onClick:()=>void}){
   return (
     <button onClick={onClick} className={`w-full text-left flex items-center justify-between px-4 py-2.5 text-sm transition ${
-      active ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-50'
+      active?'bg-blue-50 text-blue-700 font-semibold':'text-gray-600 hover:bg-gray-50'
     }`}>
       <div className="min-w-0">
         <span className="truncate block">{label}</span>
@@ -588,15 +579,7 @@ function FolderBtn({label,sublabel,count,active,onClick}:{label:string;sublabel?
     </button>
   )
 }
-function MiniStat({icon,label,value}:{icon:string;label:string;value:number}){
-  return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3">
-      <span className="text-xl">{icon}</span>
-      <div><p className="text-xl font-bold text-gray-900">{value}</p><p className="text-xs text-gray-500">{label}</p></div>
-    </div>
-  )
-}
-function MiniStatStr({icon,label,value}:{icon:string;label:string;value:string}){
+function StatCard({icon,label,value}:{icon:string;label:string;value:string}){
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-3">
       <span className="text-xl">{icon}</span>
