@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ReceiptModal from '@/components/admin/ReceiptModal'
 
 const supabase = createClient()
 
@@ -76,10 +77,18 @@ export default function AdminFeesPage() {
   const [actionMethod, setActionMethod] = useState('cash')
   const [actioning, setActioning]       = useState(false)
 
+  /* ── Receipt modal ── */
+  const [receiptData, setReceiptData]   = useState<null | {
+    student_name: string; student_code?: string | null; batch_name?: string | null;
+    installment_no: number; label?: string | null; amount: number;
+    paid_at?: string | null; payment_method?: string | null; approval_note?: string | null;
+  }>(null)
+
   /* ── Add single installment ── */
   const [showAddForm, setShowAddForm]   = useState(false)
   const [addForm, setAddForm]           = useState({ student_id:'', label:'', installment_no:'', due_date:'', amount:'', notes:'', status:'pending' })
   const [adding, setAdding]             = useState(false)
+  const [dupWarning, setDupWarning]     = useState(false)
 
   /* ── Batch generate modal ── */
   const [showBatchGen, setShowBatchGen] = useState(false)
@@ -162,7 +171,6 @@ export default function AdminFeesPage() {
     })
   }, [fees, filterStatus, filterRequest, filterBatch, search, drillStudent, today])
 
-  // ✅ FIX: waived is NOT collected cash — it's a separate stat
   const stats = useMemo(() => ({
     total:     fees.reduce((s,f) => s + f.amount, 0),
     collected: fees.filter(f => f.status==='paid').reduce((s,f) => s+f.amount, 0),
@@ -172,7 +180,6 @@ export default function AdminFeesPage() {
     overdue:   fees.filter(f => f.status==='pending' && f.due_date<today).length,
   }), [fees, today])
 
-  // Per-batch breakdown for hover tooltip
   const batchBreakdown = useMemo(() => {
     const map: Record<string,{name:string;paid:number;waived:number;pending:number;total:number}> = {}
     fees.forEach(f => {
@@ -180,14 +187,13 @@ export default function AdminFeesPage() {
       const name = f.batch_name ?? 'No Batch'
       if (!map[key]) map[key] = { name, paid:0, waived:0, pending:0, total:0 }
       map[key].total += f.amount
-      if (f.status==='paid')   map[key].paid   += f.amount
+      if (f.status==='paid')        map[key].paid   += f.amount
       else if (f.status==='waived') map[key].waived += f.amount
-      else                     map[key].pending += f.amount
+      else                          map[key].pending += f.amount
     })
     return Object.values(map).sort((a,b) => b.total - a.total)
   }, [fees])
 
-  // Overdue by batch — for quick insight banner
   const overdueByBatch = useMemo(() => {
     const map: Record<string,{name:string;count:number;amount:number}> = {}
     fees.filter(f => f.status==='pending' && f.due_date<today).forEach(f => {
@@ -236,31 +242,68 @@ export default function AdminFeesPage() {
     setActioning(true)
     const {fee,type} = actionModal
     try {
+      const nowISO = new Date().toISOString()
       const body: Record<string,unknown> = { id: fee.id }
       if (type==='approve'||type==='mark_paid') {
-        Object.assign(body, { status:'paid', payment_request_status:'APPROVED', paid_at:new Date().toISOString(), payment_method:actionMethod, approval_note:actionNote||null })
+        Object.assign(body, {
+          status:'paid', payment_request_status:'APPROVED',
+          paid_at: nowISO, payment_method: actionMethod,
+          approval_note: actionNote||null,
+        })
       } else if (type==='reject') {
         Object.assign(body, { payment_request_status:'REJECTED', approval_note:actionNote||null })
       } else if (type==='waive') {
-        Object.assign(body, { status:'waived', payment_request_status:'APPROVED', paid_at:new Date().toISOString(), approval_note:actionNote||null })
+        Object.assign(body, {
+          status:'waived', payment_request_status:'APPROVED',
+          paid_at: nowISO, approval_note: actionNote||null,
+        })
       }
       const res = await fetch('/api/admin/update-fee-installment', {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
       })
       const json = await res.json()
-      if (!res.ok) showToast(json?.error ?? 'Action failed','error')
-      else {
-        showToast(type==='reject'?'❌ Request rejected':'✅ Done')
+      if (!res.ok) {
+        showToast(json?.error ?? 'Action failed','error')
+      } else {
+        // Show receipt modal for paid actions
+        if (type === 'approve' || type === 'mark_paid') {
+          setReceiptData({
+            student_name:   fee.student_name,
+            student_code:   fee.student_code,
+            batch_name:     fee.batch_name,
+            installment_no: fee.installment_no,
+            label:          fee.label,
+            amount:         fee.amount,
+            paid_at:        nowISO,
+            payment_method: actionMethod,
+            approval_note:  actionNote || null,
+          })
+        } else {
+          showToast(type==='reject'?'❌ Request rejected':'✅ Done')
+        }
         setActionModal(null); setActionNote(''); setActionMethod('cash'); loadFees()
       }
     } catch { showToast('Network error','error') }
     setActioning(false)
   }
 
-  /* ─── Add single installment ─────────────────────────────────────────────── */
+  /* ─── Add single installment (with duplicate guard) ─────────────────────── */
   async function handleAddInstallment() {
     setAdding(true)
+    setDupWarning(false)
     try {
+      // Duplicate guard
+      const dupRes = await fetch('/api/admin/check-duplicate-fee', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: addForm.student_id, installment_no: Number(addForm.installment_no) }),
+      })
+      const dupJson = await dupRes.json()
+      if (dupJson.duplicate) {
+        setDupWarning(true)
+        setAdding(false)
+        return
+      }
+
       const res = await fetch('/api/admin/add-fee-installment', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
@@ -385,6 +428,14 @@ export default function AdminFeesPage() {
   return (
     <div className="space-y-5 max-w-full">
 
+      {/* Receipt Modal */}
+      {receiptData && (
+        <ReceiptModal
+          data={receiptData}
+          onClose={() => { setReceiptData(null); showToast('✅ Fee marked as paid') }}
+        />
+      )}
+
       {/* Toast */}
       {toast && (
         <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-medium
@@ -400,6 +451,14 @@ export default function AdminFeesPage() {
           <p className="text-sm text-gray-500 mt-0.5">Installments · Approvals · Batch Generation</p>
         </div>
         <div className="flex gap-2 flex-wrap">
+          <a href="/dashboard/admin/fees/concessions"
+            className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
+            🎗 Concession Report
+          </a>
+          <a href="/dashboard/admin/fees/defaulters"
+            className="inline-flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-700 text-sm font-medium rounded-lg hover:bg-red-100 transition">
+            🚨 Defaulters
+          </a>
           <button onClick={exportCSV}
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
             ⬇ Export CSV
@@ -417,7 +476,6 @@ export default function AdminFeesPage() {
 
       {/* ── Stat Cards ── */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-        {/* Total Fees card with hover batch breakdown */}
         <div className="relative" ref={tooltipRef}>
           <div
             onMouseEnter={() => setShowBatchTooltip(true)}
@@ -428,15 +486,11 @@ export default function AdminFeesPage() {
               <p className="text-xs text-gray-500">Total Fees</p>
               <span className="text-xs text-gray-300 group-hover:text-blue-400 transition">ⓘ</span>
             </div>
-            {/* Mini progress bar */}
             <div className="mt-2 h-1 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-emerald-500 rounded-full transition-all"
-                style={{ width: `${collectionRate}%` }} />
+              <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${collectionRate}%` }} />
             </div>
             <p className="text-[10px] text-gray-400 mt-0.5">{collectionRate}% collected</p>
           </div>
-          {/* Hover tooltip — batch breakdown */}
           {showBatchTooltip && batchBreakdown.length > 0 && (
             <div className="absolute left-0 top-full mt-2 z-30 w-80 bg-white border border-gray-200 rounded-xl shadow-xl p-4 space-y-3">
               <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Batch-wise Breakdown</p>
@@ -539,12 +593,19 @@ export default function AdminFeesPage() {
         <div className="bg-white border border-blue-200 rounded-2xl p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-gray-900">➕ Add Installment</h2>
-            <button onClick={() => setShowAddForm(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+            <button onClick={() => { setShowAddForm(false); setDupWarning(false) }} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
           </div>
+
+          {dupWarning && (
+            <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-sm text-amber-800">
+              ⚠️ <strong>Duplicate detected!</strong> This student already has an installment #{addForm.installment_no}. Please use a different installment number or check existing records.
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">
               <label className="block text-xs font-semibold text-gray-600 mb-1">Student *</label>
-              <select value={addForm.student_id} onChange={e=>setAddForm(p=>({...p,student_id:e.target.value}))}
+              <select value={addForm.student_id} onChange={e=>{ setAddForm(p=>({...p,student_id:e.target.value})); setDupWarning(false) }}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Select student…</option>
                 {batches.map(b => (
@@ -559,8 +620,12 @@ export default function AdminFeesPage() {
                 ))}
               </select>
             </div>
-            <FormField label="Installment # *" type="number" min="1"
-              value={addForm.installment_no} onChange={v=>setAddForm(p=>({...p,installment_no:v}))} />
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Installment # *</label>
+              <input type="number" min="1" value={addForm.installment_no}
+                onChange={e=>{ setAddForm(p=>({...p,installment_no:e.target.value})); setDupWarning(false) }}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
             <FormField label="Label *" placeholder="e.g. Quarterly Fee — Q1"
               value={addForm.label} onChange={v=>setAddForm(p=>({...p,label:v}))} />
             <FormField label="Due Date *" type="date"
@@ -582,13 +647,13 @@ export default function AdminFeesPage() {
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-1">
-            <button onClick={() => setShowAddForm(false)}
+            <button onClick={() => { setShowAddForm(false); setDupWarning(false) }}
               className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
             <button onClick={handleAddInstallment} disabled={adding
               || !addForm.student_id || !addForm.label || !addForm.due_date
               || !addForm.installment_no || !addForm.amount}
               className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-50 transition">
-              {adding ? 'Adding…' : 'Add Installment'}
+              {adding ? 'Checking…' : 'Add Installment'}
             </button>
           </div>
         </div>
@@ -669,7 +734,7 @@ export default function AdminFeesPage() {
 
           {batchStudents.length === 0 && batchGenForm.batch_id && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-700">
-              ⚠️ No active students found in this batch. Make sure students have <strong>ACTIVE</strong> status.
+              ⚠️ No active students found in this batch.
             </div>
           )}
 
@@ -734,7 +799,6 @@ export default function AdminFeesPage() {
               ❌ Bulk Reject
             </button>
             <button onClick={() => { setBulkModal('waive'); setBulkNote('') }}
-              title="Waive = mark fee as forgiven/exempted. Student doesn't need to pay."
               className="text-xs font-semibold text-gray-700 bg-gray-100 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-200 transition">
               🎗 Waive (Exempt)
             </button>
@@ -848,15 +912,27 @@ export default function AdminFeesPage() {
                         {fee.status!=='paid'&&fee.status!=='waived' && (
                           <button
                             onClick={()=>{setActionModal({fee,type:'waive'});setActionNote('')}}
-                            title="Waive = exempt this student from paying this fee. Useful for scholarships or special cases."
                             className="text-xs font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2.5 py-1.5 rounded-lg hover:bg-gray-200 transition">
                             Waive
                           </button>
                         )}
-                        {(fee.status==='paid') && (
-                          <span className="text-xs text-gray-400">
-                            {PAYMENT_METHOD_LABELS[fee.payment_method??'']??fee.payment_method??'cash'}
-                          </span>
+                        {/* Receipt button for paid rows */}
+                        {fee.status==='paid' && (
+                          <button
+                            onClick={() => setReceiptData({
+                              student_name:   fee.student_name,
+                              student_code:   fee.student_code,
+                              batch_name:     fee.batch_name,
+                              installment_no: fee.installment_no,
+                              label:          fee.label,
+                              amount:         fee.amount,
+                              paid_at:        fee.paid_at,
+                              payment_method: fee.payment_method,
+                              approval_note:  fee.approval_note,
+                            })}
+                            className="text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 px-2.5 py-1.5 rounded-lg hover:bg-gray-100 transition">
+                            🧾 Receipt
+                          </button>
                         )}
                         {fee.status==='waived' && fee.approval_note && (
                           <span className="text-xs text-gray-400 max-w-[80px] truncate" title={fee.approval_note}>
@@ -886,7 +962,7 @@ export default function AdminFeesPage() {
 
             {actionModal.type==='waive' && (
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
-                <strong>What is Waiving?</strong> Waiving means the student is <em>exempted</em> from paying this installment — for example, for scholarship holders or fee concession cases. The installment will be marked as settled but <strong>no payment is actually collected</strong>. It appears separately from collected cash in your stats. You can add a reason below.
+                <strong>What is Waiving?</strong> The student is <em>exempted</em> from paying this installment (e.g. scholarship). No payment is collected — appears separately from cash in stats.
               </div>
             )}
 
@@ -910,7 +986,7 @@ export default function AdminFeesPage() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 {actionModal.type==='reject'?'Reason for rejection *'
-                 :actionModal.type==='waive'?'Reason for waiving (e.g. scholarship, concession)'
+                 :actionModal.type==='waive'?'Reason for waiving'
                  :'Note (optional)'}
               </label>
               <textarea value={actionNote} onChange={e=>setActionNote(e.target.value)} rows={3}
@@ -949,7 +1025,7 @@ export default function AdminFeesPage() {
             </h2>
             {bulkModal==='waive' && (
               <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
-                These students will be <strong>exempted</strong> from paying the selected installments (e.g. scholarship holders). No payment is collected — this appears separately in your stats.
+                These students will be <strong>exempted</strong> from paying the selected installments. No payment is collected.
               </div>
             )}
             <p className="text-sm text-gray-500">
