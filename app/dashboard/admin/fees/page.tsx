@@ -4,6 +4,11 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import ReceiptModal from '@/components/admin/ReceiptModal'
+import {
+  EditInstallmentModal,
+  DeleteInstallmentModal,
+  MarkUnpaidModal,
+} from '@/components/admin/FeeInstallmentModals'
 
 const supabase = createClient()
 
@@ -517,11 +522,39 @@ export default function AdminFeesPage() {
   return (
     <div className="space-y-5 max-w-full">
 
-      {/* Receipt Modal */}
+      {/* ── Modals ── */}
       {receiptData && (
         <ReceiptModal
           data={receiptData}
           onClose={() => { setReceiptData(null); showToast('✅ Fee marked as paid') }}
+        />
+      )}
+      {editModal && (
+        <EditInstallmentModal
+          fee={editModal}
+          form={editForm}
+          setForm={setEditForm}
+          saving={editing}
+          onSave={handleEdit}
+          onClose={() => setEditModal(null)}
+        />
+      )}
+      {deleteModal && (
+        <DeleteInstallmentModal
+          fee={deleteModal}
+          deleting={deleting}
+          onDelete={handleDelete}
+          onClose={() => setDeleteModal(null)}
+        />
+      )}
+      {unpaidModal && (
+        <MarkUnpaidModal
+          fee={unpaidModal}
+          note={unpaidNote}
+          setNote={setUnpaidNote}
+          saving={unpaiding}
+          onSave={handleMarkUnpaid}
+          onClose={() => { setUnpaidModal(null); setUnpaidNote('') }}
         />
       )}
 
@@ -738,4 +771,432 @@ export default function AdminFeesPage() {
           <div className="flex justify-end gap-3 pt-1">
             <button onClick={() => { setShowAddForm(false); setDupWarning(false) }}
               className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
-            <button onClick={handle
+            <button onClick={handleAddInstallment} disabled={adding||!addForm.student_id||!addForm.installment_no||!addForm.due_date||!addForm.amount}
+              className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-50 transition">
+              {adding ? 'Adding…' : '+ Add Installment'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Batch Generate Form ── */}
+      {showBatchGen && (
+        <div className="bg-white border border-blue-200 rounded-2xl p-5 space-y-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-gray-900">⚡ Generate Batch Fees</h2>
+            <button onClick={() => setShowBatchGen(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Batch *</label>
+              <select value={batchGenForm.batch_id} onChange={e=>onBatchSelect(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Select batch…</option>
+                {batches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+            <FormField label="Label *" placeholder="e.g. Term 2 Fee"
+              value={batchGenForm.label} onChange={v=>setBatchGenForm(p=>({...p,label:v}))} />
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Installment # *</label>
+              <input type="number" min="1" value={batchGenForm.installment_no}
+                onChange={e=>setBatchGenForm(p=>({...p,installment_no:e.target.value}))}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <FormField label="Default Due Date *" type="date"
+              value={batchGenForm.due_date} onChange={v=>setBatchGenForm(p=>({...p,due_date:v}))} />
+            <FormField label="Default Amount (₹) *" type="number" min="0"
+              value={batchGenForm.default_amount} onChange={v=>setBatchGenForm(p=>({...p,default_amount:v}))} />
+            <div className="sm:col-span-2 lg:col-span-1">
+              <FormField label="Notes (optional)"
+                value={batchGenForm.notes} onChange={v=>setBatchGenForm(p=>({...p,notes:v}))} />
+            </div>
+          </div>
+
+          {batchStudents.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                Per-student overrides — {batchStudents.length} students
+              </p>
+              <div className="border border-gray-100 rounded-xl overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-3 py-2 text-left text-gray-500 font-medium">Student</th>
+                      <th className="px-3 py-2 text-left text-gray-500 font-medium">Custom Amount</th>
+                      <th className="px-3 py-2 text-left text-gray-500 font-medium">Custom Due Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {batchStudents.map(s => (
+                      <tr key={s.id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2 font-medium text-gray-800">{s.name}</td>
+                        <td className="px-3 py-2">
+                          <input type="number" min="0"
+                            placeholder={batchGenForm.default_amount || 'default'}
+                            value={overrides[s.id]?.amount ?? ''}
+                            onChange={e=>setOverrides(p=>({...p,[s.id]:{...p[s.id],amount:e.target.value}}))}
+                            className="w-28 border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                        </td>
+                        <td className="px-3 py-2">
+                          <input type="date"
+                            value={overrides[s.id]?.due_date ?? ''}
+                            onChange={e=>setOverrides(p=>({...p,[s.id]:{...p[s.id],due_date:e.target.value}}))}
+                            className="border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3 pt-1">
+            <button onClick={() => setShowBatchGen(false)}
+              className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
+            <button onClick={handleBatchGenerate}
+              disabled={generating||!batchGenForm.batch_id||!batchGenForm.installment_no||!batchGenForm.due_date||!batchGenForm.default_amount}
+              className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-50 transition">
+              {generating ? 'Generating…' : `⚡ Generate for ${batchStudents.length} Students`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Bulk action bar ── */}
+      {selected.size > 0 && (
+        <div className="sticky top-2 z-20 flex items-center gap-3 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-xl flex-wrap">
+          <span className="text-sm font-medium">{selected.size} selected</span>
+          <button onClick={clearSel} className="text-xs text-gray-400 hover:text-white">✕ Clear</button>
+          <div className="ml-auto flex gap-2 flex-wrap">
+            <button onClick={() => setBulkModal('mark_paid')}
+              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold rounded-lg transition">✅ Mark Paid</button>
+            <button onClick={() => setBulkModal('waive')}
+              className="px-3 py-1.5 bg-gray-600 hover:bg-gray-700 text-xs font-semibold rounded-lg transition">🎗 Waive</button>
+            <button onClick={() => setBulkModal('reject')}
+              className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-xs font-semibold rounded-lg transition">❌ Reject Requests</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Bulk action modal ── */}
+      {bulkModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <h2 className="text-base font-bold text-gray-900">
+              {bulkModal==='mark_paid'?'✅ Mark Paid':'bulkModal'==='waive'?'🎗 Waive':'❌ Reject'} — {selected.size} installments
+            </h2>
+            {(bulkModal==='mark_paid') && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Payment Method</label>
+                <select value={bulkMethod} onChange={e=>setBulkMethod(e.target.value)}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                  {PAYMENT_METHODS.map(m=><option key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Note (optional)</label>
+              <input value={bulkNote} onChange={e=>setBulkNote(e.target.value)} placeholder="Internal note…"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setBulkModal(null)}
+                className="px-4 py-2 text-sm bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Cancel</button>
+              <button onClick={() => executeBulk(bulkModal)} disabled={bulking}
+                className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-50">
+                {bulking ? 'Processing…' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Filters ── */}
+      <div className="flex flex-wrap gap-3 items-center">
+        <input value={search} onChange={e=>setSearch(e.target.value)}
+          placeholder="Search student name or code…"
+          className="flex-1 min-w-48 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="overdue">Overdue</option>
+          <option value="paid">Paid</option>
+          <option value="waived">Waived</option>
+        </select>
+        <select value={filterRequest} onChange={e=>setFilterRequest(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">All Requests</option>
+          <option value="REQUESTED">Requested</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="NONE">None</option>
+        </select>
+        <select value={filterBatch} onChange={e=>setFilterBatch(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">All Batches</option>
+          {batches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        {(filterStatus!=='all'||filterRequest!=='all'||filterBatch!=='all'||search) && (
+          <button onClick={()=>{setFilterStatus('all');setFilterRequest('all');setFilterBatch('all');setSearch('')}}
+            className="text-xs text-gray-500 border border-gray-200 px-3 py-2 rounded-lg hover:bg-gray-50">
+            ✕ Clear filters
+          </button>
+        )}
+        <span className="text-xs text-gray-400 ml-auto">{filtered.length} record{filtered.length!==1?'s':''}</span>
+      </div>
+
+      {/* ── Table ── */}
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 border-b border-gray-100">
+              <tr>
+                <th className="px-3 py-3 text-left">
+                  <input type="checkbox" checked={allSelected} onChange={toggleAll}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                </th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Batch</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Installment</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Due Date</th>
+                <th className="px-3 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Amount</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Request</th>
+                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-6 py-12 text-center text-gray-400 text-sm">
+                    No installments found matching your filters.
+                  </td>
+                </tr>
+              )}
+              {filtered.map(f => {
+                const effStatus = f.status === 'pending' && f.due_date < today ? 'overdue' : f.status
+                const isPaidOrWaived = f.status === 'paid' || f.status === 'waived'
+                return (
+                  <tr key={f.id} className={`hover:bg-gray-50 transition ${selected.has(f.id)?'bg-blue-50':''}`}>
+                    <td className="px-3 py-3">
+                      <input type="checkbox" checked={selected.has(f.id)} onChange={()=>toggleRow(f.id)}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                    </td>
+                    <td className="px-3 py-3">
+                      <button
+                        onClick={() => setDrillStudent(drillStudent===f.student_id ? null : f.student_id)}
+                        className="text-left hover:underline">
+                        <p className="font-medium text-gray-900 text-xs">{f.student_name}</p>
+                        {f.student_code && <p className="text-[10px] text-gray-400">{f.student_code}</p>}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3 text-xs text-gray-500">{f.batch_name ?? '—'}</td>
+                    <td className="px-3 py-3">
+                      <p className="text-xs font-medium text-gray-800">#{f.installment_no}</p>
+                      {f.label && <p className="text-[10px] text-gray-400 truncate max-w-[120px]">{f.label}</p>}
+                    </td>
+                    <td className="px-3 py-3 text-xs text-gray-600 whitespace-nowrap">
+                      {f.due_date}
+                      {effStatus==='overdue' && (
+                        <p className="text-[10px] text-red-500 font-medium">
+                          {Math.ceil((new Date().getTime()-new Date(f.due_date).getTime())/(1000*60*60*24))}d overdue
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <span className="font-semibold text-gray-900 text-xs">₹{f.amount.toLocaleString('en-IN')}</span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_COLORS[effStatus] ?? STATUS_COLORS.pending}`}>
+                        {effStatus.charAt(0).toUpperCase()+effStatus.slice(1)}
+                      </span>
+                      {f.paid_at && (
+                        <p className="text-[10px] text-gray-400 mt-0.5">{f.paid_at.split('T')[0]}</p>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      {f.payment_request_status !== 'NONE' && (
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${REQ_COLORS[f.payment_request_status]}`}>
+                          {f.payment_request_status.charAt(0)+f.payment_request_status.slice(1).toLowerCase()}
+                        </span>
+                      )}
+                    </td>
+
+                    {/* ── ACTION BUTTONS ── */}
+                    <td className="px-3 py-3">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+
+                        {/* Approve / Mark Paid — for pending/overdue with payment request or no request */}
+                        {!isPaidOrWaived && f.payment_request_status === 'REQUESTED' && (
+                          <button
+                            onClick={() => { setActionModal({fee:f, type:'approve'}); setActionNote(''); setActionMethod('cash') }}
+                            className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg hover:bg-emerald-100 transition whitespace-nowrap">
+                            ✅ Approve
+                          </button>
+                        )}
+                        {!isPaidOrWaived && f.payment_request_status !== 'REQUESTED' && (
+                          <button
+                            onClick={() => { setActionModal({fee:f, type:'mark_paid'}); setActionNote(''); setActionMethod('cash') }}
+                            className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg hover:bg-emerald-100 transition whitespace-nowrap">
+                            💰 Paid
+                          </button>
+                        )}
+
+                        {/* Reject — only if REQUESTED */}
+                        {!isPaidOrWaived && f.payment_request_status === 'REQUESTED' && (
+                          <button
+                            onClick={() => { setActionModal({fee:f, type:'reject'}); setActionNote('') }}
+                            className="text-[11px] font-medium text-red-600 bg-red-50 border border-red-200 px-2 py-1 rounded-lg hover:bg-red-100 transition">
+                            ✕
+                          </button>
+                        )}
+
+                        {/* Waive — only for pending/overdue */}
+                        {!isPaidOrWaived && (
+                          <button
+                            onClick={() => { setActionModal({fee:f, type:'waive'}); setActionNote('') }}
+                            className="text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 px-2 py-1 rounded-lg hover:bg-gray-200 transition">
+                            🎗
+                          </button>
+                        )}
+
+                        {/* Divider */}
+                        <span className="text-gray-200 text-xs">|</span>
+
+                        {/* ✏️ Edit — all rows */}
+                        <button
+                          onClick={() => openEdit(f)}
+                          title="Edit installment"
+                          className="text-[11px] font-medium text-blue-600 bg-blue-50 border border-blue-200 px-2 py-1 rounded-lg hover:bg-blue-100 transition">
+                          ✏️
+                        </button>
+
+                        {/* 🗑 Delete — all rows (modal blocks paid/waived with explanation) */}
+                        <button
+                          onClick={() => setDeleteModal(f)}
+                          title="Delete installment"
+                          className="text-[11px] font-medium text-red-500 bg-red-50 border border-red-200 px-2 py-1 rounded-lg hover:bg-red-100 transition">
+                          🗑
+                        </button>
+
+                        {/* ↩ Mark Unpaid — only for paid/waived */}
+                        {isPaidOrWaived && (
+                          <button
+                            onClick={() => { setUnpaidModal(f); setUnpaidNote('') }}
+                            title="Revert to pending"
+                            className="text-[11px] font-medium text-amber-600 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg hover:bg-amber-100 transition">
+                            ↩
+                          </button>
+                        )}
+
+                        {/* 🧾 Receipt reprint — only for paid */}
+                        {f.status === 'paid' && (
+                          <button
+                            onClick={() => setReceiptData({
+                              student_name:   f.student_name,
+                              student_code:   f.student_code,
+                              batch_name:     f.batch_name,
+                              installment_no: f.installment_no,
+                              label:          f.label,
+                              amount:         f.amount,
+                              paid_at:        f.paid_at,
+                              payment_method: f.payment_method,
+                              approval_note:  f.approval_note,
+                            })}
+                            title="Reprint receipt"
+                            className="text-[11px] font-medium text-gray-500 bg-gray-50 border border-gray-200 px-2 py-1 rounded-lg hover:bg-gray-100 transition">
+                            🧾
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ── Single action modal ── */}
+      {actionModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <h2 className="text-base font-bold text-gray-900">
+              {actionModal.type==='approve' ? '✅ Approve Payment' :
+               actionModal.type==='mark_paid' ? '💰 Mark as Paid' :
+               actionModal.type==='reject'  ? '❌ Reject Request' : '🎗 Waive Installment'}
+            </h2>
+            <div className="bg-gray-50 rounded-xl p-4 space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Student</span>
+                <span className="font-medium">{actionModal.fee.student_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Installment</span>
+                <span className="font-medium">#{actionModal.fee.installment_no}{actionModal.fee.label?` — ${actionModal.fee.label}`:''}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Amount</span>
+                <span className="font-bold">₹{actionModal.fee.amount.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+            {(actionModal.type==='approve'||actionModal.type==='mark_paid') && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Payment Method</label>
+                <select value={actionMethod} onChange={e=>setActionMethod(e.target.value)}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                  {PAYMENT_METHODS.map(m=><option key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Note (optional)</label>
+              <input value={actionNote} onChange={e=>setActionNote(e.target.value)} placeholder="Internal note…"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setActionModal(null)} className="px-4 py-2 text-sm bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">Cancel</button>
+              <button onClick={handleAction} disabled={actioning}
+                className={`px-5 py-2 text-sm font-semibold text-white rounded-lg disabled:opacity-50 transition
+                  ${actionModal.type==='reject'?'bg-red-600 hover:bg-red-700':
+                    actionModal.type==='waive'?'bg-gray-700 hover:bg-gray-800':'bg-emerald-700 hover:bg-emerald-800'}`}>
+                {actioning ? 'Processing…' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  )
+}
+
+/* ─── Sub-components ──────────────────────────────────────────────────────────── */
+function StatCard({ label, value, color, bg, alert }: {
+  label: string; value: string|number; color: string; bg: string; alert?: boolean
+}) {
+  return (
+    <div className={`${bg} border ${alert?'border-current':'border-gray-200'} rounded-xl p-4`}>
+      <p className={`text-xl font-bold tabular-nums ${color}`}>{value}</p>
+      <p className={`text-xs mt-0.5 ${color} opacity-80`}>{label}</p>
+    </div>
+  )
+}
+
+function FormField({ label, value, onChange, type='text', placeholder='', min }: {
+  label: string; value: string; onChange: (v:string)=>void;
+  type?: string; placeholder?: string; min?: string
+}) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-gray-600 mb-1">{label}</label>
+      <input type={type} value={value} min={min} placeholder={placeholder}
+        onChange={e=>onChange(e.target.value)}
+        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+    </div>
+  )
+}
