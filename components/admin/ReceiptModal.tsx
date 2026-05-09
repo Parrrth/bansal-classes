@@ -1,7 +1,10 @@
 // components/admin/ReceiptModal.tsx
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+
+const supabase = createClient()
 
 type ReceiptData = {
   student_name: string
@@ -24,10 +27,38 @@ const METHOD_LABELS: Record<string, string> = {
 export default function ReceiptModal({
   data,
   onClose,
+  instituteName: propInstituteName,
 }: {
   data: ReceiptData
   onClose: () => void
+  /** Optional override — if not passed, fetched from app_settings */
+  instituteName?: string
 }) {
+  const [instituteName, setInstituteName] = useState(propInstituteName ?? '')
+  const [instituteTagline, setInstituteTagline] = useState('')
+
+  // Fetch institute name from app_settings if not passed as prop
+  useEffect(() => {
+    if (propInstituteName) return
+    supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'institute_name')
+      .single()
+      .then(({ data: row }) => {
+        if (row?.value) setInstituteName(row.value)
+        else setInstituteName('Bansal Classes') // fallback
+      })
+    supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'institute_tagline')
+      .single()
+      .then(({ data: row }) => {
+        if (row?.value) setInstituteTagline(row.value)
+      })
+  }, [propInstituteName])
+
   // Close on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -66,10 +97,15 @@ export default function ReceiptModal({
         {/* Receipt body */}
         <div id="receipt-print-area" className="p-6 space-y-4">
 
-          {/* Institute header */}
+          {/* Institute header — driven by app_settings */}
           <div className="text-center border-b border-dashed border-gray-300 pb-4">
-            <p className="text-lg font-bold text-gray-900">Bansal Classes</p>
-            <p className="text-xs text-gray-500 mt-0.5">Fee Payment Receipt</p>
+            <p className="text-lg font-bold text-gray-900">
+              {instituteName || 'Loading…'}
+            </p>
+            {instituteTagline && (
+              <p className="text-xs text-gray-400 mt-0.5">{instituteTagline}</p>
+            )}
+            <p className="text-xs text-gray-500 mt-1">Fee Payment Receipt</p>
           </div>
 
           {/* Receipt meta */}

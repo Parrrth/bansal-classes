@@ -1,39 +1,54 @@
 // app/api/admin/delete-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
   try {
+    const { id } = await req.json()
+
+    if (!id) {
+      return NextResponse.json({ error: 'id is required' }, { status: 400 })
+    }
+
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden. Admin access required.' }, { status: 403 })
+    // Safety check: only allow deleting pending installments
+    const { data: existing, error: fetchErr } = await supabase
+      .from('fee_installments')
+      .select('id, status, amount, student_id')
+      .eq('id', id)
+      .single()
 
-    const body = await req.json()
-    const id = String(body?.id || '').trim()
+    if (fetchErr || !existing) {
+      return NextResponse.json({ error: 'Installment not found' }, { status: 404 })
+    }
 
-    if (!id)
-      return NextResponse.json({ error: 'Installment id is required.' }, { status: 400 })
+    if (existing.status === 'paid') {
+      return NextResponse.json(
+        { error: 'Cannot delete a paid installment. Change status to pending first if this was recorded in error.' },
+        { status: 403 }
+      )
+    }
+    if (existing.status === 'waived') {
+      return NextResponse.json(
+        { error: 'Cannot delete a waived installment. Contact a super-admin if this was recorded in error.' },
+        { status: 403 }
+      )
+    }
 
-    const service = createServiceClient()
-    const { error } = await service
+    const { error: delErr } = await supabase
       .from('fee_installments')
       .delete()
       .eq('id', id)
 
-    if (error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+    if (delErr) {
+      console.error('[delete-fee-installment]', delErr)
+      return NextResponse.json({ error: delErr.message }, { status: 500 })
+    }
 
-    return NextResponse.json({ success: true, message: 'Fee installment deleted successfully.' })
-  } catch (error) {
-    console.error('[delete-fee-installment]', error)
-    return NextResponse.json({ error: 'Unexpected server error while deleting fee installment.' }, { status: 500 })
+    return NextResponse.json({ message: 'Installment deleted' })
+  } catch (err) {
+    console.error('[delete-fee-installment] Unexpected:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
