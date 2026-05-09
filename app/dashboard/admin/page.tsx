@@ -7,14 +7,19 @@ import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
 
+type MonthlyCollection = { month: string; collected: number; waived: number }
+
 type Stats = {
   totalStudents: number
   totalBatches: number
   feesPendingCount: number
   overdueCount: number
+  defaulterCount: number
+  totalCollectedMonth: number
   recentStudents: { id: string; name: string; login_email: string; updated_at: string }[]
   upcomingExams: { id: string; name: string; date: string; batch_name: string }[]
   overdueFees: { student_name: string; amount: number; due_date: string }[]
+  monthlyData: MonthlyCollection[]
 }
 
 const QUICK_ACTIONS = [
@@ -22,7 +27,8 @@ const QUICK_ACTIONS = [
   { href: '/dashboard/admin/batches',          label: 'Manage Batches',  icon: '📚', color: 'bg-purple-50 text-purple-700 border-purple-100' },
   { href: '/dashboard/admin/attendance',       label: 'Take Attendance', icon: '✅', color: 'bg-green-50 text-green-700 border-green-100' },
   { href: '/dashboard/admin/fees',             label: 'Manage Fees',     icon: '💰', color: 'bg-amber-50 text-amber-700 border-amber-100' },
-  { href: '/dashboard/admin/exams',            label: 'Add Exam',        icon: '📝', color: 'bg-red-50 text-red-700 border-red-100' },
+  { href: '/dashboard/admin/fees/defaulters',  label: 'Fee Defaulters',  icon: '🚨', color: 'bg-red-50 text-red-700 border-red-100' },
+  { href: '/dashboard/admin/exams',            label: 'Add Exam',        icon: '📝', color: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
   { href: '/dashboard/admin/announcements',    label: 'Post Notice',     icon: '📢', color: 'bg-teal-50 text-teal-700 border-teal-100' },
 ]
 
@@ -36,6 +42,12 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     async function loadStats() {
+      // Last 6 months range
+      const sixMonthsAgo = new Date()
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5)
+      sixMonthsAgo.setDate(1)
+      const sixMonthsAgoISO = sixMonthsAgo.toISOString().split('T')[0]
+
       const [
         { count: totalStudents },
         { count: totalBatches },
@@ -44,15 +56,17 @@ export default function AdminDashboardPage() {
         { data: recentStudents },
         { data: upcomingExams },
         { data: overdueFeesRaw },
+        { data: paidFeesRaw },
       ] = await Promise.all([
-        supabase.from('students').select('*', { count: 'exact', head: true }).eq('is_active', true),
+        // ✅ Fixed: account_status = 'ACTIVE' (was is_active)
+        supabase.from('students').select('*', { count: 'exact', head: true }).eq('account_status', 'ACTIVE'),
         supabase.from('batches').select('*', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
-          .not('status', 'eq', 'paid'),
+          .not('status', 'in', '("paid","waived")'),
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
-          .lt('due_date', todayISO).not('status', 'eq', 'paid'),
-        // Use updated_at and login_email — actual columns in students table
+          .lt('due_date', todayISO).eq('status', 'pending'),
         supabase.from('students').select('id, name, login_email, updated_at')
+          .eq('account_status', 'ACTIVE')
           .order('updated_at', { ascending: false }).limit(5),
         supabase.from('exams').select('id, name, date, batches(name)')
           .gte('date', todayISO)
@@ -60,20 +74,54 @@ export default function AdminDashboardPage() {
         supabase.from('fee_installments')
           .select('amount, due_date, students(name)')
           .lt('due_date', todayISO)
-          .not('status', 'eq', 'paid')
+          .eq('status', 'pending')
           .order('due_date', { ascending: true }).limit(10),
+        // For monthly chart — paid/waived in last 6 months
+        supabase.from('fee_installments')
+          .select('amount, status, paid_at')
+          .in('status', ['paid', 'waived'])
+          .gte('paid_at', sixMonthsAgoISO),
       ])
 
+      // Build monthly collection data
+      const monthMap: Record<string, MonthlyCollection> = {}
+      ;(paidFeesRaw ?? []).forEach((f: any) => {
+        if (!f.paid_at) return
+        const d = new Date(f.paid_at)
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+        const label = d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
+        if (!monthMap[key]) monthMap[key] = { month: label, collected: 0, waived: 0 }
+        if (f.status === 'paid')   monthMap[key].collected += Number(f.amount)
+        if (f.status === 'waived') monthMap[key].waived    += Number(f.amount)
+      })
+      const monthlyData = Object.entries(monthMap)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, v]) => v)
+
+      // Defaulter count (students with 2+ overdue)
+      const overdueGrouped: Record<string, number> = {}
+      ;(overdueFeesRaw ?? []).forEach((f: any) => {
+        const sid = typeof f.students === 'object' && !Array.isArray(f.students)
+          ? (f as any).student_id ?? 'x'
+          : 'x'
+        overdueGrouped[sid] = (overdueGrouped[sid] ?? 0) + 1
+      })
+      const defaulterCount = Object.values(overdueGrouped).filter(c => c >= 2).length
+
+      // This month collected
+      const thisMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
+      const totalCollectedMonth = monthMap[thisMonthKey]?.collected ?? 0
+
       setStats({
-        totalStudents:    totalStudents ?? 0,
-        totalBatches:     totalBatches ?? 0,
-        feesPendingCount: feesPendingCount ?? 0,
-        overdueCount:     overdueCount ?? 0,
-        recentStudents:   (recentStudents ?? []) as any,
+        totalStudents:      totalStudents ?? 0,
+        totalBatches:       totalBatches ?? 0,
+        feesPendingCount:   feesPendingCount ?? 0,
+        overdueCount:       overdueCount ?? 0,
+        defaulterCount,
+        totalCollectedMonth,
+        recentStudents:     (recentStudents ?? []) as any,
         upcomingExams: (upcomingExams ?? []).map((e: any) => ({
-          id: e.id,
-          name: e.name,
-          date: e.date,
+          id: e.id, name: e.name, date: e.date,
           batch_name: Array.isArray(e.batches) ? (e.batches[0]?.name ?? '—') : (e.batches?.name ?? '—'),
         })),
         overdueFees: (overdueFeesRaw ?? []).map((f: any) => ({
@@ -81,6 +129,7 @@ export default function AdminDashboardPage() {
           amount: f.amount,
           due_date: f.due_date,
         })),
+        monthlyData,
       })
       setLoading(false)
     }
@@ -97,6 +146,8 @@ export default function AdminDashboardPage() {
       </div>
     )
   }
+
+  const maxMonthly = Math.max(...(stats?.monthlyData.map(m => m.collected + m.waived) ?? [1]), 1)
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -115,29 +166,102 @@ export default function AdminDashboardPage() {
             <div>
               <p className="text-sm font-semibold text-red-800">
                 {stats.overdueCount} overdue fee installment{stats.overdueCount > 1 ? 's' : ''}
+                {stats.defaulterCount > 0 && (
+                  <span className="ml-2 text-xs font-normal text-red-600">
+                    ({stats.defaulterCount} student{stats.defaulterCount > 1 ? 's' : ''} defaulting)
+                  </span>
+                )}
               </p>
               <p className="text-xs text-red-600 mt-0.5">Due dates have passed — action required</p>
             </div>
           </div>
-          <Link href="/dashboard/admin/fees"
-            className="text-xs font-semibold text-red-700 border border-red-300 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">
-            View Fees →
-          </Link>
+          <div className="flex gap-2">
+            {stats.defaulterCount > 0 && (
+              <Link href="/dashboard/admin/fees/defaulters"
+                className="text-xs font-semibold text-red-700 border border-red-300 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">
+                Defaulters →
+              </Link>
+            )}
+            <Link href="/dashboard/admin/fees"
+              className="text-xs font-semibold text-red-700 border border-red-300 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">
+              View Fees →
+            </Link>
+          </div>
         </div>
       )}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Students"  value={stats?.totalStudents ?? 0}    icon="🎓" color="bg-blue-50 text-blue-700"   href="/dashboard/admin/students" />
-        <StatCard label="Active Batches"  value={stats?.totalBatches ?? 0}     icon="📚" color="bg-purple-50 text-purple-700" href="/dashboard/admin/batches" />
-        <StatCard label="Fees Pending"    value={stats?.feesPendingCount ?? 0} icon="💰" color="bg-amber-50 text-amber-700"  href="/dashboard/admin/fees" alert={(stats?.feesPendingCount ?? 0) > 0} />
-        <StatCard label="Upcoming Exams" value={stats?.upcomingExams?.length ?? 0} icon="📝" color="bg-red-50 text-red-700" href="/dashboard/admin/exams" />
+        <StatCard label="Active Students"   value={stats?.totalStudents ?? 0}       icon="🎓" color="bg-blue-50 text-blue-700"    href="/dashboard/admin/students" />
+        <StatCard label="Active Batches"    value={stats?.totalBatches ?? 0}        icon="📚" color="bg-purple-50 text-purple-700" href="/dashboard/admin/batches" />
+        <StatCard label="Fees Pending"      value={stats?.feesPendingCount ?? 0}    icon="💰" color="bg-amber-50 text-amber-700"   href="/dashboard/admin/fees" alert={(stats?.feesPendingCount ?? 0) > 0} />
+        <StatCard label="Upcoming Exams"   value={stats?.upcomingExams?.length ?? 0} icon="📝" color="bg-indigo-50 text-indigo-700" href="/dashboard/admin/exams" />
       </div>
+
+      {/* Monthly Collection Chart (bar) */}
+      {stats && stats.monthlyData.length > 0 && (
+        <div className="bg-white border border-gray-200 rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-900">Monthly Fee Collection</h2>
+              <p className="text-xs text-gray-400">Last 6 months · Cash collected only</p>
+            </div>
+            <div className="text-right">
+              <p className="text-lg font-bold text-emerald-700">
+                ₹{(stats.totalCollectedMonth).toLocaleString('en-IN')}
+              </p>
+              <p className="text-xs text-gray-400">This month</p>
+            </div>
+          </div>
+          <div className="flex items-end gap-3 h-32">
+            {stats.monthlyData.map((m, i) => {
+              const total = m.collected + m.waived
+              const collectedPct = total > 0 ? (m.collected / maxMonthly) * 100 : 0
+              const waivedPct    = total > 0 ? (m.waived    / maxMonthly) * 100 : 0
+              const isLast = i === stats.monthlyData.length - 1
+              return (
+                <div key={m.month} className="flex-1 flex flex-col items-center gap-1 group">
+                  {/* Tooltip */}
+                  <div className="opacity-0 group-hover:opacity-100 transition text-[10px] text-center bg-gray-800 text-white rounded px-2 py-1 whitespace-nowrap mb-1">
+                    ₹{m.collected.toLocaleString('en-IN')} collected
+                    {m.waived > 0 && <><br/>₹{m.waived.toLocaleString('en-IN')} waived</>}
+                  </div>
+                  <div className="w-full flex flex-col-reverse rounded-t-md overflow-hidden" style={{ height: '90px' }}>
+                    {/* Waived portion (grey, on top) */}
+                    {m.waived > 0 && (
+                      <div
+                        className="w-full bg-gray-200 transition-all"
+                        style={{ height: `${waivedPct}%` }}
+                      />
+                    )}
+                    {/* Collected (green, bottom) */}
+                    <div
+                      className={`w-full transition-all ${isLast ? 'bg-emerald-500' : 'bg-emerald-300'}`}
+                      style={{ height: `${collectedPct}%` }}
+                    />
+                  </div>
+                  <span className={`text-[10px] ${isLast ? 'font-semibold text-gray-700' : 'text-gray-400'}`}>
+                    {m.month}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="flex gap-4 mt-3">
+            <div className="flex items-center gap-1.5 text-xs text-gray-500">
+              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400 inline-block" /> Collected
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-gray-500">
+              <span className="h-2.5 w-2.5 rounded-sm bg-gray-200 inline-block" /> Waived
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <div>
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
           {QUICK_ACTIONS.map(action => (
             <Link key={action.href} href={action.href}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-center text-sm font-medium transition hover:shadow-sm hover:-translate-y-0.5 ${action.color}`}>
@@ -210,7 +334,10 @@ export default function AdminDashboardPage() {
         <div className="bg-white rounded-xl border border-red-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-red-100 bg-red-50">
             <h2 className="text-sm font-semibold text-red-800">🚨 Overdue Fee Installments</h2>
-            <Link href="/dashboard/admin/fees" className="text-xs text-red-700 hover:underline">Manage →</Link>
+            <div className="flex gap-2">
+              <Link href="/dashboard/admin/fees/defaulters" className="text-xs text-red-700 hover:underline">Defaulters →</Link>
+              <Link href="/dashboard/admin/fees" className="text-xs text-red-700 hover:underline">Manage →</Link>
+            </div>
           </div>
           <div className="divide-y divide-gray-50">
             {stats.overdueFees.map((f, i) => (
