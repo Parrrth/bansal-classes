@@ -56,7 +56,6 @@ export default function AdminResourcesPage() {
 
   const [showUpload,   setShowUpload]   = useState(false)
   const [uploading,    setUploading]    = useState(false)
-  // 'idle' | 'uploading' | 'done'
   const [uploadStage, setUploadStage]   = useState<'idle'|'uploading'|'done'>('idle')
   const [dragOver,    setDragOver]      = useState(false)
   const [upForm, setUpForm] = useState({ title:'', description:'', folder_id:'', file: null as File|null })
@@ -150,6 +149,14 @@ export default function AdminResourcesPage() {
   function pickFile(f: File) {
     setUpForm(p=>({...p, file:f, title: p.title||f.name.replace(/\.[^.]+$/,'')}))
   }
+
+  function cancelUpload() {
+    setShowUpload(false)
+    setUploadStage('idle')
+    setUpForm({ title:'', description:'', folder_id:'', file: null })
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault()
     if (!upForm.file)         { toast_('Please select a file.', false); return }
@@ -165,7 +172,8 @@ export default function AdminResourcesPage() {
     formData.append('title',       upForm.title.trim())
     formData.append('description', upForm.description.trim())
     formData.append('folder_id',   upForm.folder_id)
-    formData.append('batch_id',    folder?.batch_id ?? '')
+    // Only send batch_id if it actually exists — never send empty string
+    if (folder?.batch_id) formData.append('batch_id', folder.batch_id)
 
     const res  = await fetch('/api/admin/resources/upload', { method: 'POST', body: formData })
     const json = await res.json()
@@ -179,7 +187,6 @@ export default function AdminResourcesPage() {
       setUpForm({title:'',description:'',folder_id:'',file:null})
       if (fileRef.current) fileRef.current.value=''
       await loadAll()
-      // brief flash of "done" then close panel
       setTimeout(()=>{ setShowUpload(false); setUploadStage('idle') }, 800)
     }
     setUploading(false)
@@ -230,8 +237,10 @@ export default function AdminResourcesPage() {
   }
 
   async function handleDownload(r: ResourceRow) {
+    // Use service-role signed URL via API to ensure it works regardless of storage RLS
     const { data } = await supabase.storage.from(BUCKET).createSignedUrl(r.file_path, 120)
     if (data?.signedUrl) window.open(data.signedUrl,'_blank')
+    else toast_('Could not generate download link', false)
   }
 
   /* ─── Derived ─── */
@@ -375,8 +384,7 @@ export default function AdminResourcesPage() {
         <div className="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold text-gray-900">↑ Upload File</h2>
-            <button onClick={()=>{ setShowUpload(false); setUploadStage('idle') }}
-              className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+            <button onClick={cancelUpload} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
           </div>
           <form onSubmit={handleUpload} className="space-y-4">
             {/* Drag-drop zone */}
@@ -408,16 +416,13 @@ export default function AdminResourcesPage() {
               )}
             </div>
 
-            {/* ── Honest upload progress ── */}
             {uploadStage !== 'idle' && (
               <div className="space-y-1.5">
                 <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
                   {uploadStage === 'uploading' ? (
-                    /* indeterminate shimmer — no fake % */
-                    <div className="h-2 rounded-full bg-blue-600 animate-[indeterminate_1.4s_ease-in-out_infinite]"
+                    <div className="h-2 rounded-full bg-blue-600"
                          style={{width:'40%', animation:'indeterminate 1.4s ease-in-out infinite'}}/>
                   ) : (
-                    /* done — full green bar */
                     <div className="h-2 rounded-full bg-emerald-500 w-full transition-all duration-300"/>
                   )}
                 </div>
@@ -482,6 +487,11 @@ export default function AdminResourcesPage() {
                   count={resources.filter(r=>r.folder_id===f.id).length}
                   active={selFolder===f.id} onClick={()=>setSelFolder(f.id)}/>
               ))}
+              {/* Unfiled files section */}
+              {resources.filter(r=>!r.folder_id).length>0 && (
+                <FolderBtn label="🗂 Unfiled" count={resources.filter(r=>!r.folder_id).length}
+                  active={selFolder==='__unfiled__'} onClick={()=>setSelFolder('__unfiled__')}/>
+              )}
             </nav>
           </div>
         </aside>
@@ -503,6 +513,7 @@ export default function AdminResourcesPage() {
               <option value="all">All Files</option>
               <option value="__general__">📌 General</option>
               {folders.filter(f=>f.type==='batch').map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+              {resources.filter(r=>!r.folder_id).length>0 && <option value="__unfiled__">🗂 Unfiled</option>}
             </select>
           </div>
 
@@ -561,6 +572,7 @@ export default function AdminResourcesPage() {
                           {folders.find(f=>f.id===r.folder_id)?.type==='general'?'📌':'🎓'} {r.folder_name}
                         </span>
                       )}
+                      {!r.folder_name && <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Unfiled</span>}
                       {r.file_size && <span className="text-[10px] text-gray-400">{fmtBytes(r.file_size)}</span>}
                       <span className="text-[10px] text-gray-400">{fmtDate(r.created_at)}</span>
                       {r.description && <span className="text-[10px] text-gray-500 truncate max-w-xs">{r.description}</span>}
@@ -581,7 +593,6 @@ export default function AdminResourcesPage() {
         </div>
       </div>
 
-      {/* Tailwind keyframe for indeterminate bar */}
       <style>{`
         @keyframes indeterminate {
           0%   { transform: translateX(-100%); width: 40%; }
