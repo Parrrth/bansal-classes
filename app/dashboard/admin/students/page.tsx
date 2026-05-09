@@ -29,14 +29,14 @@ type Student = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: 'bg-green-50 text-green-700 border-green-100',
+  ACTIVE:    'bg-green-50 text-green-700 border-green-100',
   SUSPENDED: 'bg-red-50 text-red-700 border-red-100',
-  LEFT: 'bg-gray-100 text-gray-500 border-gray-200',
+  LEFT:      'bg-gray-100 text-gray-500 border-gray-200',
 }
 
 const CSV_HEADERS = [
   'student_code','name','batch_name','admission_date',
-  'phone','gender','dob','address','class_level','stream','school_name'
+  'phone','gender','dob','address','class_level','stream','school_name',
 ]
 
 function parseCSV(text: string): Record<string, string>[] {
@@ -44,7 +44,6 @@ function parseCSV(text: string): Record<string, string>[] {
   if (lines.length < 2) return []
   const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/[^a-z_]/g, '_'))
   return lines.slice(1).map(line => {
-    // handle quoted fields
     const values: string[] = []
     let cur = ''
     let inQuote = false
@@ -60,28 +59,34 @@ function parseCSV(text: string): Record<string, string>[] {
   }).filter(r => Object.values(r).some(v => v !== ''))
 }
 
+type SortKey = 'name' | 'class_level' | 'admission_date' | 'created_at'
+type SortDir = 'asc' | 'desc'
+
 export default function StudentsListPage() {
-  const [students, setStudents] = useState<Student[]>([])
-  const [batches, setBatches] = useState<{ id: string; name: string }[]>([])
-  const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [filterBatch, setFilterBatch] = useState('')
+  const [students, setStudents]     = useState<Student[]>([])
+  const [batches, setBatches]       = useState<{ id: string; name: string }[]>([])
+  const [loading, setLoading]       = useState(true)
+  const [search, setSearch]         = useState('')
+  const [filterBatch, setFilterBatch]   = useState('')
   const [filterStatus, setFilterStatus] = useState('')
-  const [deleting, setDeleting] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [deleting, setDeleting]     = useState<string | null>(null)
+  const [statusUpdating, setStatusUpdating] = useState<string | null>(null)
+  const [message, setMessage]       = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [sortKey, setSortKey]       = useState<SortKey>('name')
+  const [sortDir, setSortDir]       = useState<SortDir>('asc')
 
   // Bulk select
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [selected, setSelected]     = useState<Set<string>>(new Set())
   const [bulkLoading, setBulkLoading] = useState(false)
   const [showBulkMenu, setShowBulkMenu] = useState(false)
 
   // CSV import modal
-  const [showImport, setShowImport] = useState(false)
-  const [importMode, setImportMode] = useState<'append' | 'replace'>('append')
-  const [importFile, setImportFile] = useState<File | null>(null)
-  const [importPreview, setImportPreview] = useState<Record<string, string>[]>([])
-  const [importErrors, setImportErrors] = useState<string[]>([])
-  const [importing, setImporting] = useState(false)
+  const [showImport, setShowImport]         = useState(false)
+  const [importMode, setImportMode]         = useState<'append' | 'replace'>('append')
+  const [importFile, setImportFile]         = useState<File | null>(null)
+  const [importPreview, setImportPreview]   = useState<Record<string, string>[]>([])
+  const [importErrors, setImportErrors]     = useState<string[]>([])
+  const [importing, setImporting]           = useState(false)
   const [replaceConfirm, setReplaceConfirm] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -105,7 +110,26 @@ export default function StudentsListPage() {
     setLoading(false)
   }
 
-  // ─── Single delete ───────────────────────────────────────────────────────────
+  // ── Sort helper ─────────────────────────────────────────────────────────────
+  function handleSort(key: SortKey) {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(key); setSortDir('asc') }
+  }
+  function SortIcon({ col }: { col: SortKey }) {
+    if (sortKey !== col) return <span className="text-gray-300 ml-1">⇅</span>
+    return <span className="text-blue-500 ml-1">{sortDir === 'asc' ? '↑' : '↓'}</span>
+  }
+
+  // ── Inline status toggle ─────────────────────────────────────────────────────
+  async function handleStatusChange(id: string, status: string) {
+    setStatusUpdating(id)
+    const { error } = await supabase.from('students').update({ account_status: status }).eq('id', id)
+    if (error) showMsg('error', `Status update failed: ${error.message}`)
+    else setStudents(prev => prev.map(s => s.id === id ? { ...s, account_status: status } : s))
+    setStatusUpdating(null)
+  }
+
+  // ── Single delete ────────────────────────────────────────────────────────────
   async function handleDelete(id: string, name: string | null) {
     if (!confirm(`Delete "${name ?? 'this student'}"? This cannot be undone.`)) return
     setDeleting(id)
@@ -115,7 +139,7 @@ export default function StudentsListPage() {
     setDeleting(null)
   }
 
-  // ─── Bulk actions ─────────────────────────────────────────────────────────
+  // ── Bulk actions ─────────────────────────────────────────────────────────────
   function toggleSelect(id: string) {
     setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
   }
@@ -153,22 +177,15 @@ export default function StudentsListPage() {
     setShowBulkMenu(false)
   }
 
-  // ─── CSV Export ──────────────────────────────────────────────────────────────
+  // ── CSV Export ───────────────────────────────────────────────────────────────
   function exportCSV() {
     const rows = [CSV_HEADERS.join(',')]
     students.forEach(s => {
       rows.push([
-        s.student_code ?? '',
-        s.name ?? '',
-        s.batch_name ?? '',
-        s.admission_date ?? '',
-        s.phone ?? '',
-        s.gender ?? '',
-        s.dob ?? '',
-        s.address ?? '',
-        s.class_level ?? '',
-        s.stream ?? '',
-        s.school_name ?? '',
+        s.student_code ?? '', s.name ?? '', s.batch_name ?? '',
+        s.admission_date ?? '', s.phone ?? '', s.gender ?? '',
+        s.dob ?? '', s.address ?? '', s.class_level ?? '',
+        s.stream ?? '', s.school_name ?? '',
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
     })
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' })
@@ -178,7 +195,7 @@ export default function StudentsListPage() {
     URL.revokeObjectURL(url)
   }
 
-  // ─── CSV Import ──────────────────────────────────────────────────────────────
+  // ── CSV Import ───────────────────────────────────────────────────────────────
   function downloadTemplate() {
     const sample = [
       CSV_HEADERS.join(','),
@@ -244,18 +261,39 @@ export default function StudentsListPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return students.filter(s => {
+    let list = students.filter(s => {
       const matchSearch = !q || [s.name, s.student_code, s.login_email,
-        s.class_level?.toString(), s.stream, s.phone, s.batch_name
+        s.class_level?.toString(), s.stream, s.phone, s.batch_name, s.school_name,
       ].some(v => v?.toLowerCase().includes(q))
-      const matchBatch = !filterBatch || s.batch_id === filterBatch
+      const matchBatch  = !filterBatch  || s.batch_id === filterBatch
       const matchStatus = !filterStatus || s.account_status === filterStatus
       return matchSearch && matchBatch && matchStatus
     })
-  }, [students, search, filterBatch, filterStatus])
+    list = [...list].sort((a, b) => {
+      let av: any, bv: any
+      if (sortKey === 'name')           { av = a.name ?? ''; bv = b.name ?? '' }
+      else if (sortKey === 'class_level')    { av = a.class_level ?? 0; bv = b.class_level ?? 0 }
+      else if (sortKey === 'admission_date') { av = a.admission_date ?? ''; bv = b.admission_date ?? '' }
+      else                               { av = a.created_at; bv = b.created_at }
+      if (av < bv) return sortDir === 'asc' ? -1 : 1
+      if (av > bv) return sortDir === 'asc' ? 1 : -1
+      return 0
+    })
+    return list
+  }, [students, search, filterBatch, filterStatus, sortKey, sortDir])
 
-  const allSelected = filtered.length > 0 && selected.size === filtered.length
+  // Summary counts
+  const activeCount    = students.filter(s => (s.account_status ?? 'ACTIVE') === 'ACTIVE').length
+  const suspendedCount = students.filter(s => s.account_status === 'SUSPENDED').length
+  const leftCount      = students.filter(s => s.account_status === 'LEFT').length
+
+  const allSelected  = filtered.length > 0 && selected.size === filtered.length
   const someSelected = selected.size > 0
+
+  const closeImport = () => {
+    setShowImport(false); setImportFile(null); setImportPreview([])
+    setImportErrors([]); setReplaceConfirm('')
+  }
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
@@ -270,30 +308,57 @@ export default function StudentsListPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {/* CSV buttons */}
-          <button
-            onClick={exportCSV}
+          <button onClick={exportCSV}
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300
-                       bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition"
-          >
+                       bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
             ⬇ Export CSV
           </button>
-          <button
-            onClick={() => setShowImport(true)}
+          <button onClick={() => setShowImport(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300
-                       bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition"
-          >
+                       bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
             ⬆ Import CSV
           </button>
-          <Link
-            href="/dashboard/admin/students/create"
+          <Link href="/dashboard/admin/students/create"
             className="inline-flex items-center gap-2 px-4 py-2 bg-blue-700 text-white
-                       text-sm font-semibold rounded-lg hover:bg-blue-800 transition"
-          >
+                       text-sm font-semibold rounded-lg hover:bg-blue-800 transition">
             + Add Student
           </Link>
         </div>
       </div>
+
+      {/* ── Summary Bar ── */}
+      {!loading && students.length > 0 && (
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+            <p className="text-xs text-gray-500 font-medium">Total</p>
+            <p className="text-2xl font-bold text-gray-900 mt-0.5">{students.length}</p>
+          </div>
+          <div
+            onClick={() => setFilterStatus(filterStatus === 'ACTIVE' ? '' : 'ACTIVE')}
+            className={`bg-white border rounded-xl px-4 py-3 cursor-pointer transition hover:shadow-sm ${
+              filterStatus === 'ACTIVE' ? 'border-green-400 bg-green-50' : 'border-gray-200'
+            }`}>
+            <p className="text-xs text-green-600 font-medium">Active</p>
+            <p className="text-2xl font-bold text-green-700 mt-0.5">{activeCount}</p>
+          </div>
+          <div
+            onClick={() => setFilterStatus(filterStatus === 'SUSPENDED' ? '' : 'SUSPENDED')}
+            className={`bg-white border rounded-xl px-4 py-3 cursor-pointer transition hover:shadow-sm ${
+              filterStatus === 'SUSPENDED' ? 'border-red-400 bg-red-50' : 'border-gray-200'
+            }`}>
+            <p className="text-xs text-red-500 font-medium">Suspended</p>
+            <p className="text-2xl font-bold text-red-600 mt-0.5">{suspendedCount}</p>
+          </div>
+          <div
+            onClick={() => setFilterStatus(filterStatus === 'LEFT' ? '' : 'LEFT')}
+            className={`bg-white border rounded-xl px-4 py-3 cursor-pointer transition hover:shadow-sm ${
+              filterStatus === 'LEFT' ? 'border-gray-400 bg-gray-100' : 'border-gray-200'
+            }`}>
+            <p className="text-xs text-gray-500 font-medium">Left</p>
+            <p className="text-2xl font-bold text-gray-600 mt-0.5">{leftCount}</p>
+          </div>
+        </div>
+      )}
 
       {/* ── Message ── */}
       {message && (
@@ -310,48 +375,32 @@ export default function StudentsListPage() {
           <span className="text-sm font-medium text-blue-700">{selected.size} selected</span>
           <div className="flex-1" />
           <div className="relative">
-            <button
-              onClick={() => setShowBulkMenu(v => !v)}
-              disabled={bulkLoading}
-              className="px-3 py-1.5 text-sm font-medium bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
+            <button onClick={() => setShowBulkMenu(v => !v)} disabled={bulkLoading}
+              className="px-3 py-1.5 text-sm font-medium bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
               Bulk Actions ▾
             </button>
             {showBulkMenu && (
               <div className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden">
                 <button onClick={() => bulkSetStatus('ACTIVE')}
-                  className="w-full text-left px-4 py-2.5 text-sm text-green-700 hover:bg-green-50">
-                  ✓ Set Active
-                </button>
+                  className="w-full text-left px-4 py-2.5 text-sm text-green-700 hover:bg-green-50">✓ Set Active</button>
                 <button onClick={() => bulkSetStatus('SUSPENDED')}
-                  className="w-full text-left px-4 py-2.5 text-sm text-orange-700 hover:bg-orange-50">
-                  ⏸ Set Suspended
-                </button>
+                  className="w-full text-left px-4 py-2.5 text-sm text-orange-700 hover:bg-orange-50">⏸ Set Suspended</button>
                 <button onClick={() => bulkSetStatus('LEFT')}
-                  className="w-full text-left px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50">
-                  ↩ Set Left
-                </button>
+                  className="w-full text-left px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50">↩ Set Left</button>
                 <div className="border-t border-gray-100" />
                 <button onClick={bulkDelete}
-                  className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">
-                  🗑 Delete Selected
-                </button>
+                  className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">🗑 Delete Selected</button>
               </div>
             )}
           </div>
-          <button
-            onClick={() => setSelected(new Set())}
-            className="text-sm text-gray-500 hover:text-gray-700"
-          >
-            Clear
-          </button>
+          <button onClick={() => setSelected(new Set())} className="text-sm text-gray-500 hover:text-gray-700">Clear</button>
         </div>
       )}
 
       {/* ── Filters ── */}
       <div className="bg-white border border-gray-200 rounded-xl p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input type="text" placeholder="Search name, code, email, class…"
+          <input type="text" placeholder="Search name, code, email, school…"
             value={search} onChange={e => setSearch(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm
                        focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -403,11 +452,24 @@ export default function StudentsListPage() {
                       className="rounded border-gray-300 text-blue-600" />
                   </th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">#</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
+                  <th
+                    className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700"
+                    onClick={() => handleSort('name')}>
+                    Student <SortIcon col="name" />
+                  </th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Code</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Class / Stream</th>
+                  <th
+                    className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700"
+                    onClick={() => handleSort('class_level')}>
+                    Class <SortIcon col="class_level" />
+                  </th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Batch</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Login Email</th>
+                  <th
+                    className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700"
+                    onClick={() => handleSort('admission_date')}>
+                    Admitted <SortIcon col="admission_date" />
+                  </th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Login</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
@@ -415,50 +477,99 @@ export default function StudentsListPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {filtered.map((s, i) => (
-                  <tr key={s.id}
-                    className={`hover:bg-gray-50 transition-colors ${
-                      selected.has(s.id) ? 'bg-blue-50' : ''
-                    }`}>
+                  <tr key={s.id} className={`hover:bg-gray-50/70 transition-colors ${
+                    selected.has(s.id) ? 'bg-blue-50' : ''
+                  }`}>
                     <td className="px-4 py-3.5">
                       <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggleSelect(s.id)}
                         className="rounded border-gray-300 text-blue-600" />
                     </td>
                     <td className="px-4 py-3.5 text-sm text-gray-400">{i + 1}</td>
+
+                    {/* Student name + school */}
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-blue-100 text-blue-700
-                                        flex items-center justify-center text-xs font-semibold flex-shrink-0">
+                        <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+                          (s.account_status ?? 'ACTIVE') === 'ACTIVE'
+                            ? 'bg-blue-100 text-blue-700'
+                            : s.account_status === 'SUSPENDED'
+                            ? 'bg-red-100 text-red-600'
+                            : 'bg-gray-100 text-gray-500'
+                        }`}>
                           {s.name?.charAt(0).toUpperCase() ?? '?'}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{s.name ?? '—'}</p>
-                          <p className="text-xs text-gray-400">Added {new Date(s.created_at).toLocaleDateString('en-IN')}</p>
+                          <p className="text-sm font-medium text-gray-900 whitespace-nowrap">{s.name ?? '—'}</p>
+                          <p className="text-xs text-gray-400">{s.school_name ?? s.login_email ?? '—'}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-sm text-gray-600 font-mono">{s.student_code ?? '—'}</td>
-                    <td className="px-4 py-3.5 text-sm text-gray-600">
-                      {s.class_level ? `Class ${s.class_level}` : '—'}{s.stream ? ` / ${s.stream}` : ''}
+
+                    <td className="px-4 py-3.5 text-sm text-gray-600 font-mono whitespace-nowrap">{s.student_code ?? '—'}</td>
+
+                    {/* Class / Stream */}
+                    <td className="px-4 py-3.5 text-sm text-gray-600 whitespace-nowrap">
+                      {s.class_level ? `Cl. ${s.class_level === 13 ? 'Dropper' : s.class_level}` : '—'}
+                      {s.stream ? <span className="text-gray-400"> / {s.stream}</span> : null}
                     </td>
-                    <td className="px-4 py-3.5 text-sm text-gray-600">{s.batch_name ?? '—'}</td>
-                    <td className="px-4 py-3.5 text-sm text-gray-600">{s.login_email ?? '—'}</td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border
-                        ${STATUS_COLORS[s.account_status ?? 'ACTIVE'] ?? STATUS_COLORS.ACTIVE}`}>
-                        {s.account_status ?? 'ACTIVE'}
-                      </span>
+
+                    <td className="px-4 py-3.5 text-sm text-gray-600 whitespace-nowrap">{s.batch_name ?? '—'}</td>
+
+                    {/* Admitted date */}
+                    <td className="px-4 py-3.5 text-sm text-gray-500 whitespace-nowrap">
+                      {s.admission_date
+                        ? new Date(s.admission_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
+                        : '—'}
                     </td>
+
+                    {/* Contact — clickable phone + WhatsApp */}
                     <td className="px-4 py-3.5">
-                      <span className={`inline-block h-2 w-2 rounded-full ${
-                        s.is_login_enabled ? 'bg-green-500' : 'bg-gray-300'
-                      }`} />
+                      <div className="flex flex-col gap-0.5">
+                        {s.phone ? (
+                          <a href={`tel:${s.phone}`}
+                             className="text-xs text-blue-600 hover:underline whitespace-nowrap">📞 {s.phone}</a>
+                        ) : <span className="text-xs text-gray-400">—</span>}
+                        {s.parent_phone_whatsapp && (
+                          <a href={`https://wa.me/91${s.parent_phone_whatsapp.replace(/\D/g, '')}`}
+                             target="_blank" rel="noopener noreferrer"
+                             className="text-xs text-green-600 hover:underline whitespace-nowrap">💬 {s.parent_phone_whatsapp}</a>
+                        )}
+                      </div>
                     </td>
+
+                    {/* Inline status dropdown */}
                     <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-3">
+                      <select
+                        value={s.account_status ?? 'ACTIVE'}
+                        disabled={statusUpdating === s.id}
+                        onChange={e => handleStatusChange(s.id, e.target.value)}
+                        className={`text-xs font-medium border rounded-full px-2 py-0.5 focus:outline-none
+                          focus:ring-2 focus:ring-blue-400 cursor-pointer transition disabled:opacity-50 ${
+                            STATUS_COLORS[s.account_status ?? 'ACTIVE'] ?? STATUS_COLORS.ACTIVE
+                          }`}>
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="SUSPENDED">SUSPENDED</option>
+                        <option value="LEFT">LEFT</option>
+                      </select>
+                    </td>
+
+                    {/* Login enabled dot */}
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`inline-block h-2 w-2 rounded-full ${
+                          s.is_login_enabled ? 'bg-green-500' : 'bg-gray-300'
+                        }`} />
+                        <span className="text-xs text-gray-400">{s.is_login_enabled ? 'On' : 'Off'}</span>
+                      </div>
+                    </td>
+
+                    {/* Actions */}
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center justify-end gap-2">
                         <Link href={`/dashboard/admin/students/${s.id}/edit`}
                           className="text-xs text-blue-600 hover:underline font-medium">Edit</Link>
-                        <Link href={`/dashboard/admin/students/${s.id}/performance`}
-                          className="text-xs text-purple-600 hover:underline font-medium">Performance</Link>
+                        <Link href={`/dashboard/admin/student-accounts?search=${encodeURIComponent(s.login_email ?? s.name ?? '')}`}
+                          className="text-xs text-violet-600 hover:underline font-medium">Account</Link>
                         <button onClick={() => handleDelete(s.id, s.name)}
                           disabled={deleting === s.id}
                           className="text-xs text-red-500 hover:underline font-medium disabled:opacity-50">
@@ -481,15 +592,13 @@ export default function StudentsListPage() {
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">Import Students from CSV</h2>
-                <p className="text-sm text-gray-500 mt-0.5">Upload a CSV file to add or replace students</p>
+                <p className="text-sm text-gray-500 mt-0.5">Upload a CSV to add or replace students</p>
               </div>
-              <button onClick={() => { setShowImport(false); setImportFile(null); setImportPreview([]); setImportErrors([]); setReplaceConfirm('') }}
-                className="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+              <button onClick={closeImport} className="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
             </div>
-
             <div className="px-6 py-5 space-y-5">
 
-              {/* Template download */}
+              {/* Template */}
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-start gap-3">
                 <span className="text-2xl">📋</span>
                 <div className="flex-1">
@@ -516,7 +625,7 @@ export default function StudentsListPage() {
                     <input type="radio" name="mode" value="append" checked={importMode === 'append'}
                       onChange={() => setImportMode('append')} className="sr-only" />
                     <span className="font-semibold text-sm text-gray-900">➕ Add / Update</span>
-                    <span className="text-xs text-gray-500">Adds new students. Updates existing ones by student_code. Safe — no data deleted.</span>
+                    <span className="text-xs text-gray-500">Adds new students. Updates existing ones by student_code. Safe.</span>
                   </label>
                   <label className={`flex flex-col gap-1 p-4 border-2 rounded-xl cursor-pointer transition ${
                     importMode === 'replace' ? 'border-red-500 bg-red-50' : 'border-gray-200 hover:border-gray-300'
@@ -529,60 +638,44 @@ export default function StudentsListPage() {
                 </div>
               </div>
 
-              {/* Replace confirmation */}
               {importMode === 'replace' && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-4">
                   <p className="text-sm font-semibold text-red-700 mb-2">⚠️ Danger Zone</p>
                   <p className="text-xs text-red-600 mb-3">
-                    This will permanently delete ALL {students.length} existing students and import fresh from the CSV.
-                    This action cannot be undone.
+                    This will permanently delete ALL {students.length} existing students. Cannot be undone.
                   </p>
-                  <input
-                    type="text"
-                    placeholder='Type REPLACE to confirm'
-                    value={replaceConfirm}
-                    onChange={e => setReplaceConfirm(e.target.value)}
+                  <input type="text" placeholder="Type REPLACE to confirm"
+                    value={replaceConfirm} onChange={e => setReplaceConfirm(e.target.value)}
                     className="w-full px-3 py-2 border border-red-300 rounded-lg text-sm
-                               focus:outline-none focus:ring-2 focus:ring-red-400"
-                  />
+                               focus:outline-none focus:ring-2 focus:ring-red-400" />
                 </div>
               )}
 
-              {/* File upload */}
               <div>
                 <p className="text-sm font-semibold text-gray-700 mb-2">Select CSV File</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".csv,text/csv"
+                <input ref={fileInputRef} type="file" accept=".csv,text/csv"
                   onChange={handleFileChange}
                   className="block w-full text-sm text-gray-600
                              file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0
                              file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700
-                             hover:file:bg-blue-100"
-                />
+                             hover:file:bg-blue-100" />
               </div>
 
-              {/* Preview */}
               {importPreview.length > 0 && (
                 <div>
                   <p className="text-sm font-semibold text-gray-700 mb-2">Preview (first {importPreview.length} rows)</p>
                   <div className="overflow-x-auto border border-gray-200 rounded-xl">
                     <table className="min-w-full text-xs">
                       <thead className="bg-gray-50">
-                        <tr>
-                          {Object.keys(importPreview[0]).map(h => (
-                            <th key={h} className="px-3 py-2 text-left font-semibold text-gray-500">{h}</th>
-                          ))}
-                        </tr>
+                        <tr>{Object.keys(importPreview[0]).map(h => (
+                          <th key={h} className="px-3 py-2 text-left font-semibold text-gray-500">{h}</th>
+                        ))}</tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
                         {importPreview.map((row, i) => (
-                          <tr key={i}>
-                            {Object.values(row).map((v, j) => (
-                              <td key={j} className="px-3 py-2 text-gray-700">{v || '—'}</td>
-                            ))}
-                          </tr>
+                          <tr key={i}>{Object.values(row).map((v, j) => (
+                            <td key={j} className="px-3 py-2 text-gray-700">{v || '—'}</td>
+                          ))}</tr>
                         ))}
                       </tbody>
                     </table>
@@ -590,33 +683,25 @@ export default function StudentsListPage() {
                 </div>
               )}
 
-              {/* Errors */}
               {importErrors.length > 0 && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-4">
                   <p className="text-sm font-semibold text-red-700 mb-2">Errors found:</p>
                   <ul className="space-y-1">
-                    {importErrors.map((e, i) => (
-                      <li key={i} className="text-xs text-red-600">• {e}</li>
-                    ))}
+                    {importErrors.map((e, i) => <li key={i} className="text-xs text-red-600">• {e}</li>)}
                   </ul>
                 </div>
               )}
 
-              {/* Actions */}
               <div className="flex justify-end gap-3 pt-2">
-                <button
-                  onClick={() => { setShowImport(false); setImportFile(null); setImportPreview([]); setImportErrors([]); setReplaceConfirm('') }}
-                  className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
-                >
+                <button onClick={closeImport}
+                  className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
                   Cancel
                 </button>
-                <button
-                  onClick={handleImport}
+                <button onClick={handleImport}
                   disabled={!importFile || importing || (importMode === 'replace' && replaceConfirm !== 'REPLACE')}
                   className="px-5 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg
-                             hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                >
-                  {importing ? 'Importing…' : `Import ${importMode === 'replace' ? '(Replace All)' : ''}`}
+                             hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                  {importing ? 'Importing…' : `Import${importMode === 'replace' ? ' (Replace All)' : ''}`}
                 </button>
               </div>
             </div>
