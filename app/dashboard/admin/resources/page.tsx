@@ -54,10 +54,11 @@ export default function AdminResourcesPage() {
   const [loading,   setLoading]   = useState(true)
   const [toast,     setToast]     = useState<{msg:string;ok:boolean}|null>(null)
 
-  const [showUpload, setShowUpload] = useState(false)
-  const [uploading,  setUploading]  = useState(false)
-  const [uploadPct,  setUploadPct]  = useState(0)
-  const [dragOver,   setDragOver]   = useState(false)
+  const [showUpload,   setShowUpload]   = useState(false)
+  const [uploading,    setUploading]    = useState(false)
+  // 'idle' | 'uploading' | 'done'
+  const [uploadStage, setUploadStage]   = useState<'idle'|'uploading'|'done'>('idle')
+  const [dragOver,    setDragOver]      = useState(false)
   const [upForm, setUpForm] = useState({ title:'', description:'', folder_id:'', file: null as File|null })
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -99,7 +100,7 @@ export default function AdminResourcesPage() {
 
   function toast_(msg:string, ok=true){ setToast({msg,ok}); setTimeout(()=>setToast(null),4000) }
 
-  /* ─── Folder CRUD via API routes ─── */
+  /* ─── Folder CRUD ─── */
   async function createFolder() {
     if (!newFolderName.trim()) return
     setSavingFolder(true)
@@ -145,7 +146,7 @@ export default function AdminResourcesPage() {
     await loadAll()
   }
 
-  /* ─── Upload via API route ─── */
+  /* ─── Upload ─── */
   function pickFile(f: File) {
     setUpForm(p=>({...p, file:f, title: p.title||f.name.replace(/\.[^.]+$/,'')}))
   }
@@ -154,7 +155,9 @@ export default function AdminResourcesPage() {
     if (!upForm.file)         { toast_('Please select a file.', false); return }
     if (!upForm.title.trim()) { toast_('Title is required.', false); return }
     if (!upForm.folder_id)    { toast_('Please choose a folder.', false); return }
-    setUploading(true); setUploadPct(0)
+
+    setUploading(true)
+    setUploadStage('uploading')
 
     const folder   = folders.find(f=>f.id===upForm.folder_id)
     const formData = new FormData()
@@ -164,27 +167,25 @@ export default function AdminResourcesPage() {
     formData.append('folder_id',   upForm.folder_id)
     formData.append('batch_id',    folder?.batch_id ?? '')
 
-    // Simulated progress
-    const t = setInterval(()=>setUploadPct(p=>Math.min(p+10,88)),200)
-
     const res  = await fetch('/api/admin/resources/upload', { method: 'POST', body: formData })
     const json = await res.json()
-    clearInterval(t); setUploadPct(100)
 
     if (!res.ok) {
       toast_(`Upload failed: ${json.error}`, false)
+      setUploadStage('idle')
     } else {
+      setUploadStage('done')
       toast_(`✅ "${upForm.title}" uploaded`)
       setUpForm({title:'',description:'',folder_id:'',file:null})
-      setShowUpload(false)
       if (fileRef.current) fileRef.current.value=''
       await loadAll()
+      // brief flash of "done" then close panel
+      setTimeout(()=>{ setShowUpload(false); setUploadStage('idle') }, 800)
     }
-    setTimeout(()=>setUploadPct(0),600)
     setUploading(false)
   }
 
-  /* ─── Delete single via API route ─── */
+  /* ─── Delete ─── */
   async function handleDelete(r: ResourceRow) {
     if (!confirm(`Delete "${r.title}"? This is permanent.`)) return
     setDeleting(r.id)
@@ -199,7 +200,6 @@ export default function AdminResourcesPage() {
     setDeleting(null)
   }
 
-  /* ─── Bulk delete via API route ─── */
   async function handleBulkDelete() {
     if (!confirm(`Delete ${selected.size} file(s)? This is permanent.`)) return
     setBulkDel(true)
@@ -216,7 +216,6 @@ export default function AdminResourcesPage() {
     await loadAll()
   }
 
-  /* ─── Rename title via API route ─── */
   async function handleRename(id:string) {
     if (!renameTitle.trim()) return
     const res  = await fetch('/api/admin/resources/rename', {
@@ -230,7 +229,6 @@ export default function AdminResourcesPage() {
     setRenaming(null)
   }
 
-  /* ─── Download (signed URL — read-only, anon client is fine) ─── */
   async function handleDownload(r: ResourceRow) {
     const { data } = await supabase.storage.from(BUCKET).createSignedUrl(r.file_path, 120)
     if (data?.signedUrl) window.open(data.signedUrl,'_blank')
@@ -265,7 +263,7 @@ export default function AdminResourcesPage() {
     <div className="space-y-5 max-w-7xl">
 
       {toast && (
-        <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-semibold animate-in fade-in ${
+        <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-semibold ${
           toast.ok ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
         }`}>{toast.msg}</div>
       )}
@@ -377,16 +375,21 @@ export default function AdminResourcesPage() {
         <div className="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold text-gray-900">↑ Upload File</h2>
-            <button onClick={()=>setShowUpload(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+            <button onClick={()=>{ setShowUpload(false); setUploadStage('idle') }}
+              className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
           </div>
           <form onSubmit={handleUpload} className="space-y-4">
+            {/* Drag-drop zone */}
             <div
               onDragOver={e=>{e.preventDefault();setDragOver(true)}}
               onDragLeave={()=>setDragOver(false)}
               onDrop={e=>{ e.preventDefault(); setDragOver(false); const f=e.dataTransfer.files[0]; if(f) pickFile(f) }}
-              onClick={()=>fileRef.current?.click()}
-              className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition ${
-                dragOver?'border-blue-500 bg-blue-50':upForm.file?'border-green-400 bg-green-50':'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
+              onClick={()=>!uploading&&fileRef.current?.click()}
+              className={`border-2 border-dashed rounded-xl p-8 text-center transition ${
+                uploading ? 'cursor-not-allowed opacity-60' :
+                dragOver ? 'border-blue-500 bg-blue-50 cursor-pointer' :
+                upForm.file ? 'border-green-400 bg-green-50 cursor-pointer' :
+                'border-gray-300 hover:border-blue-400 hover:bg-gray-50 cursor-pointer'
               }`}>
               <input type="file" ref={fileRef} className="hidden"
                 onChange={e=>{ const f=e.target.files?.[0]; if(f) pickFile(f) }}/>
@@ -404,11 +407,26 @@ export default function AdminResourcesPage() {
                 </div>
               )}
             </div>
-            {uploading && (
-              <div className="w-full bg-gray-100 rounded-full h-2">
-                <div className="bg-blue-600 h-2 rounded-full transition-all duration-200" style={{width:`${uploadPct}%`}}/>
+
+            {/* ── Honest upload progress ── */}
+            {uploadStage !== 'idle' && (
+              <div className="space-y-1.5">
+                <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                  {uploadStage === 'uploading' ? (
+                    /* indeterminate shimmer — no fake % */
+                    <div className="h-2 rounded-full bg-blue-600 animate-[indeterminate_1.4s_ease-in-out_infinite]"
+                         style={{width:'40%', animation:'indeterminate 1.4s ease-in-out infinite'}}/>
+                  ) : (
+                    /* done — full green bar */
+                    <div className="h-2 rounded-full bg-emerald-500 w-full transition-all duration-300"/>
+                  )}
+                </div>
+                <p className="text-xs text-center text-gray-500">
+                  {uploadStage === 'uploading' ? 'Uploading… please wait' : '✅ Upload complete!'}
+                </p>
               </div>
             )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-500 mb-1">Title *</label>
@@ -440,7 +458,7 @@ export default function AdminResourcesPage() {
             <div className="flex justify-end">
               <button type="submit" disabled={uploading}
                 className="px-6 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 transition flex items-center gap-2">
-                {uploading ? <><Spin/> Uploading {uploadPct}%…</> : '↑ Upload'}
+                {uploading ? <><Spin/> Uploading…</> : '↑ Upload'}
               </button>
             </div>
           </form>
@@ -562,6 +580,15 @@ export default function AdminResourcesPage() {
           )}
         </div>
       </div>
+
+      {/* Tailwind keyframe for indeterminate bar */}
+      <style>{`
+        @keyframes indeterminate {
+          0%   { transform: translateX(-100%); width: 40%; }
+          50%  { width: 60%; }
+          100% { transform: translateX(280%); width: 40%; }
+        }
+      `}</style>
     </div>
   )
 }
