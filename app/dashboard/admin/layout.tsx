@@ -8,42 +8,37 @@ import Sidebar, { NavItem } from '@/components/layout/Sidebar'
 
 const supabase = createClient()
 
-const ADMIN_NAV: NavItem[] = [
-  { href: '/dashboard/admin',                  label: 'Dashboard',       icon: '▦'  },
-  { href: '/dashboard/admin/students',         label: 'Students',        icon: '🎓' },
-  { href: '/dashboard/admin/batches',          label: 'Batches',         icon: '📚' },
-  { href: '/dashboard/admin/attendance',       label: 'Attendance',      icon: '✅' },
-  { href: '/dashboard/admin/exams',            label: 'Exams & Results', icon: '📝' },
-  { href: '/dashboard/admin/fees',             label: 'Fees',            icon: '💰' },
-  { href: '/dashboard/admin/timetable',        label: 'Timetable',       icon: '🗓️' },
-  { href: '/dashboard/admin/announcements',    label: 'Announcements',   icon: '📢' },
-  { href: '/dashboard/admin/resources',        label: 'Resources',       icon: '📁' },
-  { href: '/dashboard/admin/student-accounts', label: 'Accounts',        icon: '👤' },
-  { href: '/dashboard/admin/subjects',         label: 'Subjects',        icon: '📖' },
-  { href: '/dashboard/admin/settings',         label: 'Settings',        icon: '⚙️' },
-]
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { config, user } = useGlobalConfig()
 
-  const [adminName,     setAdminName]     = useState(user?.name ?? '')
-  const [sidebarOpen,   setSidebarOpen]   = useState(false)
-  const [signingOut,    setSigningOut]    = useState(false)
-  // Block children from mounting until we have a confirmed session.
-  // Without this, every 'use client' page that queries on mount runs as
-  // anon on Vercel (cookies not yet hydrated) → RLS returns 0 rows.
-  const [sessionReady,  setSessionReady]  = useState(false)
+  const [adminName,    setAdminName]    = useState(user?.name ?? '')
+  const [sidebarOpen,  setSidebarOpen]  = useState(false)
+  const [signingOut,   setSigningOut]   = useState(false)
+  const [sessionReady, setSessionReady] = useState(false)
 
   const instituteName = config?.name     ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
+  // Build nav dynamically from feature flags
+  const ADMIN_NAV: NavItem[] = [
+    { href: '/dashboard/admin',                  label: 'Dashboard',       icon: '▦'  },
+    { href: '/dashboard/admin/students',         label: 'Students',        icon: '🎓' },
+    { href: '/dashboard/admin/batches',          label: 'Batches',         icon: '📚' },
+    ...(config?.feature_attendance !== false    ? [{ href: '/dashboard/admin/attendance',    label: 'Attendance',      icon: '✅' }] : []),
+    ...(config?.feature_exams !== false         ? [{ href: '/dashboard/admin/exams',         label: 'Exams & Results', icon: '📝' }] : []),
+    ...(config?.feature_fees !== false          ? [{ href: '/dashboard/admin/fees',          label: 'Fees',            icon: '💰' }] : []),
+    ...(config?.feature_timetable !== false     ? [{ href: '/dashboard/admin/timetable',     label: 'Timetable',       icon: '🗓️' }] : []),
+    ...(config?.feature_announcements !== false ? [{ href: '/dashboard/admin/announcements', label: 'Announcements',   icon: '📢' }] : []),
+    ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',     label: 'Resources',       icon: '📁' }] : []),
+    { href: '/dashboard/admin/student-accounts', label: 'Accounts',        icon: '👤' },
+    { href: '/dashboard/admin/subjects',         label: 'Subjects',        icon: '📖' },
+    { href: '/dashboard/admin/settings',         label: 'Settings',        icon: '⚙️' },
+  ]
+
   useEffect(() => {
     async function boot() {
-      // 1. Confirm session exists (hydrates cookies → sets authenticated role)
       const { data: { session } } = await supabase.auth.getSession()
       setSessionReady(!!session)
-
-      // 2. Resolve admin display name
       if (user?.name) { setAdminName(user.name); return }
       if (!session?.user) return
       const { data } = await supabase
@@ -58,13 +53,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   async function handleSignOut() {
     setSigningOut(true)
-    // Use server-side signout to properly clear sb-* cookies on Vercel.
-    // Browser-only supabase.auth.signOut() does not clear server cookies.
     try {
       await fetch('/api/auth/signout?type=admin', { method: 'POST' })
-    } catch (_) {
-      // ignore — redirect regardless
-    }
+    } catch (_) {}
     window.location.href = '/login'
   }
 
@@ -83,29 +74,39 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Maintenance Mode Banner */}
+        {config?.maintenance_mode && (
+          <div className="flex items-center justify-center gap-2 px-4 py-2 bg-amber-500 text-white text-xs font-medium">
+            <span>⚠️</span>
+            <span>Maintenance Mode is ON — students cannot access the portal.</span>
+          </div>
+        )}
+
         {/* Topbar */}
-        <header className="flex items-center justify-between
-                           px-4 lg:px-6 py-4
-                           bg-white border-b border-gray-200 flex-shrink-0">
+        <header className="flex items-center justify-between px-4 lg:px-6 py-4 bg-white border-b border-gray-200 flex-shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition"
             aria-label="Open menu"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
           <div className="hidden lg:block" />
-          <span className="text-sm text-gray-500">
-            Welcome, <span className="font-medium text-gray-900">{adminName || 'Admin'}</span>
-          </span>
+          <div className="flex items-center gap-3">
+            {config?.admission_open && (
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
+                🟢 Admissions Open
+              </span>
+            )}
+            <span className="text-sm text-gray-500">
+              Welcome, <span className="font-medium text-gray-900">{adminName || 'Admin'}</span>
+            </span>
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 lg:px-6 py-6">
-          {/* Only render page content once session is confirmed.
-              This prevents all child pages from querying as anon on Vercel. */}
           {sessionReady ? children : (
             <div className="flex items-center justify-center h-full">
               <div className="flex flex-col items-center gap-3 text-gray-400">

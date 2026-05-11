@@ -1,7 +1,4 @@
 // app/dashboard/student/layout.tsx
-// Auth is already enforced by middleware.ts — this layout only handles
-// the student UI shell. On mount it fetches student name + checks
-// must_change_password and account_status for UX-level enforcement.
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -11,17 +8,6 @@ import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
-
-const NAV = [
-  { href: '/dashboard/student',                 label: 'Home',        icon: '🏠' },
-  { href: '/dashboard/student/attendance',      label: 'Attendance',  icon: '📅' },
-  { href: '/dashboard/student/exams',           label: 'Exams',       icon: '📝' },
-  { href: '/dashboard/student/fees',            label: 'Fees',        icon: '💳' },
-  { href: '/dashboard/student/timetable',       label: 'Timetable',   icon: '🗓' },
-  { href: '/dashboard/student/resources',       label: 'Resources',   icon: '📚' },
-  { href: '/dashboard/student/announcements',   label: 'Notices',     icon: '📢' },
-  { href: '/dashboard/student/change-password', label: 'Password',    icon: '🔑' },
-]
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   const router   = useRouter()
@@ -34,7 +20,25 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
   const instituteName = config?.name ?? 'Institute'
 
+  // Build nav from feature flags — always include core items
+  const NAV = [
+    { href: '/dashboard/student',                 label: 'Home',        icon: '🏠',  show: true },
+    { href: '/dashboard/student/attendance',      label: 'Attendance',  icon: '📅',  show: config?.feature_attendance !== false },
+    { href: '/dashboard/student/exams',           label: 'Exams',       icon: '📝',  show: config?.feature_exams !== false },
+    { href: '/dashboard/student/fees',            label: 'Fees',        icon: '💳',  show: config?.feature_fees !== false },
+    { href: '/dashboard/student/timetable',       label: 'Timetable',   icon: '🗓',  show: config?.feature_timetable !== false },
+    { href: '/dashboard/student/resources',       label: 'Resources',   icon: '📚',  show: config?.feature_resources !== false },
+    { href: '/dashboard/student/announcements',   label: 'Notices',     icon: '📢',  show: config?.feature_announcements !== false },
+    { href: '/dashboard/student/change-password', label: 'Password',    icon: '🔑',  show: true },
+  ].filter(item => item.show)
+
   useEffect(() => {
+    // Maintenance mode: redirect students away
+    if (config && config.maintenance_mode) {
+      window.location.href = '/maintenance'
+      return
+    }
+
     async function load() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { window.location.href = '/login/student'; return }
@@ -53,10 +57,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
         return
       }
 
-      if (
-        studentRow.must_change_password &&
-        pathname !== '/dashboard/student/change-password'
-      ) {
+      if (studentRow.must_change_password && pathname !== '/dashboard/student/change-password') {
         router.replace('/dashboard/student/change-password')
         return
       }
@@ -65,13 +66,10 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       setReady(true)
     }
     load()
-  }, [pathname, router])
+  }, [pathname, router, config])
 
-  // ── Server-side signout: clears sb-* cookies on Vercel properly ──
   async function handleSignOut() {
-    try {
-      await fetch('/api/auth/signout?type=student', { method: 'POST' })
-    } catch (_) {}
+    try { await fetch('/api/auth/signout?type=student', { method: 'POST' }) } catch (_) {}
     window.location.href = '/login/student'
   }
 
@@ -83,97 +81,80 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
     )
   }
 
+  const secondaryColor = config?.secondary_color ?? '#059669'
+
   return (
     <div className="min-h-screen bg-gray-50 flex">
 
-      {/* ── Desktop Sidebar ── */}
-      <aside className="hidden lg:flex flex-col w-56 bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-30">
-        <div className="px-5 py-4 border-b border-gray-100">
-          <p className="text-sm font-bold text-gray-900 truncate">{instituteName}</p>
-          <p className="text-xs text-gray-400 mt-0.5">Student Portal</p>
-        </div>
-        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5">
-          {NAV.map(item => {
-            const active = item.href === '/dashboard/student'
-              ? pathname === item.href
-              : pathname.startsWith(item.href)
-            return (
-              <Link key={item.href} href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition font-medium
-                  ${active ? 'bg-teal-50 text-teal-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}>
-                <span className="text-base">{item.icon}</span>
-                {item.label}
-              </Link>
-            )
-          })}
-        </nav>
-        <div className="px-4 py-4 border-t border-gray-100">
-          <p className="text-xs font-semibold text-gray-800 truncate">{studentName}</p>
-          <p className="text-xs text-gray-400 mb-3">Student</p>
-          <button onClick={handleSignOut}
-            className="w-full text-xs text-gray-500 hover:text-red-600 text-left transition font-medium">
-            Sign out →
-          </button>
-        </div>
-      </aside>
-
-      {/* ── Mobile Header ── */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 bg-white border-b border-gray-200
-                      flex items-center justify-between px-4 h-14">
-        <p className="text-sm font-bold text-gray-900 truncate max-w-[60%]">{instituteName}</p>
-        <button onClick={() => setMobileOpen(v => !v)}
-          className="p-2 rounded-lg hover:bg-gray-100 transition">
-          {mobileOpen ? (
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          ) : (
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 12h18M3 6h18M3 18h18" />
-            </svg>
-          )}
-        </button>
-      </div>
-
-      {/* ── Mobile Drawer ── */}
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-30 bg-black/20" onClick={() => setMobileOpen(false)}>
-          <div className="absolute left-0 top-14 bottom-0 w-64 bg-white border-r border-gray-200 flex flex-col"
-            onClick={e => e.stopPropagation()}>
-            <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5">
-              {NAV.map(item => {
-                const active = item.href === '/dashboard/student'
-                  ? pathname === item.href
-                  : pathname.startsWith(item.href)
-                return (
-                  <Link key={item.href} href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition font-medium
-                      ${active ? 'bg-teal-50 text-teal-700' : 'text-gray-600 hover:bg-gray-100'}`}>
-                    <span className="text-base">{item.icon}</span>
-                    {item.label}
-                  </Link>
-                )
-              })}
-            </nav>
-            <div className="px-4 py-4 border-t border-gray-100">
-              <p className="text-xs font-semibold text-gray-800">{studentName}</p>
-              <button onClick={handleSignOut} className="text-xs text-red-500 mt-2 font-medium">
-                Sign out →
-              </button>
-            </div>
+      {/* ── Marquee ── */}
+      {config?.marquee_enabled && config?.marquee_text && (
+        <div className="fixed top-0 inset-x-0 z-50 bg-teal-700 text-white text-xs py-1 overflow-hidden">
+          <div className="whitespace-nowrap animate-marquee inline-block px-4">
+            {config.marquee_text}
           </div>
         </div>
       )}
 
-      {/* ── Main Content ── */}
-      <main className="flex-1 lg:ml-56">
-        <div className="pt-14 lg:pt-0">
-          <div className="px-4 sm:px-6 lg:px-8 py-6">
-            {children}
-          </div>
+      {/* ── Portal Notice Banner ── */}
+      {config?.student_portal_notice && (
+        <div
+          className="fixed top-0 inset-x-0 z-40 flex items-center justify-center gap-2 px-4 py-1.5 text-white text-xs font-medium"
+          style={{ background: secondaryColor, top: config?.marquee_enabled ? '24px' : '0' }}>
+          <span>📢</span>
+          <span>{config.student_portal_notice}</span>
         </div>
-      </main>
-    </div>
-  )
-}
+      )}
+
+      {/* Calculate banner offset so content isn't hidden */}
+      {(() => {
+        const bannerOffset =
+          (config?.marquee_enabled && config?.marquee_text ? 24 : 0) +
+          (config?.student_portal_notice ? 28 : 0)
+
+        return (
+          <>
+            {/* ── Desktop Sidebar ── */}
+            <aside
+              className="hidden lg:flex flex-col w-56 bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-30"
+              style={{ top: bannerOffset }}
+            >
+              <div className="px-5 py-4 border-b border-gray-100">
+                {config?.logo_url ? (
+                  <img src={config.logo_url} alt={instituteName} className="h-8 w-auto object-contain mb-1" />
+                ) : null}
+                <p className="text-sm font-bold text-gray-900 truncate">{instituteName}</p>
+                <p className="text-xs text-gray-400 mt-0.5">Student Portal</p>
+              </div>
+              <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5">
+                {NAV.map(item => {
+                  const active = item.href === '/dashboard/student'
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href)
+                  return (
+                    <Link key={item.href} href={item.href}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition font-medium
+                        ${active ? 'text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+                      style={active ? { background: secondaryColor } : {}}>
+                      <span className="text-base">{item.icon}</span>
+                      {item.label}
+                    </Link>
+                  )
+                })}
+              </nav>
+              <div className="px-4 py-4 border-t border-gray-100">
+                <p className="text-xs font-semibold text-gray-800 truncate">{studentName}</p>
+                <p className="text-xs text-gray-400 mb-3">Student</p>
+                <button onClick={handleSignOut}
+                  className="w-full text-xs text-gray-500 hover:text-red-600 text-left transition font-medium">
+                  Sign out →
+                </button>
+              </div>
+            </aside>
+
+            {/* ── Mobile Header ── */}
+            <div
+              className="lg:hidden fixed inset-x-0 z-40 bg-white border-b border-gray-200 flex items-center justify-between px-4 h-14"
+              style={{ top: bannerOffset }}
+            >
+              <p className="text-sm font-bold text-gray-900 truncate max-w-[60%]">{instituteName}</p>
+  
