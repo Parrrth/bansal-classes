@@ -1,58 +1,86 @@
 // app/page.tsx
 // Public landing page — no auth required. Always shown at /.
-// Logged-in users use the nav buttons to reach their dashboard.
+// Every visible string comes from tenant_settings via GlobalConfigContext.
 'use client'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-const FEATURES = [
-  {
-    icon: '✅',
-    title: 'Attendance Tracking',
-    desc: 'Mark daily attendance batch-wise. Students see their own record in real time.',
-  },
-  {
-    icon: '📝',
-    title: 'Exams & Results',
-    desc: 'Create multi-subject exams, enter marks, upload via CSV. Students view performance charts.',
-  },
-  {
-    icon: '💰',
-    title: 'Fee Management',
-    desc: 'Track installments, due dates, and payment status for every student.',
-  },
-  {
-    icon: '🗓️',
-    title: 'Timetable',
-    desc: 'Publish weekly schedules per batch. Always visible to students and staff.',
-  },
-  {
-    icon: '📁',
-    title: 'Study Resources',
-    desc: 'Upload PDFs, notes, and study material. Students download anytime.',
-  },
-  {
-    icon: '📢',
-    title: 'Announcements',
-    desc: 'Post notices and updates instantly. Every student sees them on their dashboard.',
-  },
-]
-
 export default function LandingPage() {
   const { config } = useGlobalConfig()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  const name       = config?.name       ?? 'Institute'
-  const logoUrl    = config?.logo_url   ?? null
-  const address    = config?.address    ?? null
-  const phone      = config?.phone      ?? null
-  const email      = config?.email      ?? null
-  const website    = config?.website    ?? null
-  const footerText = config?.footer_text ?? null
-  const color      = config?.primary_color ?? '#1d4ed8'
+  // ── Pull every value from DB-backed config ──────────────────────────────
+  const name        = config?.name              ?? 'Institute'
+  const tagline     = config?.tagline           ?? null
+  const logoUrl     = config?.logo_url          ?? null
+  const address     = config?.address           ?? null
+  const phone       = config?.phone             ?? null
+  const email       = config?.email             ?? null
+  const website     = config?.website           ?? null
+  const footerText  = config?.footer_text       ?? null
+  const aboutText   = config?.about_text        ?? null
+  const color       = config?.primary_color     ?? '#01696f'
+  const secondary   = config?.secondary_color   ?? '#059669'
+
+  // Landing hero — uses settings values, falls back to sensible defaults
+  const heroTitle    = config?.landing_hero_title    || name
+  const heroSubtitle = config?.landing_hero_subtitle || 'The complete digital management portal for your coaching institute.'
+  const heroCta      = config?.landing_hero_cta_text || 'Student Portal'
+
+  // Admissions
+  const admissionOpen    = config?.admission_open     ?? false
+  const admissionFormUrl = config?.admission_form_url ?? null
+
+  // Feature flags — controls which feature cards are shown
+  const showAttendance    = config?.feature_attendance    ?? true
+  const showExams         = config?.feature_exams         ?? true
+  const showFees          = config?.feature_fees          ?? true
+  const showTimetable     = config?.feature_timetable     ?? true
+  const showResources     = config?.feature_resources     ?? true
+  const showAnnouncements = config?.feature_announcements ?? true
+
+  const ALL_FEATURES = [
+    {
+      show: showAttendance,
+      icon: '✅',
+      title: 'Attendance Tracking',
+      desc: 'Mark daily attendance batch-wise. Students see their own record in real time.',
+    },
+    {
+      show: showExams,
+      icon: '📝',
+      title: 'Exams & Results',
+      desc: 'Create multi-subject exams, enter marks, upload via CSV. Students view performance charts.',
+    },
+    {
+      show: showFees,
+      icon: '💰',
+      title: 'Fee Management',
+      desc: 'Track installments, due dates, and payment status for every student.',
+    },
+    {
+      show: showTimetable,
+      icon: '🗓️',
+      title: 'Timetable',
+      desc: 'Publish weekly schedules per batch. Always visible to students and staff.',
+    },
+    {
+      show: showResources,
+      icon: '📁',
+      title: 'Study Resources',
+      desc: 'Upload PDFs, notes, and study material. Students download anytime.',
+    },
+    {
+      show: showAnnouncements,
+      icon: '📢',
+      title: 'Announcements',
+      desc: 'Post notices and updates instantly. Every student sees them on their dashboard.',
+    },
+  ]
+  const visibleFeatures = ALL_FEATURES.filter(f => f.show)
 
   return (
     <div
@@ -76,22 +104,31 @@ export default function LandingPage() {
                 {name.charAt(0)}
               </div>
             )}
-            <span className="font-semibold text-gray-900 text-base leading-tight">{name}</span>
+            <div className="leading-tight">
+              <span className="font-semibold text-gray-900 text-base block">{name}</span>
+              {tagline && <span className="text-xs text-gray-400 block">{tagline}</span>}
+            </div>
           </div>
 
-          {/* Nav buttons */}
+          {/* Nav buttons + Admission badge */}
           <div className="flex items-center gap-2">
+            {admissionOpen && (
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold animate-pulse"
+                style={{ background: `${secondary}20`, color: secondary }}
+              >
+                🟢 Admissions Open
+              </span>
+            )}
             <Link
               href="/login/student"
-              className="px-4 py-2 text-sm font-medium text-gray-700 rounded-lg
-                         hover:bg-gray-100 transition"
+              className="px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition"
             >
               Student Login
             </Link>
             <Link
               href="/login"
-              className="px-4 py-2 text-sm font-semibold text-white rounded-lg transition
-                         hover:opacity-90"
+              className="px-4 py-2 text-sm font-semibold text-white rounded-lg transition hover:opacity-90"
               style={{ background: color }}
             >
               Admin Login
@@ -107,7 +144,7 @@ export default function LandingPage() {
           background: `linear-gradient(135deg, ${color}ee 0%, ${color}99 100%)`,
         }}
       >
-        {/* decorative blobs */}
+        {/* Decorative blobs */}
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-white/10 pointer-events-none" />
 
@@ -122,26 +159,41 @@ export default function LandingPage() {
           )}
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight">
-            {name}
+            {heroTitle}
           </h1>
+
           <p className="mt-4 text-lg sm:text-xl text-white/80 max-w-xl mx-auto">
-            The complete digital management portal for your coaching institute.
+            {heroSubtitle}
           </p>
+
+          {/* Admissions Open CTA */}
+          {admissionOpen && (
+            <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
+              🟢 Admissions Open
+              {admissionFormUrl && (
+                <a
+                  href={admissionFormUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold hover:text-white/70 transition"
+                >
+                  Apply Now →
+                </a>
+              )}
+            </div>
+          )}
 
           <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/login/student"
-              className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm
-                         shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
+              className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
               style={{ color }}
             >
-              Student Portal →
+              {heroCta} →
             </Link>
             <Link
               href="/login"
-              className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40
-                         text-white font-semibold rounded-xl text-sm
-                         hover:-translate-y-0.5 transition"
+              className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
             >
               Admin Portal →
             </Link>
@@ -149,39 +201,47 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── FEATURES ─────────────────────────────────────────── */}
-      <section className="py-16 sm:py-20 bg-gray-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Everything your institute needs
-            </h2>
-            <p className="mt-2 text-gray-500 text-base">
-              One platform. Zero paperwork.
-            </p>
-          </div>
+      {/* ─── FEATURES (only shows features that are enabled) ──── */}
+      {visibleFeatures.length > 0 && (
+        <section className="py-16 sm:py-20 bg-gray-50">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="text-center mb-12">
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                Everything your institute needs
+              </h2>
+              <p className="mt-2 text-gray-500 text-base">One platform. Zero paperwork.</p>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="bg-white rounded-2xl border border-gray-100 p-6
-                           shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
-              >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {visibleFeatures.map((f) => (
                 <div
-                  className="h-12 w-12 rounded-xl flex items-center justify-center
-                             text-2xl mb-4"
-                  style={{ background: `${color}18` }}
+                  key={f.title}
+                  className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
                 >
-                  {f.icon}
+                  <div
+                    className="h-12 w-12 rounded-xl flex items-center justify-center text-2xl mb-4"
+                    style={{ background: `${color}18` }}
+                  >
+                    {f.icon}
+                  </div>
+                  <h3 className="font-semibold text-gray-900 mb-1.5">{f.title}</h3>
+                  <p className="text-sm text-gray-500 leading-relaxed">{f.desc}</p>
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-1.5">{f.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{f.desc}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* ─── ABOUT SECTION (only if about_text is set) ─────────── */}
+      {aboutText && (
+        <section className="py-14 sm:py-20 bg-white">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">About Us</h2>
+            <p className="text-gray-600 leading-relaxed text-base whitespace-pre-line">{aboutText}</p>
+          </div>
+        </section>
+      )}
 
       {/* ─── PORTAL CTA CARDS ─────────────────────────────────── */}
       <section className="py-16 sm:py-20 bg-white">
@@ -195,19 +255,14 @@ export default function LandingPage() {
             {/* Student card */}
             <Link
               href="/login/student"
-              className="group flex flex-col items-center gap-4 p-8
-                         rounded-2xl border-2 border-gray-200 hover:border-emerald-400
-                         bg-white hover:bg-emerald-50 transition text-center"
+              className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition text-center"
             >
-              <div className="h-16 w-16 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200
-                              flex items-center justify-center text-3xl transition">
+              <div className="h-16 w-16 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center text-3xl transition">
                 🎓
               </div>
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Student Portal</h3>
-                <p className="text-sm text-gray-500 mt-1">
-                  View attendance, results, fees, timetable and more.
-                </p>
+                <p className="text-sm text-gray-500 mt-1">View attendance, results, fees, timetable and more.</p>
               </div>
               <span className="text-sm font-semibold text-emerald-700 group-hover:underline">
                 Sign in as Student →
@@ -217,14 +272,7 @@ export default function LandingPage() {
             {/* Admin card */}
             <Link
               href="/login"
-              className="group flex flex-col items-center gap-4 p-8
-                         rounded-2xl border-2 border-gray-200
-                         bg-white transition text-center
-                         hover:bg-blue-50"
-              style={{
-                // dynamic border on hover done via Tailwind won't work with dynamic color
-                // so we keep a static hover via tailwind and rely on card bg
-              }}
+              className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 bg-white transition text-center hover:bg-blue-50"
             >
               <div
                 className="h-16 w-16 rounded-2xl flex items-center justify-center text-3xl"
@@ -234,9 +282,7 @@ export default function LandingPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Admin Portal</h3>
-                <p className="text-sm text-gray-500 mt-1">
-                  Manage students, batches, fees, exams and institute settings.
-                </p>
+                <p className="text-sm text-gray-500 mt-1">Manage students, batches, fees, exams and institute settings.</p>
               </div>
               <span
                 className="text-sm font-semibold group-hover:underline"
@@ -268,6 +314,7 @@ export default function LandingPage() {
               )}
               <div>
                 <p className="font-semibold text-gray-900">{name}</p>
+                {tagline && <p className="text-xs text-gray-400 mt-0.5">{tagline}</p>}
                 {address && <p className="text-xs text-gray-500 mt-0.5 max-w-xs">{address}</p>}
               </div>
             </div>
