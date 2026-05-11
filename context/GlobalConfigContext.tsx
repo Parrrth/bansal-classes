@@ -14,11 +14,22 @@ export type TenantConfig = {
   favicon_url: string | null
   tagline: string | null
   about_text: string | null
+  // Tab 1 — Contact
+  address: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  footer_text: string | null
+  // Tab 1 — Social
+  instagram_url: string | null
+  youtube_url: string | null
+  facebook_url: string | null
+  whatsapp_number: string | null
   // Tab 2 — Branding
   primary_color: string
   secondary_color: string
   custom_css: string | null
-  // Tab 3 — Student Portal & Landing
+  // Tab 3 — Student Portal
   student_login_message: string | null
   student_portal_notice: string | null
   marquee_text: string | null
@@ -26,22 +37,13 @@ export type TenantConfig = {
   admission_open: boolean
   admission_form_url: string | null
   results_visibility: string
+  // Tab 4 — Landing Page
   landing_page_enabled: boolean
   landing_hero_title: string | null
   landing_hero_subtitle: string | null
   landing_hero_cta_text: string | null
   landing_features_json: unknown[]
   testimonials_json: unknown[]
-  // Tab 4 — Contact & Social
-  address: string | null
-  phone: string | null
-  email: string | null
-  website: string | null
-  footer_text: string | null
-  instagram_url: string | null
-  youtube_url: string | null
-  facebook_url: string | null
-  whatsapp_number: string | null
   // Tab 5 — Academic
   academic_year: string | null
   timezone: string
@@ -87,12 +89,12 @@ type GlobalConfigContextType = {
 }
 
 const DEFAULT_FLAGS: FeatureFlags = {
-  timetable: true,
-  exams: true,
-  resources: true,
+  timetable:     true,
+  exams:         true,
+  resources:     true,
   announcements: true,
-  attendance: true,
-  fees: true,
+  attendance:    true,
+  fees:          true,
 }
 
 const GlobalConfigContext = createContext<GlobalConfigContextType>({
@@ -105,17 +107,18 @@ const GlobalConfigContext = createContext<GlobalConfigContextType>({
 
 let customStyleEl: HTMLStyleElement | null = null
 
+/** Applies branding, favicon, title, and custom CSS from saved settings to the live DOM. */
 function applyBranding(data: TenantConfig) {
   if (typeof document === 'undefined') return
 
-  // CSS variables
-  document.documentElement.style.setProperty('--primary', data.primary_color)
+  // ── CSS variables ────────────────────────────────────────────────────────
+  document.documentElement.style.setProperty('--primary',   data.primary_color)
   document.documentElement.style.setProperty('--secondary', data.secondary_color)
 
-  // Page title
+  // ── Page title ───────────────────────────────────────────────────────────
   if (data.name) document.title = data.name
 
-  // Favicon
+  // ── Favicon ──────────────────────────────────────────────────────────────
   if (data.favicon_url) {
     let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']")
     if (!link) {
@@ -126,7 +129,7 @@ function applyBranding(data: TenantConfig) {
     link.href = data.favicon_url
   }
 
-  // Custom CSS injection
+  // ── Custom CSS injection ─────────────────────────────────────────────────
   if (data.custom_css) {
     if (!customStyleEl) {
       customStyleEl = document.createElement('style')
@@ -151,11 +154,11 @@ function buildFeatureFlags(data: TenantConfig): FeatureFlags {
 }
 
 export function GlobalConfigProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig]           = useState<TenantConfig | null>(null)
-  const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(DEFAULT_FLAGS)
-  const [user, setUser]               = useState<AppUser | null>(null)
-  const [loading, setLoading]         = useState(true)
-  const initDone = useRef(false)
+  const [config, setConfig]               = useState<TenantConfig | null>(null)
+  const [featureFlags, setFeatureFlags]   = useState<FeatureFlags>(DEFAULT_FLAGS)
+  const [user, setUser]                   = useState<AppUser | null>(null)
+  const [loading, setLoading]             = useState(true)
+  const initDone                          = useRef(false)
 
   const loadConfig = useCallback(async () => {
     const { data } = await supabase
@@ -165,59 +168,61 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
 
     if (data) {
       const cfg: TenantConfig = {
-        id:                          data.id,
-        // Tab 1
-        name:                        data.name ?? 'Institute',
-        slug:                        data.slug ?? null,
-        logo_url:                    data.logo_url ?? null,
-        favicon_url:                 data.favicon_url ?? null,
-        tagline:                     data.tagline ?? null,
-        about_text:                  data.about_text ?? null,
-        // Tab 2
-        primary_color:               data.primary_color ?? '#01696f',
-        secondary_color:             data.secondary_color ?? '#059669',
-        custom_css:                  data.custom_css ?? null,
-        // Tab 3
-        student_login_message:       data.student_login_message ?? null,
-        student_portal_notice:       data.student_portal_notice ?? null,
-        marquee_text:                data.marquee_text ?? null,
-        marquee_enabled:             data.marquee_enabled ?? false,
-        admission_open:              data.admission_open ?? false,
-        admission_form_url:          data.admission_form_url ?? null,
-        results_visibility:          data.results_visibility ?? 'students-only',
-        landing_page_enabled:        data.landing_page_enabled ?? true,
-        landing_hero_title:          data.landing_hero_title ?? null,
-        landing_hero_subtitle:       data.landing_hero_subtitle ?? null,
-        landing_hero_cta_text:       data.landing_hero_cta_text ?? null,
-        landing_features_json:       Array.isArray(data.landing_features_json) ? data.landing_features_json : [],
-        testimonials_json:           Array.isArray(data.testimonials_json) ? data.testimonials_json : [],
-        // Tab 4
-        address:                     data.address ?? null,
-        phone:                       data.phone ?? null,
-        email:                       data.email ?? null,
-        website:                     data.website ?? null,
-        footer_text:                 data.footer_text ?? null,
-        instagram_url:               data.instagram_url ?? null,
-        youtube_url:                 data.youtube_url ?? null,
-        facebook_url:                data.facebook_url ?? null,
-        whatsapp_number:             data.whatsapp_number ?? null,
-        // Tab 5
-        academic_year:               data.academic_year ?? null,
-        timezone:                    data.timezone ?? 'Asia/Kolkata',
-        working_days:                data.working_days ?? ['Mon','Tue','Wed','Thu','Fri','Sat'],
-        fee_currency:                data.fee_currency ?? 'INR',
-        fee_currency_symbol:         data.fee_currency_symbol ?? '\u20b9',
+        id: data.id,
+        // Identity
+        name:         data.name         ?? 'Institute',
+        slug:         data.slug         ?? null,
+        logo_url:     data.logo_url     ?? null,
+        favicon_url:  data.favicon_url  ?? null,
+        tagline:      data.tagline      ?? null,
+        about_text:   data.about_text   ?? null,
+        // Contact
+        address:      data.address      ?? null,
+        phone:        data.phone        ?? null,
+        email:        data.email        ?? null,
+        website:      data.website      ?? null,
+        footer_text:  data.footer_text  ?? null,
+        // Social
+        instagram_url:   data.instagram_url   ?? null,
+        youtube_url:     data.youtube_url      ?? null,
+        facebook_url:    data.facebook_url     ?? null,
+        whatsapp_number: data.whatsapp_number  ?? null,
+        // Branding
+        primary_color:   data.primary_color   ?? '#01696f',
+        secondary_color: data.secondary_color ?? '#059669',
+        custom_css:      data.custom_css      ?? null,
+        // Student Portal
+        student_login_message:    data.student_login_message    ?? null,
+        student_portal_notice:    data.student_portal_notice    ?? null,
+        marquee_text:             data.marquee_text             ?? null,
+        marquee_enabled:          data.marquee_enabled          ?? false,
+        admission_open:           data.admission_open           ?? false,
+        admission_form_url:       data.admission_form_url       ?? null,
+        results_visibility:       data.results_visibility       ?? 'students-only',
+        // Landing
+        landing_page_enabled:     data.landing_page_enabled     ?? true,
+        landing_hero_title:       data.landing_hero_title       ?? null,
+        landing_hero_subtitle:    data.landing_hero_subtitle    ?? null,
+        landing_hero_cta_text:    data.landing_hero_cta_text    ?? null,
+        landing_features_json:    Array.isArray(data.landing_features_json) ? data.landing_features_json : [],
+        testimonials_json:        Array.isArray(data.testimonials_json)     ? data.testimonials_json     : [],
+        // Academic
+        academic_year:               data.academic_year               ?? null,
+        timezone:                    data.timezone                    ?? 'Asia/Kolkata',
+        working_days:                data.working_days                ?? ['Mon','Tue','Wed','Thu','Fri','Sat'],
+        fee_currency:                data.fee_currency                ?? 'INR',
+        fee_currency_symbol:         data.fee_currency_symbol         ?? '\u20b9',
         allow_student_self_register: data.allow_student_self_register ?? false,
-        // Tab 6
-        feature_timetable:           data.feature_timetable ?? true,
-        feature_exams:               data.feature_exams ?? true,
-        feature_resources:           data.feature_resources ?? true,
-        feature_announcements:       data.feature_announcements ?? true,
-        feature_attendance:          data.feature_attendance ?? true,
-        feature_fees:                data.feature_fees ?? true,
-        // Tab 7
-        maintenance_mode:            data.maintenance_mode ?? false,
-        maintenance_message:         data.maintenance_message ?? null,
+        // Feature Flags
+        feature_timetable:     data.feature_timetable     ?? true,
+        feature_exams:         data.feature_exams          ?? true,
+        feature_resources:     data.feature_resources      ?? true,
+        feature_announcements: data.feature_announcements  ?? true,
+        feature_attendance:    data.feature_attendance     ?? true,
+        feature_fees:          data.feature_fees           ?? true,
+        // System
+        maintenance_mode:    data.maintenance_mode    ?? false,
+        maintenance_message: data.maintenance_message ?? null,
       }
       setConfig(cfg)
       setFeatureFlags(buildFeatureFlags(cfg))
@@ -250,10 +255,10 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
 
     if (studentRow) {
       setUser({
-        id: studentRow.id,
-        auth_user_id: studentRow.auth_user_id,
-        name: studentRow.name,
-        role: 'student',
+        id:                  studentRow.id,
+        auth_user_id:        studentRow.auth_user_id,
+        name:                studentRow.name,
+        role:                'student',
         force_password_reset: studentRow.force_password_reset ?? false,
       })
       return

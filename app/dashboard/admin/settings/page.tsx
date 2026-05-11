@@ -22,45 +22,45 @@ const TABS = [
 ] as const
 
 type TabId = typeof TABS[number]['id']
-
 type Settings = Record<string, any>
 
 const WORKING_DAYS_OPTIONS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const CURRENCIES = [
-  { code: 'INR', symbol: '₹', label: 'Indian Rupee (₹)' },
-  { code: 'USD', symbol: '$', label: 'US Dollar ($)' },
-  { code: 'GBP', symbol: '£', label: 'British Pound (£)' },
-  { code: 'AED', symbol: 'د.إ', label: 'UAE Dirham (د.إ)' },
-  { code: 'SGD', symbol: 'S$', label: 'Singapore Dollar (S$)' },
+  { code: 'INR', symbol: '₹',    label: 'Indian Rupee (₹)' },
+  { code: 'USD', symbol: '$',    label: 'US Dollar ($)' },
+  { code: 'GBP', symbol: '£',    label: 'British Pound (£)' },
+  { code: 'AED', symbol: 'د.إ',  label: 'UAE Dirham (د.إ)' },
+  { code: 'SGD', symbol: 'S$',   label: 'Singapore Dollar (S$)' },
 ]
 const TIMEZONES = [
-  { value: 'Asia/Kolkata',    label: 'India (IST, UTC+5:30)' },
-  { value: 'Asia/Dubai',      label: 'UAE (GST, UTC+4)' },
-  { value: 'Asia/Singapore',  label: 'Singapore (SGT, UTC+8)' },
-  { value: 'Europe/London',   label: 'UK (GMT/BST)' },
-  { value: 'America/New_York',label: 'US Eastern (EST/EDT)' },
-  { value: 'America/Los_Angeles', label: 'US Pacific (PST/PDT)' },
+  { value: 'Asia/Kolkata',         label: 'India (IST, UTC+5:30)' },
+  { value: 'Asia/Dubai',           label: 'UAE (GST, UTC+4)' },
+  { value: 'Asia/Singapore',       label: 'Singapore (SGT, UTC+8)' },
+  { value: 'Europe/London',        label: 'UK (GMT/BST)' },
+  { value: 'America/New_York',     label: 'US Eastern (EST/EDT)' },
+  { value: 'America/Los_Angeles',  label: 'US Pacific (PST/PDT)' },
 ]
 
 export default function SettingsPage() {
   const { refreshConfig } = useGlobalConfig()
 
-  const [activeTab, setActiveTab] = useState<TabId>('identity')
-  const [form, setForm]           = useState<Settings>({})
-  const [settingsId, setSettingsId] = useState<string | null>(null)
-  const [loading, setLoading]     = useState(true)
-  const [saving, setSaving]       = useState(false)
-  const [saved, setSaved]         = useState(false)
-  const [error, setError]         = useState('')
+  const [activeTab, setActiveTab]       = useState<TabId>('identity')
+  const [form, setForm]                 = useState<Settings>({})
+  const [settingsId, setSettingsId]     = useState<string | null>(null)
+  const [loading, setLoading]           = useState(true)
+  const [saving, setSaving]             = useState(false)
+  const [saved, setSaved]               = useState(false)
+  const [error, setError]               = useState('')
+  const [showCustomCss, setShowCustomCss] = useState(false)
 
-  // Logo upload state
-  const [logoFile, setLogoFile]           = useState<File | null>(null)
-  const [logoPreview, setLogoPreview]     = useState<string | null>(null)
-  const [uploadingLogo, setUploadingLogo] = useState(false)
+  // Logo upload
+  const [logoFile, setLogoFile]             = useState<File | null>(null)
+  const [logoPreview, setLogoPreview]       = useState<string | null>(null)
+  const [uploadingLogo, setUploadingLogo]   = useState(false)
 
-  // Favicon upload state
-  const [faviconFile, setFaviconFile]         = useState<File | null>(null)
-  const [faviconPreview, setFaviconPreview]   = useState<string | null>(null)
+  // Favicon upload
+  const [faviconFile, setFaviconFile]           = useState<File | null>(null)
+  const [faviconPreview, setFaviconPreview]     = useState<string | null>(null)
   const [uploadingFavicon, setUploadingFavicon] = useState(false)
 
   // Reset confirm
@@ -72,11 +72,12 @@ export default function SettingsPage() {
         if (data) {
           setForm({
             ...data,
-            working_days: data.working_days ?? ['Mon','Tue','Wed','Thu','Fri','Sat'],
-            fee_currency: data.fee_currency ?? 'INR',
+            working_days:        data.working_days        ?? ['Mon','Tue','Wed','Thu','Fri','Sat'],
+            fee_currency:        data.fee_currency        ?? 'INR',
             fee_currency_symbol: data.fee_currency_symbol ?? '₹',
           })
           setSettingsId(data.id)
+          if (data.custom_css) setShowCustomCss(true)
         }
         setLoading(false)
       })
@@ -157,38 +158,44 @@ export default function SettingsPage() {
       email:              form.email?.trim()    || null,
       website:            form.website?.trim()  || null,
       footer_text:        form.footer_text?.trim() || null,
+      // Social
+      instagram_url:      form.instagram_url?.trim()  || null,
+      youtube_url:        form.youtube_url?.trim()     || null,
+      facebook_url:       form.facebook_url?.trim()    || null,
+      whatsapp_number:    form.whatsapp_number?.trim() || null,
       // Branding
       primary_color:      form.primary_color   || '#01696f',
       secondary_color:    form.secondary_color || '#059669',
+      custom_css:         showCustomCss ? (form.custom_css?.trim() || null) : null,
       // Student portal
-      student_login_message: form.student_login_message?.trim() || null,
-      student_portal_notice: form.student_portal_notice?.trim() || null,
-      marquee_text:       form.marquee_text?.trim() || null,
-      marquee_enabled:    form.marquee_enabled  ?? false,
-      admission_open:     form.admission_open   ?? false,
-      admission_form_url: form.admission_form_url?.trim() || null,
-      results_visibility: form.results_visibility || 'students-only',
+      student_login_message:    form.student_login_message?.trim()    || null,
+      student_portal_notice:    form.student_portal_notice?.trim()    || null,
+      marquee_text:             form.marquee_text?.trim()             || null,
+      marquee_enabled:          form.marquee_enabled   ?? false,
+      admission_open:           form.admission_open    ?? false,
+      admission_form_url:       form.admission_form_url?.trim()       || null,
+      results_visibility:       form.results_visibility               || 'students-only',
       // Landing page
-      landing_hero_title:    form.landing_hero_title?.trim()    || null,
-      landing_hero_subtitle: form.landing_hero_subtitle?.trim() || null,
-      landing_hero_cta_text: form.landing_hero_cta_text?.trim() || null,
+      landing_hero_title:       form.landing_hero_title?.trim()       || null,
+      landing_hero_subtitle:    form.landing_hero_subtitle?.trim()    || null,
+      landing_hero_cta_text:    form.landing_hero_cta_text?.trim()    || null,
       // Academic
       academic_year:      form.academic_year?.trim() || new Date().getFullYear() + '-' + (new Date().getFullYear() + 1).toString().slice(2),
       timezone:           form.timezone        || 'Asia/Kolkata',
       working_days:       form.working_days    || ['Mon','Tue','Wed','Thu','Fri','Sat'],
       fee_currency:       form.fee_currency    || 'INR',
       fee_currency_symbol: currency?.symbol   || form.fee_currency_symbol || '₹',
-      // Features
-      feature_timetable:     form.feature_timetable     ?? true,
-      feature_exams:         form.feature_exams          ?? true,
-      feature_resources:     form.feature_resources      ?? true,
-      feature_announcements: form.feature_announcements  ?? true,
-      feature_attendance:    form.feature_attendance     ?? true,
-      feature_fees:          form.feature_fees           ?? true,
-      // System
-      maintenance_mode:       form.maintenance_mode      ?? false,
-      maintenance_message:    form.maintenance_message?.trim() || null,
       allow_student_self_register: form.allow_student_self_register ?? false,
+      // Features
+      feature_timetable:       form.feature_timetable      ?? true,
+      feature_exams:           form.feature_exams           ?? true,
+      feature_resources:       form.feature_resources       ?? true,
+      feature_announcements:   form.feature_announcements   ?? true,
+      feature_attendance:      form.feature_attendance      ?? true,
+      feature_fees:            form.feature_fees            ?? true,
+      // System
+      maintenance_mode:        form.maintenance_mode        ?? false,
+      maintenance_message:     form.maintenance_message?.trim()       || null,
     }
 
     const { error: saveError } = settingsId
@@ -211,7 +218,9 @@ export default function SettingsPage() {
   // ── Working days toggle ──────────────────────────────────────────────────
   function toggleWorkingDay(day: string) {
     const current: string[] = form.working_days ?? []
-    const next = current.includes(day) ? current.filter(d => d !== day) : [...current, day]
+    const next = current.includes(day)
+      ? current.filter(d => d !== day)
+      : [...current, day]
     set('working_days', next)
   }
 
@@ -222,7 +231,7 @@ export default function SettingsPage() {
         <div className="flex gap-2 mb-6">
           {TABS.map(t => <div key={t.id} className="h-9 w-24 bg-gray-100 rounded-lg" />)}
         </div>
-        {[...Array(5)].map((_,i) => <div key={i} className="h-12 bg-gray-100 rounded-lg" />)}
+        {[...Array(5)].map((_, i) => <div key={i} className="h-12 bg-gray-100 rounded-lg" />)}
       </div>
     )
   }
@@ -366,6 +375,29 @@ export default function SettingsPage() {
               </Row>
             </Card>
 
+            <Card title="Social Media & Messaging" desc="Links shown in the landing page footer and student portal. Leave blank to hide.">
+              <Row>
+                <Field label="Instagram URL">
+                  <input value={form.instagram_url ?? ''} onChange={e => set('instagram_url', e.target.value)}
+                    placeholder="https://instagram.com/yourpage" className={INPUT} />
+                </Field>
+                <Field label="YouTube Channel URL">
+                  <input value={form.youtube_url ?? ''} onChange={e => set('youtube_url', e.target.value)}
+                    placeholder="https://youtube.com/@yourchannel" className={INPUT} />
+                </Field>
+              </Row>
+              <Row>
+                <Field label="Facebook Page URL">
+                  <input value={form.facebook_url ?? ''} onChange={e => set('facebook_url', e.target.value)}
+                    placeholder="https://facebook.com/yourpage" className={INPUT} />
+                </Field>
+                <Field label="WhatsApp Number" hint="Used for WhatsApp chat button. Include country code.">
+                  <input value={form.whatsapp_number ?? ''} onChange={e => set('whatsapp_number', e.target.value)}
+                    placeholder="+919999900000" className={INPUT} />
+                </Field>
+              </Row>
+            </Card>
+
             <SaveBar saving={saving} saved={saved} error={error} uploadingLogo={uploadingLogo || uploadingFavicon} />
           </div>
         )}
@@ -408,6 +440,29 @@ export default function SettingsPage() {
                 </div>
               </div>
             </Card>
+
+            <Card title="Advanced: Custom CSS" desc="For power users. Injected globally into the app after every save.">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <p className="text-sm font-medium text-gray-700">Enable Custom CSS</p>
+                  <p className="text-xs text-gray-400">Overrides default styles site-wide. Use with caution.</p>
+                </div>
+                <Toggle checked={showCustomCss} onChange={v => { setShowCustomCss(v); if (!v) set('custom_css', null) }} />
+              </div>
+              {showCustomCss && (
+                <Field label="Custom CSS" hint="Standard CSS. Avoid overriding critical layout or auth styles.">
+                  <textarea
+                    value={form.custom_css ?? ''}
+                    onChange={e => set('custom_css', e.target.value)}
+                    rows={8}
+                    spellCheck={false}
+                    placeholder={`/* Example: change sidebar background */\n.sidebar { background: #1a1a2e !important; }\n\n/* Hide a specific element */\n.student-banner { display: none; }`}
+                    className={INPUT + ' resize-y font-mono text-xs leading-relaxed'}
+                  />
+                </Field>
+              )}
+            </Card>
+
             <SaveBar saving={saving} saved={saved} error={error} uploadingLogo={uploadingLogo || uploadingFavicon} />
           </div>
         )}
@@ -549,7 +604,9 @@ export default function SettingsPage() {
                     return (
                       <button key={day} type="button" onClick={() => toggleWorkingDay(day)}
                         className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition
-                          ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-gray-600 border-gray-300 hover:border-teal-400'}`}>
+                          ${active
+                            ? 'bg-teal-600 text-white border-teal-600'
+                            : 'bg-white text-gray-600 border-gray-300 hover:border-teal-400'}`}>
                         {day}
                       </button>
                     )
@@ -572,7 +629,23 @@ export default function SettingsPage() {
                   ))}
                 </select>
               </Field>
-              <p className="text-xs text-gray-400">Currency symbol used in fee tables: <strong>{CURRENCIES.find(c => c.code === form.fee_currency)?.symbol ?? '₹'}</strong></p>
+              <p className="text-xs text-gray-400">
+                Currency symbol used in fee tables:{' '}
+                <strong>{CURRENCIES.find(c => c.code === form.fee_currency)?.symbol ?? '₹'}</strong>
+              </p>
+            </Card>
+
+            <Card title="Student Registration" desc="Control whether students can register themselves.">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-700">Allow Student Self-Registration</p>
+                  <p className="text-xs text-gray-400">When ON, students can create their own accounts from the login page.</p>
+                </div>
+                <Toggle
+                  checked={form.allow_student_self_register ?? false}
+                  onChange={v => set('allow_student_self_register', v)}
+                />
+              </div>
             </Card>
 
             <SaveBar saving={saving} saved={saved} error={error} uploadingLogo={false} />
@@ -587,12 +660,12 @@ export default function SettingsPage() {
             <Card title="Feature Toggles" desc="Disabled features are completely hidden from both admin and student navigation. No data is deleted — just hidden.">
               <div className="divide-y divide-gray-100">
                 {[
-                  { key: 'feature_attendance',    label: 'Attendance',              desc: 'Daily batch attendance marking and student attendance view.' },
-                  { key: 'feature_exams',          label: 'Exams & Results',         desc: 'Exam creation, marks entry, CSV upload, and student results.' },
-                  { key: 'feature_fees',           label: 'Fee Management',          desc: 'Fee tracking, installments, due dates, and student fee view.' },
-                  { key: 'feature_timetable',      label: 'Timetable',               desc: 'Weekly class schedules per batch visible to students and admin.' },
-                  { key: 'feature_resources',      label: 'Study Resources',         desc: 'Upload and download PDFs, notes, and study materials.' },
-                  { key: 'feature_announcements',  label: 'Announcements',           desc: 'Post notices and updates visible on all student dashboards.' },
+                  { key: 'feature_attendance',   label: 'Attendance',        desc: 'Daily batch attendance marking and student attendance view.' },
+                  { key: 'feature_exams',         label: 'Exams & Results',   desc: 'Exam creation, marks entry, CSV upload, and student results.' },
+                  { key: 'feature_fees',          label: 'Fee Management',    desc: 'Fee tracking, installments, due dates, and student fee view.' },
+                  { key: 'feature_timetable',     label: 'Timetable',         desc: 'Weekly class schedules per batch visible to students and admin.' },
+                  { key: 'feature_resources',     label: 'Study Resources',   desc: 'Upload and download PDFs, notes, and study materials.' },
+                  { key: 'feature_announcements', label: 'Announcements',     desc: 'Post notices and updates visible on all student dashboards.' },
                 ].map(f => (
                   <div key={f.key} className="flex items-start justify-between py-4 gap-4">
                     <div>
@@ -667,6 +740,7 @@ export default function SettingsPage() {
                       if (!settingsId) return
                       await supabase.from('tenant_settings').update({
                         primary_color: '#01696f', secondary_color: '#059669',
+                        custom_css: null,
                         student_login_message: null, student_portal_notice: null,
                         marquee_enabled: false, marquee_text: null,
                         maintenance_mode: false, feature_timetable: true,
@@ -676,6 +750,7 @@ export default function SettingsPage() {
                       }).eq('id', settingsId)
                       await refreshConfig()
                       setShowResetConfirm(false)
+                      setShowCustomCss(false)
                       setSaved(true); setTimeout(() => setSaved(false), 3000)
                     }}
                       className="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-lg hover:bg-red-700 transition">
@@ -736,12 +811,16 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
       onClick={() => onChange(!checked)}
       className={`${TOGGLE_BASE} ${checked ? 'bg-teal-600' : 'bg-gray-300'}`}
     >
-      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition ${ checked ? 'translate-x-4' : 'translate-x-1'}`} />
+      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition ${
+        checked ? 'translate-x-4' : 'translate-x-1'
+      }`} />
     </button>
   )
 }
 
-function SaveBar({ saving, saved, error, uploadingLogo }: { saving: boolean; saved: boolean; error: string; uploadingLogo: boolean }) {
+function SaveBar({ saving, saved, error, uploadingLogo }: {
+  saving: boolean; saved: boolean; error: string; uploadingLogo: boolean
+}) {
   return (
     <div className="flex items-center gap-3 flex-wrap">
       <button type="submit" disabled={saving || uploadingLogo}
