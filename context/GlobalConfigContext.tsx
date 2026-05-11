@@ -7,22 +7,18 @@ const supabase = createClient()
 
 export type TenantConfig = {
   id: string
+  // Tab 1 — Identity
   name: string
   slug: string | null
   logo_url: string | null
   favicon_url: string | null
   tagline: string | null
-  address: string | null
-  phone: string | null
-  email: string | null
-  website: string | null
-  footer_text: string | null
   about_text: string | null
-  academic_year: string | null
-  timezone: string
+  // Tab 2 — Branding
   primary_color: string
   secondary_color: string
-  // Student portal controls
+  custom_css: string | null
+  // Tab 3 — Student Portal & Landing
   student_login_message: string | null
   student_portal_notice: string | null
   marquee_text: string | null
@@ -30,25 +26,48 @@ export type TenantConfig = {
   admission_open: boolean
   admission_form_url: string | null
   results_visibility: string
-  // Landing page controls
+  landing_page_enabled: boolean
   landing_hero_title: string | null
   landing_hero_subtitle: string | null
   landing_hero_cta_text: string | null
-  // Feature flags
+  landing_features_json: unknown[]
+  testimonials_json: unknown[]
+  // Tab 4 — Contact & Social
+  address: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  footer_text: string | null
+  instagram_url: string | null
+  youtube_url: string | null
+  facebook_url: string | null
+  whatsapp_number: string | null
+  // Tab 5 — Academic
+  academic_year: string | null
+  timezone: string
+  working_days: string[]
+  fee_currency: string
+  fee_currency_symbol: string
+  allow_student_self_register: boolean
+  // Tab 6 — Feature Flags
   feature_timetable: boolean
   feature_exams: boolean
   feature_resources: boolean
   feature_announcements: boolean
   feature_attendance: boolean
   feature_fees: boolean
-  // Academic
-  working_days: string[]
-  fee_currency: string
-  fee_currency_symbol: string
-  // System
+  // Tab 7 — System
   maintenance_mode: boolean
   maintenance_message: string | null
-  allow_student_self_register: boolean
+}
+
+export type FeatureFlags = {
+  timetable: boolean
+  exams: boolean
+  resources: boolean
+  announcements: boolean
+  attendance: boolean
+  fees: boolean
 }
 
 type AppUser = {
@@ -61,23 +80,41 @@ type AppUser = {
 
 type GlobalConfigContextType = {
   config: TenantConfig | null
+  featureFlags: FeatureFlags
   user: AppUser | null
   loading: boolean
   refreshConfig: () => Promise<void>
 }
 
+const DEFAULT_FLAGS: FeatureFlags = {
+  timetable: true,
+  exams: true,
+  resources: true,
+  announcements: true,
+  attendance: true,
+  fees: true,
+}
+
 const GlobalConfigContext = createContext<GlobalConfigContextType>({
   config: null,
+  featureFlags: DEFAULT_FLAGS,
   user: null,
   loading: true,
   refreshConfig: async () => {},
 })
 
+let customStyleEl: HTMLStyleElement | null = null
+
 function applyBranding(data: TenantConfig) {
   if (typeof document === 'undefined') return
+
+  // CSS variables
   document.documentElement.style.setProperty('--primary', data.primary_color)
   document.documentElement.style.setProperty('--secondary', data.secondary_color)
+
+  // Page title
   if (data.name) document.title = data.name
+
   // Favicon
   if (data.favicon_url) {
     let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']")
@@ -88,12 +125,36 @@ function applyBranding(data: TenantConfig) {
     }
     link.href = data.favicon_url
   }
+
+  // Custom CSS injection
+  if (data.custom_css) {
+    if (!customStyleEl) {
+      customStyleEl = document.createElement('style')
+      customStyleEl.id = 'tenant-custom-css'
+      document.head.appendChild(customStyleEl)
+    }
+    customStyleEl.textContent = data.custom_css
+  } else if (customStyleEl) {
+    customStyleEl.textContent = ''
+  }
+}
+
+function buildFeatureFlags(data: TenantConfig): FeatureFlags {
+  return {
+    timetable:     data.feature_timetable,
+    exams:         data.feature_exams,
+    resources:     data.feature_resources,
+    announcements: data.feature_announcements,
+    attendance:    data.feature_attendance,
+    fees:          data.feature_fees,
+  }
 }
 
 export function GlobalConfigProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig] = useState<TenantConfig | null>(null)
-  const [user, setUser]     = useState<AppUser | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [config, setConfig]           = useState<TenantConfig | null>(null)
+  const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(DEFAULT_FLAGS)
+  const [user, setUser]               = useState<AppUser | null>(null)
+  const [loading, setLoading]         = useState(true)
   const initDone = useRef(false)
 
   const loadConfig = useCallback(async () => {
@@ -105,21 +166,18 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
     if (data) {
       const cfg: TenantConfig = {
         id:                          data.id,
+        // Tab 1
         name:                        data.name ?? 'Institute',
         slug:                        data.slug ?? null,
         logo_url:                    data.logo_url ?? null,
         favicon_url:                 data.favicon_url ?? null,
         tagline:                     data.tagline ?? null,
-        address:                     data.address ?? null,
-        phone:                       data.phone ?? null,
-        email:                       data.email ?? null,
-        website:                     data.website ?? null,
-        footer_text:                 data.footer_text ?? null,
         about_text:                  data.about_text ?? null,
-        academic_year:               data.academic_year ?? null,
-        timezone:                    data.timezone ?? 'Asia/Kolkata',
+        // Tab 2
         primary_color:               data.primary_color ?? '#01696f',
         secondary_color:             data.secondary_color ?? '#059669',
+        custom_css:                  data.custom_css ?? null,
+        // Tab 3
         student_login_message:       data.student_login_message ?? null,
         student_portal_notice:       data.student_portal_notice ?? null,
         marquee_text:                data.marquee_text ?? null,
@@ -127,23 +185,42 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
         admission_open:              data.admission_open ?? false,
         admission_form_url:          data.admission_form_url ?? null,
         results_visibility:          data.results_visibility ?? 'students-only',
+        landing_page_enabled:        data.landing_page_enabled ?? true,
         landing_hero_title:          data.landing_hero_title ?? null,
         landing_hero_subtitle:       data.landing_hero_subtitle ?? null,
         landing_hero_cta_text:       data.landing_hero_cta_text ?? null,
+        landing_features_json:       Array.isArray(data.landing_features_json) ? data.landing_features_json : [],
+        testimonials_json:           Array.isArray(data.testimonials_json) ? data.testimonials_json : [],
+        // Tab 4
+        address:                     data.address ?? null,
+        phone:                       data.phone ?? null,
+        email:                       data.email ?? null,
+        website:                     data.website ?? null,
+        footer_text:                 data.footer_text ?? null,
+        instagram_url:               data.instagram_url ?? null,
+        youtube_url:                 data.youtube_url ?? null,
+        facebook_url:                data.facebook_url ?? null,
+        whatsapp_number:             data.whatsapp_number ?? null,
+        // Tab 5
+        academic_year:               data.academic_year ?? null,
+        timezone:                    data.timezone ?? 'Asia/Kolkata',
+        working_days:                data.working_days ?? ['Mon','Tue','Wed','Thu','Fri','Sat'],
+        fee_currency:                data.fee_currency ?? 'INR',
+        fee_currency_symbol:         data.fee_currency_symbol ?? '\u20b9',
+        allow_student_self_register: data.allow_student_self_register ?? false,
+        // Tab 6
         feature_timetable:           data.feature_timetable ?? true,
         feature_exams:               data.feature_exams ?? true,
         feature_resources:           data.feature_resources ?? true,
         feature_announcements:       data.feature_announcements ?? true,
         feature_attendance:          data.feature_attendance ?? true,
         feature_fees:                data.feature_fees ?? true,
-        working_days:                data.working_days ?? ['Mon','Tue','Wed','Thu','Fri','Sat'],
-        fee_currency:                data.fee_currency ?? 'INR',
-        fee_currency_symbol:         data.fee_currency_symbol ?? '₹',
+        // Tab 7
         maintenance_mode:            data.maintenance_mode ?? false,
         maintenance_message:         data.maintenance_message ?? null,
-        allow_student_self_register: data.allow_student_self_register ?? false,
       }
       setConfig(cfg)
+      setFeatureFlags(buildFeatureFlags(cfg))
       applyBranding(cfg)
     }
   }, [])
@@ -216,7 +293,7 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
   }, [loadConfig, loadUser])
 
   return (
-    <GlobalConfigContext.Provider value={{ config, user, loading, refreshConfig }}>
+    <GlobalConfigContext.Provider value={{ config, featureFlags, user, loading, refreshConfig }}>
       {children}
     </GlobalConfigContext.Provider>
   )
