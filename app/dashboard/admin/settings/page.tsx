@@ -211,105 +211,126 @@ export default function SettingsPage() {
     setFaviconFile(f); setFaviconPreview(URL.createObjectURL(f))
   }
 
-  async function uploadFile(file: File, path: string, setUploading: (v: boolean) => void): Promise<string | null> {
-    setUploading(true)
-    const { error: upErr } = await supabase.storage.from('institute-assets').upload(path, file, { upsert: true })
-    setUploading(false)
+  // FIX: uploadFile no longer manages uploading state internally —
+  // caller controls it so state is accurate and no re-upload occurs on repeat saves.
+  async function uploadFile(file: File, path: string): Promise<string | null> {
+    const { error: upErr } = await supabase.storage
+      .from('institute-assets')
+      .upload(path, file, { upsert: true })
     if (upErr) { setError('Upload failed: ' + upErr.message); return null }
     return supabase.storage.from('institute-assets').getPublicUrl(path).data.publicUrl
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    // FIX 1: Guard against double-submit / re-upload on rapid clicks
+    if (saving) return
     setSaving(true); setError(''); setSaved(false)
 
     let logoUrl    = form.logo_url    ?? null
     let faviconUrl = form.favicon_url ?? null
 
-    if (logoFile) {
-      const ext = logoFile.name.split('.').pop()
-      const url = await uploadFile(logoFile, `logos/institute-logo.${ext}`, setLogoUploading)
-      if (!url) { setSaving(false); return }
-      logoUrl = url
+    try {
+      if (logoFile) {
+        setLogoUploading(true)
+        const ext = logoFile.name.split('.').pop()
+        const url = await uploadFile(logoFile, `logos/institute-logo.${ext}`)
+        setLogoUploading(false)
+        if (!url) return
+        logoUrl = url
+        // FIX 2: Clear file state immediately after upload so re-saving
+        // doesn't re-upload the same file again
+        setLogoFile(null); setLogoPreview(null)
+      }
+      if (faviconFile) {
+        setFaviconUploading(true)
+        const ext = faviconFile.name.split('.').pop()
+        const url = await uploadFile(faviconFile, `favicons/favicon.${ext}`)
+        setFaviconUploading(false)
+        if (!url) return
+        faviconUrl = url
+        // FIX 2: Same for favicon
+        setFaviconFile(null); setFaviconPreview(null)
+      }
+
+      const currency = CURRENCIES.find(c => c.code === form.fee_currency)
+
+      const payload: Settings = {
+        // Identity
+        name:               form.name?.trim()    || 'My Institute',
+        slug:               form.slug?.trim()    || null,
+        tagline:            form.tagline?.trim() || null,
+        logo_url:           logoUrl,
+        favicon_url:        faviconUrl,
+        about_text:         form.about_text?.trim() || null,
+        // Contact
+        address:            form.address?.trim()  || null,
+        phone:              form.phone?.trim()    || null,
+        email:              form.email?.trim()    || null,
+        website:            form.website?.trim()  || null,
+        footer_text:        form.footer_text?.trim() || null,
+        // Social
+        instagram_url:      form.instagram_url?.trim()  || null,
+        youtube_url:        form.youtube_url?.trim()     || null,
+        facebook_url:       form.facebook_url?.trim()    || null,
+        whatsapp_number:    form.whatsapp_number?.trim() || null,
+        // Branding
+        primary_color:      form.primary_color   || '#01696f',
+        secondary_color:    form.secondary_color || '#059669',
+        custom_css:         showCss ? (form.custom_css?.trim() || null) : null,
+        // Student Portal
+        student_login_message:    form.student_login_message?.trim()    || null,
+        student_portal_notice:    form.student_portal_notice?.trim()    || null,
+        marquee_text:             form.marquee_text?.trim()             || null,
+        marquee_enabled:          form.marquee_enabled   ?? false,
+        admission_open:           form.admission_open    ?? false,
+        admission_form_url:       form.admission_form_url?.trim()       || null,
+        results_visibility:       form.results_visibility               || 'students-only',
+        // Landing Page
+        landing_page_enabled:     form.landing_page_enabled ?? true,
+        landing_hero_title:       form.landing_hero_title?.trim()       || null,
+        landing_hero_subtitle:    form.landing_hero_subtitle?.trim()    || null,
+        landing_hero_cta_text:    form.landing_hero_cta_text?.trim()    || null,
+        // Academic
+        academic_year:       form.academic_year?.trim() || null,
+        timezone:            form.timezone        || 'Asia/Kolkata',
+        working_days:        form.working_days    || ['Mon','Tue','Wed','Thu','Fri','Sat'],
+        fee_currency:        form.fee_currency    || 'INR',
+        fee_currency_symbol: currency?.symbol    || form.fee_currency_symbol || '₹',
+        allow_student_self_register: form.allow_student_self_register ?? false,
+        // Features
+        feature_timetable:       form.feature_timetable      ?? true,
+        feature_exams:           form.feature_exams           ?? true,
+        feature_resources:       form.feature_resources       ?? true,
+        feature_announcements:   form.feature_announcements   ?? true,
+        feature_attendance:      form.feature_attendance      ?? true,
+        feature_fees:            form.feature_fees            ?? true,
+        // System
+        maintenance_mode:        form.maintenance_mode        ?? false,
+        maintenance_message:     form.maintenance_message?.trim() || null,
+      }
+
+      const { error: saveErr } = settingsId
+        ? await supabase.from('tenant_settings').update(payload).eq('id', settingsId)
+        : await supabase.from('tenant_settings').insert(payload)
+
+      if (saveErr) { setError(saveErr.message); return }
+
+      if (logoUrl)    set('logo_url', logoUrl)
+      if (faviconUrl) set('favicon_url', faviconUrl)
+
+      await refreshConfig()
+      setSaved(true)
+      setTimeout(() => setSaved(false), 4000)
+    } catch (err: any) {
+      // FIX 3: Catch unexpected errors so spinner doesn't run forever
+      setError(err?.message ?? 'An unexpected error occurred. Please try again.')
+    } finally {
+      // FIX 3: Always stop the spinner — no matter what path we took above
+      setSaving(false)
+      setLogoUploading(false)
+      setFaviconUploading(false)
     }
-    if (faviconFile) {
-      const ext = faviconFile.name.split('.').pop()
-      const url = await uploadFile(faviconFile, `favicons/favicon.${ext}`, setFaviconUploading)
-      if (!url) { setSaving(false); return }
-      faviconUrl = url
-    }
-
-    const currency = CURRENCIES.find(c => c.code === form.fee_currency)
-
-    const payload: Settings = {
-      // Identity
-      name:               form.name?.trim()    || 'My Institute',
-      slug:               form.slug?.trim()    || null,
-      tagline:            form.tagline?.trim() || null,
-      logo_url:           logoUrl,
-      favicon_url:        faviconUrl,
-      about_text:         form.about_text?.trim() || null,
-      // Contact
-      address:            form.address?.trim()  || null,
-      phone:              form.phone?.trim()    || null,
-      email:              form.email?.trim()    || null,
-      website:            form.website?.trim()  || null,
-      footer_text:        form.footer_text?.trim() || null,
-      // Social
-      instagram_url:      form.instagram_url?.trim()  || null,
-      youtube_url:        form.youtube_url?.trim()     || null,
-      facebook_url:       form.facebook_url?.trim()    || null,
-      whatsapp_number:    form.whatsapp_number?.trim() || null,
-      // Branding
-      primary_color:      form.primary_color   || '#01696f',
-      secondary_color:    form.secondary_color || '#059669',
-      custom_css:         showCss ? (form.custom_css?.trim() || null) : null,
-      // Student Portal
-      student_login_message:    form.student_login_message?.trim()    || null,
-      student_portal_notice:    form.student_portal_notice?.trim()    || null,
-      marquee_text:             form.marquee_text?.trim()             || null,
-      marquee_enabled:          form.marquee_enabled   ?? false,
-      admission_open:           form.admission_open    ?? false,
-      admission_form_url:       form.admission_form_url?.trim()       || null,
-      results_visibility:       form.results_visibility               || 'students-only',
-      // Landing Page
-      landing_page_enabled:     form.landing_page_enabled ?? true,
-      landing_hero_title:       form.landing_hero_title?.trim()       || null,
-      landing_hero_subtitle:    form.landing_hero_subtitle?.trim()    || null,
-      landing_hero_cta_text:    form.landing_hero_cta_text?.trim()    || null,
-      // Academic
-      academic_year:       form.academic_year?.trim() || null,
-      timezone:            form.timezone        || 'Asia/Kolkata',
-      working_days:        form.working_days    || ['Mon','Tue','Wed','Thu','Fri','Sat'],
-      fee_currency:        form.fee_currency    || 'INR',
-      fee_currency_symbol: currency?.symbol    || form.fee_currency_symbol || '₹',
-      allow_student_self_register: form.allow_student_self_register ?? false,
-      // Features
-      feature_timetable:       form.feature_timetable      ?? true,
-      feature_exams:           form.feature_exams           ?? true,
-      feature_resources:       form.feature_resources       ?? true,
-      feature_announcements:   form.feature_announcements   ?? true,
-      feature_attendance:      form.feature_attendance      ?? true,
-      feature_fees:            form.feature_fees            ?? true,
-      // System
-      maintenance_mode:        form.maintenance_mode        ?? false,
-      maintenance_message:     form.maintenance_message?.trim() || null,
-    }
-
-    const { error: saveErr } = settingsId
-      ? await supabase.from('tenant_settings').update(payload).eq('id', settingsId)
-      : await supabase.from('tenant_settings').insert(payload)
-
-    if (saveErr) { setError(saveErr.message); setSaving(false); return }
-
-    if (logoUrl)    set('logo_url', logoUrl)
-    if (faviconUrl) set('favicon_url', faviconUrl)
-    setLogoFile(null); setLogoPreview(null)
-    setFaviconFile(null); setFaviconPreview(null)
-
-    await refreshConfig()
-    setSaved(true); setSaving(false)
-    setTimeout(() => setSaved(false), 4000)
   }
 
   function toggleWorkingDay(day: string) {
