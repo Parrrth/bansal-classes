@@ -1,235 +1,223 @@
-// app/dashboard/student/resources/page.tsx
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useStudent } from '@/context/StudentContext'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 
-type Folder = { id: string; name: string; type: 'batch'|'general'; batch_id: string|null }
+type Folder   = { id: string; name: string; type: string; batch_id: string | null }
 type Resource = {
-  id: string; title: string; description: string|null
-  file_path: string; file_type: string|null; file_size: number|null
-  folder_id: string|null; created_at: string
+  id: string; folder_id: string; title: string; description: string | null
+  file_path: string; file_type: string | null; file_size: number | null; created_at: string
 }
 
-function fileIcon(type: string|null) {
+function fileIcon(type: string | null) {
   if (!type) return '📄'
-  if (type.includes('pdf'))   return '📕'
+  if (type.includes('pdf'))   return '📋'
   if (type.includes('image')) return '🖼️'
-  if (type.includes('video')) return '🎬'
-  if (type.includes('sheet')||type.includes('excel')) return '📊'
-  if (type.includes('word')||type.includes('doc'))    return '📝'
-  if (type.includes('presentation')||type.includes('ppt')) return '📑'
-  if (type.includes('zip')) return '🗜️'
+  if (type.includes('video')) return '🎥'
+  if (type.includes('sheet') || type.includes('excel') || type.includes('csv')) return '📊'
+  if (type.includes('word') || type.includes('document')) return '📝'
+  if (type.includes('zip') || type.includes('rar')) return '🗂️'
   return '📄'
 }
-function fmtBytes(b: number|null) {
-  if (!b) return ''
-  if (b<1024) return `${b} B`
-  if (b<1048576) return `${(b/1024).toFixed(1)} KB`
-  return `${(b/1048576).toFixed(1)} MB`
-}
-function fmtDate(s:string){
-  return new Date(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+
+function formatSize(bytes: number | null) {
+  if (!bytes) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export default function StudentResourcesPage() {
+const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000
+
+export default function ResourcesPage() {
+  const student = useStudent()
+  const { config } = useGlobalConfig()
+  const secondaryColor = config?.secondary_color ?? '#059669'
+
   const [folders,   setFolders]   = useState<Folder[]>([])
   const [resources, setResources] = useState<Resource[]>([])
   const [loading,   setLoading]   = useState(true)
-  const [selFolder, setSelFolder] = useState<string>('all')
+  const [error,     setError]     = useState<string | null>(null)
   const [search,    setSearch]    = useState('')
-  const [downloading, setDownloading] = useState<string|null>(null)
+  const [activeFolder, setActiveFolder] = useState<string>('all')
+  const [preview,   setPreview]   = useState<{ url: string; type: string | null; title: string } | null>(null)
+  const [loadingId, setLoadingId] = useState<string | null>(null)
 
-  useEffect(()=>{
-    async function load(){
-      const { data:{ user } } = await supabase.auth.getUser()
-      if (!user){ setLoading(false); return }
-
-      const { data: studentData } = await supabase
-        .from('students').select('id,batch_id').eq('auth_user_id',user.id).single()
-      if (!studentData){ setLoading(false); return }
-
-      const studentBatchId = studentData.batch_id
-
-      // Fetch all folders: general ones + student's batch folder
-      const { data: fData } = await supabase
-        .from('resource_folders')
-        .select('id,name,type,batch_id')
-        .or(`type.eq.general${studentBatchId?`,batch_id.eq.${studentBatchId}`:''}`)
-        .order('type')   // general first
-        .order('name')
-
-      const accessibleFolders = fData ?? []
-      const folderIds = accessibleFolders.map(f=>f.id)
-
-      if (folderIds.length===0){ setLoading(false); return }
-
-      const { data: rData } = await supabase
-        .from('resources')
-        .select('id,title,description,file_path,file_type,file_size,folder_id,created_at')
-        .in('folder_id', folderIds)
-        .order('created_at',{ascending:false})
-
-      setFolders(accessibleFolders)
-      setResources(rData??[])
+  useEffect(() => {
+    if (!student) return
+    Promise.all([
+      supabase.from('resource_folders')
+        .select('id, name, type, batch_id')
+        .or(`type.eq.general,batch_id.eq.${student.batch_id ?? '00000000-0000-0000-0000-000000000000'}`),
+      supabase.from('resources')
+        .select('id, folder_id, title, description, file_path, file_type, file_size, created_at')
+        .order('created_at', { ascending: false }),
+    ]).then(([{ data: fData, error: fErr }, { data: rData, error: rErr }]) => {
+      if (fErr || rErr) { setError('Could not load resources. Please refresh.'); setLoading(false); return }
+      setFolders((fData ?? []) as Folder[])
+      setResources((rData ?? []) as Resource[])
       setLoading(false)
-    }
-    load()
-  },[])
+    })
+  }, [student])
 
-  async function handleDownload(r: Resource){
-    setDownloading(r.id)
-    const { data, error } = await supabase.storage.from('resources').createSignedUrl(r.file_path, 120)
-    if (error||!data?.signedUrl){ alert('Could not generate download link. Please try again.'); setDownloading(null); return }
-    const a = document.createElement('a')
-    a.href=data.signedUrl; a.download=r.title; a.target='_blank'
-    document.body.appendChild(a); a.click(); document.body.removeChild(a)
-    setDownloading(null)
+  const folderIds = useMemo(() => new Set(folders.map(f => f.id)), [folders])
+
+  const filtered = useMemo(() => resources.filter(r => {
+    if (!folderIds.has(r.folder_id)) return false
+    if (activeFolder !== 'all' && r.folder_id !== activeFolder) return false
+    if (search && !r.title.toLowerCase().includes(search.toLowerCase())) return false
+    return true
+  }), [resources, folderIds, activeFolder, search])
+
+  async function handleOpen(r: Resource) {
+    const canPreview = r.file_type?.includes('pdf') || r.file_type?.includes('image')
+    setLoadingId(r.id)
+    const { data } = await supabase.storage
+      .from('resources')
+      .createSignedUrl(r.file_path, 60 * 60)
+    setLoadingId(null)
+    if (!data?.signedUrl) return
+    if (canPreview) {
+      setPreview({ url: data.signedUrl, type: r.file_type, title: r.title })
+    } else {
+      window.open(data.signedUrl, '_blank')
+    }
   }
 
-  // Split folders: general pinned on top, batch below
-  const generalFolders = folders.filter(f=>f.type==='general')
-  const batchFolders   = folders.filter(f=>f.type==='batch')
-
-  const filtered = useMemo(()=>{
-    const q = search.trim().toLowerCase()
-    return resources.filter(r=>{
-      const mFolder = selFolder==='all' || r.folder_id===selFolder
-      const mSearch = !q || r.title.toLowerCase().includes(q) || (r.description??'').toLowerCase().includes(q)
-      return mFolder && mSearch
-    })
-  },[resources, selFolder, search])
-
-  // Group filtered resources by folder for display
-  const grouped = useMemo(()=>{
-    const m: Record<string, Resource[]> = {}
-    for (const f of folders) m[f.id]=[]
-    for (const r of filtered) {
-      if (r.folder_id && m[r.folder_id]) m[r.folder_id].push(r)
-    }
-    return m
-  },[folders, filtered])
-
-  // Ordered folder display: general first, then batch
-  const orderedFolders = [...generalFolders, ...batchFolders]
+  if (loading) {
+    return (
+      <div className="space-y-4 animate-pulse max-w-3xl mx-auto">
+        <div className="h-10 bg-gray-200 rounded-full" />
+        <div className="h-64 bg-gray-200 rounded-xl" />
+      </div>
+    )
+  }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Resources</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Study materials from your institute</p>
-      </div>
+    <div className="space-y-5 max-w-3xl mx-auto">
+      <h1 className="text-xl font-bold text-gray-900">Resources</h1>
 
-      {loading ? (
-        <div className="space-y-3">
-          {[...Array(4)].map((_,i)=>(
-            <div key={i} className="h-16 bg-white border border-gray-100 rounded-xl animate-pulse"/>
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-4 text-sm text-red-700">⚠️ {error}</div>
+      )}
+
+      {/* Search */}
+      <input
+        type="text"
+        placeholder="🔍 Search resources…"
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none"
+        onFocus={e => (e.target.style.boxShadow = `0 0 0 2px ${secondaryColor}40`)}
+        onBlur={e => (e.target.style.boxShadow = '')}
+      />
+
+      {/* Folder tabs */}
+      {folders.length > 0 && (
+        <div className="flex gap-2 flex-wrap">
+          <button onClick={() => setActiveFolder('all')}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+              activeFolder === 'all' ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+            style={activeFolder === 'all' ? { background: secondaryColor } : {}}>
+            All
+          </button>
+          {folders.map(f => (
+            <button key={f.id} onClick={() => setActiveFolder(f.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                activeFolder === f.id ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+              style={activeFolder === f.id ? { background: secondaryColor } : {}}>
+              {f.type === 'batch' ? '📚' : '📂'} {f.name}
+            </button>
           ))}
         </div>
-      ) : resources.length===0 ? (
-        <div className="bg-white border border-gray-200 rounded-xl py-16 flex flex-col items-center text-gray-400">
-          <span className="text-4xl mb-3">📚</span>
-          <p className="text-sm font-medium text-gray-500">No resources available yet</p>
-          <p className="text-xs mt-1">Your admin will upload study materials here</p>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="flex flex-col items-center py-16 text-center">
+          <span className="text-5xl mb-4">📚</span>
+          <h3 className="text-base font-semibold text-gray-800">{search ? 'No results found' : 'No materials yet'}</h3>
+          <p className="text-sm text-gray-500 mt-1 max-w-xs">
+            {search ? 'Try a different search term' : 'Your teacher will upload study materials here'}
+          </p>
         </div>
       ) : (
-        <>
-          {/* Search */}
-          <input type="text" placeholder="🔍 Search resources…" value={search} onChange={e=>setSearch(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"/>
-
-          {/* Folder tabs */}
-          <div className="flex gap-2 flex-wrap">
-            <TabBtn label="All" count={resources.length} active={selFolder==='all'} onClick={()=>setSelFolder('all')}/>
-            {generalFolders.map(f=>(
-              <TabBtn key={f.id} label={`📌 ${f.name}`}
-                count={resources.filter(r=>r.folder_id===f.id).length}
-                active={selFolder===f.id} onClick={()=>setSelFolder(f.id)}/>
-            ))}
-            {batchFolders.map(f=>(
-              <TabBtn key={f.id} label={`🎓 ${f.name}`}
-                count={resources.filter(r=>r.folder_id===f.id).length}
-                active={selFolder===f.id} onClick={()=>setSelFolder(f.id)}/>
-            ))}
-          </div>
-
-          {/* Grouped display */}
-          {filtered.length===0 ? (
-            <div className="bg-white border border-gray-200 rounded-xl py-10 flex flex-col items-center text-gray-400">
-              <p className="text-2xl mb-2">🔍</p>
-              <p className="text-sm">No results found</p>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {orderedFolders.map(folder=>{
-                const items = grouped[folder.id]??[]
-                if (items.length===0) return null
-                return (
-                  <div key={folder.id}>
-                    {/* Folder header */}
-                    <div className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl border-b ${
-                      folder.type==='general'
-                        ? 'bg-amber-50 border-amber-200'
-                        : 'bg-purple-50 border-purple-200'
-                    }`}>
-                      <span className="text-base">{folder.type==='general'?'📌':'🎓'}</span>
-                      <span className={`text-sm font-bold ${
-                        folder.type==='general'?'text-amber-800':'text-purple-800'
-                      }`}>{folder.name}</span>
-                      <span className={`ml-auto text-xs px-2 py-0.5 rounded-full font-medium ${
-                        folder.type==='general'?'bg-amber-100 text-amber-700':'bg-purple-100 text-purple-700'
-                      }`}>{items.length} file{items.length!==1?'s':''}</span>
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+          <div className="divide-y divide-gray-50">
+            {filtered.map(r => {
+              const isNew = new Date(r.created_at) > new Date(Date.now() - SEVEN_DAYS)
+              return (
+                <div key={r.id} className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition">
+                  <span className="text-2xl flex-shrink-0">{fileIcon(r.file_type)}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-gray-900 truncate">{r.title}</p>
+                      {isNew && (
+                        <span className="text-[10px] font-semibold bg-green-100 text-green-700 px-1.5 py-0.5 rounded flex-shrink-0">New</span>
+                      )}
                     </div>
-                    {/* Files in folder */}
-                    <div className="bg-white border border-t-0 border-gray-200 rounded-b-xl divide-y divide-gray-50">
-                      {items.map(r=>(
-                        <div key={r.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition">
-                          <span className="text-2xl flex-shrink-0">{fileIcon(r.file_type)}</span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 truncate">{r.title}</p>
-                            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                              {r.description && <p className="text-xs text-gray-500 truncate max-w-xs">{r.description}</p>}
-                              <span className="text-xs text-gray-400">{fmtDate(r.created_at)}</span>
-                              {r.file_size && <span className="text-xs text-gray-400">{fmtBytes(r.file_size)}</span>}
-                            </div>
-                          </div>
-                          <button onClick={()=>handleDownload(r)} disabled={downloading===r.id}
-                            className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-50 transition disabled:opacity-50">
-                            {downloading===r.id ? <Spin/> : (
-                              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                                <polyline points="7 10 12 15 17 10"/>
-                                <line x1="12" y1="15" x2="12" y2="3"/>
-                              </svg>
-                            )}
-                            Download
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                    {r.description && (
+                      <p className="text-xs text-gray-500 truncate">{r.description}</p>
+                    )}
+                    <p className="text-xs text-gray-400">
+                      {new Date(r.created_at).toLocaleDateString('en-IN')}
+                      {r.file_size ? ` · ${formatSize(r.file_size)}` : ''}
+                    </p>
                   </div>
-                )
-              })}
+                  <button
+                    onClick={() => handleOpen(r)}
+                    disabled={loadingId === r.id}
+                    className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-100 transition text-gray-700 disabled:opacity-50"
+                  >
+                    {loadingId === r.id ? '⏳' : r.file_type?.includes('pdf') || r.file_type?.includes('image') ? '👁 View' : '↓ Download'}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* PDF / Image Preview Modal */}
+      {preview && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/80" onClick={() => setPreview(null)}>
+          <div className="flex items-center justify-between px-4 py-3 bg-gray-900" onClick={e => e.stopPropagation()}>
+            <p className="text-sm font-medium text-white truncate max-w-xs">{preview.title}</p>
+            <div className="flex items-center gap-2">
+              <a
+                href={preview.url}
+                download
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition"
+                onClick={e => e.stopPropagation()}
+              >
+                ↓ Download
+              </a>
+              <button
+                onClick={() => setPreview(null)}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition"
+              >
+                ✕ Close
+              </button>
             </div>
-          )}
-        </>
+          </div>
+          <div className="flex-1 overflow-hidden" onClick={e => e.stopPropagation()}>
+            {preview.type?.includes('image') ? (
+              <img src={preview.url} alt={preview.title} className="w-full h-full object-contain" />
+            ) : (
+              <iframe
+                src={`https://docs.google.com/viewer?url=${encodeURIComponent(preview.url)}&embedded=true`}
+                className="w-full h-full border-0"
+                title={preview.title}
+              />
+            )}
+          </div>
+        </div>
       )}
     </div>
   )
-}
-
-function TabBtn({label,count,active,onClick}:{label:string;count:number;active:boolean;onClick:()=>void}){
-  return (
-    <button onClick={onClick} className={`px-3 py-1.5 rounded-lg text-sm font-medium transition border ${
-      active ? 'bg-blue-700 text-white border-blue-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-    }`}>
-      {label}
-      <span className="ml-1.5 text-xs opacity-70">({count})</span>
-    </button>
-  )
-}
-function Spin(){
-  return <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
 }

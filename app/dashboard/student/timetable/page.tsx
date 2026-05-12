@@ -1,180 +1,217 @@
-// app/dashboard/student/timetable/page.tsx
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useStudent } from '@/context/StudentContext'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 
 type Slot = {
-  id: string
-  day_of_week: string
-  start_time: string
-  end_time: string
-  subject: string
-  faculty_name: string | null
-  room: string | null
-  notes: string | null
-  is_active: boolean
+  id: string; day_of_week: string; start_time: string; end_time: string
+  subject: string; faculty_name: string | null; room: string | null; notes: string | null
 }
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const DAY_ORDER = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 
-const DAY_COLORS: Record<string, string> = {
-  Monday:    'bg-blue-50 border-blue-100',
-  Tuesday:   'bg-purple-50 border-purple-100',
-  Wednesday: 'bg-green-50 border-green-100',
-  Thursday:  'bg-amber-50 border-amber-100',
-  Friday:    'bg-red-50 border-red-100',
-  Saturday:  'bg-teal-50 border-teal-100',
-  Sunday:    'bg-gray-50 border-gray-200',
+function formatTime(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  const ampm = h >= 12 ? 'PM' : 'AM'
+  const hour = h % 12 || 12
+  return `${hour}:${String(m).padStart(2,'0')} ${ampm}`
 }
 
-export default function StudentTimetablePage() {
-  const [slots, setSlots] = useState<Slot[]>([])
+function durationMins(start: string, end: string) {
+  const [sh, sm] = start.split(':').map(Number)
+  const [eh, em] = end.split(':').map(Number)
+  return (eh * 60 + em) - (sh * 60 + sm)
+}
+
+function nowMins() {
+  const n = new Date()
+  return n.getHours() * 60 + n.getMinutes()
+}
+
+function isInProgress(start: string, end: string) {
+  const now = nowMins()
+  const [sh, sm] = start.split(':').map(Number)
+  const [eh, em] = end.split(':').map(Number)
+  return now >= sh * 60 + sm && now < eh * 60 + em
+}
+
+function isNext(start: string) {
+  const now = nowMins()
+  const [sh, sm] = start.split(':').map(Number)
+  return sh * 60 + sm > now
+}
+
+export default function TimetablePage() {
+  const student = useStudent()
+  const { config } = useGlobalConfig()
+  const secondaryColor = config?.secondary_color ?? '#059669'
+
+  const [slots,   setSlots]   = useState<Slot[]>([])
   const [loading, setLoading] = useState(true)
-  const [batchName, setBatchName] = useState<string | null>(null)
+  const [error,   setError]   = useState<string | null>(null)
+  const [tab,     setTab]     = useState<'today' | 'week'>('today')
 
-  const today = DAYS[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1]
+  const todayName = DAY_ORDER[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1]
 
   useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { setLoading(false); return }
+    if (!student?.batch_id) return
+    supabase
+      .from('timetables')
+      .select('id, day_of_week, start_time, end_time, subject, faculty_name, room, notes')
+      .eq('batch_id', student.batch_id)
+      .eq('is_active', true)
+      .order('day_of_week')
+      .order('start_time')
+      .then(({ data, error: e }) => {
+        if (e) { setError('Could not load timetable. Please refresh.'); setLoading(false); return }
+        setSlots((data ?? []) as Slot[])
+        setLoading(false)
+      })
+  }, [student])
 
-      const { data: studentData } = await supabase
-        .from('students')
-        .select('id, batch_id, batches(name)')
-        .eq('auth_user_id', user.id)
-        .single()
+  const grouped = useMemo(() => {
+    const map = new Map<string, Slot[]>()
+    DAY_ORDER.forEach(d => map.set(d, []))
+    slots.forEach(s => {
+      if (!map.has(s.day_of_week)) map.set(s.day_of_week, [])
+      map.get(s.day_of_week)!.push(s)
+    })
+    return map
+  }, [slots])
 
-      if (!studentData?.batch_id) { setLoading(false); return }
+  const todaySlots = grouped.get(todayName) ?? []
+  const nextSlotIdx = todaySlots.findIndex(s => isNext(s.start_time))
 
-      setBatchName((studentData as any).batches?.name ?? null)
-
-      const { data } = await supabase
-        .from('timetables')
-        .select('id, day_of_week, start_time, end_time, subject, faculty_name, room, notes, is_active')
-        .eq('batch_id', studentData.batch_id)
-        .eq('is_active', true)
-        .order('start_time')
-
-      setSlots(data ?? [])
-      setLoading(false)
-    }
-    load()
-  }, [])
-
-  // Group by day
-  const byDay: Record<string, Slot[]> = {}
-  for (const slot of slots) {
-    if (!byDay[slot.day_of_week]) byDay[slot.day_of_week] = []
-    byDay[slot.day_of_week].push(slot)
+  if (loading) {
+    return (
+      <div className="space-y-4 animate-pulse max-w-3xl mx-auto">
+        <div className="h-10 bg-gray-200 rounded-full w-48" />
+        {[...Array(3)].map((_,i) => <div key={i} className="h-24 bg-gray-200 rounded-xl" />)}
+      </div>
+    )
   }
 
-  const activeDays = DAYS.filter(d => byDay[d]?.length > 0)
+  if (error) {
+    return (
+      <div className="flex flex-col items-center py-16 text-center">
+        <span className="text-4xl mb-3">⚠️</span>
+        <p className="text-sm text-red-600">{error}</p>
+      </div>
+    )
+  }
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-5">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">Timetable</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {batchName ? `Batch: ${batchName}` : 'Your weekly class schedule'}
-          </p>
-        </div>
-        <div className="text-xs text-gray-500 bg-blue-50 border border-blue-100
-                        px-3 py-1.5 rounded-lg font-medium">
-          Today: {today}
+  function SlotCard({ s, isToday, showLive }: { s: Slot; isToday?: boolean; showLive?: boolean }) {
+    const dur = durationMins(s.start_time, s.end_time)
+    const live = showLive && isToday && isInProgress(s.start_time, s.end_time)
+    const next = showLive && isToday && !live && isNext(s.start_time)
+    return (
+      <div className={`rounded-xl border p-4 transition ${
+        live ? 'border-amber-300 bg-amber-50' :
+        next ? 'border-gray-300 bg-white' :
+        'border-gray-200 bg-white'
+      }`}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              {live && (
+                <span className="flex items-center gap-1 text-xs font-semibold text-amber-700">
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  In Progress
+                </span>
+              )}
+              {next && nextSlotIdx !== -1 && todaySlots.indexOf(s) === nextSlotIdx && (
+                <span className="text-xs font-semibold text-emerald-700">▶ Next</span>
+              )}
+            </div>
+            <p className="text-sm font-semibold text-gray-900 mt-0.5">{s.subject}</p>
+            {s.faculty_name && <p className="text-xs text-gray-500">{s.faculty_name}</p>}
+            {s.room && <p className="text-xs text-gray-400">📍 {s.room}</p>}
+            {s.notes && <p className="text-xs text-gray-400 italic mt-0.5">{s.notes}</p>}
+          </div>
+          <div className="text-right flex-shrink-0">
+            <span className="text-xs font-semibold bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">
+              {formatTime(s.start_time)}
+            </span>
+            <p className="text-[10px] text-gray-400 mt-1">{dur} min</p>
+          </div>
         </div>
       </div>
+    )
+  }
 
-      {loading ? (
-        <div className="space-y-4">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-32 bg-white border border-gray-100 rounded-xl animate-pulse" />
-          ))}
-        </div>
-      ) : !slots.length ? (
-        <div className="bg-white border border-gray-200 rounded-xl py-16
-                        flex flex-col items-center text-gray-400">
-          <span className="text-4xl mb-3">🗓</span>
-          <p className="text-sm font-medium text-gray-500">
-            {batchName ? 'No classes scheduled yet' : 'You are not assigned to a batch'}
-          </p>
-          <p className="text-xs mt-1 text-gray-400">
-            {batchName
-              ? 'Your admin will add the timetable soon'
-              : 'Contact admin to be assigned to a batch'}
-          </p>
+  return (
+    <div className="space-y-5 max-w-3xl mx-auto">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-gray-900">Timetable</h1>
+        <span className="text-xs text-gray-500 font-medium">{todayName}</span>
+      </div>
+
+      {slots.length === 0 ? (
+        <div className="flex flex-col items-center py-16 text-center">
+          <span className="text-5xl mb-4">🗓️</span>
+          <h3 className="text-base font-semibold text-gray-800">No classes scheduled</h3>
+          <p className="text-sm text-gray-500 mt-1 max-w-xs">Your admin will add your timetable soon</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {activeDays.map(day => (
-            <div key={day}
-                 className={`border rounded-xl overflow-hidden
-                             ${day === today ? 'ring-2 ring-blue-500 ring-offset-1' : ''}`}>
-              {/* Day header */}
-              <div className={`px-4 py-2.5 border-b flex items-center justify-between
-                               ${DAY_COLORS[day] ?? 'bg-gray-50 border-gray-200'}`}>
-                <span className="text-sm font-semibold text-gray-800">{day}</span>
-                {day === today && (
-                  <span className="text-xs bg-blue-700 text-white px-2 py-0.5 rounded-full font-medium">
-                    Today
-                  </span>
-                )}
-                <span className="text-xs text-gray-500 ml-auto mr-0">
-                  {byDay[day].length} class{byDay[day].length !== 1 ? 'es' : ''}
-                </span>
-              </div>
+        <>
+          {/* Tabs */}
+          <div className="flex gap-2">
+            {([['today', '🕒 Today'], ['week', '📅 Full Week']] as const).map(([v, label]) => (
+              <button key={v} onClick={() => setTab(v)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+                  tab === v ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+                style={tab === v ? { background: secondaryColor } : {}}>
+                {label}
+              </button>
+            ))}
+          </div>
 
-              {/* Slots */}
-              <div className="bg-white divide-y divide-gray-50">
-                {byDay[day].map(slot => (
-                  <div key={slot.id}
-                       className="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 transition">
-                    {/* Time */}
-                    <div className="flex-shrink-0 w-28 text-xs text-gray-600 font-medium tabular-nums">
-                      {formatTime(slot.start_time)} – {formatTime(slot.end_time)}
+          {tab === 'today' ? (
+            <div className="space-y-3">
+              {todaySlots.length === 0 ? (
+                <div className="flex flex-col items-center py-12 text-center">
+                  <span className="text-4xl mb-3">🎉</span>
+                  <p className="text-sm font-semibold text-gray-700">No classes today!</p>
+                  <p className="text-xs text-gray-400 mt-1">Enjoy your day off</p>
+                </div>
+              ) : (
+                todaySlots.map(s => (
+                  <SlotCard key={s.id} s={s} isToday showLive />
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {DAY_ORDER.map(day => {
+                const daySlots = grouped.get(day) ?? []
+                if (daySlots.length === 0) return null
+                const isToday = day === todayName
+                return (
+                  <div key={day}>
+                    <div className={`flex items-center gap-2 mb-2`}>
+                      <h2 className={`text-sm font-semibold ${
+                        isToday ? 'text-white' : 'text-gray-700'
+                      } px-3 py-1 rounded-full`}
+                        style={isToday ? { background: secondaryColor } : {}}>
+                        {day}
+                      </h2>
+                      {isToday && <span className="text-xs text-gray-500">Today</span>}
                     </div>
-
-                    {/* Subject */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">{slot.subject}</p>
-                      <div className="flex items-center gap-2 mt-0.5 flex-wrap text-xs text-gray-500">
-                        {slot.faculty_name && <span>👤 {slot.faculty_name}</span>}
-                        {slot.room && <span>📍 {slot.room}</span>}
-                      </div>
-                    </div>
-
-                    {/* Duration */}
-                    <div className="flex-shrink-0 text-xs text-gray-400 tabular-nums">
-                      {getDuration(slot.start_time, slot.end_time)}
+                    <div className="space-y-2">
+                      {daySlots.map(s => <SlotCard key={s.id} s={s} isToday={isToday} showLive={isToday} />)}
                     </div>
                   </div>
-                ))}
-              </div>
+                )
+              })}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   )
-}
-
-function formatTime(time: string) {
-  const [h, m] = time.split(':').map(Number)
-  const ampm = h >= 12 ? 'PM' : 'AM'
-  const hour = h % 12 || 12
-  return `${hour}:${String(m).padStart(2, '0')} ${ampm}`
-}
-
-function getDuration(start: string, end: string) {
-  const [sh, sm] = start.split(':').map(Number)
-  const [eh, em] = end.split(':').map(Number)
-  const mins = (eh * 60 + em) - (sh * 60 + sm)
-  if (mins < 60) return `${mins}m`
-  const h = Math.floor(mins / 60)
-  const m = mins % 60
-  return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
