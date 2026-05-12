@@ -3,13 +3,9 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
-// Full allowlist of every field the admin can update via Settings UI
 const ALLOWED_FIELDS = [
-  // Tab 1 — Identity
   'name', 'logo_url', 'favicon_url', 'tagline', 'about_text',
-  // Tab 2 — Branding
   'primary_color', 'secondary_color', 'custom_css',
-  // Tab 3 — Student Portal & Landing
   'student_login_message', 'student_portal_notice',
   'marquee_text', 'marquee_enabled',
   'admission_open', 'admission_form_url',
@@ -17,49 +13,58 @@ const ALLOWED_FIELDS = [
   'landing_page_enabled',
   'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
   'landing_features_json', 'testimonials_json',
-  // Tab 4 — Contact & Social
   'address', 'phone', 'email', 'website', 'footer_text',
   'instagram_url', 'youtube_url', 'facebook_url', 'whatsapp_number',
-  // Tab 5 — Academic
   'academic_year', 'timezone', 'working_days',
   'fee_currency', 'fee_currency_symbol',
   'allow_student_self_register',
-  // Tab 6 — Feature Flags
   'feature_timetable', 'feature_exams', 'feature_resources',
   'feature_announcements', 'feature_attendance', 'feature_fees',
-  // Tab 7 — System
   'maintenance_mode', 'maintenance_message',
 ] as const
 
-// GET /api/admin/settings — fetch current tenant settings
 export async function GET() {
   try {
     const supabase = await createClient()
-
     const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Verify admin
     const { data: admin } = await supabase
-      .from('admins')
-      .select('id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
+      .from('admins').select('id').eq('auth_user_id', user.id).maybeSingle()
+    if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const service = createServiceClient()
+    const { data, error } = await service.from('tenant_settings').select('*').maybeSingle()
+    if (error) throw error
+
+    // If no row exists yet, return safe defaults — PUT will upsert on first save
+    if (!data) {
+      return NextResponse.json({
+        id: null,
+        name: '',
+        slug: '',
+        primary_color: '#01696f',
+        secondary_color: '#059669',
+        feature_timetable: true,
+        feature_exams: true,
+        feature_resources: true,
+        feature_announcements: true,
+        feature_attendance: true,
+        feature_fees: true,
+        maintenance_mode: false,
+        landing_page_enabled: true,
+        landing_hero_cta_text: 'Student Login',
+        marquee_enabled: false,
+        admission_open: false,
+        allow_student_self_register: false,
+        results_visibility: 'students-only',
+        timezone: 'Asia/Kolkata',
+        fee_currency: 'INR',
+        fee_currency_symbol: '₹',
+        working_days: ['Mon','Tue','Wed','Thu','Fri','Sat'],
+      })
     }
 
-    // Use service client to bypass RLS on tenant_settings
-    const service = createServiceClient()
-    const { data, error } = await service
-      .from('tenant_settings')
-      .select('*')
-      .maybeSingle()
-
-    if (error) throw error
     return NextResponse.json(data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
@@ -68,35 +73,19 @@ export async function GET() {
   }
 }
 
-// PUT /api/admin/settings — update tenant settings (admin only)
 export async function PUT(req: Request) {
   try {
     const supabase = await createClient()
-
     const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Verify admin
     const { data: admin } = await supabase
-      .from('admins')
-      .select('id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+      .from('admins').select('id').eq('auth_user_id', user.id).maybeSingle()
+    if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
-    const { id } = body
 
-    if (!id) {
-      return NextResponse.json({ error: 'Missing id in request body' }, { status: 400 })
-    }
-
-    // Build safe patch — only allow whitelisted fields
+    // Build safe patch
     const patch: Record<string, unknown> = {}
     for (const field of ALLOWED_FIELDS) {
       if (field in body) patch[field] = body[field]
@@ -107,14 +96,30 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 })
     }
 
-    // Use service client to bypass RLS on tenant_settings
     const service = createServiceClient()
-    const { data, error } = await service
-      .from('tenant_settings')
-      .update(patch)
-      .eq('id', id)
-      .select()
-      .single()
+
+    // Check if a row already exists
+    const { data: existing } = await service
+      .from('tenant_settings').select('id').maybeSingle()
+
+    let data, error
+
+    if (existing?.id) {
+      // Row exists — UPDATE by id
+      ;({ data, error } = await service
+        .from('tenant_settings')
+        .update(patch)
+        .eq('id', existing.id)
+        .select()
+        .single())
+    } else {
+      // No row yet — INSERT the first row (service role bypasses RLS)
+      ;({ data, error } = await service
+        .from('tenant_settings')
+        .insert({ ...patch })
+        .select()
+        .single())
+    }
 
     if (error) {
       console.error('[PUT /api/admin/settings] Supabase error:', error)
