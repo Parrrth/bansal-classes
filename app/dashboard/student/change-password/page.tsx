@@ -1,21 +1,22 @@
-// app/dashboard/student/change-password/page.tsx
 'use client'
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useStudent } from '@/context/StudentContext'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 
 export default function ChangePasswordPage() {
-  const [form, setForm] = useState({
-    current: '',
-    newPass: '',
-    confirm: '',
-  })
+  const student = useStudent()
+  const { config } = useGlobalConfig()
+  const secondaryColor = config?.secondary_color ?? '#059669'
+
+  const [form, setForm] = useState({ current: '', newPass: '', confirm: '' })
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [showCurrent, setShowCurrent] = useState(false)
-  const [showNew, setShowNew] = useState(false)
+  const [showNew, setShowNew]         = useState(false)
 
   function setF(field: string, value: string) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -23,6 +24,7 @@ export default function ChangePasswordPage() {
   }
 
   const strength = getPasswordStrength(form.newPass)
+  const isFirstLogin = student?.must_change_password === true
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -38,8 +40,6 @@ export default function ChangePasswordPage() {
     setLoading(true)
     setMessage(null)
 
-    // Supabase doesn't require current password for updateUser,
-    // but we re-authenticate first to verify it
     const { data: { user } } = await supabase.auth.getUser()
     if (!user?.email) {
       setMessage({ type: 'error', text: 'Session error. Please log in again.' })
@@ -51,50 +51,52 @@ export default function ChangePasswordPage() {
       email: user.email,
       password: form.current,
     })
-
     if (signInError) {
       setMessage({ type: 'error', text: 'Current password is incorrect.' })
       setLoading(false)
       return
     }
 
-    // Update password
-    const { error: updateError } = await supabase.auth.updateUser({
-      password: form.newPass,
-    })
-
+    const { error: updateError } = await supabase.auth.updateUser({ password: form.newPass })
     if (updateError) {
       setMessage({ type: 'error', text: updateError.message })
       setLoading(false)
       return
     }
 
-    // Clear force_password_reset flags
     await supabase
       .from('students')
-      .update({
-        must_change_password: false,
-        is_temp_password: false,
-        force_password_reset: false,
-      })
+      .update({ must_change_password: false, is_temp_password: false, force_password_reset: false })
       .eq('auth_user_id', user.id)
 
-    // Also update users table
     await supabase
       .from('users')
-      .update({
-        is_temp_password: false,
-        force_password_reset: false,
-      })
+      .update({ is_temp_password: false, force_password_reset: false })
       .eq('auth_user_id', user.id)
 
-    setMessage({ type: 'success', text: 'Password changed successfully!' })
+    setMessage({ type: 'success', text: 'Password changed successfully! Redirecting…' })
     setForm({ current: '', newPass: '', confirm: '' })
     setLoading(false)
+
+    // Redirect to dashboard after short delay
+    setTimeout(() => { window.location.href = '/dashboard/student' }, 1500)
   }
 
   return (
-    <div className="max-w-md mx-auto space-y-6">
+    <div className="max-w-md mx-auto space-y-5">
+
+      {/* First-login banner */}
+      {isFirstLogin && (
+        <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+          <span className="text-lg flex-shrink-0">🔐</span>
+          <div>
+            <p className="text-sm font-semibold text-amber-800">Action required</p>
+            <p className="text-xs text-amber-700 mt-0.5">
+              You must set a new password before you can access your portal.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Header */}
       <div>
@@ -107,9 +109,7 @@ export default function ChangePasswordPage() {
 
           {/* Current password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Current Password
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
             <div className="relative">
               <input
                 type={showCurrent ? 'text' : 'password'}
@@ -121,8 +121,7 @@ export default function ChangePasswordPage() {
                 autoComplete="current-password"
               />
               <button type="button" onClick={() => setShowCurrent(v => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2
-                                 text-gray-400 hover:text-gray-600 text-xs">
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs">
                 {showCurrent ? 'Hide' : 'Show'}
               </button>
             </div>
@@ -130,9 +129,7 @@ export default function ChangePasswordPage() {
 
           {/* New password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              New Password
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
             <div className="relative">
               <input
                 type={showNew ? 'text' : 'password'}
@@ -144,46 +141,36 @@ export default function ChangePasswordPage() {
                 autoComplete="new-password"
               />
               <button type="button" onClick={() => setShowNew(v => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2
-                                 text-gray-400 hover:text-gray-600 text-xs">
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs">
                 {showNew ? 'Hide' : 'Show'}
               </button>
             </div>
 
-            {/* Strength bar */}
             {form.newPass.length > 0 && (
               <div className="mt-2 space-y-1">
                 <div className="flex gap-1">
                   {[1, 2, 3, 4].map(i => (
                     <div key={i}
-                         className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-                           i <= strength.score
-                             ? strength.color
-                             : 'bg-gray-200'
-                         }`} />
+                      className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                        i <= strength.score ? strength.color : 'bg-gray-200'
+                      }`} />
                   ))}
                 </div>
-                <p className={`text-xs font-medium ${strength.textColor}`}>
-                  {strength.label}
-                </p>
+                <p className={`text-xs font-medium ${strength.textColor}`}>{strength.label}</p>
               </div>
             )}
           </div>
 
           {/* Confirm */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Confirm New Password
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
             <input
               type="password"
               value={form.confirm}
               onChange={e => setF('confirm', e.target.value)}
               placeholder="Re-enter new password"
               className={`${inputCls} ${
-                form.confirm && form.confirm !== form.newPass
-                  ? 'border-red-300 focus:ring-red-500'
-                  : ''
+                form.confirm && form.confirm !== form.newPass ? 'border-red-300' : ''
               }`}
               required
               autoComplete="new-password"
@@ -204,16 +191,16 @@ export default function ChangePasswordPage() {
             </div>
           )}
 
-          <button type="submit" disabled={loading}
-                  className="w-full py-2.5 bg-blue-700 text-white text-sm font-semibold
-                             rounded-lg hover:bg-blue-800 transition
-                             disabled:opacity-60 disabled:cursor-not-allowed
-                             flex items-center justify-center gap-2">
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-2.5 text-white text-sm font-semibold rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            style={{ background: secondaryColor }}
+          >
             {loading ? (
               <>
                 <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10"
-                          stroke="currentColor" strokeWidth="4"/>
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
                 </svg>
                 Updating…
@@ -222,7 +209,6 @@ export default function ChangePasswordPage() {
           </button>
         </form>
 
-        {/* Tips */}
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
           <p className="text-xs font-medium text-gray-600 mb-2">Password tips</p>
           <ul className="space-y-1 text-xs text-gray-500">
@@ -237,7 +223,7 @@ export default function ChangePasswordPage() {
 }
 
 const inputCls = `w-full px-3 py-2 pr-14 border border-gray-300 rounded-lg text-sm
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+                  focus:outline-none focus:ring-2 focus:border-transparent
                   transition bg-white`
 
 function getPasswordStrength(password: string) {
@@ -248,10 +234,10 @@ function getPasswordStrength(password: string) {
   if (/[^A-Za-z0-9]/.test(password)) score++
 
   const levels = [
-    { label: 'Weak',    color: 'bg-red-400',    textColor: 'text-red-600' },
-    { label: 'Fair',    color: 'bg-amber-400',   textColor: 'text-amber-600' },
-    { label: 'Good',    color: 'bg-yellow-400',  textColor: 'text-yellow-600' },
-    { label: 'Strong',  color: 'bg-green-500',   textColor: 'text-green-600' },
+    { label: 'Weak',   color: 'bg-red-400',   textColor: 'text-red-600' },
+    { label: 'Fair',   color: 'bg-amber-400',  textColor: 'text-amber-600' },
+    { label: 'Good',   color: 'bg-yellow-400', textColor: 'text-yellow-600' },
+    { label: 'Strong', color: 'bg-green-500',  textColor: 'text-green-600' },
   ]
   return { score, ...levels[Math.max(0, score - 1)] }
 }
