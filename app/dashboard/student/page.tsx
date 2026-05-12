@@ -17,6 +17,24 @@ type FeeItem      = { id: string; label: string | null; installment_no: number; 
 type ExamResult   = { exam_name: string; date: string; total_obtained: number; total_max: number }
 type Announcement = { id: string; title: string; body: string | null; is_pinned: boolean | null; publish_at: string | null }
 type UpcomingExam = { id: string; name: string; date: string; type: string | null }
+type TodaySlot    = { id: string; start_time: string; end_time: string; subject: string; faculty_name: string | null; room: string | null }
+
+const DAY_ORDER = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+
+function formatTime(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  const ampm = h >= 12 ? 'PM' : 'AM'
+  const hour = h % 12 || 12
+  return `${hour}:${String(m).padStart(2,'0')} ${ampm}`
+}
+
+function isInProgress(start: string, end: string) {
+  const now = new Date()
+  const nowMins = now.getHours() * 60 + now.getMinutes()
+  const [sh, sm] = start.split(':').map(Number)
+  const [eh, em] = end.split(':').map(Number)
+  return nowMins >= sh * 60 + sm && nowMins < eh * 60 + em
+}
 
 export default function StudentDashboardPage() {
   const { config } = useGlobalConfig()
@@ -26,12 +44,19 @@ export default function StudentDashboardPage() {
   const [results,       setResults]       = useState<ExamResult[]>([])
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [upcoming,      setUpcoming]      = useState<UpcomingExam[]>([])
+  const [todaySlots,    setTodaySlots]    = useState<TodaySlot[]>([])
   const [loading,       setLoading]       = useState(true)
   const [error,         setError]         = useState<string | null>(null)
   const today = new Date().toISOString().split('T')[0]
 
   const secondaryColor = config?.secondary_color ?? '#059669'
   const currencySymbol = config?.fee_currency_symbol ?? '\u20B9'
+  const instituteName  = config?.name ?? 'Student Portal'
+
+  // Set document title
+  useEffect(() => {
+    document.title = `${instituteName} — Student Portal`
+  }, [instituteName])
 
   const load = useCallback(async () => {
     try {
@@ -47,17 +72,18 @@ export default function StudentDashboardPage() {
       if (sErr || !studentData) { setLoading(false); return }
 
       const s: StudentData = {
-        id:         studentData.id,
-        name:       studentData.name ?? '\u2014',
+        id:           studentData.id,
+        name:         studentData.name ?? '\u2014',
         student_code: studentData.student_code,
-        batch_id:   studentData.batch_id ?? null,
-        batch_name: (studentData.batches as any)?.name ?? null,
-        class_level: studentData.class_level,
-        stream:     studentData.stream,
+        batch_id:     studentData.batch_id ?? null,
+        batch_name:   (studentData.batches as any)?.name ?? null,
+        class_level:  studentData.class_level,
+        stream:       studentData.stream,
       }
       setStudent(s)
 
       const fourteenDays = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const todayDayName = DAY_ORDER[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1]
 
       const [
         { data: attData },
@@ -65,26 +91,23 @@ export default function StudentDashboardPage() {
         { data: marksData },
         { data: announcementData },
         { data: upcomingData },
+        { data: timetableData },
       ] = await Promise.all([
-        // Attendance last 90 days
         supabase.from('attendance')
           .select('status')
           .eq('student_id', s.id)
           .gte('date', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]),
 
-        // Fee installments
         supabase.from('fee_installments')
           .select('id, label, installment_no, due_date, amount, status')
           .eq('student_id', s.id)
           .order('installment_no'),
 
-        // Marks with exam info
         supabase.from('marks')
           .select('marks_obtained, subject_id, exam_id, exams(name, date), exam_subjects!inner(max_marks)')
           .eq('student_id', s.id)
           .order('exam_id'),
 
-        // Announcements — FIXED: use batch_id not student id
         supabase.from('announcements')
           .select('id, title, body, is_pinned, publish_at')
           .or(`target_role.eq.student,target_role.eq.all,target_role.is.null`)
@@ -96,7 +119,6 @@ export default function StudentDashboardPage() {
           .order('publish_at', { ascending: false })
           .limit(5),
 
-        // Upcoming exams (next 14 days)
         s.batch_id
           ? supabase.from('exams')
               .select('id, name, date, type')
@@ -106,17 +128,23 @@ export default function StudentDashboardPage() {
               .order('date')
               .limit(3)
           : Promise.resolve({ data: [] }),
+
+        // Today's timetable slots
+        s.batch_id
+          ? supabase.from('timetables')
+              .select('id, start_time, end_time, subject, faculty_name, room')
+              .eq('batch_id', s.batch_id)
+              .eq('day_of_week', todayDayName)
+              .eq('is_active', true)
+              .order('start_time')
+          : Promise.resolve({ data: [] }),
       ])
 
-      // Attendance
       const total   = (attData ?? []).length
       const present = (attData ?? []).filter((a: any) => a.status === 'present').length
       setAtt({ present, total })
-
-      // Fees
       setFees((feeData ?? []) as FeeItem[])
 
-      // Group marks by exam
       const examMap = new Map<string, { name: string; date: string; obtained: number; max: number }>()
       for (const m of marksData ?? []) {
         const exam = m.exams as any
@@ -136,6 +164,7 @@ export default function StudentDashboardPage() {
 
       setAnnouncements(announcementData ?? [])
       setUpcoming((upcomingData ?? []) as UpcomingExam[])
+      setTodaySlots((timetableData ?? []) as TodaySlot[])
     } catch (err) {
       setError('Could not load dashboard. Please refresh.')
     } finally {
@@ -152,8 +181,8 @@ export default function StudentDashboardPage() {
 
   function attColor(pct: number | null) {
     if (pct === null) return 'text-gray-500'
-    if (pct >= 75) return 'text-emerald-600'
-    if (pct >= 60) return 'text-amber-600'
+    if (pct >= 75)   return 'text-emerald-600'
+    if (pct >= 60)   return 'text-amber-600'
     return 'text-red-600'
   }
 
@@ -197,20 +226,24 @@ export default function StudentDashboardPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-8">
         <span className="text-4xl mb-3">\uD83D\uDE15</span>
         <h2 className="text-lg font-semibold text-gray-800">Profile not linked</h2>
-        <p className="text-sm text-gray-500 mt-1">Your account isn\u2019t linked to a student profile yet. Contact your admin.</p>
+        <p className="text-sm text-gray-500 mt-1">Your account isn&#39;t linked to a student profile yet. Contact your admin.</p>
       </div>
     )
   }
 
+  const todayDayName = DAY_ORDER[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1]
+
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
 
-      {/* Welcome Card — uses institute secondary color */}
+      {/* Welcome Card */}
       <div
         className="rounded-2xl p-5 text-white"
         style={{ background: `linear-gradient(135deg, ${secondaryColor}, ${secondaryColor}cc)` }}
       >
-        <p className="text-white/70 text-sm font-medium">Welcome back \uD83D\uDC4B</p>
+        <p className="text-white/70 text-sm font-medium">
+          {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} \uD83D\uDC4B
+        </p>
         <h1 className="text-2xl font-bold mt-1">{student.name}</h1>
         <div className="flex items-center gap-2 mt-3 flex-wrap">
           {student.batch_name && (
@@ -232,7 +265,7 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Alert Row */}
-      {(overdueFees.length > 0 || attPct !== null && attPct < 75 || upcoming.length > 0) && (
+      {(overdueFees.length > 0 || (attPct !== null && attPct < 75) || upcoming.length > 0) && (
         <div className="space-y-2">
           {overdueFees.length > 0 && (
             <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-xl px-4 py-3">
@@ -306,6 +339,62 @@ export default function StudentDashboardPage() {
         </Link>
       </div>
 
+      {/* Today's Classes Widget */}
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100"
+          style={{ background: `${secondaryColor}10` }}>
+          <div className="flex items-center gap-2">
+            <span>\uD83D\uDD57</span>
+            <h2 className="text-sm font-semibold text-gray-900">Today&#39;s Classes</h2>
+            <span className="text-xs text-gray-500 font-medium">{todayDayName}</span>
+          </div>
+          <Link href="/dashboard/student/timetable"
+            className="text-xs font-medium text-blue-600 hover:underline">
+            Full week \u2192
+          </Link>
+        </div>
+        {todaySlots.length === 0 ? (
+          <div className="flex flex-col items-center py-8 text-center">
+            <span className="text-3xl mb-2">\uD83C\uDF89</span>
+            <p className="text-sm font-medium text-gray-600">No classes today</p>
+            <p className="text-xs text-gray-400">Enjoy your day!</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-50">
+            {todaySlots.map(slot => {
+              const live = isInProgress(slot.start_time, slot.end_time)
+              return (
+                <div key={slot.id}
+                  className={`flex items-center justify-between px-5 py-3 ${
+                    live ? 'bg-amber-50' : ''
+                  }`}>
+                  <div className="flex items-center gap-3">
+                    {live && (
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse flex-shrink-0" />
+                    )}
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">{slot.subject}</p>
+                      <p className="text-xs text-gray-400">
+                        {slot.faculty_name && `${slot.faculty_name}`}
+                        {slot.room && ` \u00B7 \uD83D\uDCCD ${slot.room}`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-semibold bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">
+                      {formatTime(slot.start_time)}
+                    </span>
+                    {live && (
+                      <p className="text-[10px] text-amber-600 font-semibold mt-0.5">In Progress</p>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Recent Exam Results */}
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
@@ -364,7 +453,7 @@ export default function StudentDashboardPage() {
         </div>
       )}
 
-      {/* Quick nav (mobile only — desktop uses sidebar) */}
+      {/* Quick nav — mobile only */}
       <div className="grid grid-cols-3 gap-3 lg:hidden">
         {[
           { href: '/dashboard/student/attendance',      icon: '\uD83D\uDCCB', label: 'Attendance' },

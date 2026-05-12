@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 
@@ -12,20 +13,24 @@ type Installment = {
   label: string | null
   due_date: string
   amount: number
-  status: string          // DB: pending | paid | overdue | waived
+  status: string
   paid_at: string | null
-  payment_request_status: string  // DB: NONE | REQUESTED | APPROVED | REJECTED
+  payment_request_status: string
   payment_request_note: string | null
   notes: string | null
 }
 
 export default function StudentFeesPage() {
+  const { config } = useGlobalConfig()
+  const currencySymbol = config?.fee_currency_symbol ?? '\u20B9'
+
   const [installments, setInstallments] = useState<Installment[]>([])
-  const [loading, setLoading]           = useState(true)
-  const [requesting, setRequesting]     = useState<string | null>(null)
-  const [noteModal, setNoteModal]       = useState<string | null>(null)  // installment id
-  const [noteText, setNoteText]         = useState('')
-  const [message, setMessage]           = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [loading,  setLoading]   = useState(true)
+  const [error,    setError]     = useState<string | null>(null)
+  const [requesting, setRequesting] = useState<string | null>(null)
+  const [noteModal, setNoteModal]   = useState<string | null>(null)
+  const [noteText, setNoteText]     = useState('')
+  const [message, setMessage]       = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const today = new Date().toISOString().split('T')[0]
 
   const totalAmount = installments.reduce((s, i) => s + Number(i.amount), 0)
@@ -37,25 +42,32 @@ export default function StudentFeesPage() {
 
   async function load() {
     setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setLoading(false); return }
+    setError(null)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setLoading(false); return }
 
-    const { data: studentData } = await supabase
-      .from('students')
-      .select('id')
-      .eq('auth_user_id', user.id)
-      .single()
+      const { data: studentData, error: sErr } = await supabase
+        .from('students')
+        .select('id')
+        .eq('auth_user_id', user.id)
+        .single()
 
-    if (!studentData) { setLoading(false); return }
+      if (sErr || !studentData) { setLoading(false); return }
 
-    const { data } = await supabase
-      .from('fee_installments')
-      .select('id, installment_no, label, due_date, amount, status, paid_at, payment_request_status, payment_request_note, notes')
-      .eq('student_id', studentData.id)
-      .order('installment_no')
+      const { data, error: fErr } = await supabase
+        .from('fee_installments')
+        .select('id, installment_no, label, due_date, amount, status, paid_at, payment_request_status, payment_request_note, notes')
+        .eq('student_id', studentData.id)
+        .order('installment_no')
 
-    setInstallments(data ?? [])
-    setLoading(false)
+      if (fErr) { setError('Could not load fee details. Please refresh.'); setLoading(false); return }
+      setInstallments(data ?? [])
+    } catch {
+      setError('Network error. Please refresh.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function requestPayment(installmentId: string, note: string) {
@@ -93,10 +105,10 @@ export default function StudentFeesPage() {
   }
 
   const requestConfig: Record<string, { label: string; cls: string }> = {
-    NONE:      { label: '',           cls: '' },
-    REQUESTED: { label: 'Requested',  cls: 'bg-amber-50 text-amber-700 border-amber-100' },
-    APPROVED:  { label: 'Approved',   cls: 'bg-green-50 text-green-700 border-green-100' },
-    REJECTED:  { label: 'Rejected',   cls: 'bg-red-50 text-red-600 border-red-100' },
+    NONE:      { label: '',          cls: '' },
+    REQUESTED: { label: 'Requested', cls: 'bg-amber-50 text-amber-700 border-amber-100' },
+    APPROVED:  { label: 'Approved',  cls: 'bg-green-50 text-green-700 border-green-100' },
+    REJECTED:  { label: 'Rejected',  cls: 'bg-red-50 text-red-600 border-red-100' },
   }
 
   return (
@@ -112,21 +124,30 @@ export default function StudentFeesPage() {
             <div key={i} className="h-24 bg-white border border-gray-100 rounded-xl animate-pulse" />
           ))}
         </div>
+      ) : error ? (
+        <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-8 flex flex-col items-center text-center">
+          <span className="text-3xl mb-3">\u26A0\uFE0F</span>
+          <p className="text-sm text-red-700 font-medium">{error}</p>
+          <button onClick={load}
+            className="mt-4 text-xs font-medium px-4 py-2 bg-white border border-red-200 rounded-lg hover:bg-red-50 text-red-700 transition">
+            Try again
+          </button>
+        </div>
       ) : (
         <>
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Total Fees</p>
-              <p className="text-xl font-bold text-gray-900 tabular-nums mt-1">₹{totalAmount.toLocaleString('en-IN')}</p>
+              <p className="text-xl font-bold text-gray-900 tabular-nums mt-1">{currencySymbol}{totalAmount.toLocaleString('en-IN')}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Paid</p>
-              <p className="text-xl font-bold text-green-600 tabular-nums mt-1">₹{totalPaid.toLocaleString('en-IN')}</p>
+              <p className="text-xl font-bold text-green-600 tabular-nums mt-1">{currencySymbol}{totalPaid.toLocaleString('en-IN')}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Due</p>
-              <p className="text-xl font-bold text-red-600 tabular-nums mt-1">₹{totalDue.toLocaleString('en-IN')}</p>
+              <p className="text-xl font-bold text-red-600 tabular-nums mt-1">{currencySymbol}{totalDue.toLocaleString('en-IN')}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">Overdue</p>
@@ -147,8 +168,9 @@ export default function StudentFeesPage() {
           {/* Installments */}
           {installments.length === 0 ? (
             <div className="bg-white border border-gray-200 rounded-xl py-16 flex flex-col items-center text-gray-400">
-              <span className="text-4xl mb-3">💳</span>
-              <p className="text-sm font-medium text-gray-500">No fee installments yet</p>
+              <span className="text-4xl mb-3">\uD83D\uDCB3</span>
+              <p className="text-sm font-medium text-gray-500">No fee records</p>
+              <p className="text-xs text-gray-400 mt-1">Your fee details will appear here</p>
             </div>
           ) : (
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -196,14 +218,14 @@ export default function StudentFeesPage() {
                       </div>
 
                       <div className="flex items-center gap-3 flex-shrink-0 text-right">
-                        <p className="text-sm font-bold text-gray-900 tabular-nums">₹{Number(inst.amount).toLocaleString('en-IN')}</p>
+                        <p className="text-sm font-bold text-gray-900 tabular-nums">{currencySymbol}{Number(inst.amount).toLocaleString('en-IN')}</p>
                         {canRequest && (
                           <button
                             onClick={() => { setNoteModal(inst.id); setNoteText('') }}
                             disabled={requesting === inst.id}
                             className="text-xs px-3 py-1.5 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition disabled:opacity-50 font-medium"
                           >
-                            {requesting === inst.id ? '…' : 'Notify Admin'}
+                            {requesting === inst.id ? '\u2026' : 'Notify Admin'}
                           </button>
                         )}
                         {inst.payment_request_status === 'REQUESTED' && (
@@ -217,18 +239,18 @@ export default function StudentFeesPage() {
 
               <div className="flex items-center justify-between px-5 py-3 bg-gray-50 border-t border-gray-200">
                 <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Total</span>
-                <span className="text-sm font-bold text-gray-900 tabular-nums">₹{totalAmount.toLocaleString('en-IN')}</span>
+                <span className="text-sm font-bold text-gray-900 tabular-nums">{currencySymbol}{totalAmount.toLocaleString('en-IN')}</span>
               </div>
             </div>
           )}
 
           <p className="text-xs text-gray-400 text-center">
-            Click "Notify Admin" after you have paid to send a confirmation request.
+            Click &#34;Notify Admin&#34; after you have paid to send a confirmation request.
           </p>
         </>
       )}
 
-      {/* Note modal before submitting request */}
+      {/* Note modal */}
       {noteModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
@@ -238,7 +260,7 @@ export default function StudentFeesPage() {
               value={noteText}
               onChange={e => setNoteText(e.target.value)}
               rows={3}
-              placeholder="E.g. Paid via UPI on 8 May, ref #12345…"
+              placeholder="E.g. Paid via UPI on 8 May, ref #12345\u2026"
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
             <div className="flex gap-3 justify-end">
