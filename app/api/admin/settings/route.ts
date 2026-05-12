@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,11 +30,11 @@ export async function GET() {
       .maybeSingle()
 
     if (error) throw error
-
     return NextResponse.json(data)
   } catch (err) {
-    console.error('[GET /api/admin/settings]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[GET /api/admin/settings]', msg)
+    return NextResponse.json({ error: msg }, { status: 500 })
   }
 }
 
@@ -60,22 +60,31 @@ export async function PUT(req: Request) {
     }
 
     const body = await req.json()
-    const { id, created_at, ...patch } = body
 
-    // Use service client for the update to bypass any RLS restrictions on tenant_settings
-    const serviceClient = createServiceClient()
-    const { data, error } = await serviceClient
+    // Strip read-only / non-updatable fields
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { id, created_at, updated_at, slug, ...patch } = body
+
+    if (!id) {
+      return NextResponse.json({ error: 'Missing id in request body' }, { status: 400 })
+    }
+
+    const { data, error } = await supabase
       .from('tenant_settings')
-      .update({ ...patch, updated_at: new Date().toISOString() })
+      .update(patch)
       .eq('id', id)
       .select()
       .single()
 
-    if (error) throw error
+    if (error) {
+      console.error('[PUT /api/admin/settings] Supabase error:', error)
+      return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
+    }
 
     return NextResponse.json(data)
   } catch (err) {
-    console.error('[PUT /api/admin/settings]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[PUT /api/admin/settings]', msg)
+    return NextResponse.json({ error: msg }, { status: 500 })
   }
 }
