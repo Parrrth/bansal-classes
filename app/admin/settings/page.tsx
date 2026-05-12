@@ -7,7 +7,7 @@ import type { SaveStatus, SettingsTab } from '@/types/settings'
 import {
   Building2, Palette, Users, Phone, GraduationCap,
   ToggleLeft, Shield, Save, CheckCircle, AlertCircle,
-  Upload, Eye, EyeOff, Loader2,
+  Eye, EyeOff, Loader2, Download,
 } from 'lucide-react'
 
 // ─── Tab config ──────────────────────────────────────────────────────────────
@@ -24,19 +24,19 @@ const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 const CURRENCIES = [
-  { code: 'INR', symbol: '₹', label: 'Indian Rupee (₹)' },
+  { code: 'INR', symbol: '\u20b9', label: 'Indian Rupee (\u20b9)' },
   { code: 'USD', symbol: '$', label: 'US Dollar ($)' },
-  { code: 'GBP', symbol: '£', label: 'British Pound (£)' },
-  { code: 'AED', symbol: 'د.إ', label: 'UAE Dirham' },
+  { code: 'GBP', symbol: '\u00a3', label: 'British Pound (\u00a3)' },
+  { code: 'AED', symbol: '\u062f.\u0625', label: 'UAE Dirham' },
 ]
 
 const TIMEZONES = [
-  { value: 'Asia/Kolkata',    label: 'IST — Asia/Kolkata (UTC+5:30)' },
-  { value: 'UTC',             label: 'UTC' },
-  { value: 'America/New_York', label: 'EST — America/New_York' },
-  { value: 'America/Los_Angeles', label: 'PST — America/Los_Angeles' },
-  { value: 'Europe/London',   label: 'GMT — Europe/London' },
-  { value: 'Asia/Dubai',      label: 'GST — Asia/Dubai (UTC+4)' },
+  { value: 'Asia/Kolkata',         label: 'IST \u2014 Asia/Kolkata (UTC+5:30)' },
+  { value: 'UTC',                  label: 'UTC' },
+  { value: 'America/New_York',     label: 'EST \u2014 America/New_York' },
+  { value: 'America/Los_Angeles',  label: 'PST \u2014 America/Los_Angeles' },
+  { value: 'Europe/London',        label: 'GMT \u2014 Europe/London' },
+  { value: 'Asia/Dubai',           label: 'GST \u2014 Asia/Dubai (UTC+4)' },
 ]
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -143,7 +143,6 @@ export default function SettingsPage() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [showCustomCss, setShowCustomCss] = useState(false)
 
-  // Populate form once config loads
   useEffect(() => {
     if (config) setForm(config)
   }, [config])
@@ -180,7 +179,6 @@ export default function SettingsPage() {
     )
   }
 
-  // ─── Tab content ───────────────────────────────────────────────────────────
   const renderTab = () => {
     switch (activeTab) {
 
@@ -214,13 +212,13 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <FieldLabel hint="32×32 .ico or .png used in browser tabs">Favicon URL</FieldLabel>
+              <FieldLabel hint="32x32 .ico or .png used in browser tabs">Favicon URL</FieldLabel>
               <Input value={form.favicon_url ?? ''} onChange={v => set('favicon_url', v)} placeholder="https://..." />
             </div>
           </div>
 
           <div>
-            <FieldLabel hint=""About Us" section on landing page (2-3 paragraphs)">About Your Institute</FieldLabel>
+            <FieldLabel hint="About Us section on landing page (2-3 paragraphs recommended)">About Your Institute</FieldLabel>
             <Textarea
               value={form.about_text ?? ''}
               onChange={v => set('about_text', v)}
@@ -237,7 +235,7 @@ export default function SettingsPage() {
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <FieldLabel hint="Primary accent — used for buttons, links, highlights">Primary Color</FieldLabel>
+              <FieldLabel hint="Primary accent used for buttons, links, and highlights">Primary Color</FieldLabel>
               <div className="flex items-center gap-3">
                 <input
                   type="color"
@@ -259,7 +257,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div>
-              <FieldLabel hint="Secondary accent — used for badges, tags, highlights">Secondary Color</FieldLabel>
+              <FieldLabel hint="Secondary accent used for badges, tags, and nav highlights">Secondary Color</FieldLabel>
               <div className="flex items-center gap-3">
                 <input
                   type="color"
@@ -293,12 +291,12 @@ export default function SettingsPage() {
             {showCustomCss && (
               <div className="mt-3">
                 <div className="mb-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-300">
-                  ⚠️ Custom CSS is injected globally. Use with caution — incorrect CSS can break the layout.
+                  Custom CSS is injected globally. Use with caution — incorrect CSS can break the layout.
                 </div>
                 <Textarea
                   value={form.custom_css ?? ''}
                   onChange={v => set('custom_css', v)}
-                  placeholder="/* Your custom CSS here */\n.sidebar { ... }"
+                  placeholder={`/* Your custom CSS here */\n.sidebar { ... }`}
                   rows={8}
                 />
               </div>
@@ -316,7 +314,7 @@ export default function SettingsPage() {
             <Textarea
               value={form.student_login_message ?? ''}
               onChange={v => set('student_login_message', v)}
-              placeholder="e.g. Welcome back! Your success is our mission. 🎯"
+              placeholder="e.g. Welcome back! Your success is our mission."
               rows={2}
             />
           </div>
@@ -343,7 +341,7 @@ export default function SettingsPage() {
                 <Input
                   value={form.marquee_text ?? ''}
                   onChange={v => set('marquee_text', v)}
-                  placeholder="e.g. 🏆 Congratulations to our JEE Advanced 2025 toppers!"
+                  placeholder="e.g. Congratulations to our JEE Advanced 2025 toppers!"
                 />
               </div>
             )}
@@ -358,7 +356,7 @@ export default function SettingsPage() {
             />
             {form.admission_open && (
               <div>
-                <FieldLabel hint="External link to admission/inquiry form">Admission Form URL</FieldLabel>
+                <FieldLabel hint="External link to admission or inquiry form">Admission Form URL</FieldLabel>
                 <Input
                   value={form.admission_form_url ?? ''}
                   onChange={v => set('admission_form_url', v)}
@@ -405,7 +403,7 @@ export default function SettingsPage() {
                   <Textarea
                     value={form.landing_hero_subtitle ?? ''}
                     onChange={v => set('landing_hero_subtitle', v)}
-                    placeholder="e.g. Trusted by 10,000+ students for JEE & NEET preparation"
+                    placeholder="e.g. Trusted by 10,000+ students for JEE and NEET preparation"
                     rows={2}
                   />
                 </div>
@@ -471,7 +469,7 @@ export default function SettingsPage() {
 
           <div>
             <FieldLabel hint="Shown in the footer of all app pages and emails">Footer Text</FieldLabel>
-            <Input value={form.footer_text ?? ''} onChange={v => set('footer_text', v)} placeholder="© 2025 Bansal Classes. All rights reserved." />
+            <Input value={form.footer_text ?? ''} onChange={v => set('footer_text', v)} placeholder="2025 Bansal Classes. All rights reserved." />
           </div>
 
           <SaveBar status={saveStatus} onSave={handleSave} />
@@ -491,7 +489,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <FieldLabel hint="Affects date/time display across the app">Timezone</FieldLabel>
+              <FieldLabel hint="Affects date and time display across the app">Timezone</FieldLabel>
               <select
                 value={form.timezone ?? 'Asia/Kolkata'}
                 onChange={e => set('timezone', e.target.value)}
@@ -507,7 +505,7 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <FieldLabel hint="Used to highlight working days on attendance calendar">Working Days</FieldLabel>
+            <FieldLabel hint="Used to highlight working days on the attendance calendar">Working Days</FieldLabel>
             <div className="flex flex-wrap gap-2 mt-1">
               {WEEKDAYS.map(day => {
                 const active = (form.working_days ?? []).includes(day)
@@ -552,11 +550,11 @@ export default function SettingsPage() {
               </select>
             </div>
             <div>
-              <FieldLabel hint="Auto-filled from currency selection">Currency Symbol</FieldLabel>
+              <FieldLabel hint="Auto-filled from currency selection above">Currency Symbol</FieldLabel>
               <Input
-                value={form.fee_currency_symbol ?? '₹'}
+                value={form.fee_currency_symbol ?? '\u20b9'}
                 onChange={v => set('fee_currency_symbol', v)}
-                placeholder="₹"
+                placeholder="\u20b9"
               />
             </div>
           </div>
@@ -609,7 +607,7 @@ export default function SettingsPage() {
       case 'system': return (
         <div className="space-y-5">
           <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 space-y-4">
-            <h3 className="text-sm font-semibold text-amber-800 dark:text-amber-200">🔧 Maintenance Mode</h3>
+            <h3 className="text-sm font-semibold text-amber-800 dark:text-amber-200">Maintenance Mode</h3>
             <Toggle
               checked={form.maintenance_mode ?? false}
               onChange={v => set('maintenance_mode', v)}
@@ -617,7 +615,7 @@ export default function SettingsPage() {
             />
             {form.maintenance_mode && (
               <div>
-                <FieldLabel hint="Message shown to students and other users during maintenance">Maintenance Message</FieldLabel>
+                <FieldLabel hint="Message shown to students during maintenance">Maintenance Message</FieldLabel>
                 <Textarea
                   value={form.maintenance_message ?? ''}
                   onChange={v => set('maintenance_message', v)}
@@ -629,7 +627,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/40 space-y-3">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">📤 Data Export</h3>
+            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Data Export</h3>
             <p className="text-xs text-gray-500 dark:text-gray-400">Download records as CSV for backup or migration.</p>
             <div className="flex flex-wrap gap-3">
               <a
@@ -637,25 +635,25 @@ export default function SettingsPage() {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
                   border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
               >
-                <Upload size={14} /> Export Students CSV
+                <Download size={14} /> Export Students CSV
               </a>
               <a
                 href="/api/admin/export?type=fees"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
                   border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
               >
-                <Upload size={14} /> Export Fee Records CSV
+                <Download size={14} /> Export Fee Records CSV
               </a>
             </div>
           </div>
 
           <div className="p-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/10 space-y-3">
-            <h3 className="text-sm font-semibold text-red-700 dark:text-red-400">⚠️ Danger Zone</h3>
+            <h3 className="text-sm font-semibold text-red-700 dark:text-red-400">Danger Zone</h3>
             <p className="text-xs text-gray-500 dark:text-gray-400">These actions are irreversible. Proceed with extreme caution.</p>
             <button
               onClick={() => {
                 if (window.confirm('Are you sure you want to reset all settings to defaults? This cannot be undone.')) {
-                  alert('Reset functionality — wire to /api/admin/settings/reset when ready.')
+                  alert('Reset functionality will be wired to /api/admin/settings/reset.')
                 }
               }}
               className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 dark:text-red-400
@@ -675,15 +673,13 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Manage your institute's identity, branding, portal content, and system configuration.
+          Manage your institute&apos;s identity, branding, portal content, and system configuration.
         </p>
       </div>
 
-      {/* Tab navigation */}
       <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-800/60">
         {TABS.map(tab => (
           <button
@@ -701,7 +697,6 @@ export default function SettingsPage() {
         ))}
       </div>
 
-      {/* Tab content card */}
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6 shadow-sm">
         {renderTab()}
       </div>
