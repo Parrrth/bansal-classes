@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server'
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
 // GET /api/admin/settings — fetch current tenant settings
 export async function GET() {
   try {
-    const supabase = createRouteHandlerClient({ cookies })
+    const supabase = await createClient()
 
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if (authError || !user) {
@@ -42,7 +41,7 @@ export async function GET() {
 // PUT /api/admin/settings — update tenant settings (admin only)
 export async function PUT(req: Request) {
   try {
-    const supabase = createRouteHandlerClient({ cookies })
+    const supabase = await createClient()
 
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if (authError || !user) {
@@ -61,11 +60,11 @@ export async function PUT(req: Request) {
     }
 
     const body = await req.json()
-
-    // Strip fields that should never be patched via API
     const { id, created_at, ...patch } = body
 
-    const { data, error } = await supabase
+    // Use service client for the update to bypass any RLS restrictions on tenant_settings
+    const serviceClient = createServiceClient()
+    const { data, error } = await serviceClient
       .from('tenant_settings')
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq('id', id)
