@@ -16,20 +16,22 @@ export default function StudentLoginPage() {
   const [error,       setError]       = useState<string | null>(null)
   const [showPass,    setShowPass]    = useState(false)
 
-  const accent = config?.secondary_color ?? '#059669'
+  // Read accent from config — handle both { config } and direct return shapes
+  const cfg    = (config as any)?.config ?? config
+  const accent = cfg?.secondary_color ?? '#059669'
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError(null)
 
-    // Step 1 — Resolve student_code → login_email via secure API
+    // ── Step 1: Resolve student_code → login_email via server API ──
     let loginEmail: string
     try {
       const res = await fetch('/api/auth/student-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentCode: studentCode.trim() }),
+        body: JSON.stringify({ studentCode: studentCode.trim().toUpperCase() }),
       })
       const json = await res.json()
       if (!res.ok || !json.loginEmail) {
@@ -44,44 +46,27 @@ export default function StudentLoginPage() {
       return
     }
 
-    // Step 2 — Sign in with the resolved synthetic email
+    // ── Step 2: Sign in with the resolved synthetic email ──
     const { error: authError } = await supabase.auth.signInWithPassword({
       email:    loginEmail,
       password: password,
     })
 
     if (authError) {
+      // Surface the real Supabase error in dev for easier debugging
+      console.error('[student-login] signInWithPassword error:', authError.message)
       setError('Invalid Student ID or password. Please try again.')
       setLoading(false)
       return
     }
 
-    // Step 3 — Get student record for redirect decision
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      setError('Authentication failed. Please try again.')
-      setLoading(false)
-      return
-    }
-
-    const { data: student, error: studentError } = await supabase
-      .from('students')
-      .select('must_change_password, account_status')
-      .eq('auth_user_id', user.id)
-      .single()
-
-    if (studentError || !student) {
-      await supabase.auth.signOut()
-      setError('Student record not found. Contact your institute.')
-      setLoading(false)
-      return
-    }
-
-    router.replace(
-      student.must_change_password
-        ? '/dashboard/student/change-password'
-        : '/dashboard/student'
-    )
+    // ── Step 3: Redirect immediately ──
+    // Do NOT query the students table here — the session cookie may not be
+    // flushed yet, causing RLS to reject the query and signing the user out.
+    // StudentContext in the dashboard layout will fetch the student record
+    // after the session is fully established, and the layout already handles
+    // the must_change_password redirect via useEffect.
+    router.replace('/dashboard/student')
   }
 
   return (
@@ -93,18 +78,18 @@ export default function StudentLoginPage() {
         style={{ background: `linear-gradient(135deg, ${accent}ee, ${accent})` }}
       >
         <div className="text-center max-w-sm">
-          {config?.logo_url ? (
-            <img src={config.logo_url} alt={config.name ?? 'Logo'} className="h-20 w-auto mx-auto mb-6 object-contain" />
+          {cfg?.logo_url ? (
+            <img src={cfg.logo_url} alt={cfg.name ?? 'Logo'} className="h-20 w-auto mx-auto mb-6 object-contain" />
           ) : (
             <div className="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-6">
               <span className="text-3xl">🎓</span>
             </div>
           )}
           <h1 className="text-3xl font-bold text-white mb-2">
-            {config?.name ?? 'Student Portal'}
+            {cfg?.name ?? 'Student Portal'}
           </h1>
           <p className="text-white/80 text-sm leading-relaxed">
-            {config?.student_login_message
+            {cfg?.student_login_message
               ?? 'Welcome back! Sign in to access your dashboard, results, timetable, and more.'}
           </p>
           <div className="mt-8 grid grid-cols-3 gap-4">
@@ -128,7 +113,6 @@ export default function StudentLoginPage() {
 
             <form onSubmit={handleLogin} className="space-y-4">
 
-              {/* Student ID field */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   Student ID
@@ -148,7 +132,6 @@ export default function StudentLoginPage() {
                 <p className="text-xs text-gray-400 mt-1">Provided by your institute (e.g. B11F001)</p>
               </div>
 
-              {/* Password field */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
                 <div className="relative">
@@ -175,14 +158,12 @@ export default function StudentLoginPage() {
                 </p>
               </div>
 
-              {/* Error */}
               {error && (
                 <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
                   ⚠️ {error}
                 </div>
               )}
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={loading}
@@ -211,7 +192,7 @@ export default function StudentLoginPage() {
           </div>
 
           <p className="text-center text-xs text-gray-400 mt-4">
-            {config?.name ?? 'Bansal Classes'} · Student Portal
+            {cfg?.name ?? 'Bansal Classes'} · Student Portal
           </p>
         </div>
       </div>
