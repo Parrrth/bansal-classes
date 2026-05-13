@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
+import { cookies } from 'next/headers'
 
 export async function GET() {
-  const supabase = await createClient()
+  const supabase = createRouteHandlerClient({ cookies })
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -17,15 +18,14 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const supabase = await createClient()
+  const supabase = createRouteHandlerClient({ cookies })
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  let body: { phone?: string } = {}
-  try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 }) }
-
-  const allowed: { phone?: string } = {}
+  const body = await req.json()
+  const allowed: Record<string, string> = {}
   if (typeof body.phone === 'string') allowed.phone = body.phone.trim()
+  if (typeof body.email === 'string') allowed.email = body.email.trim()
 
   const { data, error } = await supabase
     .from('students')
