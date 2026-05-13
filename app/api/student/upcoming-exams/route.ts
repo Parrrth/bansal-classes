@@ -1,30 +1,38 @@
 import { NextResponse } from 'next/server'
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 
 export async function GET() {
-  const supabase = createRouteHandlerClient({ cookies })
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  try {
+    const supabase = await createClient()
 
-  const { data: student } = await supabase
-    .from('students')
-    .select('batch_id')
-    .eq('auth_user_id', user.id)
-    .single()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  if (!student?.batch_id) return NextResponse.json([])
+    const { data: student } = await supabase
+      .from('students')
+      .select('id, batch_id')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
 
-  const today = new Date().toISOString().split('T')[0]
-  const fortnight = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+    if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 })
 
-  const { data } = await supabase
-    .from('exams')
-    .select('id, name, date, type')
-    .eq('batch_id', student.batch_id)
-    .gte('date', today)
-    .lte('date', fortnight)
-    .order('date')
+    const today = new Date().toISOString().split('T')[0]
+    const twoWeeks = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
-  return NextResponse.json(data ?? [])
+    const { data: exams, error } = await supabase
+      .from('exams')
+      .select('id, name, date, type')
+      .eq('batch_id', student.batch_id)
+      .gte('date', today)
+      .lte('date', twoWeeks)
+      .order('date', { ascending: true })
+      .limit(5)
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    return NextResponse.json(exams ?? [])
+  } catch (err) {
+    console.error('[upcoming-exams]', err)
+    return NextResponse.json({ error: 'Unexpected server error.' }, { status: 500 })
+  }
 }
