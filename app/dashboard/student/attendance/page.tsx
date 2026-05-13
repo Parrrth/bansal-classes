@@ -5,46 +5,51 @@ import { createClient } from '@/lib/supabase/client'
 import { useStudent } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-const supabase = createClient()
-
-type AttRecord = {
-  id: string; date: string; status: string
-  lecture_slot: string | null; subject: string | null
+type Attendance = {
+  id: string
+  date: string
+  status: 'present' | 'absent' | 'late' | 'leave'
+  lecture_slot: string | null
+  subject: string | null
 }
 
-type ViewMode = 'calendar' | 'list'
+const STATUS_STYLES = {
+  present: 'bg-emerald-50 border-emerald-400 text-emerald-700',
+  absent:  'bg-red-50 border-red-400 text-red-700',
+  late:    'bg-amber-50 border-amber-400 text-amber-700',
+  leave:   'bg-blue-50 border-blue-400 text-blue-700',
+}
 
-const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+const STATUS_DOT = {
+  present: 'bg-emerald-500',
+  absent:  'bg-red-500',
+  late:    'bg-amber-500',
+  leave:   'bg-blue-500',
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
-
-function statusStyle(status: string) {
-  if (status === 'present') return 'bg-emerald-50 border-emerald-300 text-emerald-800'
-  if (status === 'absent')  return 'bg-red-50 border-red-300 text-red-800'
-  if (status === 'late')    return 'bg-amber-50 border-amber-300 text-amber-800'
-  if (status === 'leave')   return 'bg-blue-50 border-blue-300 text-blue-800'
-  return 'bg-gray-50 border-gray-200 text-gray-400'
-}
 
 export default function AttendancePage() {
   const student = useStudent()
-  const { config } = useGlobalConfig()
-  const secondaryColor = config?.secondary_color ?? '#059669'
+  const config  = useGlobalConfig()
+  const accent  = config?.secondary_color ?? '#059669'
 
-  const [records,  setRecords]  = useState<AttRecord[]>([])
-  const [loading,  setLoading]  = useState(true)
-  const [error,    setError]    = useState<string | null>(null)
-  const [view,     setView]     = useState<ViewMode>('calendar')
-  const [calYear,  setCalYear]  = useState(new Date().getFullYear())
-  const [calMonth, setCalMonth] = useState(new Date().getMonth())
-  const [tooltip,  setTooltip]  = useState<AttRecord | null>(null)
+  const [records, setRecords]     = useState<Attendance[]>([])
+  const [loading, setLoading]     = useState(true)
+  const [error, setError]         = useState<string | null>(null)
+  const [view, setView]           = useState<'calendar' | 'list'>('calendar')
+  const [popup, setPopup]         = useState<Attendance | null>(null)
+  const [monthFilter, setMonthFilter] = useState<string>('')
+  const [subjectFilter, setSubjectFilter] = useState<string>('')
 
-  // List filters
-  const [monthFilter,   setMonthFilter]   = useState<string>('all')
-  const [subjectFilter, setSubjectFilter] = useState<string>('all')
+  const today   = new Date()
+  const [calYear,  setCalYear]  = useState(today.getFullYear())
+  const [calMonth, setCalMonth] = useState(today.getMonth())
 
   useEffect(() => {
     if (!student) return
-    setLoading(true)
+    const supabase = createClient()
     supabase
       .from('attendance')
       .select('id, date, status, lecture_slot, subject')
@@ -52,238 +57,229 @@ export default function AttendancePage() {
       .order('date', { ascending: false })
       .then(({ data, error: e }) => {
         if (e) { setError('Could not load attendance. Please refresh.'); setLoading(false); return }
-        setRecords((data ?? []) as AttRecord[])
+        setRecords((data as Attendance[]) ?? [])
         setLoading(false)
       })
   }, [student])
 
-  const total   = records.length
-  const present = records.filter(r => r.status === 'present').length
-  const absent  = records.filter(r => r.status === 'absent').length
-  const late    = records.filter(r => r.status === 'late').length
-  const attPct  = total > 0 ? Math.round((present / total) * 100) : null
-
-  // Calendar grid for current month
-  const calRecordMap = useMemo(() => {
-    const map = new Map<string, AttRecord>()
-    records.forEach(r => map.set(r.date, r))
-    return map
+  // Stats
+  const stats = useMemo(() => {
+    const total   = records.filter(r => r.status !== 'leave').length
+    const present = records.filter(r => r.status === 'present' || r.status === 'late').length
+    const absent  = records.filter(r => r.status === 'absent').length
+    const pct     = total > 0 ? Math.round((present / total) * 100) : 0
+    return { total, present, absent, pct }
   }, [records])
 
-  const calDays = useMemo(() => {
-    const firstDay = new Date(calYear, calMonth, 1).getDay()
-    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate()
-    const cells: (number | null)[] = Array(firstDay).fill(null)
-    for (let d = 1; d <= daysInMonth; d++) cells.push(d)
-    while (cells.length % 7 !== 0) cells.push(null)
-    return cells
-  }, [calYear, calMonth])
-
-  // List filtered
-  const subjects = useMemo(() => {
-    const s = new Set(records.map(r => r.subject).filter(Boolean) as string[])
-    return [...s].sort()
+  // Calendar data
+  const byDate = useMemo(() => {
+    const m: Record<string, Attendance> = {}
+    records.forEach(r => { m[r.date] = r })
+    return m
   }, [records])
 
-  const months = useMemo(() => {
-    const m = new Set(records.map(r => r.date.slice(0, 7)))
-    return [...m].sort().reverse()
+  function daysInMonth(y: number, m: number) { return new Date(y, m + 1, 0).getDate() }
+  function firstDayOfMonth(y: number, m: number) {
+    let d = new Date(y, m, 1).getDay(); return d === 0 ? 6 : d - 1 // Mon=0
+  }
+
+  const calDays   = daysInMonth(calYear, calMonth)
+  const startPad  = firstDayOfMonth(calYear, calMonth)
+  const todayStr  = today.toISOString().split('T')[0]
+
+  // Subject list
+  const subjects = useMemo(() => [...new Set(records.map(r => r.subject).filter(Boolean))], [records])
+
+  // List filter
+  const filtered = useMemo(() => {
+    return records.filter(r => {
+      if (monthFilter && !r.date.startsWith(monthFilter)) return false
+      if (subjectFilter && r.subject !== subjectFilter) return false
+      return true
+    })
+  }, [records, monthFilter, subjectFilter])
+
+  // Month options for filter
+  const monthOptions = useMemo(() => {
+    const set = new Set<string>()
+    records.forEach(r => set.add(r.date.slice(0, 7)))
+    return [...set].sort().reverse()
   }, [records])
 
-  const filteredList = useMemo(() => records.filter(r => {
-    if (monthFilter   !== 'all' && !r.date.startsWith(monthFilter))   return false
-    if (subjectFilter !== 'all' && r.subject !== subjectFilter) return false
-    return true
-  }), [records, monthFilter, subjectFilter])
-
-  const todayStr = new Date().toISOString().split('T')[0]
-
-  function prevMonth() {
-    if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1) }
+  const prevMonth = () => {
+    if (calMonth === 0) { setCalYear(y => y - 1); setCalMonth(11) }
     else setCalMonth(m => m - 1)
   }
-  function nextMonth() {
-    if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1) }
+  const nextMonth = () => {
+    if (calMonth === 11) { setCalYear(y => y + 1); setCalMonth(0) }
     else setCalMonth(m => m + 1)
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4 animate-pulse max-w-3xl mx-auto">
-        <div className="h-20 bg-gray-200 rounded-xl" />
-        <div className="h-64 bg-gray-200 rounded-xl" />
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center py-16 text-center">
-        <span className="text-4xl mb-3">⚠️</span>
-        <p className="text-sm text-red-600">{error}</p>
-      </div>
-    )
-  }
+  if (loading) return (
+    <div className="space-y-4 max-w-3xl mx-auto">
+      {[...Array(4)].map((_, i) => <div key={i} className="h-20 bg-gray-200 rounded-xl animate-pulse" />)}
+    </div>
+  )
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
-      <h1 className="text-xl font-bold text-gray-900">Attendance</h1>
 
-      {/* Stats row */}
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Attendance</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Track your class attendance record</p>
+      </div>
+
+      {error && <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-4 text-sm text-red-700">⚠️ {error}</div>}
+
+      {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: 'Total Classes', value: total,   color: 'text-gray-900' },
-          { label: 'Present',       value: present, color: 'text-emerald-600' },
-          { label: 'Absent',        value: absent,  color: 'text-red-600' },
-          { label: 'Percentage',    value: attPct !== null ? `${attPct}%` : '—',
-            color: attPct === null ? 'text-gray-500' : attPct >= 75 ? 'text-emerald-600' : attPct >= 60 ? 'text-amber-600' : 'text-red-600' },
+          { label: 'Total Classes', value: stats.total, color: 'text-gray-900' },
+          { label: 'Present', value: stats.present, color: 'text-emerald-600' },
+          { label: 'Absent',  value: stats.absent,  color: 'text-red-600' },
+          { label: 'Percentage', value: `${stats.pct}%`, color: stats.pct >= 75 ? 'text-emerald-600' : 'text-red-600' },
         ].map(s => (
-          <div key={s.label} className="bg-white border border-gray-200 rounded-xl p-4">
+          <div key={s.label} className="bg-white border border-gray-200 rounded-xl p-4 text-center">
             <p className={`text-2xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
-            <p className="text-xs text-gray-500 mt-0.5">{s.label}</p>
+            <p className="text-xs text-gray-500 mt-1">{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Progress bar */}
-      {attPct !== null && (
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-xs font-medium text-gray-600">Overall Attendance</span>
-            <span className={`text-xs font-bold ${
-              attPct >= 75 ? 'text-emerald-600' : attPct >= 60 ? 'text-amber-600' : 'text-red-600'
-            }`}>{attPct}%</span>
-          </div>
-          <div className="relative h-2.5 bg-gray-100 rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{ width: `${attPct}%`, background: attPct >= 75 ? '#10b981' : attPct >= 60 ? '#f59e0b' : '#ef4444' }}
-            />
-            {/* 75% threshold marker */}
-            <div className="absolute top-0 bottom-0 w-0.5 bg-gray-400" style={{ left: '75%' }} />
-          </div>
-          {attPct < 75 && (
-            <p className="text-xs text-red-600 mt-1.5 font-medium">⚠️ Below 75% minimum — contact your faculty</p>
-          )}
+      <div className="bg-white border border-gray-200 rounded-xl px-5 py-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-medium text-gray-700">Attendance Rate</span>
+          <span className={`text-sm font-bold ${stats.pct >= 75 ? 'text-emerald-600' : 'text-red-600'}`}>{stats.pct}%</span>
         </div>
-      )}
-
-      {/* Legend */}
-      <div className="flex items-center gap-4 flex-wrap">
-        {[['present','bg-emerald-400'],['absent','bg-red-400'],['late','bg-amber-400'],['leave','bg-blue-400']].map(([s,c]) => (
-          <div key={s} className="flex items-center gap-1.5">
-            <div className={`w-3 h-3 rounded-sm ${c}`} />
-            <span className="text-xs text-gray-600 capitalize">{s}</span>
-          </div>
-        ))}
+        <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+          <div className="h-full rounded-full transition-all" style={{ width: `${stats.pct}%`, backgroundColor: stats.pct >= 75 ? '#059669' : '#dc2626' }} />
+          {/* 75% marker */}
+          <div className="absolute top-0 h-full w-0.5 bg-gray-400" style={{ left: '75%' }} />
+        </div>
+        <p className="text-xs text-gray-400 mt-1">75% minimum required ↓</p>
       </div>
 
-      {/* View toggle */}
+      {/* View Toggle */}
       <div className="flex gap-2">
-        {(['calendar','list'] as ViewMode[]).map(v => (
+        {(['calendar','list'] as const).map(v => (
           <button key={v} onClick={() => setView(v)}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition capitalize ${
-              view === v ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            className={`text-sm px-4 py-1.5 rounded-full font-medium border transition ${
+              view === v ? 'text-white border-transparent' : 'bg-white text-gray-600 border-gray-200'
             }`}
-            style={view === v ? { background: secondaryColor } : {}}>
-            {v === 'calendar' ? '📅 Calendar' : '📋 List'}
+            style={view === v ? { backgroundColor: accent, borderColor: accent } : {}}>
+            {v === 'calendar' ? '📅 Calendar' : '📝 List'}
           </button>
         ))}
       </div>
 
-      {records.length === 0 ? (
-        <div className="flex flex-col items-center py-16 text-center">
-          <span className="text-5xl mb-4">📅</span>
-          <h3 className="text-base font-semibold text-gray-800">No attendance records</h3>
-          <p className="text-sm text-gray-500 mt-1 max-w-xs">Your attendance will appear here once classes begin</p>
-        </div>
-      ) : view === 'calendar' ? (
-        // CALENDAR VIEW
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-          {/* Month navigation */}
-          <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
-            <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-gray-100 transition text-gray-600">←</button>
+      {/* Calendar View */}
+      {view === 'calendar' && (
+        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+          {/* Month Nav */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <button onClick={prevMonth} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 transition">←</button>
             <h2 className="text-sm font-semibold text-gray-900">{MONTHS[calMonth]} {calYear}</h2>
-            <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-gray-100 transition text-gray-600">→</button>
+            <button onClick={nextMonth} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 transition">→</button>
           </div>
 
           {/* Day headers */}
           <div className="grid grid-cols-7 border-b border-gray-100">
             {DAYS.map(d => (
-              <div key={d} className="py-2 text-center text-xs font-semibold text-gray-400">{d}</div>
+              <div key={d} className="py-2 text-center text-xs font-medium text-gray-400">{d}</div>
             ))}
           </div>
 
-          {/* Date cells */}
+          {/* Calendar grid */}
           <div className="grid grid-cols-7">
-            {calDays.map((day, i) => {
-              if (!day) return <div key={i} className="h-10 sm:h-12" />
+            {[...Array(startPad)].map((_, i) => <div key={`pad-${i}`} className="aspect-square" />)}
+            {[...Array(calDays)].map((_, i) => {
+              const day = i + 1
               const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`
-              const rec = calRecordMap.get(dateStr)
+              const rec = byDate[dateStr]
               const isToday = dateStr === todayStr
               return (
                 <button
-                  key={i}
-                  onClick={() => setTooltip(tooltip?.date === dateStr ? null : rec ?? null)}
-                  className={`h-10 sm:h-12 flex items-center justify-center text-xs font-medium border transition
-                    ${rec ? statusStyle(rec.status) : 'border-transparent text-gray-400 hover:bg-gray-50'}
-                    ${isToday ? 'ring-2 ring-offset-1 ring-gray-400 font-bold' : ''}
-                  `}
+                  key={day}
+                  onClick={() => rec && setPopup(rec)}
+                  className={`aspect-square flex items-center justify-center text-xs font-medium border transition relative ${
+                    rec ? STATUS_STYLES[rec.status] + ' border cursor-pointer hover:opacity-80' : 'border-transparent text-gray-500 cursor-default'
+                  } ${isToday ? 'ring-2 ring-offset-1 ring-blue-400 font-bold' : ''}`}
                 >
                   {day}
+                  {rec && <span className={`absolute bottom-0.5 right-0.5 w-1.5 h-1.5 rounded-full ${STATUS_DOT[rec.status]}`} />}
                 </button>
               )
             })}
           </div>
 
-          {/* Tooltip */}
-          {tooltip && (
-            <div className="px-5 py-3 border-t border-gray-100 bg-gray-50 text-xs text-gray-700 space-y-0.5">
-              <p className="font-semibold">📅 {new Date(tooltip.date).toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' })}</p>
-              <p>Status: <span className="capitalize font-medium">{tooltip.status}</span></p>
-              {tooltip.subject     && <p>Subject: {tooltip.subject}</p>}
-              {tooltip.lecture_slot && <p>Slot: {tooltip.lecture_slot}</p>}
+          {/* Legend */}
+          <div className="flex flex-wrap gap-3 px-5 py-4 border-t border-gray-100">
+            {Object.entries({ present: 'Present', absent: 'Absent', late: 'Late', leave: 'Leave' }).map(([k, v]) => (
+              <div key={k} className="flex items-center gap-1.5">
+                <span className={`w-3 h-3 rounded-sm border ${STATUS_STYLES[k as keyof typeof STATUS_STYLES]}`} />
+                <span className="text-xs text-gray-500">{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Popup */}
+      {popup && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setPopup(null)}>
+          <div className="bg-white rounded-2xl p-5 max-w-xs w-full" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-gray-900">{new Date(popup.date).toLocaleDateString('en-IN', { day:'numeric',month:'long',year:'numeric' })}</h3>
+              <button onClick={() => setPopup(null)} className="text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm"><span className="text-gray-500">Status:</span> <span className={`font-semibold capitalize`}>{popup.status}</span></p>
+              {popup.subject && <p className="text-sm"><span className="text-gray-500">Subject:</span> {popup.subject}</p>}
+              {popup.lecture_slot && <p className="text-sm"><span className="text-gray-500">Slot:</span> {popup.lecture_slot}</p>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* List View */}
+      {view === 'list' && (
+        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 flex flex-wrap gap-3">
+            <select value={monthFilter} onChange={e => setMonthFilter(e.target.value)}
+              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none">
+              <option value="">All Months</option>
+              {monthOptions.map(m => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <select value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)}
+              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none">
+              <option value="">All Subjects</option>
+              {subjects.map(s => <option key={s} value={s!}>{s}</option>)}
+            </select>
+          </div>
+          {filtered.length === 0 ? (
+            <div className="py-16 text-center">
+              <span className="text-4xl">📅</span>
+              <p className="text-sm font-medium text-gray-500 mt-3">No attendance records found</p>
+              <p className="text-xs text-gray-400 mt-1">Your attendance will appear here once classes begin</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {filtered.map(r => (
+                <div key={r.id} className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-gray-800">
+                      {new Date(r.date).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+                    </p>
+                    <p className="text-xs text-gray-400">{[r.subject, r.lecture_slot].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <span className={`text-xs font-semibold px-3 py-1 rounded-full border capitalize ${
+                    STATUS_STYLES[r.status]
+                  }`}>{r.status}</span>
+                </div>
+              ))}
             </div>
           )}
-        </div>
-      ) : (
-        // LIST VIEW
-        <div className="space-y-3">
-          <div className="flex gap-2 flex-wrap">
-            <select value={monthFilter} onChange={e => setMonthFilter(e.target.value)}
-              className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 focus:outline-none">
-              <option value="all">All Months</option>
-              {months.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
-            {subjects.length > 0 && (
-              <select value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)}
-                className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 focus:outline-none">
-                <option value="all">All Subjects</option>
-                {subjects.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-            )}
-          </div>
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-            {filteredList.length === 0 ? (
-              <p className="text-center py-8 text-sm text-gray-400">No records for this filter</p>
-            ) : (
-              <div className="divide-y divide-gray-50">
-                {filteredList.map(r => (
-                  <div key={r.id} className="flex items-center justify-between px-4 py-3">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">
-                        {new Date(r.date).toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' })}
-                      </p>
-                      <p className="text-xs text-gray-400">{r.subject ?? 'General'}{r.lecture_slot ? ` · ${r.lecture_slot}` : ''}</p>
-                    </div>
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border capitalize ${statusStyle(r.status)}`}>
-                      {r.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
     </div>
