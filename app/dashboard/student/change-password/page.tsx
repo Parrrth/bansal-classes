@@ -1,33 +1,33 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useStudent } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-const supabase = createClient()
-
 export default function ChangePasswordPage() {
   const student = useStudent()
-  const { config } = useGlobalConfig()
-  const secondaryColor = config?.secondary_color ?? '#059669'
+  const config  = useGlobalConfig()             // returns config object directly
+  const accent  = config?.secondary_color ?? '#059669'
+  const router  = useRouter()
 
-  const [form, setForm] = useState({ current: '', newPass: '', confirm: '' })
-  const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [form, setForm]         = useState({ current: '', newPass: '', confirm: '' })
+  const [loading, setLoading]   = useState(false)
+  const [message, setMessage]   = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [showCurrent, setShowCurrent] = useState(false)
-  const [showNew, setShowNew]         = useState(false)
+  const [showNew,     setShowNew]     = useState(false)
+
+  const isFirstLogin = student?.must_change_password === true
 
   function setF(field: string, value: string) {
     setForm(prev => ({ ...prev, [field]: value }))
     setMessage(null)
   }
 
-  const strength = getPasswordStrength(form.newPass)
-  const isFirstLogin = student?.must_change_password === true
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+
     if (form.newPass.length < 8) {
       setMessage({ type: 'error', text: 'New password must be at least 8 characters.' })
       return
@@ -36,19 +36,28 @@ export default function ChangePasswordPage() {
       setMessage({ type: 'error', text: 'Passwords do not match.' })
       return
     }
+    // Prevent using Student ID as new password (same as default)
+    if (student?.student_code && form.newPass.toUpperCase() === student.student_code.toUpperCase()) {
+      setMessage({ type: 'error', text: 'Please choose a different password from your Student ID.' })
+      return
+    }
 
     setLoading(true)
     setMessage(null)
 
+    const supabase = createClient()
+
+    // Verify current session
     const { data: { user } } = await supabase.auth.getUser()
     if (!user?.email) {
-      setMessage({ type: 'error', text: 'Session error. Please log in again.' })
+      setMessage({ type: 'error', text: 'Session expired. Please log in again.' })
       setLoading(false)
       return
     }
 
+    // Re-authenticate with current password to verify
     const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: user.email,
+      email:    user.email,   // this is the synthetic bansal.internal email
       password: form.current,
     })
     if (signInError) {
@@ -57,6 +66,7 @@ export default function ChangePasswordPage() {
       return
     }
 
+    // Update password
     const { error: updateError } = await supabase.auth.updateUser({ password: form.newPass })
     if (updateError) {
       setMessage({ type: 'error', text: updateError.message })
@@ -64,23 +74,24 @@ export default function ChangePasswordPage() {
       return
     }
 
+    // Mark must_change_password = false on students row
     await supabase
       .from('students')
-      .update({ must_change_password: false, is_temp_password: false, force_password_reset: false })
-      .eq('auth_user_id', user.id)
-
-    await supabase
-      .from('users')
-      .update({ is_temp_password: false, force_password_reset: false })
+      .update({
+        must_change_password: false,
+        is_temp_password:     false,
+        force_password_reset: false,
+      })
       .eq('auth_user_id', user.id)
 
     setMessage({ type: 'success', text: 'Password changed successfully! Redirecting…' })
     setForm({ current: '', newPass: '', confirm: '' })
     setLoading(false)
 
-    // Redirect to dashboard after short delay
-    setTimeout(() => { window.location.href = '/dashboard/student' }, 1500)
+    setTimeout(() => router.replace('/dashboard/student'), 1500)
   }
+
+  const strength = getPasswordStrength(form.newPass)
 
   return (
     <div className="max-w-md mx-auto space-y-5">
@@ -92,13 +103,12 @@ export default function ChangePasswordPage() {
           <div>
             <p className="text-sm font-semibold text-amber-800">Action required</p>
             <p className="text-xs text-amber-700 mt-0.5">
-              You must set a new password before you can access your portal.
+              Your default password is your Student ID. Set a new password to continue.
             </p>
           </div>
         </div>
       )}
 
-      {/* Header */}
       <div>
         <h1 className="text-xl font-bold text-gray-900">Change Password</h1>
         <p className="text-sm text-gray-500 mt-0.5">Update your account password</p>
@@ -110,6 +120,7 @@ export default function ChangePasswordPage() {
           {/* Current password */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+            <p className="text-xs text-gray-400 mb-1.5">First-time users: enter your Student ID as current password</p>
             <div className="relative">
               <input
                 type={showCurrent ? 'text' : 'password'}
@@ -145,7 +156,6 @@ export default function ChangePasswordPage() {
                 {showNew ? 'Hide' : 'Show'}
               </button>
             </div>
-
             {form.newPass.length > 0 && (
               <div className="mt-2 space-y-1">
                 <div className="flex gap-1">
@@ -170,7 +180,7 @@ export default function ChangePasswordPage() {
               onChange={e => setF('confirm', e.target.value)}
               placeholder="Re-enter new password"
               className={`${inputCls} ${
-                form.confirm && form.confirm !== form.newPass ? 'border-red-300' : ''
+                form.confirm && form.confirm !== form.newPass ? 'border-red-300 focus:ring-red-300' : ''
               }`}
               required
               autoComplete="new-password"
@@ -195,13 +205,13 @@ export default function ChangePasswordPage() {
             type="submit"
             disabled={loading}
             className="w-full py-2.5 text-white text-sm font-semibold rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            style={{ background: secondaryColor }}
+            style={{ background: accent }}
           >
             {loading ? (
               <>
                 <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                 </svg>
                 Updating…
               </>
@@ -214,7 +224,7 @@ export default function ChangePasswordPage() {
           <ul className="space-y-1 text-xs text-gray-500">
             <li>• At least 8 characters long</li>
             <li>• Mix uppercase, lowercase, numbers and symbols</li>
-            <li>• Don't reuse passwords from other accounts</li>
+            <li>• Don't reuse your Student ID as password</li>
           </ul>
         </div>
       </div>
@@ -232,7 +242,6 @@ function getPasswordStrength(password: string) {
   if (/[A-Z]/.test(password)) score++
   if (/[0-9]/.test(password)) score++
   if (/[^A-Za-z0-9]/.test(password)) score++
-
   const levels = [
     { label: 'Weak',   color: 'bg-red-400',   textColor: 'text-red-600' },
     { label: 'Fair',   color: 'bg-amber-400',  textColor: 'text-amber-600' },

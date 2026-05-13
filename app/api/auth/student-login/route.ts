@@ -1,68 +1,49 @@
-// app/api/auth/student-login/route.ts
-// Single endpoint: looks up student by student_code, then signs in via Supabase Auth.
-
+// POST /api/auth/student-login
+// Accepts { studentCode, password }
+// Resolves student_code -> login_email via DB function (anon-safe)
+// Returns { loginEmail } so client can call signInWithPassword
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
-  // ── Init server client inside handler (async, cookie-aware) ──
-  const supabase = await createClient()
+  try {
+    const body = await req.json()
+    const studentCode = String(body?.studentCode ?? '').trim()
+    if (!studentCode) {
+      return NextResponse.json({ error: 'Student ID is required.' }, { status: 400 })
+    }
 
-  const body = await req.json()
-  const studentCode = String(body.student_code || '').trim().toUpperCase()
-  const password = String(body.password || '')
+    const supabase = await createClient()
 
-  if (!studentCode || !password) {
-    return NextResponse.json(
-      { error: 'Student code and password are required.' },
-      { status: 400 }
-    )
+    // Call the security-definer function we created in DB
+    // It returns login_email, account_status, is_login_enabled
+    const { data, error } = await supabase
+      .rpc('get_student_login_email', { p_student_code: studentCode })
+
+    if (error) {
+      console.error('[student-login] rpc error:', error)
+      return NextResponse.json({ error: 'Server error. Please try again.' }, { status: 500 })
+    }
+
+    const row = Array.isArray(data) ? data[0] : data
+
+    if (!row || !row.student_login_email) {
+      // Intentionally vague — don't reveal whether ID exists
+      return NextResponse.json({ error: 'Invalid Student ID or password.' }, { status: 401 })
+    }
+
+    if (!row.s_is_login_enabled) {
+      return NextResponse.json({ error: 'Your login access is disabled. Contact your institute.' }, { status: 403 })
+    }
+
+    if (row.s_account_status === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Your account has been suspended. Contact your institute.' }, { status: 403 })
+    }
+
+    // Return the synthetic login_email so the client can sign in
+    return NextResponse.json({ loginEmail: row.student_login_email })
+  } catch (err) {
+    console.error('[student-login]', err)
+    return NextResponse.json({ error: 'Unexpected server error.' }, { status: 500 })
   }
-
-  // Step 1: Look up student by student_code
-  const studentRes = await supabase
-    .from('students')
-    .select('id, login_email, is_login_enabled, must_change_password, account_status')
-    .eq('student_code', studentCode)
-    .maybeSingle()
-
-  const studentData = studentRes.data
-  const studentError = studentRes.error
-
-  if (studentError || !studentData) {
-    return NextResponse.json({ error: 'Invalid student code.' }, { status: 401 })
-  }
-
-  if (!studentData.is_login_enabled || studentData.account_status !== 'ACTIVE') {
-    return NextResponse.json(
-      { error: 'Login is disabled for this account. Contact the institute.' },
-      { status: 403 }
-    )
-  }
-
-  if (!studentData.login_email) {
-    return NextResponse.json(
-      { error: 'No login account set up for this student yet.' },
-      { status: 403 }
-    )
-  }
-
-  // Step 2: Sign in with the mapped email — server client writes session cookie
-  const authRes = await supabase.auth.signInWithPassword({
-    email: studentData.login_email,
-    password,
-  })
-
-  const authData = authRes.data
-  const authError = authRes.error
-
-  if (authError || !authData.session) {
-    return NextResponse.json({ error: 'Incorrect password.' }, { status: 401 })
-  }
-
-  return NextResponse.json({
-    access_token: authData.session.access_token,
-    refresh_token: authData.session.refresh_token,
-    must_change_password: studentData.must_change_password,
-  })
 }
