@@ -25,17 +25,27 @@ export async function POST(req: NextRequest) {
     if (!studentId)
       return NextResponse.json({ error: 'studentId is required' }, { status: 400 })
 
-    const resolvedEmail    = email?.trim().toLowerCase()
-    const resolvedPassword = tempPassword?.trim() || password?.trim()
-
-    if (!resolvedEmail || !resolvedPassword)
-      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
-    if (resolvedPassword.length < 6)
-      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+    const resolvedEmail = email?.trim().toLowerCase()
+    if (!resolvedEmail)
+      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
 
     const service = createServiceClient()
 
-    // 1. Create auth user
+    // Look up student_code to use as default password
+    const { data: studentRow } = await service
+      .from('students')
+      .select('student_code')
+      .eq('id', studentId)
+      .single()
+
+    // Default password = student_code (uppercase). Falls back to any explicitly passed value.
+    const resolvedPassword = tempPassword?.trim() || password?.trim() || studentRow?.student_code || ''
+
+    if (!resolvedPassword || resolvedPassword.length < 6)
+      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+
+    // 1. Create auth user — password will also be overwritten by the DB trigger
+    //    (trg_set_student_default_password) once auth_user_id is linked to students row
     const { data: authData, error: createError } =
       await service.auth.admin.createUser({
         email: resolvedEmail,
@@ -64,6 +74,13 @@ export async function POST(req: NextRequest) {
       // Rollback auth user if students update fails
       await service.auth.admin.deleteUser(authUserId)
       return NextResponse.json({ error: updateError.message }, { status: 500 })
+    }
+
+    // 3. Explicitly ensure password = student_code (belt-and-suspenders alongside the trigger)
+    if (studentRow?.student_code) {
+      await service.auth.admin.updateUserById(authUserId, {
+        password: studentRow.student_code,
+      })
     }
 
     return NextResponse.json({ success: true, authUserId })
