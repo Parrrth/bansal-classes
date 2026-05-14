@@ -22,13 +22,14 @@ interface AdminRow {
 }
 
 interface AuditRow {
-  id:            string
-  action_type:   string
-  target_type:   string
-  target_id:     string | null
-  actor_admin_id:string | null
-  metadata_json: Record<string, unknown> | null
-  created_at:    string
+  id:          string
+  action_type: string
+  target_type: string
+  target_id:   string | null
+  actor_admin_id: string | null
+  // FIX: real DB column is `metadata`, not `metadata_json`
+  metadata:    Record<string, unknown> | null
+  created_at:  string
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -49,14 +50,17 @@ function fmtDateTime(iso: string | null) {
   })
 }
 
+// FIX: aligned with actual AuditActionType values from lib/auditLog.ts
 const ACTION_LABEL: Record<string, string> = {
-  admin_created:              '🆕 Admin created',
-  admin_suspended:            '🚫 Admin suspended',
-  admin_enabled:              '✅ Admin re-enabled',
-  admin_password_reset_sent:  '🔑 Password reset sent',
-  role_changed:               '🎭 Role changed',
-  permissions_changed:        '🔐 Permissions updated',
-  cms_publish:                '📄 CMS published',
+  admin_created:       '🆕 Admin created',
+  admin_suspended:     '🚫 Admin suspended',
+  admin_reactivated:   '✅ Admin re-enabled',
+  admin_password_reset:'🔑 Password reset sent',
+  admin_role_changed:  '🎭 Role changed',
+  permissions_changed: '🔐 Permissions updated',
+  branding_updated:    '🎨 Branding updated',
+  cms_publish:         '📄 CMS published',
+  cms_rollback:        '↩️ CMS rolled back',
 }
 
 // ─── Inline Create Form ───────────────────────────────────────────────────────
@@ -149,20 +153,18 @@ function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
 export default function SuperadminCommandCenter() {
   const { role: myRole, loading: meLoading } = useAdminPermissions()
 
-  const [tab,     setTab]    = useState<'admins' | 'activity'>('admins')
-  const [admins,  setAdmins] = useState<AdminRow[]>([])
-  const [activity,setActivity] = useState<AuditRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [toast,   setToast]  = useState<{ msg: string; ok: boolean } | null>(null)
-  const [busyId,  setBusyId] = useState<string | null>(null)
+  const [tab,      setTab]     = useState<'admins' | 'activity'>('admins')
+  const [admins,   setAdmins]  = useState<AdminRow[]>([])
+  const [activity, setActivity]= useState<AuditRow[]>([])
+  const [loading,  setLoading] = useState(true)
+  const [toast,    setToast]   = useState<{ msg: string; ok: boolean } | null>(null)
+  const [busyId,   setBusyId]  = useState<string | null>(null)
 
-  // ── Toast ────────────────────────────────────────────────────────────────
   function showToast(msg: string, ok = true) {
     setToast({ msg, ok })
     setTimeout(() => setToast(null), 4000)
   }
 
-  // ── Fetches ──────────────────────────────────────────────────────────────
   const fetchAdmins = useCallback(async () => {
     setLoading(true)
     try {
@@ -185,15 +187,14 @@ export default function SuperadminCommandCenter() {
     fetchActivity()
   }, [fetchAdmins, fetchActivity])
 
-  // ── Actions ───────────────────────────────────────────────────────────────
   async function toggleSuspend(admin: AdminRow) {
     const action = admin.is_active ? 'suspend' : 'enable'
-    const confirm = window.confirm(
+    const ok = window.confirm(
       action === 'suspend'
-        ? `Suspend ${admin.name ?? admin.email}? They will be immediately logged out and cannot log back in.`
+        ? `Suspend ${admin.name ?? admin.email}? They will be immediately logged out.`
         : `Re-enable ${admin.name ?? admin.email}?`
     )
-    if (!confirm) return
+    if (!ok) return
     setBusyId(admin.id)
     try {
       const res = await fetch(`/api/admin/superadmin/admins/${admin.id}/disable`, {
@@ -208,23 +209,17 @@ export default function SuperadminCommandCenter() {
           ? `${admin.name ?? admin.email} has been suspended.`
           : `${admin.name ?? admin.email} is now active again.`
       )
-      await fetchAdmins()
-      await fetchActivity()
+      await fetchAdmins(); await fetchActivity()
     } catch (e: unknown) {
       showToast(e instanceof Error ? e.message : 'Action failed.', false)
     } finally { setBusyId(null) }
   }
 
   async function sendPasswordReset(admin: AdminRow) {
-    const confirm = window.confirm(
-      `Send a password reset email to ${admin.email}?`
-    )
-    if (!confirm) return
+    if (!window.confirm(`Send a password reset email to ${admin.email}?`)) return
     setBusyId(admin.id)
     try {
-      const res = await fetch(`/api/admin/superadmin/admins/${admin.id}/reset-password`, {
-        method: 'POST',
-      })
+      const res = await fetch(`/api/admin/superadmin/admins/${admin.id}/reset-password`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error)
       showToast(`Password reset email sent to ${admin.email}.`)
@@ -234,7 +229,6 @@ export default function SuperadminCommandCenter() {
     } finally { setBusyId(null) }
   }
 
-  // ── Guards ────────────────────────────────────────────────────────────────
   if (meLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -251,7 +245,6 @@ export default function SuperadminCommandCenter() {
     )
   }
 
-  // ── Stats bar ─────────────────────────────────────────────────────────────
   const total    = admins.length
   const active   = admins.filter(a => a.is_active).length
   const inactive = total - active
@@ -259,7 +252,6 @@ export default function SuperadminCommandCenter() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
 
-      {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">🛡️ Superadmin Command Center</h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -267,7 +259,6 @@ export default function SuperadminCommandCenter() {
         </p>
       </div>
 
-      {/* Toast */}
       {toast && (
         <div className={`fixed top-4 right-4 z-50 rounded-xl px-5 py-3 text-sm font-medium
           shadow-xl ${ toast.ok ? 'bg-emerald-600' : 'bg-red-600' } text-white`}>
@@ -275,31 +266,25 @@ export default function SuperadminCommandCenter() {
         </div>
       )}
 
-      {/* Stats strip */}
       <div className="grid grid-cols-3 gap-4">
         {[
           { label: 'Total Admins', value: total,    color: 'text-indigo-700',  bg: 'bg-indigo-50',  border: 'border-indigo-200' },
           { label: 'Active',       value: active,   color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
           { label: 'Suspended',    value: inactive, color: 'text-red-700',     bg: 'bg-red-50',     border: 'border-red-200' },
         ].map(s => (
-          <div key={s.label}
-            className={`rounded-xl border ${s.border} ${s.bg} p-4 text-center`}>
+          <div key={s.label} className={`rounded-xl border ${s.border} ${s.bg} p-4 text-center`}>
             <p className={`text-3xl font-bold ${s.color}`}>{s.value}</p>
             <p className="text-xs text-gray-500 mt-1">{s.label}</p>
           </div>
         ))}
       </div>
 
-      {/* Create form */}
       <CreateAdminForm onCreated={() => { fetchAdmins(); fetchActivity() }} />
 
-      {/* Tabs */}
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex gap-6">
           {(['admins', 'activity'] as const).map(t => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
+            <button key={t} onClick={() => setTab(t)}
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
                 tab === t
                   ? 'border-indigo-600 text-indigo-700'
@@ -312,7 +297,6 @@ export default function SuperadminCommandCenter() {
         </nav>
       </div>
 
-      {/* ── ADMINS TAB ────────────────────────────────────────────────────── */}
       {tab === 'admins' && (
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           {loading ? (
@@ -326,8 +310,7 @@ export default function SuperadminCommandCenter() {
               <thead className="bg-gray-50">
                 <tr>
                   {['Admin', 'Role', 'Status', 'Joined', 'Last Login', 'Actions'].map(h => (
-                    <th key={h}
-                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <th key={h} className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       {h}
                     </th>
                   ))}
@@ -336,27 +319,16 @@ export default function SuperadminCommandCenter() {
               <tbody className="divide-y divide-gray-100">
                 {admins.map(admin => {
                   const isBusy = busyId === admin.id
-                  const isSelf = false // no self-detection needed — API guards it
                   return (
                     <Fragment key={admin.id}>
                       <tr className={`transition-colors ${
                         admin.is_active ? 'hover:bg-gray-50' : 'bg-red-50/40 hover:bg-red-50'
                       }`}>
-
-                        {/* Admin info */}
                         <td className="px-5 py-4">
-                          <p className="text-sm font-semibold text-gray-900">
-                            {admin.name ?? '—'}
-                          </p>
+                          <p className="text-sm font-semibold text-gray-900">{admin.name ?? '—'}</p>
                           <p className="text-xs text-gray-400">{admin.email}</p>
                         </td>
-
-                        {/* Role */}
-                        <td className="px-5 py-4">
-                          <RoleBadge role={admin.role} />
-                        </td>
-
-                        {/* Status */}
+                        <td className="px-5 py-4"><RoleBadge role={admin.role} /></td>
                         <td className="px-5 py-4">
                           <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                             admin.is_active ? 'text-emerald-700' : 'text-red-600'
@@ -367,27 +339,14 @@ export default function SuperadminCommandCenter() {
                             {admin.is_active ? 'Active' : 'Suspended'}
                           </span>
                         </td>
-
-                        {/* Joined */}
-                        <td className="px-5 py-4 text-xs text-gray-500">
-                          {fmtDate(admin.created_at)}
-                        </td>
-
-                        {/* Last login */}
-                        <td className="px-5 py-4 text-xs text-gray-500">
-                          {fmtDate(admin.last_login_at)}
-                        </td>
-
-                        {/* Actions */}
+                        <td className="px-5 py-4 text-xs text-gray-500">{fmtDate(admin.created_at)}</td>
+                        <td className="px-5 py-4 text-xs text-gray-500">{fmtDate(admin.last_login_at)}</td>
                         <td className="px-5 py-4">
                           {admin.role === 'superadmin' ? (
                             <span className="text-xs text-gray-400 italic">Protected</span>
                           ) : (
                             <div className="flex items-center gap-3">
-                              {/* Suspend / Enable */}
-                              <button
-                                disabled={isBusy}
-                                onClick={() => toggleSuspend(admin)}
+                              <button disabled={isBusy} onClick={() => toggleSuspend(admin)}
                                 className={`text-xs font-medium px-3 py-1.5 rounded-lg border
                                   transition-colors disabled:opacity-50 ${
                                   admin.is_active
@@ -397,11 +356,7 @@ export default function SuperadminCommandCenter() {
                               >
                                 {isBusy ? '…' : admin.is_active ? '🚫 Suspend' : '✅ Enable'}
                               </button>
-
-                              {/* Reset password */}
-                              <button
-                                disabled={isBusy}
-                                onClick={() => sendPasswordReset(admin)}
+                              <button disabled={isBusy} onClick={() => sendPasswordReset(admin)}
                                 className="text-xs font-medium px-3 py-1.5 rounded-lg border
                                   border-indigo-200 text-indigo-700 hover:bg-indigo-50
                                   transition-colors disabled:opacity-50"
@@ -421,7 +376,6 @@ export default function SuperadminCommandCenter() {
         </div>
       )}
 
-      {/* ── ACTIVITY TAB ──────────────────────────────────────────────────── */}
       {tab === 'activity' && (
         <div className="space-y-2">
           {activity.length === 0 ? (
@@ -435,9 +389,9 @@ export default function SuperadminCommandCenter() {
                   <p className="text-sm font-medium text-gray-800">
                     {ACTION_LABEL[ev.action_type] ?? ev.action_type}
                   </p>
-                  {ev.metadata_json && (
+                  {ev.metadata && (
                     <p className="text-xs text-gray-500 mt-0.5 truncate">
-                      {Object.entries(ev.metadata_json)
+                      {Object.entries(ev.metadata)
                         .map(([k, v]) => `${k}: ${v}`)
                         .join(' · ')}
                     </p>

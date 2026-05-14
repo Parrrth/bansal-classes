@@ -22,18 +22,19 @@ export type AuditActionType =
   | 'student_suspended'
   | 'cms_publish'
   | 'cms_rollback'
-  | 'cms_page_published'    // legacy alias
-  | 'cms_page_rolled_back'  // legacy alias
+  | 'cms_page_published'      // legacy alias kept for DB compatibility
+  | 'cms_page_rolled_back'    // legacy alias kept for DB compatibility
   | 'banner_published'
   | 'banner_removed'
   | 'permissions_changed'
   | 'role_changed'
+  | 'branding_updated'        // Step 11 — settings page saves
 
 export type AuditActorType = 'admin' | 'superadmin' | 'system'
 
 export interface AppendAuditLogInput {
-  tenant_id:      string | null    // FIX: added so activity feed can filter by tenant
-  actor_admin_id: string | null    // null for system-initiated actions
+  tenant_id:      string | null
+  actor_admin_id: string | null
   actor_type?:    AuditActorType
   action_type:    AuditActionType
   target_type?:   string
@@ -44,10 +45,6 @@ export interface AppendAuditLogInput {
   user_agent?:    string
 }
 
-/**
- * Append a record to audit_logs using the service role.
- * Fire-and-forget — awaitable but non-blocking on failure.
- */
 export async function appendAuditLog(input: AppendAuditLogInput): Promise<void> {
   try {
     const { error } = await serviceSupabase

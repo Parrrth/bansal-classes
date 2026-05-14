@@ -38,7 +38,6 @@ export async function PATCH(
   }
 
   const body = await req.json().catch(() => null)
-  // `overrides` is a partial map: { can_manage_fees: true, can_edit_cms: false }
   const overrides: Record<string, boolean> | undefined = body?.overrides
 
   if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
@@ -48,7 +47,6 @@ export async function PATCH(
     )
   }
 
-  // Validate keys
   const unknownKeys = Object.keys(overrides).filter(
     k => !VALID_PERMISSION_KEYS.includes(k as PermissionKey)
   )
@@ -59,7 +57,6 @@ export async function PATCH(
     )
   }
 
-  // Validate values are booleans
   const invalidValues = Object.entries(overrides).filter(([, v]) => typeof v !== 'boolean')
   if (invalidValues.length > 0) {
     return NextResponse.json(
@@ -68,7 +65,6 @@ export async function PATCH(
     )
   }
 
-  // Fetch target
   const { data: target, error: fetchErr } = await serviceSupabase
     .from('admins')
     .select('id, name, email, role, tenant_id, permissions')
@@ -79,12 +75,10 @@ export async function PATCH(
     return NextResponse.json({ error: 'Admin not found.' }, { status: 404 })
   }
 
-  // Tenant isolation
   if (!isRoleAtLeast(actor.role, 'superadmin') && target.tenant_id !== actor.tenant_id) {
     return NextResponse.json({ error: 'Forbidden: cross-tenant permission change.' }, { status: 403 })
   }
 
-  // Role hierarchy
   if (!canAssignRole(actor.role, target.role as AdminRole)) {
     return NextResponse.json(
       { error: `Forbidden: you cannot modify an admin with role '${target.role}'.` },
@@ -92,7 +86,6 @@ export async function PATCH(
     )
   }
 
-  // Merge overrides with existing (new values win)
   const existingPermissions = (target.permissions ?? {}) as Record<string, boolean>
   const mergedPermissions   = { ...existingPermissions, ...overrides }
 
@@ -110,14 +103,16 @@ export async function PATCH(
     return NextResponse.json({ error: 'Failed to update permissions.' }, { status: 500 })
   }
 
+  // FIX: use 'permissions_changed' (correct AuditActionType) not 'admin_role_changed'
   await appendAuditLog({
+    tenant_id:      actor.tenant_id,
     actor_admin_id: actor.id,
     actor_type:     actor.role === 'superadmin' ? 'superadmin' : 'admin',
-    action_type:    'admin_role_changed',
+    action_type:    'permissions_changed',
     target_type:    'admin',
     target_id:      adminId,
     target_label:   target.name ?? target.email ?? adminId,
-    metadata: { permission_overrides_applied: overrides },
+    metadata:       { permission_overrides_applied: overrides },
   })
 
   return NextResponse.json({ success: true, adminId, permissions: mergedPermissions })

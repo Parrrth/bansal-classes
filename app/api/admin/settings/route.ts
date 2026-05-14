@@ -1,135 +1,132 @@
-import { NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+// app/api/admin/settings/route.ts
+// GET  — returns the current tenant's settings (all columns).
+// PATCH — updates editable branding/config fields.
+//         Requires can_edit_branding permission.
 
-export const dynamic = 'force-dynamic'
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient }              from '@supabase/supabase-js'
+import { requireAdmin }              from '@/lib/requireAdmin'
+import { hasPermission }            from '@/lib/rbac'
+import { appendAuditLog }           from '@/lib/auditLog'
 
-const ALLOWED_FIELDS = [
-  'name', 'logo_url', 'favicon_url', 'tagline', 'about_text',
-  'primary_color', 'secondary_color', 'custom_css',
+const svc = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  { auth: { autoRefreshToken: false, persistSession: false } }
+)
+
+// ─── Fields the admin is allowed to PATCH ────────────────────────────────────
+// Excludes id, slug, created_at, updated_at — those are system-managed.
+const EDITABLE_FIELDS = new Set([
+  'name', 'tagline', 'logo_url', 'favicon_url',
+  'primary_color', 'secondary_color',
+  'address', 'phone', 'email', 'website',
+  'footer_text', 'about_text',
+  'academic_year', 'timezone',
   'student_login_message', 'student_portal_notice',
   'marquee_text', 'marquee_enabled',
+  'instagram_url', 'youtube_url', 'facebook_url', 'whatsapp_number',
+  'fee_currency', 'fee_currency_symbol',
+  'feature_attendance', 'feature_fees', 'feature_exams',
+  'feature_timetable', 'feature_resources', 'feature_announcements',
+  'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
+  'landing_page_enabled', 'landing_features_json', 'testimonials_json',
   'admission_open', 'admission_form_url',
   'results_visibility',
-  'landing_page_enabled',
-  'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
-  'landing_features_json', 'testimonials_json',
-  'address', 'phone', 'email', 'website', 'footer_text',
-  'instagram_url', 'youtube_url', 'facebook_url', 'whatsapp_number',
-  'academic_year', 'timezone', 'working_days',
-  'fee_currency', 'fee_currency_symbol',
-  'allow_student_self_register',
-  'feature_timetable', 'feature_exams', 'feature_resources',
-  'feature_announcements', 'feature_attendance', 'feature_fees',
   'maintenance_mode', 'maintenance_message',
-] as const
+  'allow_student_self_register',
+  'working_days',
+  'custom_css',
+])
+
+// ─── GET ─────────────────────────────────────────────────────────────────────
 
 export async function GET() {
-  try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const { data: admin } = await supabase
-      .from('admins').select('id').eq('auth_user_id', user.id).maybeSingle()
-    if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const service = createServiceClient()
-    const { data, error } = await service.from('tenant_settings').select('*').maybeSingle()
-    if (error) throw error
-
-    // If no row exists yet, return safe defaults — PUT will upsert on first save
-    if (!data) {
-      return NextResponse.json({
-        id: null,
-        name: '',
-        slug: '',
-        primary_color: '#01696f',
-        secondary_color: '#059669',
-        feature_timetable: true,
-        feature_exams: true,
-        feature_resources: true,
-        feature_announcements: true,
-        feature_attendance: true,
-        feature_fees: true,
-        maintenance_mode: false,
-        landing_page_enabled: true,
-        landing_hero_cta_text: 'Student Login',
-        marquee_enabled: false,
-        admission_open: false,
-        allow_student_self_register: false,
-        results_visibility: 'students-only',
-        timezone: 'Asia/Kolkata',
-        fee_currency: 'INR',
-        fee_currency_symbol: '₹',
-        working_days: ['Mon','Tue','Wed','Thu','Fri','Sat'],
-      })
-    }
-
-    return NextResponse.json(data)
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[GET /api/admin/settings]', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+  const { admin, error } = await requireAdmin()
+  if (error || !admin) {
+    return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
   }
+
+  // Superadmins may have no tenant_id — protect against that.
+  if (!admin.tenant_id) {
+    return NextResponse.json({ error: 'No tenant associated with this account.' }, { status: 400 })
+  }
+
+  const { data, error: fetchErr } = await svc
+    .from('tenant_settings')
+    .select('*')
+    .eq('id', admin.tenant_id)
+    .maybeSingle()
+
+  if (fetchErr || !data) {
+    return NextResponse.json({ error: 'Tenant settings not found.' }, { status: 404 })
+  }
+
+  return NextResponse.json(data)
 }
 
-export async function PUT(req: Request) {
-  try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+// ─── PATCH ────────────────────────────────────────────────────────────────────
 
-    const { data: admin } = await supabase
-      .from('admins').select('id').eq('auth_user_id', user.id).maybeSingle()
-    if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const body = await req.json()
-
-    // Build safe patch
-    const patch: Record<string, unknown> = {}
-    for (const field of ALLOWED_FIELDS) {
-      if (field in body) patch[field] = body[field]
-    }
-    patch.updated_at = new Date().toISOString()
-
-    if (Object.keys(patch).length === 1) {
-      return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 })
-    }
-
-    const service = createServiceClient()
-
-    // Check if a row already exists
-    const { data: existing } = await service
-      .from('tenant_settings').select('id').maybeSingle()
-
-    let data, error
-
-    if (existing?.id) {
-      // Row exists — UPDATE by id
-      ;({ data, error } = await service
-        .from('tenant_settings')
-        .update(patch)
-        .eq('id', existing.id)
-        .select()
-        .single())
-    } else {
-      // No row yet — INSERT the first row (service role bypasses RLS)
-      ;({ data, error } = await service
-        .from('tenant_settings')
-        .insert({ ...patch })
-        .select()
-        .single())
-    }
-
-    if (error) {
-      console.error('[PUT /api/admin/settings] Supabase error:', error)
-      return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
-    }
-
-    return NextResponse.json(data)
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[PUT /api/admin/settings]', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+export async function PATCH(req: NextRequest) {
+  const { admin, error } = await requireAdmin(req)
+  if (error || !admin) {
+    return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
   }
+
+  if (!hasPermission(admin.role, 'can_edit_branding', admin.permissions)) {
+    return NextResponse.json(
+      { error: 'Forbidden: requires can_edit_branding permission.' },
+      { status: 403 }
+    )
+  }
+
+  if (!admin.tenant_id) {
+    return NextResponse.json({ error: 'No tenant associated with this account.' }, { status: 400 })
+  }
+
+  const body = await req.json().catch(() => null)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 })
+  }
+
+  // Filter to only editable keys
+  const updates: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(body)) {
+    if (EDITABLE_FIELDS.has(key)) {
+      updates[key] = value
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json(
+      { error: 'No valid fields to update.' },
+      { status: 400 }
+    )
+  }
+
+  // updated_at is handled by a DB trigger — don't set it manually.
+  const { data: updated, error: updateErr } = await svc
+    .from('tenant_settings')
+    .update(updates)
+    .eq('id', admin.tenant_id)
+    .select('*')
+    .maybeSingle()
+
+  if (updateErr) {
+    console.error('[settings] Update failed:', updateErr.message)
+    return NextResponse.json({ error: 'Failed to save settings.' }, { status: 500 })
+  }
+
+  await appendAuditLog({
+    tenant_id:      admin.tenant_id,
+    actor_admin_id: admin.id,
+    actor_type:     admin.role === 'superadmin' ? 'superadmin' : 'admin',
+    action_type:    'branding_updated',
+    target_type:    'tenant_settings',
+    target_id:      admin.tenant_id,
+    target_label:   'Tenant Settings',
+    metadata:       { fields_updated: Object.keys(updates) },
+  })
+
+  return NextResponse.json(updated)
 }
