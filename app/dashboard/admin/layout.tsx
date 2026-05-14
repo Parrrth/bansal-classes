@@ -19,7 +19,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const instituteName = config?.name     ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
-  // Build nav dynamically from feature flags
+  // Build nav dynamically from feature flags.
+  // NOTE: The Admin Team page (/admin/team) guards itself via useAdminPermissions —
+  // it renders a "no permission" state for non-owners rather than a hard redirect,
+  // so it is safe to include for all admins here.
   const ADMIN_NAV: NavItem[] = [
     { href: '/dashboard/admin',                  label: 'Dashboard',       icon: '▦'  },
     { href: '/dashboard/admin/students',         label: 'Students',        icon: '🎓' },
@@ -33,6 +36,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/dashboard/admin/student-accounts', label: 'Accounts',        icon: '👤' },
     { href: '/dashboard/admin/subjects',         label: 'Subjects',        icon: '📖' },
     { href: '/admin/cms',                        label: 'Page Editor',     icon: '🖊️' },
+    // ── Step 9: Admin Team / RBAC management ────────────────────────────────
+    { href: '/admin/team',                       label: 'Admin Team',      icon: '🛡️' },
     { href: '/dashboard/admin/settings',         label: 'Settings',        icon: '⚙️' },
   ]
 
