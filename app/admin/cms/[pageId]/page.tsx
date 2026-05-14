@@ -1,0 +1,688 @@
+'use client'
+
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import {
+  Save, Globe, History, Eye, EyeOff, Plus, Trash2,
+  GripVertical, ChevronDown, ChevronUp, Loader2,
+  CheckCircle, AlertCircle, ArrowLeft, Monitor, Smartphone,
+} from 'lucide-react'
+import type { CmsBlock, CmsBlockType } from '@/lib/cms/blockTypes'
+import { BLOCK_TYPE_META } from '@/lib/cms/blockTypes'
+import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
+
+// ─── Tiny reusable field components (same design system as settings page) ─────
+
+function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="mb-1">
+      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">{children}</label>
+      {hint && <p className="text-xs text-gray-400 mt-0.5 normal-case font-normal">{hint}</p>}
+    </div>
+  )
+}
+
+function TextInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+      className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700
+        bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-gray-100
+        focus:outline-none focus:ring-2 focus:ring-[var(--primary,#01696f)]/40
+        placeholder:text-gray-400 transition" />
+  )
+}
+
+function TextArea({ value, onChange, placeholder, rows = 3 }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number }) {
+  return (
+    <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows}
+      className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700
+        bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-gray-100
+        focus:outline-none focus:ring-2 focus:ring-[var(--primary,#01696f)]/40
+        placeholder:text-gray-400 resize-none transition" />
+  )
+}
+
+// ─── Block field editors ───────────────────────────────────────────────────────
+// Each block type gets a dedicated editor component for its data fields.
+
+function HeroEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; subheading?: string; cta_primary_text?: string; cta_primary_href?: string; background_image_url?: string }
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Heading *</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="e.g. Achieve Your IIT Dream With Us" /></div>
+      <div><FieldLabel>Subheading</FieldLabel><TextArea value={d.subheading ?? ''} onChange={v => onChange({ ...d, subheading: v })} placeholder="Supporting text below the heading" rows={2} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><FieldLabel>CTA Button Text</FieldLabel><TextInput value={d.cta_primary_text ?? ''} onChange={v => onChange({ ...d, cta_primary_text: v })} placeholder="Student Portal" /></div>
+        <div><FieldLabel>CTA Link</FieldLabel><TextInput value={d.cta_primary_href ?? ''} onChange={v => onChange({ ...d, cta_primary_href: v })} placeholder="/portal" /></div>
+      </div>
+      <div><FieldLabel hint="Full URL to a background image (optional)">Background Image URL</FieldLabel><TextInput value={d.background_image_url ?? ''} onChange={v => onChange({ ...d, background_image_url: v })} placeholder="https://…" /></div>
+    </div>
+  )
+}
+
+function CtaEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; body?: string; button_text?: string; button_href?: string }
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Heading *</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="Ready to start your journey?" /></div>
+      <div><FieldLabel>Body Text</FieldLabel><TextArea value={d.body ?? ''} onChange={v => onChange({ ...d, body: v })} placeholder="Optional supporting text" rows={2} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><FieldLabel>Button Text *</FieldLabel><TextInput value={d.button_text ?? ''} onChange={v => onChange({ ...d, button_text: v })} placeholder="Enquire Now" /></div>
+        <div><FieldLabel>Button Link *</FieldLabel><TextInput value={d.button_href ?? ''} onChange={v => onChange({ ...d, button_href: v })} placeholder="/contact" /></div>
+      </div>
+    </div>
+  )
+}
+
+function RichTextEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { html?: string }
+  return (
+    <div>
+      <FieldLabel hint="Plain text or basic HTML. Avoid scripts or iframes.">Content (HTML allowed)</FieldLabel>
+      <TextArea value={d.html ?? ''} onChange={v => onChange({ ...d, html: v })} placeholder="<p>Your content here…</p>" rows={6} />
+    </div>
+  )
+}
+
+function AnnouncementEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { message?: string; severity?: string; link_text?: string; link_href?: string; dismissible?: boolean }
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Message *</FieldLabel><TextArea value={d.message ?? ''} onChange={v => onChange({ ...d, message: v })} placeholder="Important notice for students…" rows={2} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <FieldLabel>Severity</FieldLabel>
+          <select value={d.severity ?? 'info'} onChange={e => onChange({ ...d, severity: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary,#01696f)]/40 text-gray-900 dark:text-gray-100">
+            <option value="info">Info (blue)</option>
+            <option value="warning">Warning (amber)</option>
+            <option value="critical">Critical (red)</option>
+          </select>
+        </div>
+        <div>
+          <FieldLabel>Dismissible?</FieldLabel>
+          <label className="flex items-center gap-2 mt-2 cursor-pointer">
+            <input type="checkbox" checked={d.dismissible ?? true} onChange={e => onChange({ ...d, dismissible: e.target.checked })}
+              className="w-4 h-4 accent-[var(--primary,#01696f)]" />
+            <span className="text-sm text-gray-700 dark:text-gray-300">Users can dismiss</span>
+          </label>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><FieldLabel>Link Text</FieldLabel><TextInput value={d.link_text ?? ''} onChange={v => onChange({ ...d, link_text: v })} placeholder="Learn more" /></div>
+        <div><FieldLabel>Link URL</FieldLabel><TextInput value={d.link_href ?? ''} onChange={v => onChange({ ...d, link_href: v })} placeholder="/faq" /></div>
+      </div>
+    </div>
+  )
+}
+
+function FaqEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; items?: Array<{ question: string; answer: string }> }
+  const items = d.items ?? []
+  const updateItem = (i: number, field: 'question' | 'answer', v: string) => {
+    const next = items.map((it, idx) => idx === i ? { ...it, [field]: v } : it)
+    onChange({ ...d, items: next })
+  }
+  const addItem = () => onChange({ ...d, items: [...items, { question: '', answer: '' }] })
+  const removeItem = (i: number) => onChange({ ...d, items: items.filter((_, idx) => idx !== i) })
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Section Heading</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="Frequently Asked Questions" /></div>
+      {items.map((item, i) => (
+        <div key={i} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-gray-500">Q{i + 1}</span>
+            <button onClick={() => removeItem(i)} className="text-red-400 hover:text-red-600 transition p-1 rounded"><Trash2 size={13} /></button>
+          </div>
+          <TextInput value={item.question} onChange={v => updateItem(i, 'question', v)} placeholder="Question" />
+          <TextArea value={item.answer} onChange={v => updateItem(i, 'answer', v)} placeholder="Answer" rows={2} />
+        </div>
+      ))}
+      <button onClick={addItem} className="flex items-center gap-1.5 text-xs text-[var(--primary,#01696f)] hover:underline transition">
+        <Plus size={13} /> Add FAQ item
+      </button>
+    </div>
+  )
+}
+
+function StatsEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { items?: Array<{ value: string; label: string; icon?: string }> }
+  const items = d.items ?? []
+  const updateItem = (i: number, field: string, v: string) => {
+    const next = items.map((it, idx) => idx === i ? { ...it, [field]: v } : it)
+    onChange({ ...d, items: next })
+  }
+  const addItem = () => onChange({ ...d, items: [...items, { value: '', label: '' }] })
+  const removeItem = (i: number) => onChange({ ...d, items: items.filter((_, idx) => idx !== i) })
+  return (
+    <div className="space-y-3">
+      {items.map((item, i) => (
+        <div key={i} className="grid grid-cols-3 gap-2 items-end">
+          <div><FieldLabel>Value</FieldLabel><TextInput value={item.value} onChange={v => updateItem(i, 'value', v)} placeholder="5000+" /></div>
+          <div><FieldLabel>Label</FieldLabel><TextInput value={item.label} onChange={v => updateItem(i, 'label', v)} placeholder="Students Enrolled" /></div>
+          <button onClick={() => removeItem(i)} className="h-9 flex items-center justify-center text-red-400 hover:text-red-600 transition rounded-lg border border-red-200 dark:border-red-800">
+            <Trash2 size={13} />
+          </button>
+        </div>
+      ))}
+      <button onClick={addItem} className="flex items-center gap-1.5 text-xs text-[var(--primary,#01696f)] hover:underline">
+        <Plus size={13} /> Add stat
+      </button>
+    </div>
+  )
+}
+
+function GenericEditor({ data, onChange, blockType }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void; blockType: string }) {
+  // Fallback: render each key as a text field
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-gray-500">Block type: <code>{blockType}</code>. Editing raw fields:</p>
+      {Object.entries(data).map(([k, v]) => (
+        <div key={k}>
+          <FieldLabel>{k}</FieldLabel>
+          <TextInput value={typeof v === 'string' ? v : JSON.stringify(v)}
+            onChange={val => onChange({ ...data, [k]: val })} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ─── Block Field Router ────────────────────────────────────────────────────────
+function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: CmsBlock) => void }) {
+  const updateData = useCallback((d: Record<string, unknown>) => onChange({ ...block, data: d } as CmsBlock), [block, onChange])
+  const data = block.data as Record<string, unknown>
+  switch (block.type) {
+    case 'hero':               return <HeroEditor data={data} onChange={updateData} />
+    case 'cta':                return <CtaEditor data={data} onChange={updateData} />
+    case 'rich_text':          return <RichTextEditor data={data} onChange={updateData} />
+    case 'announcement_strip': return <AnnouncementEditor data={data} onChange={updateData} />
+    case 'faq_accordion':      return <FaqEditor data={data} onChange={updateData} />
+    case 'stats_strip':        return <StatsEditor data={data} onChange={updateData} />
+    default:                   return <GenericEditor data={data} onChange={updateData} blockType={block.type} />
+  }
+}
+
+// ─── Block Card ────────────────────────────────────────────────────────────────
+function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDown }: {
+  block: CmsBlock
+  index: number
+  total: number
+  onChange: (b: CmsBlock) => void
+  onDelete: () => void
+  onMoveUp: () => void
+  onMoveDown: () => void
+}) {
+  const [open, setOpen] = useState(index === 0)
+  const meta = BLOCK_TYPE_META[block.type]
+
+  return (
+    <div className={`rounded-xl border transition-all duration-150 ${
+      block.visible
+        ? 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'
+        : 'border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 opacity-60'
+    }`}>
+      {/* Card Header */}
+      <div className="flex items-center gap-2 px-4 py-3 cursor-pointer select-none" onClick={() => setOpen(o => !o)}>
+        <GripVertical size={14} className="text-gray-300 dark:text-gray-600 flex-shrink-0" />
+        <span className="text-base">{meta.icon}</span>
+        <span className="flex-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{meta.label}</span>
+        <span className="text-xs text-gray-400 hidden sm:block">{meta.description}</span>
+        <div className="flex items-center gap-1 ml-2" onClick={e => e.stopPropagation()}>
+          <button title="Move up" disabled={index === 0} onClick={onMoveUp}
+            className="p-1 rounded text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-30 transition">
+            <ChevronUp size={14} />
+          </button>
+          <button title="Move down" disabled={index === total - 1} onClick={onMoveDown}
+            className="p-1 rounded text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-30 transition">
+            <ChevronDown size={14} />
+          </button>
+          <button title={block.visible ? 'Hide block' : 'Show block'}
+            onClick={() => onChange({ ...block, visible: !block.visible } as CmsBlock)}
+            className={`p-1 rounded transition ${
+              block.visible ? 'text-green-500 hover:text-green-700' : 'text-gray-300 hover:text-gray-500'
+            }`}>
+            {block.visible ? <Eye size={14} /> : <EyeOff size={14} />}
+          </button>
+          <button title="Delete block" onClick={onDelete}
+            className="p-1 rounded text-red-400 hover:text-red-600 transition">
+            <Trash2 size={14} />
+          </button>
+        </div>
+        <ChevronDown size={14} className={`text-gray-400 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </div>
+
+      {/* Expanded editor */}
+      {open && (
+        <div className="px-4 pb-4 pt-1 border-t border-gray-100 dark:border-gray-800">
+          <BlockFieldEditor block={block} onChange={onChange} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Block Preview Renderer (simplified live preview) ──────────────────────────
+function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryColor: string }) {
+  const visibleBlocks = blocks.filter(b => b.visible)
+  if (visibleBlocks.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-gray-400 text-sm gap-2 p-8">
+        <Globe size={28} className="opacity-40" />
+        <p>No visible blocks yet.</p>
+        <p className="text-xs opacity-70">Add blocks from the left panel to see a preview here.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="text-sm font-sans text-gray-800">
+      {visibleBlocks.map(block => {
+        const d = block.data as Record<string, unknown>
+        switch (block.type) {
+          case 'hero':
+            return (
+              <div key={block.id} className="p-8 text-center space-y-3" style={{ background: `${primaryColor}15` }}>
+                {d.background_image_url && <div className="text-xs text-gray-400 mb-1">📷 Background image set</div>}
+                <h2 className="text-2xl font-bold" style={{ color: primaryColor }}>{String(d.heading || 'Hero Heading')}</h2>
+                {d.subheading && <p className="text-gray-600 text-sm">{String(d.subheading)}</p>}
+                {d.cta_primary_text && (
+                  <button className="px-5 py-2 rounded-lg text-white text-sm font-semibold" style={{ background: primaryColor }}>
+                    {String(d.cta_primary_text)}
+                  </button>
+                )}
+              </div>
+            )
+          case 'cta':
+            return (
+              <div key={block.id} className="p-6 text-center space-y-2 bg-gray-50 border-y border-gray-100">
+                <h3 className="font-bold text-lg">{String(d.heading || 'Call to Action')}</h3>
+                {d.body && <p className="text-gray-600 text-xs">{String(d.body)}</p>}
+                {d.button_text && (
+                  <button className="px-4 py-2 rounded-lg text-white text-xs font-semibold" style={{ background: primaryColor }}>{String(d.button_text)}</button>
+                )}
+              </div>
+            )
+          case 'announcement_strip': {
+            const sevColors: Record<string, string> = { info: '#3b82f6', warning: '#d97706', critical: '#dc2626' }
+            const sev = String(d.severity ?? 'info')
+            return (
+              <div key={block.id} className="px-4 py-2.5 text-white text-xs text-center font-medium" style={{ background: sevColors[sev] ?? sevColors.info }}>
+                {String(d.message || 'Announcement message')}
+                {d.link_text && <span className="ml-2 underline cursor-pointer">{String(d.link_text)}</span>}
+              </div>
+            )
+          }
+          case 'stats_strip': {
+            const items = (d.items as Array<{ value: string; label: string }> | undefined) ?? []
+            return (
+              <div key={block.id} className="flex flex-wrap justify-center gap-6 py-6 bg-white border-y border-gray-100">
+                {items.map((s, i) => (
+                  <div key={i} className="text-center">
+                    <div className="text-xl font-extrabold" style={{ color: primaryColor }}>{s.value}</div>
+                    <div className="text-xs text-gray-500">{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            )
+          }
+          case 'faq_accordion': {
+            const items = (d.items as Array<{ question: string; answer: string }> | undefined) ?? []
+            return (
+              <div key={block.id} className="p-5 space-y-2">
+                {d.heading && <h3 className="font-bold text-base mb-3">{String(d.heading)}</h3>}
+                {items.map((q, i) => (
+                  <div key={i} className="p-3 rounded-lg bg-gray-50 border border-gray-100">
+                    <p className="font-semibold text-xs text-gray-800">{q.question}</p>
+                    <p className="text-xs text-gray-500 mt-1">{q.answer}</p>
+                  </div>
+                ))}
+              </div>
+            )
+          }
+          case 'rich_text':
+            return (
+              <div key={block.id} className="p-5 prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: String(d.html || '<p>Rich text block…</p>') }} />
+            )
+          default:
+            return (
+              <div key={block.id} className="px-4 py-3 bg-gray-50 border-y border-gray-100 text-xs text-gray-500">
+                [{block.type}] — {JSON.stringify(d).slice(0, 80)}
+              </div>
+            )
+        }
+      })}
+    </div>
+  )
+}
+
+// ─── Add Block Picker ──────────────────────────────────────────────────────────
+function BlockPicker({ onAdd }: { onAdd: (type: CmsBlockType) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed
+          border-[var(--primary,#01696f)]/30 text-[var(--primary,#01696f)] text-sm font-medium
+          hover:border-[var(--primary,#01696f)]/60 hover:bg-[var(--primary,#01696f)]/5 transition"
+      >
+        <Plus size={16} /> Add Block
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 right-0 mt-2 z-20 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl overflow-hidden">
+          <div className="px-3 pt-2.5 pb-1">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Choose a block</p>
+          </div>
+          <div className="max-h-72 overflow-y-auto divide-y divide-gray-50 dark:divide-gray-800">
+            {(Object.entries(BLOCK_TYPE_META) as [CmsBlockType, typeof BLOCK_TYPE_META[CmsBlockType]][]).map(([type, meta]) => (
+              <button key={type} onClick={() => { onAdd(type); setOpen(false) }}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                <span className="text-xl w-7 flex-shrink-0">{meta.icon}</span>
+                <div>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">{meta.label}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{meta.description}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Main Editor Page ──────────────────────────────────────────────────────────
+type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+
+export default function CmsEditorPage() {
+  const { pageId } = useParams() as { pageId: string }
+  const router = useRouter()
+
+  const [page, setPage]         = useState<CmsPage | null>(null)
+  const [blocks, setBlocks]     = useState<CmsBlock[]>([])
+  const [origBlocks, setOrigBlocks] = useState<string>('[]')
+  const [loading, setLoading]   = useState(true)
+  const [error, setError]       = useState<string | null>(null)
+  const [saveState, setSaveState]   = useState<SaveState>('idle')
+  const [saveMsg, setSaveMsg]   = useState<string | null>(null)
+  const [showPreview, setShowPreview] = useState(true)
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
+  const [changeSummary, setChangeSummary] = useState('')
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mounted   = useRef(true)
+
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+
+  // Load page data
+  useEffect(() => {
+    fetch(`/api/admin/cms/${pageId}`)
+      .then(r => r.json())
+      .then(d => {
+        if (!mounted.current) return
+        setPage(d.page)
+        const loadedBlocks: CmsBlock[] = d.version?.content_json ?? []
+        setBlocks(loadedBlocks)
+        setOrigBlocks(JSON.stringify(loadedBlocks))
+        setLoading(false)
+      })
+      .catch(e => { if (mounted.current) { setError(e.message); setLoading(false) } })
+  }, [pageId])
+
+  const isDirty = JSON.stringify(blocks) !== origBlocks
+
+  // Add block
+  const addBlock = useCallback((type: CmsBlockType) => {
+    const defaultData: Record<CmsBlockType, Record<string, unknown>> = {
+      hero:               { heading: '', subheading: '', cta_primary_text: '', cta_primary_href: '' },
+      cta:                { heading: '', body: '', button_text: '', button_href: '' },
+      features_grid:      { heading: '', items: [] },
+      testimonials:       { heading: '', items: [] },
+      faq_accordion:      { heading: '', items: [] },
+      stats_strip:        { items: [] },
+      announcement_strip: { message: '', severity: 'info', dismissible: true },
+      contact_info:       { heading: '' },
+      image_text_split:   { heading: '', body: '', image_url: '' },
+      rich_text:          { html: '' },
+    }
+    const newBlock: CmsBlock = {
+      id: `block_${Date.now()}`,
+      type,
+      visible: true,
+      data: defaultData[type] ?? {},
+    } as CmsBlock
+    setBlocks(prev => [...prev, newBlock])
+  }, [])
+
+  const updateBlock = useCallback((index: number, updated: CmsBlock) => {
+    setBlocks(prev => prev.map((b, i) => i === index ? updated : b))
+  }, [])
+
+  const deleteBlock = useCallback((index: number) => {
+    setBlocks(prev => prev.filter((_, i) => i !== index))
+  }, [])
+
+  const moveBlock = useCallback((index: number, dir: 'up' | 'down') => {
+    setBlocks(prev => {
+      const next = [...prev]
+      const swapIdx = dir === 'up' ? index - 1 : index + 1
+      if (swapIdx < 0 || swapIdx >= next.length) return prev
+      ;[next[index], next[swapIdx]] = [next[swapIdx], next[index]]
+      return next
+    })
+  }, [])
+
+  // Save draft
+  const saveDraft = useCallback(async () => {
+    setSaveState('saving'); setSaveMsg(null)
+    try {
+      const res = await fetch(`/api/admin/cms/${pageId}/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blocks, changeSummary: changeSummary || 'Draft saved' }),
+      })
+      if (!res.ok) { const j = await res.json(); throw new Error(j.error) }
+      if (mounted.current) {
+        setSaveState('saved'); setSaveMsg('Draft saved')
+        setOrigBlocks(JSON.stringify(blocks))
+        saveTimer.current = setTimeout(() => { if (mounted.current) setSaveState('idle') }, 2500)
+      }
+    } catch (e) {
+      if (mounted.current) { setSaveState('error'); setSaveMsg(e instanceof Error ? e.message : 'Save failed') }
+    }
+  }, [blocks, changeSummary, pageId])
+
+  // Publish
+  const publishPage = useCallback(async () => {
+    if (!window.confirm('Publish this page? It will go live immediately.')) return
+    setSaveState('saving'); setSaveMsg(null)
+    try {
+      const res = await fetch(`/api/admin/cms/${pageId}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blocks, changeSummary: changeSummary || 'Published' }),
+      })
+      if (!res.ok) { const j = await res.json(); throw new Error(j.error) }
+      if (mounted.current) {
+        setSaveState('saved'); setSaveMsg('Published!')
+        setOrigBlocks(JSON.stringify(blocks))
+        if (page) setPage(p => p ? { ...p, status: 'published' } : p)
+        saveTimer.current = setTimeout(() => { if (mounted.current) setSaveState('idle') }, 3000)
+      }
+    } catch (e) {
+      if (mounted.current) { setSaveState('error'); setSaveMsg(e instanceof Error ? e.message : 'Publish failed') }
+    }
+  }, [blocks, changeSummary, page, pageId])
+
+  useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current) }, [])
+
+  // Warn unsaved changes
+  useEffect(() => {
+    const h = (e: BeforeUnloadEvent) => { if (isDirty) { e.preventDefault(); e.returnValue = '' } }
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [isDirty])
+
+  if (loading) return (
+    <div className="flex items-center justify-center h-64 gap-3">
+      <Loader2 size={24} className="animate-spin text-[var(--primary,#01696f)]" />
+      <span className="text-sm text-gray-500">Loading editor…</span>
+    </div>
+  )
+  if (error) return (
+    <div className="m-8 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex gap-2">
+      <AlertCircle size={16} className="flex-shrink-0" /> {error}
+    </div>
+  )
+
+  return (
+    <div className="h-[calc(100vh-4rem)] flex flex-col bg-gray-50 dark:bg-gray-950">
+
+      {/* ── Top Bar ───────────────────────────────────────────────────────── */}
+      <div className="flex items-center justify-between px-5 py-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+        {/* Left: Back + title */}
+        <div className="flex items-center gap-3">
+          <button onClick={() => router.push('/admin/cms')}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+            <ArrowLeft size={16} />
+          </button>
+          <div>
+            <p className="text-sm font-semibold text-gray-900 dark:text-white">{page?.title}</p>
+            <code className="text-xs text-gray-400">{page?.slug}</code>
+          </div>
+          {page?.status === 'published' && (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 font-medium">Live</span>
+          )}
+          {page?.status === 'draft' && (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">Draft</span>
+          )}
+          {isDirty && (
+            <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Unsaved
+            </span>
+          )}
+        </div>
+
+        {/* Center: preview toggle */}
+        <div className="hidden md:flex items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
+          <button onClick={() => { setShowPreview(true); setPreviewMode('desktop') }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              showPreview && previewMode === 'desktop' ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
+            }`}>
+            <Monitor size={13} /> Desktop
+          </button>
+          <button onClick={() => { setShowPreview(true); setPreviewMode('mobile') }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              showPreview && previewMode === 'mobile' ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
+            }`}>
+            <Smartphone size={13} /> Mobile
+          </button>
+          <button onClick={() => setShowPreview(false)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              !showPreview ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
+            }`}>
+            <EyeOff size={13} /> Hide
+          </button>
+        </div>
+
+        {/* Right: status + actions */}
+        <div className="flex items-center gap-2">
+          {saveState === 'saved' && <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400"><CheckCircle size={13} /> {saveMsg}</span>}
+          {saveState === 'error' && <span className="flex items-center gap-1 text-xs text-red-600"><AlertCircle size={13} /> {saveMsg}</span>}
+
+          <button onClick={() => router.push(`/admin/cms/${pageId}/history`)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
+              border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+            <History size={13} /> History
+          </button>
+
+          <button onClick={saveDraft} disabled={saveState === 'saving' || !isDirty}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200
+              border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800
+              disabled:opacity-40 disabled:cursor-not-allowed transition">
+            {saveState === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+            Save Draft
+          </button>
+
+          <button onClick={publishPage} disabled={saveState === 'saving'}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold
+              bg-[var(--primary,#01696f)] text-white hover:opacity-90
+              disabled:opacity-40 disabled:cursor-not-allowed transition">
+            {saveState === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Globe size={13} />}
+            Publish
+          </button>
+        </div>
+      </div>
+
+      {/* ── Split pane ─────────────────────────────────────────────────────── */}
+      <div className="flex-1 flex overflow-hidden">
+
+        {/* Left: Block Editor */}
+        <div className={`flex flex-col overflow-y-auto bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 ${
+          showPreview ? 'w-[420px] min-w-[320px]' : 'w-full'
+        }`}>
+          <div className="p-4 space-y-3">
+
+            {/* Change summary input */}
+            <div>
+              <FieldLabel hint="Optional: describe what you changed (shown in version history)">
+                Change Note
+              </FieldLabel>
+              <TextInput value={changeSummary} onChange={setChangeSummary} placeholder="e.g. Updated hero heading" />
+            </div>
+
+            <hr className="border-gray-100 dark:border-gray-800" />
+
+            {/* Block list */}
+            {blocks.length === 0 && (
+              <div className="text-center py-10 text-gray-400 text-sm">
+                <Globe size={28} className="mx-auto mb-2 opacity-30" />
+                No blocks yet. Add one below to get started.
+              </div>
+            )}
+
+            {blocks.map((block, i) => (
+              <BlockCard
+                key={block.id}
+                block={block}
+                index={i}
+                total={blocks.length}
+                onChange={updated => updateBlock(i, updated)}
+                onDelete={() => deleteBlock(i)}
+                onMoveUp={() => moveBlock(i, 'up')}
+                onMoveDown={() => moveBlock(i, 'down')}
+              />
+            ))}
+
+            <BlockPicker onAdd={addBlock} />
+          </div>
+        </div>
+
+        {/* Right: Live Preview */}
+        {showPreview && (
+          <div className="flex-1 bg-gray-100 dark:bg-gray-800 overflow-auto flex flex-col items-center py-6 px-4 gap-4">
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <Eye size={12} /> Live Preview
+              {previewMode === 'mobile' && <span className="text-amber-600">— 390px mobile frame</span>}
+            </div>
+            <div className={`bg-white rounded-xl shadow-md overflow-hidden transition-all ${
+              previewMode === 'mobile' ? 'w-[390px]' : 'w-full max-w-4xl'
+            }`}>
+              {/* Fake browser bar */}
+              <div className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 border-b border-gray-200">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
+                <span className="ml-2 flex-1 px-3 py-0.5 rounded bg-white text-xs text-gray-400 font-mono">{page?.slug}</span>
+              </div>
+              <BlockPreview
+                blocks={blocks}
+                primaryColor="var(--primary, #01696f)"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
