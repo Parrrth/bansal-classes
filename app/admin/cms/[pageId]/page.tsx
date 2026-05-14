@@ -172,6 +172,122 @@ function StatsEditor({ data, onChange }: { data: Record<string, unknown>; onChan
   )
 }
 
+// FIX: FeaturesGridEditor — uses `description` (matches FeatureItem type exactly)
+function FeaturesGridEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; subheading?: string; items?: Array<{ icon?: string; title: string; description: string }> }
+  const items = d.items ?? []
+  const updateItem = (i: number, field: string, v: string) => {
+    onChange({ ...d, items: items.map((it, idx) => idx === i ? { ...it, [field]: v } : it) })
+  }
+  const addItem = () => onChange({ ...d, items: [...items, { icon: '', title: '', description: '' }] })
+  const removeItem = (i: number) => onChange({ ...d, items: items.filter((_, idx) => idx !== i) })
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Section Heading</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="Why Choose Us" /></div>
+      <div><FieldLabel>Subheading</FieldLabel><TextInput value={d.subheading ?? ''} onChange={v => onChange({ ...d, subheading: v })} placeholder="Optional subtitle" /></div>
+      {items.map((item, i) => (
+        <div key={i} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-gray-500">Feature {i + 1}</span>
+            <button onClick={() => removeItem(i)} className="text-red-400 hover:text-red-600 p-1 rounded"><Trash2 size={13} /></button>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            <div><FieldLabel>Icon (emoji)</FieldLabel><TextInput value={item.icon ?? ''} onChange={v => updateItem(i, 'icon', v)} placeholder="🎯" /></div>
+            <div className="col-span-3"><FieldLabel>Title *</FieldLabel><TextInput value={item.title} onChange={v => updateItem(i, 'title', v)} placeholder="Expert Faculty" /></div>
+          </div>
+          {/* description — NOT desc */}
+          <div><FieldLabel>Description *</FieldLabel><TextArea value={item.description} onChange={v => updateItem(i, 'description', v)} placeholder="Brief explanation" rows={2} /></div>
+        </div>
+      ))}
+      <button onClick={addItem} className="flex items-center gap-1.5 text-xs text-[var(--primary,#01696f)] hover:underline">
+        <Plus size={13} /> Add feature
+      </button>
+    </div>
+  )
+}
+
+// FIX: TestimonialsEditor — uses `avatar_url` (matches TestimonialItem type exactly)
+function TestimonialsEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; items?: Array<{ name: string; role?: string; avatar_url?: string; quote: string; rating?: number }> }
+  const items = d.items ?? []
+  const updateItem = (i: number, field: string, v: string | number) => {
+    onChange({ ...d, items: items.map((it, idx) => idx === i ? { ...it, [field]: v } : it) })
+  }
+  const addItem = () => onChange({ ...d, items: [...items, { name: '', role: '', quote: '', avatar_url: '' }] })
+  const removeItem = (i: number) => onChange({ ...d, items: items.filter((_, idx) => idx !== i) })
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Section Heading</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="What Our Students Say" /></div>
+      {items.map((item, i) => (
+        <div key={i} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-gray-500">Testimonial {i + 1}</span>
+            <button onClick={() => removeItem(i)} className="text-red-400 hover:text-red-600 p-1 rounded"><Trash2 size={13} /></button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div><FieldLabel>Name *</FieldLabel><TextInput value={item.name} onChange={v => updateItem(i, 'name', v)} placeholder="Rahul Sharma" /></div>
+            <div><FieldLabel>Role / Batch</FieldLabel><TextInput value={item.role ?? ''} onChange={v => updateItem(i, 'role', v)} placeholder="JEE 2024, AIR 142" /></div>
+          </div>
+          {/* avatar_url — NOT avatar */}
+          <div><FieldLabel>Avatar URL</FieldLabel><TextInput value={item.avatar_url ?? ''} onChange={v => updateItem(i, 'avatar_url', v)} placeholder="https://…" /></div>
+          <div><FieldLabel>Quote *</FieldLabel><TextArea value={item.quote} onChange={v => updateItem(i, 'quote', v)} placeholder="The faculty here changed my approach completely…" rows={2} /></div>
+          <div>
+            <FieldLabel>Rating (1–5)</FieldLabel>
+            <select value={item.rating ?? 5} onChange={e => updateItem(i, 'rating', Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm">
+              {[5,4,3,2,1].map(r => <option key={r} value={r}>{r} ★</option>)}
+            </select>
+          </div>
+        </div>
+      ))}
+      <button onClick={addItem} className="flex items-center gap-1.5 text-xs text-[var(--primary,#01696f)] hover:underline">
+        <Plus size={13} /> Add testimonial
+      </button>
+    </div>
+  )
+}
+
+// FIX: ContactInfoEditor — all fields from ContactInfoBlockData
+function ContactInfoEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; address?: string; phone?: string; email?: string; map_embed_url?: string }
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Section Heading</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="Contact Us" /></div>
+      <div><FieldLabel>Address</FieldLabel><TextArea value={d.address ?? ''} onChange={v => onChange({ ...d, address: v })} placeholder="123 Main St, Jaipur, Rajasthan" rows={2} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><FieldLabel>Phone</FieldLabel><TextInput value={d.phone ?? ''} onChange={v => onChange({ ...d, phone: v })} placeholder="+91 98765 43210" /></div>
+        <div><FieldLabel>Email</FieldLabel><TextInput value={d.email ?? ''} onChange={v => onChange({ ...d, email: v })} placeholder="info@institute.com" /></div>
+      </div>
+      <div><FieldLabel hint="Google Maps embed src URL (optional)">Map Embed URL</FieldLabel><TextInput value={d.map_embed_url ?? ''} onChange={v => onChange({ ...d, map_embed_url: v })} placeholder="https://maps.google.com/maps?…" /></div>
+    </div>
+  )
+}
+
+// FIX: ImageTextSplitEditor — all fields from ImageTextSplitBlockData
+function ImageTextSplitEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
+  const d = data as { heading?: string; body?: string; image_url?: string; image_alt?: string; image_position?: string; cta_text?: string; cta_href?: string }
+  return (
+    <div className="space-y-3">
+      <div><FieldLabel>Heading *</FieldLabel><TextInput value={d.heading ?? ''} onChange={v => onChange({ ...d, heading: v })} placeholder="About Our Institute" /></div>
+      <div><FieldLabel>Body Text *</FieldLabel><TextArea value={d.body ?? ''} onChange={v => onChange({ ...d, body: v })} placeholder="Describe your institute…" rows={4} /></div>
+      <div><FieldLabel>Image URL *</FieldLabel><TextInput value={d.image_url ?? ''} onChange={v => onChange({ ...d, image_url: v })} placeholder="https://…" /></div>
+      <div><FieldLabel>Image Alt Text</FieldLabel><TextInput value={d.image_alt ?? ''} onChange={v => onChange({ ...d, image_alt: v })} placeholder="Students studying" /></div>
+      <div>
+        <FieldLabel>Image Position</FieldLabel>
+        <select value={d.image_position ?? 'left'} onChange={e => onChange({ ...d, image_position: e.target.value })}
+          className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm">
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+        </select>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><FieldLabel>CTA Text</FieldLabel><TextInput value={d.cta_text ?? ''} onChange={v => onChange({ ...d, cta_text: v })} placeholder="Learn More" /></div>
+        <div><FieldLabel>CTA Link</FieldLabel><TextInput value={d.cta_href ?? ''} onChange={v => onChange({ ...d, cta_href: v })} placeholder="/about" /></div>
+      </div>
+    </div>
+  )
+}
+
 function GenericEditor({ data, onChange, blockType }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void; blockType: string }) {
   return (
     <div className="space-y-3">
@@ -187,6 +303,7 @@ function GenericEditor({ data, onChange, blockType }: { data: Record<string, unk
   )
 }
 
+// FIX: BlockFieldEditor — all 10 block types now have dedicated editors
 function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: CmsBlock) => void }) {
   const updateData = useCallback((d: Record<string, unknown>) => onChange({ ...block, data: d } as CmsBlock), [block, onChange])
   const data = block.data as Record<string, unknown>
@@ -197,6 +314,10 @@ function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: 
     case 'announcement_strip': return <AnnouncementEditor data={data} onChange={updateData} />
     case 'faq_accordion':      return <FaqEditor data={data} onChange={updateData} />
     case 'stats_strip':        return <StatsEditor data={data} onChange={updateData} />
+    case 'features_grid':      return <FeaturesGridEditor data={data} onChange={updateData} />
+    case 'testimonials':       return <TestimonialsEditor data={data} onChange={updateData} />
+    case 'contact_info':       return <ContactInfoEditor data={data} onChange={updateData} />
+    case 'image_text_split':   return <ImageTextSplitEditor data={data} onChange={updateData} />
     default:                   return <GenericEditor data={data} onChange={updateData} blockType={block.type} />
   }
 }
@@ -256,7 +377,8 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
   )
 }
 
-// ─── Inline Block Preview (simplified, for split-screen panel) ────────────────
+// ─── Inline Block Preview (split-screen panel) ────────────────────────────────
+// FIX: all 10 block types now have real inline previews instead of JSON dumps
 function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryColor: string }) {
   const visibleBlocks = blocks.filter(b => b.visible)
   if (visibleBlocks.length === 0) {
@@ -273,6 +395,7 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
       {visibleBlocks.map(block => {
         const d = block.data as Record<string, unknown>
         switch (block.type) {
+
           case 'hero':
             return (
               <div key={block.id} className="p-8 text-center space-y-3" style={{ background: `${primaryColor}15` }}>
@@ -286,6 +409,7 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
                 )}
               </div>
             )
+
           case 'cta':
             return (
               <div key={block.id} className="p-6 text-center space-y-2 bg-gray-50 border-y border-gray-100">
@@ -296,6 +420,7 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
                 )}
               </div>
             )
+
           case 'announcement_strip': {
             const sevColors: Record<string, string> = { info: '#3b82f6', warning: '#d97706', critical: '#dc2626' }
             const sev = String(d.severity ?? 'info')
@@ -306,10 +431,12 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
               </div>
             )
           }
+
           case 'stats_strip': {
             const items = (d.items as Array<{ value: string; label: string }> | undefined) ?? []
             return (
               <div key={block.id} className="flex flex-wrap justify-center gap-6 py-6 bg-white border-y border-gray-100">
+                {items.length === 0 && <p className="text-xs text-gray-400">No stats yet — add items in the editor.</p>}
                 {items.map((s, i) => (
                   <div key={i} className="text-center">
                     <div className="text-xl font-extrabold" style={{ color: primaryColor }}>{s.value}</div>
@@ -319,11 +446,13 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
               </div>
             )
           }
+
           case 'faq_accordion': {
             const items = (d.items as Array<{ question: string; answer: string }> | undefined) ?? []
             return (
               <div key={block.id} className="p-5 space-y-2">
                 {d.heading && <h3 className="font-bold text-base mb-3">{String(d.heading)}</h3>}
+                {items.length === 0 && <p className="text-xs text-gray-400">No FAQ items yet.</p>}
                 {items.map((q, i) => (
                   <div key={i} className="p-3 rounded-lg bg-gray-50 border border-gray-100">
                     <p className="font-semibold text-xs text-gray-800">{q.question}</p>
@@ -333,11 +462,93 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
               </div>
             )
           }
+
+          // FIX: features_grid inline preview — uses `description` not `desc`
+          case 'features_grid': {
+            const items = (d.items as Array<{ icon?: string; title: string; description: string }> | undefined) ?? []
+            return (
+              <div key={block.id} className="p-5" style={{ background: '#f9fafb' }}>
+                {d.heading && <h3 className="font-bold text-base mb-3 text-center" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
+                {items.length === 0 && <p className="text-xs text-gray-400 text-center">No features yet.</p>}
+                <div className="grid grid-cols-2 gap-3">
+                  {items.map((f, i) => (
+                    <div key={i} className="p-3 bg-white rounded-lg border border-gray-100 shadow-sm">
+                      {f.icon && <div className="text-xl mb-1">{f.icon}</div>}
+                      <p className="font-semibold text-xs text-gray-900">{f.title || '(no title)'}</p>
+                      <p className="text-xs text-gray-500 mt-0.5">{f.description || '(no description)'}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+
+          // FIX: testimonials inline preview — uses `avatar_url` not `avatar`
+          case 'testimonials': {
+            const items = (d.items as Array<{ name: string; role?: string; avatar_url?: string; quote: string }> | undefined) ?? []
+            return (
+              <div key={block.id} className="p-5" style={{ background: `${primaryColor}08` }}>
+                {d.heading && <h3 className="font-bold text-base mb-3 text-center" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
+                {items.length === 0 && <p className="text-xs text-gray-400 text-center">No testimonials yet.</p>}
+                <div className="space-y-3">
+                  {items.map((t, i) => (
+                    <div key={i} className="p-3 bg-white rounded-lg border border-gray-100 shadow-sm">
+                      <p className="text-xs text-gray-600 italic mb-2">&ldquo;{t.quote || '…'}&rdquo;</p>
+                      <div className="flex items-center gap-2">
+                        {t.avatar_url
+                          ? <img src={t.avatar_url} alt={t.name} className="w-6 h-6 rounded-full object-cover" />
+                          : <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: primaryColor }}>{(t.name || '?').charAt(0)}</div>
+                        }
+                        <span className="text-xs font-semibold text-gray-900">{t.name || '(no name)'}</span>
+                        {t.role && <span className="text-xs text-gray-400">{t.role}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+
+          // FIX: contact_info inline preview
+          case 'contact_info':
+            return (
+              <div key={block.id} className="p-5 bg-white">
+                {d.heading && <h3 className="font-bold text-base mb-3" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
+                <div className="space-y-1.5 text-xs text-gray-600">
+                  {d.address && <p>📍 {String(d.address)}</p>}
+                  {d.phone   && <p>📞 {String(d.phone)}</p>}
+                  {d.email   && <p>✉️ {String(d.email)}</p>}
+                  {!d.address && !d.phone && !d.email && <p className="text-gray-400">No contact details yet.</p>}
+                </div>
+              </div>
+            )
+
+          // FIX: image_text_split inline preview
+          case 'image_text_split':
+            return (
+              <div key={block.id} className="p-5 bg-white">
+                <div className={`flex gap-4 items-start ${d.image_position === 'right' ? 'flex-row-reverse' : ''}`}>
+                  {d.image_url
+                    ? <img src={String(d.image_url)} alt={d.image_alt ? String(d.image_alt) : ''} className="w-24 h-20 object-cover rounded-lg flex-shrink-0" />
+                    : <div className="w-24 h-20 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0 text-gray-400 text-xs">No image</div>
+                  }
+                  <div className="flex-1 min-w-0">
+                    {d.heading && <h3 className="font-bold text-sm mb-1" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
+                    {d.body    && <p className="text-xs text-gray-600 line-clamp-3">{String(d.body)}</p>}
+                    {d.cta_text && (
+                      <button className="mt-2 px-3 py-1 rounded-md text-white text-xs" style={{ background: primaryColor }}>{String(d.cta_text)}</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+
           case 'rich_text':
             return (
               <div key={block.id} className="p-5 prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: String(d.html || '<p>Rich text block…</p>') }} />
+                dangerouslySetInnerHTML={{ __html: String(d.html || '<p class="text-gray-400 text-xs">Rich text block — add HTML content in the editor.</p>') }} />
             )
+
           default:
             return (
               <div key={block.id} className="px-4 py-3 bg-gray-50 border-y border-gray-100 text-xs text-gray-500">
@@ -427,13 +638,13 @@ export default function CmsEditorPage() {
     const defaultData: Record<CmsBlockType, Record<string, unknown>> = {
       hero:               { heading: '', subheading: '', cta_primary_text: '', cta_primary_href: '' },
       cta:                { heading: '', body: '', button_text: '', button_href: '' },
-      features_grid:      { heading: '', items: [] },
+      features_grid:      { heading: '', subheading: '', items: [] },
       testimonials:       { heading: '', items: [] },
       faq_accordion:      { heading: '', items: [] },
       stats_strip:        { items: [] },
       announcement_strip: { message: '', severity: 'info', dismissible: true },
-      contact_info:       { heading: '' },
-      image_text_split:   { heading: '', body: '', image_url: '' },
+      contact_info:       { heading: '', address: '', phone: '', email: '' },
+      image_text_split:   { heading: '', body: '', image_url: '', image_position: 'left' },
       rich_text:          { html: '' },
     }
     const newBlock: CmsBlock = {
@@ -483,7 +694,13 @@ export default function CmsEditorPage() {
   }, [blocks, changeSummary, pageId])
 
   const publishPage = useCallback(async () => {
-    if (!window.confirm('Publish this page? It will go live immediately.')) return
+    // FIX: warn if there are no visible blocks before publishing
+    const visibleCount = blocks.filter(b => b.visible).length
+    if (visibleCount === 0) {
+      if (!window.confirm('This page has no visible blocks. Publish an empty page anyway?')) return
+    } else {
+      if (!window.confirm('Publish this page? It will go live immediately.')) return
+    }
     setSaveState('saving'); setSaveMsg(null)
     try {
       const res = await fetch(`/api/admin/cms/${pageId}/publish`, {
@@ -578,7 +795,6 @@ export default function CmsEditorPage() {
           {saveState === 'saved' && <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400"><CheckCircle size={13} /> {saveMsg}</span>}
           {saveState === 'error' && <span className="flex items-center gap-1 text-xs text-red-600"><AlertCircle size={13} /> {saveMsg}</span>}
 
-          {/* ✅ NEW: Open full-page draft preview in a new tab */}
           <button
             onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
             title="Open full-page draft preview in a new tab"
