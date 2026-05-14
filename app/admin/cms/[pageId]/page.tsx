@@ -6,12 +6,13 @@ import {
   Save, Globe, History, Eye, EyeOff, Plus, Trash2,
   GripVertical, ChevronDown, ChevronUp, Loader2,
   CheckCircle, AlertCircle, ArrowLeft, Monitor, Smartphone,
+  ExternalLink,
 } from 'lucide-react'
 import type { CmsBlock, CmsBlockType } from '@/lib/cms/blockTypes'
 import { BLOCK_TYPE_META } from '@/lib/cms/blockTypes'
-import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
+import type { CmsPage } from '@/lib/cms/types'
 
-// ─── Tiny reusable field components (same design system as settings page) ─────
+// ─── Tiny reusable field components ───────────────────────────────────────────
 
 function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
@@ -43,7 +44,6 @@ function TextArea({ value, onChange, placeholder, rows = 3 }: { value: string; o
 }
 
 // ─── Block field editors ───────────────────────────────────────────────────────
-// Each block type gets a dedicated editor component for its data fields.
 
 function HeroEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
   const d = data as { heading?: string; subheading?: string; cta_primary_text?: string; cta_primary_href?: string; background_image_url?: string }
@@ -173,7 +173,6 @@ function StatsEditor({ data, onChange }: { data: Record<string, unknown>; onChan
 }
 
 function GenericEditor({ data, onChange, blockType }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void; blockType: string }) {
-  // Fallback: render each key as a text field
   return (
     <div className="space-y-3">
       <p className="text-xs text-gray-500">Block type: <code>{blockType}</code>. Editing raw fields:</p>
@@ -188,7 +187,6 @@ function GenericEditor({ data, onChange, blockType }: { data: Record<string, unk
   )
 }
 
-// ─── Block Field Router ────────────────────────────────────────────────────────
 function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: CmsBlock) => void }) {
   const updateData = useCallback((d: Record<string, unknown>) => onChange({ ...block, data: d } as CmsBlock), [block, onChange])
   const data = block.data as Record<string, unknown>
@@ -203,7 +201,6 @@ function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: 
   }
 }
 
-// ─── Block Card ────────────────────────────────────────────────────────────────
 function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDown }: {
   block: CmsBlock
   index: number
@@ -222,7 +219,6 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
         ? 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'
         : 'border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 opacity-60'
     }`}>
-      {/* Card Header */}
       <div className="flex items-center gap-2 px-4 py-3 cursor-pointer select-none" onClick={() => setOpen(o => !o)}>
         <GripVertical size={14} className="text-gray-300 dark:text-gray-600 flex-shrink-0" />
         <span className="text-base">{meta.icon}</span>
@@ -251,8 +247,6 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
         </div>
         <ChevronDown size={14} className={`text-gray-400 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </div>
-
-      {/* Expanded editor */}
       {open && (
         <div className="px-4 pb-4 pt-1 border-t border-gray-100 dark:border-gray-800">
           <BlockFieldEditor block={block} onChange={onChange} />
@@ -262,7 +256,7 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
   )
 }
 
-// ─── Block Preview Renderer (simplified live preview) ──────────────────────────
+// ─── Inline Block Preview (simplified, for split-screen panel) ────────────────
 function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryColor: string }) {
   const visibleBlocks = blocks.filter(b => b.visible)
   if (visibleBlocks.length === 0) {
@@ -356,7 +350,6 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
   )
 }
 
-// ─── Add Block Picker ──────────────────────────────────────────────────────────
 function BlockPicker({ onAdd }: { onAdd: (type: CmsBlockType) => void }) {
   const [open, setOpen] = useState(false)
   return (
@@ -414,7 +407,6 @@ export default function CmsEditorPage() {
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
 
-  // Load page data
   useEffect(() => {
     fetch(`/api/admin/cms/${pageId}`)
       .then(r => r.json())
@@ -431,7 +423,6 @@ export default function CmsEditorPage() {
 
   const isDirty = JSON.stringify(blocks) !== origBlocks
 
-  // Add block
   const addBlock = useCallback((type: CmsBlockType) => {
     const defaultData: Record<CmsBlockType, Record<string, unknown>> = {
       hero:               { heading: '', subheading: '', cta_primary_text: '', cta_primary_href: '' },
@@ -472,7 +463,6 @@ export default function CmsEditorPage() {
     })
   }, [])
 
-  // Save draft
   const saveDraft = useCallback(async () => {
     setSaveState('saving'); setSaveMsg(null)
     try {
@@ -492,7 +482,6 @@ export default function CmsEditorPage() {
     }
   }, [blocks, changeSummary, pageId])
 
-  // Publish
   const publishPage = useCallback(async () => {
     if (!window.confirm('Publish this page? It will go live immediately.')) return
     setSaveState('saving'); setSaveMsg(null)
@@ -516,7 +505,6 @@ export default function CmsEditorPage() {
 
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current) }, [])
 
-  // Warn unsaved changes
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => { if (isDirty) { e.preventDefault(); e.returnValue = '' } }
     window.addEventListener('beforeunload', h)
@@ -540,7 +528,7 @@ export default function CmsEditorPage() {
 
       {/* ── Top Bar ───────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-5 py-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
-        {/* Left: Back + title */}
+        {/* Left */}
         <div className="flex items-center gap-3">
           <button onClick={() => router.push('/admin/cms')}
             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
@@ -563,7 +551,7 @@ export default function CmsEditorPage() {
           )}
         </div>
 
-        {/* Center: preview toggle */}
+        {/* Center: inline preview device toggle */}
         <div className="hidden md:flex items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
           <button onClick={() => { setShowPreview(true); setPreviewMode('desktop') }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
@@ -585,10 +573,20 @@ export default function CmsEditorPage() {
           </button>
         </div>
 
-        {/* Right: status + actions */}
+        {/* Right: actions */}
         <div className="flex items-center gap-2">
           {saveState === 'saved' && <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400"><CheckCircle size={13} /> {saveMsg}</span>}
           {saveState === 'error' && <span className="flex items-center gap-1 text-xs text-red-600"><AlertCircle size={13} /> {saveMsg}</span>}
+
+          {/* ✅ NEW: Open full-page draft preview in a new tab */}
+          <button
+            onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
+            title="Open full-page draft preview in a new tab"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
+              border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
+          >
+            <ExternalLink size={13} /> Preview
+          </button>
 
           <button onClick={() => router.push(`/admin/cms/${pageId}/history`)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
@@ -622,8 +620,6 @@ export default function CmsEditorPage() {
           showPreview ? 'w-[420px] min-w-[320px]' : 'w-full'
         }`}>
           <div className="p-4 space-y-3">
-
-            {/* Change summary input */}
             <div>
               <FieldLabel hint="Optional: describe what you changed (shown in version history)">
                 Change Note
@@ -633,7 +629,6 @@ export default function CmsEditorPage() {
 
             <hr className="border-gray-100 dark:border-gray-800" />
 
-            {/* Block list */}
             {blocks.length === 0 && (
               <div className="text-center py-10 text-gray-400 text-sm">
                 <Globe size={28} className="mx-auto mb-2 opacity-30" />
@@ -658,17 +653,22 @@ export default function CmsEditorPage() {
           </div>
         </div>
 
-        {/* Right: Live Preview */}
+        {/* Right: Inline Live Preview */}
         {showPreview && (
           <div className="flex-1 bg-gray-100 dark:bg-gray-800 overflow-auto flex flex-col items-center py-6 px-4 gap-4">
             <div className="flex items-center gap-2 text-xs text-gray-500">
               <Eye size={12} /> Live Preview
               {previewMode === 'mobile' && <span className="text-amber-600">— 390px mobile frame</span>}
+              <button
+                onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
+                className="flex items-center gap-1 ml-2 text-[var(--primary,#01696f)] hover:underline transition"
+              >
+                <ExternalLink size={11} /> Full page
+              </button>
             </div>
             <div className={`bg-white rounded-xl shadow-md overflow-hidden transition-all ${
               previewMode === 'mobile' ? 'w-[390px]' : 'w-full max-w-4xl'
             }`}>
-              {/* Fake browser bar */}
               <div className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 border-b border-gray-200">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
