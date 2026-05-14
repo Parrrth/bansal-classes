@@ -32,6 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',     label: 'Resources',       icon: '📁' }] : []),
     { href: '/dashboard/admin/student-accounts', label: 'Accounts',        icon: '👤' },
     { href: '/dashboard/admin/subjects',         label: 'Subjects',        icon: '📖' },
+    { href: '/admin/cms',                        label: 'Page Editor',     icon: '🖊️' },
     { href: '/dashboard/admin/settings',         label: 'Settings',        icon: '⚙️' },
   ]
 
