@@ -84,11 +84,17 @@ export default function ChangePasswordPage() {
       })
       .eq('auth_user_id', user.id)
 
-    setMessage({ type: 'success', text: 'Password changed successfully! Redirecting…' })
+    setMessage({ type: 'success', text: 'Password changed! Please log in with your new password…' })
     setForm({ current: '', newPass: '', confirm: '' })
     setLoading(false)
 
-    setTimeout(() => router.replace('/dashboard/student'), 1500)
+    // IMPORTANT: After updateUser(), Supabase invalidates all sessions server-side.
+    // We must explicitly sign out to clear the stale browser cookie, otherwise the
+    // next login attempt fails with a "network error" due to a broken session state.
+    setTimeout(async () => {
+      await supabase.auth.signOut()
+      router.replace('/student/login')
+    }, 1500)
   }
 
   const strength = getPasswordStrength(form.newPass)
@@ -224,7 +230,7 @@ export default function ChangePasswordPage() {
           <ul className="space-y-1 text-xs text-gray-500">
             <li>• At least 8 characters long</li>
             <li>• Mix uppercase, lowercase, numbers and symbols</li>
-            <li>• Don't reuse your Student ID as password</li>
+            <li>• Don&apos;t reuse your Student ID as password</li>
           </ul>
         </div>
       </div>
