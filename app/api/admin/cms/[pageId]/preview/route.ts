@@ -41,7 +41,7 @@ export async function GET(
   // ── Fetch latest version (prefer draft over published) ────────────────────
   const { data: version } = await supabase
     .from('cms_page_versions')
-    .select('id, content_json, created_at, note, is_published_snapshot')
+    .select('id, content_json, created_at, change_summary, is_published_snapshot')
     .eq('page_id', params.pageId)
     .order('created_at', { ascending: false })
     .limit(1)

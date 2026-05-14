@@ -72,7 +72,7 @@ export default function CmsPreviewPage() {
           {version && (
             <span className="text-xs opacity-60 hidden sm:block">
               Last saved: {new Date(version.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
-              {version.note ? ` — ${version.note}` : ''}
+              {version.change_summary ? ` — ${version.change_summary}` : ''}
             </span>
           )}
         </div>
