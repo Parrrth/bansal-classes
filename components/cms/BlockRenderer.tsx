@@ -216,7 +216,8 @@ function BlockSwitch({
 
     // ── Features Grid ───────────────────────────────────────────────────────
     case 'features_grid': {
-      const items = (d.items as Array<{ icon?: string; title: string; desc: string }> | undefined) ?? []
+      // FIX: FeatureItem uses `description` not `desc`
+      const items = (d.items as Array<{ icon?: string; title: string; description: string }> | undefined) ?? []
       return (
         <section className="py-16 px-6 bg-gray-50">
           <div className="max-w-5xl mx-auto">
@@ -230,7 +231,7 @@ function BlockSwitch({
                 <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition">
                   {f.icon && <div className="text-3xl mb-3">{f.icon}</div>}
                   <h3 className="font-bold text-gray-900 mb-1">{f.title}</h3>
-                  <p className="text-sm text-gray-500">{f.desc}</p>
+                  <p className="text-sm text-gray-500">{f.description}</p>
                 </div>
               ))}
             </div>
@@ -241,7 +242,8 @@ function BlockSwitch({
 
     // ── Testimonials ────────────────────────────────────────────────────────
     case 'testimonials': {
-      const items = (d.items as Array<{ name: string; role?: string; quote: string; avatar?: string }> | undefined) ?? []
+      // FIX: TestimonialItem uses `avatar_url` not `avatar`
+      const items = (d.items as Array<{ name: string; role?: string; quote: string; avatar_url?: string }> | undefined) ?? []
       return (
         <section className="py-16 px-6" style={{ background: `${primaryColor}08` }}>
           <div className="max-w-5xl mx-auto">
@@ -255,8 +257,8 @@ function BlockSwitch({
                 <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
                   <p className="text-sm text-gray-600 italic leading-relaxed mb-4">&ldquo;{t.quote}&rdquo;</p>
                   <div className="flex items-center gap-3">
-                    {t.avatar ? (
-                      <img src={t.avatar} alt={t.name} className="w-9 h-9 rounded-full object-cover" />
+                    {t.avatar_url ? (
+                      <img src={t.avatar_url} alt={t.name} className="w-9 h-9 rounded-full object-cover" />
                     ) : (
                       <div className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{ background: primaryColor }}>
                         {t.name.charAt(0)}

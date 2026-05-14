@@ -42,7 +42,7 @@ export default function VersionHistoryPage() {
       })
       if (!res.ok) { const j = await res.json(); throw new Error(j.error) }
       setRollbackMsg(`Rolled back to v${versionNumber} and published.`)
-      // Reload list
+      // Reload version list
       fetch(`/api/admin/cms/${pageId}?versions=true`)
         .then(r => r.json())
         .then(d => setVersions(d.versions ?? []))
@@ -126,11 +126,14 @@ export default function VersionHistoryPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <a href={`/api/admin/cms/${pageId}/preview/${v.id}`} target="_blank" rel="noreferrer"
-                    title="Preview this version"
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                  {/* FIX: Link to UI preview page, not a non-existent API sub-route */}
+                  <button
+                    onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
+                    title="Preview current draft"
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+                  >
                     <Eye size={14} />
-                  </a>
+                  </button>
                   {i !== 0 && (
                     <button
                       onClick={() => handleRollback(v.id, v.version_number)}

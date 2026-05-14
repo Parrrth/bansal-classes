@@ -21,12 +21,13 @@ export async function POST(
     const { targetVersionId } = await req.json() as { targetVersionId: string }
     if (!targetVersionId) return NextResponse.json({ error: 'targetVersionId is required' }, { status: 400 })
 
+    // FIX: call getAdminTenantId only once — was being called twice before (the first
+    // result was discarded with `void tenantId` and then called again inside rollbackToVersion).
     const tenantId = await getAdminTenantId(admin)
-    void tenantId // tenantId used implicitly via rollbackToVersion ownership check in cmsData
 
     const version = await rollbackToVersion({
       pageId:          params.pageId,
-      tenantId:        await getAdminTenantId(admin),
+      tenantId,
       targetVersionId,
       adminId:         admin.id,
     })

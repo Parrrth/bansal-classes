@@ -22,6 +22,12 @@ export default function CmsPreviewPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState<string | null>(null)
   const [device, setDevice]   = useState<PreviewDevice>('desktop')
+  // FIX: derive window.location.origin safely after mount to avoid SSR mismatch
+  const [origin, setOrigin]   = useState('')
+
+  useEffect(() => {
+    setOrigin(window.location.origin)
+  }, [])
 
   useEffect(() => {
     fetch(`/api/admin/cms/${pageId}/preview`)
@@ -122,8 +128,9 @@ export default function CmsPreviewPage() {
             <span className="w-3 h-3 rounded-full bg-yellow-400" />
             <span className="w-3 h-3 rounded-full bg-green-400" />
             <div className="ml-3 flex-1 flex items-center gap-2 px-3 py-1 bg-white rounded-md border border-gray-200">
+              {/* FIX: use state-derived `origin` instead of direct window.location.origin */}
               <span className="text-xs text-gray-400 font-mono truncate">
-                {typeof window !== 'undefined' ? window.location.origin : ''}{ page?.slug ?? '/'}
+                {origin}{page?.slug ?? '/'}
               </span>
               <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-semibold flex-shrink-0">DRAFT</span>
             </div>

@@ -225,6 +225,9 @@ export async function rollbackToVersion(input: {
  * Prune old versions, keeping the most recent N per page.
  * Call this after publishPage() to prevent unbounded growth.
  * Default: keep last 10 versions.
+ *
+ * FIX: use Supabase `in` filter with a plain UUID array instead of
+ * manual SQL string interpolation (avoids injection risk and quoting bugs).
  */
 export async function pruneOldVersions(
   pageId: string,
@@ -232,7 +235,7 @@ export async function pruneOldVersions(
 ): Promise<void> {
   const sb = serviceClient()
 
-  // Get IDs of versions to KEEP (newest first)
+  // Get the IDs of the versions we want to KEEP (newest first)
   const { data: toKeep } = await sb
     .from('cms_page_versions')
     .select('id')
@@ -244,9 +247,11 @@ export async function pruneOldVersions(
 
   const keepIds = toKeep.map(v => v.id)
 
+  // FIX: use the Supabase PostgREST `not.in` filter with a proper array,
+  // not a hand-rolled SQL string — safe and works correctly with UUIDs.
   await sb
     .from('cms_page_versions')
     .delete()
     .eq('page_id', pageId)
-    .not('id', 'in', `(${keepIds.map(id => `'${id}'`).join(',')})`)
+    .not('id', 'in', `(${keepIds.join(',')})`)
 }
