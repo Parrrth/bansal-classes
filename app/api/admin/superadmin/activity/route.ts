@@ -13,8 +13,8 @@ export async function GET() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll()  { return cookieStore.getAll() },
-        setAll(cs){ cs.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) },
+        getAll()   { return cookieStore.getAll() },
+        setAll(cs) { cs.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) },
       },
     }
   )
@@ -37,15 +37,23 @@ export async function GET() {
     { auth: { autoRefreshToken: false, persistSession: false } }
   )
 
+  // FIX: action_type values aligned with real AuditActionType union
+  // FIX: filter by tenant_id (now written by appendAuditLog)
+  // FIX: select `metadata` (real column), not `metadata_json`
   const ADMIN_ACTIONS = [
-    'admin_created', 'admin_suspended', 'admin_enabled',
-    'admin_password_reset_sent', 'role_changed', 'permissions_changed',
+    'admin_created',
+    'admin_suspended',
+    'admin_reactivated',
+    'admin_password_reset',
+    'admin_role_changed',
+    'permissions_changed',
+    'role_changed',
     'cms_publish',
   ]
 
   const { data, error } = await svc
     .from('audit_logs')
-    .select('id, action_type, target_type, target_id, actor_admin_id, metadata_json, created_at')
+    .select('id, action_type, target_type, target_id, actor_admin_id, metadata, created_at')
     .eq('tenant_id', caller.tenant_id)
     .in('action_type', ADMIN_ACTIONS)
     .order('created_at', { ascending: false })

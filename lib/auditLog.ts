@@ -11,9 +11,6 @@ const serviceSupabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
 
-// FIX: added 'cms_publish' and 'cms_rollback' which are used in the publish
-// and rollback API routes. Kept the old verbose names as aliases so any
-// existing code that uses them doesn't break.
 export type AuditActionType =
   | 'admin_created'
   | 'admin_role_changed'
@@ -23,25 +20,28 @@ export type AuditActionType =
   | 'student_password_reset'
   | 'student_created'
   | 'student_suspended'
-  | 'cms_publish'          // used by publish/route.ts
-  | 'cms_rollback'         // used by rollback/route.ts
-  | 'cms_page_published'   // legacy alias — keep for backward compat
-  | 'cms_page_rolled_back' // legacy alias — keep for backward compat
+  | 'cms_publish'
+  | 'cms_rollback'
+  | 'cms_page_published'    // legacy alias
+  | 'cms_page_rolled_back'  // legacy alias
   | 'banner_published'
   | 'banner_removed'
+  | 'permissions_changed'
+  | 'role_changed'
 
 export type AuditActorType = 'admin' | 'superadmin' | 'system'
 
 export interface AppendAuditLogInput {
+  tenant_id:      string | null    // FIX: added so activity feed can filter by tenant
   actor_admin_id: string | null    // null for system-initiated actions
-  actor_type?: AuditActorType
-  action_type: AuditActionType
-  target_type?: string             // 'student' | 'admin' | 'cms_page' | etc.
-  target_id?: string               // UUID of the affected record
-  target_label?: string            // Human-readable name for display
-  metadata?: Record<string, unknown>
-  ip_address?: string
-  user_agent?: string
+  actor_type?:    AuditActorType
+  action_type:    AuditActionType
+  target_type?:   string
+  target_id?:     string
+  target_label?:  string
+  metadata?:      Record<string, unknown>
+  ip_address?:    string
+  user_agent?:    string
 }
 
 /**
@@ -53,15 +53,16 @@ export async function appendAuditLog(input: AppendAuditLogInput): Promise<void> 
     const { error } = await serviceSupabase
       .from('audit_logs')
       .insert({
+        tenant_id:      input.tenant_id,
         actor_admin_id: input.actor_admin_id,
-        actor_type:    input.actor_type ?? 'admin',
-        action_type:   input.action_type,
-        target_type:   input.target_type ?? null,
-        target_id:     input.target_id ?? null,
-        target_label:  input.target_label ?? null,
-        metadata:      input.metadata ?? {},
-        ip_address:    input.ip_address ?? null,
-        user_agent:    input.user_agent ?? null,
+        actor_type:     input.actor_type ?? 'admin',
+        action_type:    input.action_type,
+        target_type:    input.target_type ?? null,
+        target_id:      input.target_id ?? null,
+        target_label:   input.target_label ?? null,
+        metadata:       input.metadata ?? {},
+        ip_address:     input.ip_address ?? null,
+        user_agent:     input.user_agent ?? null,
       })
 
     if (error) {

@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
-import { appendAuditLog } from '@/lib/audit'
+import { appendAuditLog } from '@/lib/auditLog'
 
 type Params = { params: Promise<{ adminId: string }> }
 
@@ -18,15 +18,15 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "action must be 'suspend' or 'enable'" }, { status: 400 })
     }
 
-    // Verify caller
+    // Verify caller is superadmin
     const cookieStore = await cookies()
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
-          getAll()  { return cookieStore.getAll() },
-          setAll(cs){ cs.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) },
+          getAll()   { return cookieStore.getAll() },
+          setAll(cs) { cs.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) },
         },
       }
     )
@@ -76,17 +76,20 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     // Also ban/unban at the Auth level so they can't get a new session
     await svc.auth.admin.updateUserById(target.auth_user_id, {
-      ban_duration: action === 'suspend' ? '876600h' : 'none', // ~100 years or lift
+      ban_duration: action === 'suspend' ? '876600h' : 'none',
     })
 
+    // FIX: import from @/lib/auditLog (not @/lib/audit)
+    // FIX: use snake_case param names matching AppendAuditLogInput
+    // FIX: action_type values aligned with AuditActionType union
     await appendAuditLog({
-      tenantId:     caller.tenant_id,
-      actorAdminId: caller.id,
-      actorType:    'admin',
-      actionType:   action === 'suspend' ? 'admin_suspended' : 'admin_enabled',
-      targetType:   'admin',
-      targetId:     adminId,
-      metadata:     { action },
+      tenant_id:      caller.tenant_id,
+      actor_admin_id: caller.id,
+      actor_type:     'admin',
+      action_type:    action === 'suspend' ? 'admin_suspended' : 'admin_reactivated',
+      target_type:    'admin',
+      target_id:      adminId,
+      metadata:       { action },
     })
 
     return NextResponse.json({ success: true, is_active: newActive })
