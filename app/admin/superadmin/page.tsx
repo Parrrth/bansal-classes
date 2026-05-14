@@ -1,0 +1,456 @@
+'use client'
+// app/admin/superadmin/page.tsx
+// Step 10 — Superadmin Command Center
+// Full admin lifecycle management: create · suspend/enable · reset password · activity feed
+
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { useAdminPermissions }  from '@/hooks/useAdminPermissions'
+import { RoleBadge }            from '@/components/admin/RoleBadge'
+import type { AdminRole }       from '@/lib/rbac'
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+interface AdminRow {
+  id:                   string
+  name:                 string | null
+  email:                string | null
+  role:                 AdminRole
+  is_active:            boolean
+  created_at:           string
+  last_role_changed_at: string | null
+  last_login_at:        string | null
+}
+
+interface AuditRow {
+  id:            string
+  action_type:   string
+  target_type:   string
+  target_id:     string | null
+  actor_admin_id:string | null
+  metadata_json: Record<string, unknown> | null
+  created_at:    string
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const ASSIGNABLE_ROLES: AdminRole[] = ['owner_admin', 'content_admin', 'ops_admin', 'read_only']
+
+function fmtDate(iso: string | null) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-IN', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  })
+}
+function fmtDateTime(iso: string | null) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('en-IN', {
+    day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  })
+}
+
+const ACTION_LABEL: Record<string, string> = {
+  admin_created:              '🆕 Admin created',
+  admin_suspended:            '🚫 Admin suspended',
+  admin_enabled:              '✅ Admin re-enabled',
+  admin_password_reset_sent:  '🔑 Password reset sent',
+  role_changed:               '🎭 Role changed',
+  permissions_changed:        '🔐 Permissions updated',
+  cms_publish:                '📄 CMS published',
+}
+
+// ─── Inline Create Form ───────────────────────────────────────────────────────
+
+function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
+  const [name,    setName]    = useState('')
+  const [email,   setEmail]   = useState('')
+  const [role,    setRole]    = useState<AdminRole>('read_only')
+  const [saving,  setSaving]  = useState(false)
+  const [err,     setErr]     = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    setSuccess(null)
+    setSaving(true)
+    try {
+      const res = await fetch('/api/admin/superadmin/admins/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, role }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error ?? 'Failed to create admin.')
+      setSuccess(`Invite sent to ${email}! They'll receive an email to set their password.`)
+      setName(''); setEmail(''); setRole('read_only')
+      onCreated()
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : 'Unknown error.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
+      <h2 className="text-base font-semibold text-gray-800">➕ Invite New Admin</h2>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Full Name</label>
+          <input
+            type="text" required value={name} onChange={e => setName(e.target.value)}
+            placeholder="e.g. Ravi Sharma"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+              focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Email Address</label>
+          <input
+            type="email" required value={email} onChange={e => setEmail(e.target.value)}
+            placeholder="admin@institute.com"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+              focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Starting Role</label>
+          <select
+            value={role} onChange={e => setRole(e.target.value as AdminRole)}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+              focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            {ASSIGNABLE_ROLES.map(r => (
+              <option key={r} value={r}>{r.replace('_', ' ')}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {err     && <p className="text-sm text-red-600">{err}</p>}
+      {success && <p className="text-sm text-emerald-600">{success}</p>}
+
+      <button
+        type="submit" disabled={saving}
+        className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5
+          text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60
+          transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        {saving ? 'Sending invite…' : 'Send Invite Email'}
+      </button>
+    </form>
+  )
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+
+export default function SuperadminCommandCenter() {
+  const { role: myRole, loading: meLoading } = useAdminPermissions()
+
+  const [tab,     setTab]    = useState<'admins' | 'activity'>('admins')
+  const [admins,  setAdmins] = useState<AdminRow[]>([])
+  const [activity,setActivity] = useState<AuditRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [toast,   setToast]  = useState<{ msg: string; ok: boolean } | null>(null)
+  const [busyId,  setBusyId] = useState<string | null>(null)
+
+  // ── Toast ────────────────────────────────────────────────────────────────
+  function showToast(msg: string, ok = true) {
+    setToast({ msg, ok })
+    setTimeout(() => setToast(null), 4000)
+  }
+
+  // ── Fetches ──────────────────────────────────────────────────────────────
+  const fetchAdmins = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/admin/superadmin/admins')
+      if (!res.ok) throw new Error((await res.json())?.error)
+      setAdmins(await res.json())
+    } catch { /* show empty */ }
+    finally { setLoading(false) }
+  }, [])
+
+  const fetchActivity = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/superadmin/activity')
+      if (res.ok) setActivity(await res.json())
+    } catch { /* noop */ }
+  }, [])
+
+  useEffect(() => {
+    fetchAdmins()
+    fetchActivity()
+  }, [fetchAdmins, fetchActivity])
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+  async function toggleSuspend(admin: AdminRow) {
+    const action = admin.is_active ? 'suspend' : 'enable'
+    const confirm = window.confirm(
+      action === 'suspend'
+        ? `Suspend ${admin.name ?? admin.email}? They will be immediately logged out and cannot log back in.`
+        : `Re-enable ${admin.name ?? admin.email}?`
+    )
+    if (!confirm) return
+    setBusyId(admin.id)
+    try {
+      const res = await fetch(`/api/admin/superadmin/admins/${admin.id}/disable`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error)
+      showToast(
+        action === 'suspend'
+          ? `${admin.name ?? admin.email} has been suspended.`
+          : `${admin.name ?? admin.email} is now active again.`
+      )
+      await fetchAdmins()
+      await fetchActivity()
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Action failed.', false)
+    } finally { setBusyId(null) }
+  }
+
+  async function sendPasswordReset(admin: AdminRow) {
+    const confirm = window.confirm(
+      `Send a password reset email to ${admin.email}?`
+    )
+    if (!confirm) return
+    setBusyId(admin.id)
+    try {
+      const res = await fetch(`/api/admin/superadmin/admins/${admin.id}/reset-password`, {
+        method: 'POST',
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error)
+      showToast(`Password reset email sent to ${admin.email}.`)
+      await fetchActivity()
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : 'Failed to send reset email.', false)
+    } finally { setBusyId(null) }
+  }
+
+  // ── Guards ────────────────────────────────────────────────────────────────
+  if (meLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-indigo-600" />
+      </div>
+    )
+  }
+  if (myRole !== 'superadmin') {
+    return (
+      <div className="p-10 text-center">
+        <p className="text-3xl mb-3">🔒</p>
+        <p className="text-gray-500 text-sm">This area is restricted to Superadmins only.</p>
+      </div>
+    )
+  }
+
+  // ── Stats bar ─────────────────────────────────────────────────────────────
+  const total    = admins.length
+  const active   = admins.filter(a => a.is_active).length
+  const inactive = total - active
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+
+      {/* Page header */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">🛡️ Superadmin Command Center</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Full control over admin accounts — create, suspend, reset passwords, and monitor activity.
+        </p>
+      </div>
+
+      {/* Toast */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 rounded-xl px-5 py-3 text-sm font-medium
+          shadow-xl ${ toast.ok ? 'bg-emerald-600' : 'bg-red-600' } text-white`}>
+          {toast.msg}
+        </div>
+      )}
+
+      {/* Stats strip */}
+      <div className="grid grid-cols-3 gap-4">
+        {[
+          { label: 'Total Admins', value: total,    color: 'text-indigo-700',  bg: 'bg-indigo-50',  border: 'border-indigo-200' },
+          { label: 'Active',       value: active,   color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+          { label: 'Suspended',    value: inactive, color: 'text-red-700',     bg: 'bg-red-50',     border: 'border-red-200' },
+        ].map(s => (
+          <div key={s.label}
+            className={`rounded-xl border ${s.border} ${s.bg} p-4 text-center`}>
+            <p className={`text-3xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-xs text-gray-500 mt-1">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Create form */}
+      <CreateAdminForm onCreated={() => { fetchAdmins(); fetchActivity() }} />
+
+      {/* Tabs */}
+      <div className="border-b border-gray-200">
+        <nav className="-mb-px flex gap-6">
+          {(['admins', 'activity'] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`py-2 text-sm font-medium border-b-2 transition-colors ${
+                tab === t
+                  ? 'border-indigo-600 text-indigo-700'
+                  : 'border-transparent text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              {t === 'admins' ? '👥 All Admins' : '📋 Activity Log'}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* ── ADMINS TAB ────────────────────────────────────────────────────── */}
+      {tab === 'admins' && (
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-indigo-600" />
+            </div>
+          ) : admins.length === 0 ? (
+            <p className="py-12 text-center text-sm text-gray-400">No admin accounts found.</p>
+          ) : (
+            <table className="min-w-full divide-y divide-gray-100">
+              <thead className="bg-gray-50">
+                <tr>
+                  {['Admin', 'Role', 'Status', 'Joined', 'Last Login', 'Actions'].map(h => (
+                    <th key={h}
+                      className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {admins.map(admin => {
+                  const isBusy = busyId === admin.id
+                  const isSelf = false // no self-detection needed — API guards it
+                  return (
+                    <Fragment key={admin.id}>
+                      <tr className={`transition-colors ${
+                        admin.is_active ? 'hover:bg-gray-50' : 'bg-red-50/40 hover:bg-red-50'
+                      }`}>
+
+                        {/* Admin info */}
+                        <td className="px-5 py-4">
+                          <p className="text-sm font-semibold text-gray-900">
+                            {admin.name ?? '—'}
+                          </p>
+                          <p className="text-xs text-gray-400">{admin.email}</p>
+                        </td>
+
+                        {/* Role */}
+                        <td className="px-5 py-4">
+                          <RoleBadge role={admin.role} />
+                        </td>
+
+                        {/* Status */}
+                        <td className="px-5 py-4">
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                            admin.is_active ? 'text-emerald-700' : 'text-red-600'
+                          }`}>
+                            <span className={`h-2 w-2 rounded-full ${
+                              admin.is_active ? 'bg-emerald-400' : 'bg-red-400'
+                            }`} />
+                            {admin.is_active ? 'Active' : 'Suspended'}
+                          </span>
+                        </td>
+
+                        {/* Joined */}
+                        <td className="px-5 py-4 text-xs text-gray-500">
+                          {fmtDate(admin.created_at)}
+                        </td>
+
+                        {/* Last login */}
+                        <td className="px-5 py-4 text-xs text-gray-500">
+                          {fmtDate(admin.last_login_at)}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="px-5 py-4">
+                          {admin.role === 'superadmin' ? (
+                            <span className="text-xs text-gray-400 italic">Protected</span>
+                          ) : (
+                            <div className="flex items-center gap-3">
+                              {/* Suspend / Enable */}
+                              <button
+                                disabled={isBusy}
+                                onClick={() => toggleSuspend(admin)}
+                                className={`text-xs font-medium px-3 py-1.5 rounded-lg border
+                                  transition-colors disabled:opacity-50 ${
+                                  admin.is_active
+                                    ? 'border-red-300 text-red-700 hover:bg-red-50'
+                                    : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'
+                                }`}
+                              >
+                                {isBusy ? '…' : admin.is_active ? '🚫 Suspend' : '✅ Enable'}
+                              </button>
+
+                              {/* Reset password */}
+                              <button
+                                disabled={isBusy}
+                                onClick={() => sendPasswordReset(admin)}
+                                className="text-xs font-medium px-3 py-1.5 rounded-lg border
+                                  border-indigo-200 text-indigo-700 hover:bg-indigo-50
+                                  transition-colors disabled:opacity-50"
+                              >
+                                {isBusy ? '…' : '🔑 Reset PW'}
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* ── ACTIVITY TAB ──────────────────────────────────────────────────── */}
+      {tab === 'activity' && (
+        <div className="space-y-2">
+          {activity.length === 0 ? (
+            <p className="py-10 text-center text-sm text-gray-400">No activity recorded yet.</p>
+          ) : (
+            activity.map(ev => (
+              <div key={ev.id}
+                className="flex items-start gap-4 rounded-xl border border-gray-100
+                  bg-white px-5 py-4 shadow-sm">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-800">
+                    {ACTION_LABEL[ev.action_type] ?? ev.action_type}
+                  </p>
+                  {ev.metadata_json && (
+                    <p className="text-xs text-gray-500 mt-0.5 truncate">
+                      {Object.entries(ev.metadata_json)
+                        .map(([k, v]) => `${k}: ${v}`)
+                        .join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <p className="text-xs text-gray-400 whitespace-nowrap">
+                  {fmtDateTime(ev.created_at)}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
