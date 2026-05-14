@@ -7,16 +7,17 @@ import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { StudentProvider, useStudent } from '@/context/StudentContext'
 
-const NAV_ITEMS = [
-  { href: '/dashboard/student',              label: 'Home',          icon: '🏠', key: 'home' },
-  { href: '/dashboard/student/attendance',   label: 'Attendance',    icon: '📅', key: 'attendance' },
-  { href: '/dashboard/student/exams',        label: 'Exams',         icon: '📝', key: 'exams' },
-  { href: '/dashboard/student/fees',         label: 'Fees',          icon: '💳', key: 'fees' },
-  { href: '/dashboard/student/timetable',    label: 'Timetable',     icon: '🗓️', key: 'timetable' },
-  { href: '/dashboard/student/resources',    label: 'Resources',     icon: '📚', key: 'resources' },
-  { href: '/dashboard/student/announcements',label: 'Announcements', icon: '📢', key: 'announcements' },
-  { href: '/dashboard/student/profile',      label: 'My Profile',    icon: '👤', key: 'profile' },
-  { href: '/dashboard/student/change-password', label: 'Change Password', icon: '🔒', key: 'password' },
+const ALL_NAV_ITEMS = [
+  { href: '/dashboard/student',               label: 'Home',          icon: '🏠',  key: 'home',          featureKey: null },
+  { href: '/dashboard/student/attendance',    label: 'Attendance',    icon: '📅',  key: 'attendance',    featureKey: 'feature_attendance' },
+  { href: '/dashboard/student/exams',         label: 'Exams',         icon: '📝',  key: 'exams',         featureKey: 'feature_exams' },
+  { href: '/dashboard/student/fees',          label: 'Fees',          icon: '💳',  key: 'fees',          featureKey: 'feature_fees' },
+  { href: '/dashboard/student/timetable',     label: 'Timetable',     icon: '🗓️', key: 'timetable',     featureKey: 'feature_timetable' },
+  { href: '/dashboard/student/resources',     label: 'Resources',     icon: '📚',  key: 'resources',     featureKey: 'feature_resources' },
+  { href: '/dashboard/student/announcements', label: 'Announcements', icon: '📢',  key: 'announcements', featureKey: 'feature_announcements' },
+  { href: '/dashboard/student/grievances',    label: 'Grievances',    icon: '📩',  key: 'grievances',    featureKey: null },
+  { href: '/dashboard/student/profile',       label: 'My Profile',    icon: '👤',  key: 'profile',       featureKey: null },
+  { href: '/dashboard/student/change-password', label: 'Change Password', icon: '🔒', key: 'password',  featureKey: null },
 ]
 
 const BOTTOM_TABS = [
@@ -31,12 +32,13 @@ function getInitials(name: string) {
 }
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
-  const student   = useStudent()
-  const config    = useGlobalConfig()
-  const accent    = config?.secondary_color ?? '#059669'
-  const pathname  = usePathname()
-  const router    = useRouter()
+  const student  = useStudent()
+  const { config } = useGlobalConfig()
+  const accent   = config?.secondary_color ?? '#059669'
+  const pathname = usePathname()
+  const router   = useRouter()
   const [open, setOpen] = useState(false)
+  const [noticeDismissed, setNoticeDismissed] = useState(false)
 
   // Auth guard
   useEffect(() => {
@@ -53,12 +55,19 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
     }
   }, [student, pathname])
 
-  // Suspended
+  // Suspended — force logout immediately on any page load
   useEffect(() => {
     if (student?.account_status === 'SUSPENDED') {
-      createClient().auth.signOut().then(() => router.replace('/login/student'))
+      createClient().auth.signOut().then(() => router.replace('/login/student?error=suspended'))
     }
   }, [student])
+
+  // Filter nav items based on feature flags
+  const navItems = ALL_NAV_ITEMS.filter(item => {
+    if (!item.featureKey) return true
+    const flag = config?.[item.featureKey as keyof typeof config]
+    return flag !== false // show if true or undefined (default show)
+  })
 
   function isActive(href: string) {
     return href === '/dashboard/student' ? pathname === href : pathname.startsWith(href)
@@ -68,6 +77,8 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
     await createClient().auth.signOut()
     router.replace('/login/student')
   }
+
+  const portalNotice = config?.student_portal_notice as string | null | undefined
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -96,7 +107,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-0.5">
-          {NAV_ITEMS.map(item => {
+          {navItems.map(item => {
             const active = isActive(item.href)
             return (
               <Link key={item.href} href={item.href}
@@ -116,10 +127,10 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
         <div className="px-4 py-4 border-t border-gray-100">
           <Link href="/dashboard/student/profile" onClick={() => setOpen(false)}
             className="flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 transition">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0 overflow-hidden"
                  style={{ backgroundColor: accent }}>
               {student?.profile_image_url
-                ? <img src={student.profile_image_url} alt="" className="w-full h-full object-cover rounded-xl" />
+                ? <img src={student.profile_image_url} alt="" className="w-full h-full object-cover" />
                 : student ? getInitials(student.name) : '…'
               }
             </div>
@@ -145,13 +156,25 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
             </svg>
           </button>
           <p className="text-sm font-semibold text-gray-900">{config?.name ?? 'Student Portal'}</p>
-          <Link href="/dashboard/student/profile" className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
+          <Link href="/dashboard/student/profile" className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold overflow-hidden"
             style={{ backgroundColor: accent }}>
             {student ? getInitials(student.name) : '…'}
           </Link>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6">
+        {/* Admin portal notice banner */}
+        {portalNotice && !noticeDismissed && (
+          <div className="mx-4 mt-4 lg:mx-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <span className="text-lg flex-shrink-0">📌</span>
+            <p className="text-sm text-amber-800 flex-1 font-medium">{portalNotice}</p>
+            <button onClick={() => setNoticeDismissed(true)}
+              className="text-amber-600 hover:text-amber-800 flex-shrink-0 text-lg leading-none">
+              ×
+            </button>
+          </div>
+        )}
+
+        <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
           {children}
         </main>
       </div>
