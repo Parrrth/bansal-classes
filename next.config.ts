@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
     // and Supabase types are regenerated.
     ignoreBuildErrors: true,
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
 };
 
 export default nextConfig;
