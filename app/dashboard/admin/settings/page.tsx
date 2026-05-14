@@ -69,7 +69,6 @@ export default function SettingsPage() {
       .then(r => r.json())
       .then(data => {
         if (data && !data.error) {
-          // Normalize working_days: may come as string or array
           if (typeof data.working_days === 'string') {
             try { data.working_days = JSON.parse(data.working_days) } catch { data.working_days = [] }
           }
@@ -212,7 +211,7 @@ export default function SettingsPage() {
           <>
             <SectionTitle>Institute Identity</SectionTitle>
             <Field label="Institute Name" hint="Shown in header, emails, and student portal">
-              <input className={inputCls} value={settings.name || ''} onChange={e => update('name', e.target.value)} placeholder="Bansal Classes" />
+              <input className={inputCls} value={settings.name || ''} onChange={e => update('name', e.target.value)} placeholder="Your Institute Name" />
             </Field>
             <Field label="Tagline" hint="Short description shown below the institute name">
               <input className={inputCls} value={settings.tagline || ''} onChange={e => update('tagline', e.target.value)} placeholder="Excellence in Education" />
@@ -306,10 +305,10 @@ export default function SettingsPage() {
             <SectionTitle>Landing Page Content</SectionTitle>
             <Toggle label="Show Public Landing Page" checked={settings.landing_page_enabled} onChange={v => update('landing_page_enabled', v)} />
             <Field label="Hero Title" hint="Main headline on the landing page">
-              <input className={inputCls} value={settings.landing_hero_title || ''} onChange={e => update('landing_hero_title', e.target.value)} placeholder="Welcome to Bansal Classes" />
+              <input className={inputCls} value={settings.landing_hero_title || ''} onChange={e => update('landing_hero_title', e.target.value)} placeholder="Welcome to Your Institute" />
             </Field>
             <Field label="Hero Subtitle">
-              <input className={inputCls} value={settings.landing_hero_subtitle || ''} onChange={e => update('landing_hero_subtitle', e.target.value)} placeholder="Premier coaching for JEE & NEET" />
+              <input className={inputCls} value={settings.landing_hero_subtitle || ''} onChange={e => update('landing_hero_subtitle', e.target.value)} placeholder="Premier coaching for competitive exams" />
             </Field>
             <Field label="Hero CTA Button Text">
               <input className={inputCls} value={settings.landing_hero_cta_text || ''} onChange={e => update('landing_hero_cta_text', e.target.value)} placeholder="Student Login" />
@@ -339,22 +338,22 @@ export default function SettingsPage() {
             <SectionTitle>Contact Information</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Field label="Address">
-                <textarea className={inputCls + ' h-20 resize-none'} value={settings.address || ''} onChange={e => update('address', e.target.value)} placeholder="123, Education Hub, Jaipur" />
+                <textarea className={inputCls + ' h-20 resize-none'} value={settings.address || ''} onChange={e => update('address', e.target.value)} placeholder="123, Education Hub, Your City" />
               </Field>
               <div className="space-y-4">
                 <Field label="Phone">
                   <input className={inputCls} value={settings.phone || ''} onChange={e => update('phone', e.target.value)} placeholder="+91 98765 43210" />
                 </Field>
                 <Field label="Email">
-                  <input className={inputCls} type="email" value={settings.email || ''} onChange={e => update('email', e.target.value)} placeholder="info@bansalclasses.com" />
+                  <input className={inputCls} type="email" value={settings.email || ''} onChange={e => update('email', e.target.value)} placeholder="info@yourinstitute.com" />
                 </Field>
               </div>
             </div>
             <Field label="Website URL">
-              <input className={inputCls} value={settings.website || ''} onChange={e => update('website', e.target.value)} placeholder="https://bansalclasses.com" />
+              <input className={inputCls} value={settings.website || ''} onChange={e => update('website', e.target.value)} placeholder="https://yourinstitute.com" />
             </Field>
             <Field label="Footer Text" hint="Copyright or custom note shown in the app footer">
-              <input className={inputCls} value={settings.footer_text || ''} onChange={e => update('footer_text', e.target.value)} placeholder="© 2026 Bansal Classes. All rights reserved." />
+              <input className={inputCls} value={settings.footer_text || ''} onChange={e => update('footer_text', e.target.value)} placeholder="© 2026 Your Institute. All rights reserved." />
             </Field>
 
             <hr className="border-gray-100" />

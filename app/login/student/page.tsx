@@ -53,7 +53,6 @@ export default function StudentLoginPage() {
     })
 
     if (authError) {
-      // Surface the real Supabase error in dev for easier debugging
       console.error('[student-login] signInWithPassword error:', authError.message)
       setError('Invalid Student ID or password. Please try again.')
       setLoading(false)
@@ -61,11 +60,6 @@ export default function StudentLoginPage() {
     }
 
     // ── Step 3: Redirect immediately ──
-    // Do NOT query the students table here — the session cookie may not be
-    // flushed yet, causing RLS to reject the query and signing the user out.
-    // StudentContext in the dashboard layout will fetch the student record
-    // after the session is fully established, and the layout already handles
-    // the must_change_password redirect via useEffect.
     router.replace('/dashboard/student')
   }
 
@@ -121,7 +115,7 @@ export default function StudentLoginPage() {
                   type="text"
                   value={studentCode}
                   onChange={e => setStudentCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. B11F001"
+                  placeholder="e.g. STU001"
                   required
                   autoComplete="username"
                   autoCapitalize="characters"
@@ -129,7 +123,7 @@ export default function StudentLoginPage() {
                   className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:border-transparent transition font-mono tracking-wider uppercase"
                   style={{ '--tw-ring-color': accent } as React.CSSProperties}
                 />
-                <p className="text-xs text-gray-400 mt-1">Provided by your institute (e.g. B11F001)</p>
+                <p className="text-xs text-gray-400 mt-1">Provided by your institute admin</p>
               </div>
 
               <div>
@@ -191,8 +185,9 @@ export default function StudentLoginPage() {
             </form>
           </div>
 
+          {/* Footer: always pulls from tenantsettings — no hardcoded brand name */}
           <p className="text-center text-xs text-gray-400 mt-4">
-            {cfg?.name ?? 'Bansal Classes'} · Student Portal
+            {cfg?.name ?? 'Your Institute'} · Student Portal
           </p>
         </div>
       </div>

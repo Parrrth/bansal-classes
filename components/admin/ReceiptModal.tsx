@@ -1,10 +1,8 @@
 // components/admin/ReceiptModal.tsx
 'use client'
 
-import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-
-const supabase = createClient()
+import { useEffect } from 'react'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type ReceiptData = {
   student_name: string
@@ -31,33 +29,16 @@ export default function ReceiptModal({
 }: {
   data: ReceiptData
   onClose: () => void
-  /** Optional override — if not passed, fetched from app_settings */
+  /** Optional override — if not passed, falls back to GlobalConfigContext */
   instituteName?: string
 }) {
-  const [instituteName, setInstituteName] = useState(propInstituteName ?? '')
-  const [instituteTagline, setInstituteTagline] = useState('')
+  // Use GlobalConfigContext (already loaded by AppLoadingGate) instead of
+  // making a separate DB query to app_settings on every receipt open.
+  const config = useGlobalConfig()
+  const cfg = (config as any)?.config ?? config
 
-  // Fetch institute name from app_settings if not passed as prop
-  useEffect(() => {
-    if (propInstituteName) return
-    supabase
-      .from('app_settings')
-      .select('value')
-      .eq('key', 'institute_name')
-      .single()
-      .then(({ data: row }) => {
-        if (row?.value) setInstituteName(row.value)
-        else setInstituteName('Bansal Classes') // fallback
-      })
-    supabase
-      .from('app_settings')
-      .select('value')
-      .eq('key', 'institute_tagline')
-      .single()
-      .then(({ data: row }) => {
-        if (row?.value) setInstituteTagline(row.value)
-      })
-  }, [propInstituteName])
+  const instituteName   = propInstituteName ?? cfg?.name ?? 'Institute'
+  const instituteTagline = cfg?.tagline ?? ''
 
   // Close on Escape
   useEffect(() => {
@@ -97,10 +78,10 @@ export default function ReceiptModal({
         {/* Receipt body */}
         <div id="receipt-print-area" className="p-6 space-y-4">
 
-          {/* Institute header — driven by app_settings */}
+          {/* Institute header — driven by GlobalConfigContext / tenantsettings */}
           <div className="text-center border-b border-dashed border-gray-300 pb-4">
             <p className="text-lg font-bold text-gray-900">
-              {instituteName || 'Loading…'}
+              {instituteName}
             </p>
             {instituteTagline && (
               <p className="text-xs text-gray-400 mt-0.5">{instituteTagline}</p>
