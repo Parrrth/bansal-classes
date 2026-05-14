@@ -1,6 +1,6 @@
 // lib/rbac.ts
-// RBAC helpers for server-side API routes and server components.
-// Never import this in client components — it would expose role logic.
+// Central RBAC logic for server-side API routes and Server Components.
+// ⚠️  Never import this in client components.
 
 export type AdminRole =
   | 'superadmin'
@@ -9,7 +9,7 @@ export type AdminRole =
   | 'ops_admin'
   | 'read_only'
 
-// Numeric hierarchy: higher = more privileged.
+// Numeric hierarchy — higher = more privileged.
 const ROLE_RANK: Record<AdminRole, number> = {
   superadmin:    50,
   owner_admin:   40,
@@ -20,7 +20,6 @@ const ROLE_RANK: Record<AdminRole, number> = {
 
 /**
  * Returns true if `actorRole` is ranked >= `minimumRole`.
- * Use for route-level access gates.
  *
  * @example isRoleAtLeast('owner_admin', 'content_admin') // true
  * @example isRoleAtLeast('read_only', 'ops_admin')       // false
@@ -32,25 +31,26 @@ export function isRoleAtLeast(
   return ROLE_RANK[actorRole] >= ROLE_RANK[minimumRole]
 }
 
-// ── Permission domains ────────────────────────────────────────────────────
+// ─── Permission keys ─────────────────────────────────────────────────────────
 
 export type PermissionKey =
-  | 'can_edit_cms'           // Edit public CMS pages
-  | 'can_publish_cms'        // Publish / rollback CMS pages
-  | 'can_edit_branding'      // Change tenant logo, colors, name
-  | 'can_manage_students'    // Create / edit / suspend students
-  | 'can_manage_fees'        // Record fee payments, installments
-  | 'can_manage_exams'       // Create exams, enter marks
-  | 'can_manage_attendance'  // Record attendance
-  | 'can_manage_timetable'   // Edit timetable slots
-  | 'can_manage_resources'   // Upload / delete study resources
-  | 'can_manage_announcements'  // Post announcements
-  | 'can_manage_admins'      // Create / disable admin accounts
-  | 'can_view_audit_logs'    // Read audit_logs table
-  | 'can_reset_admin_passwords' // Trigger admin password resets
-  | 'can_reset_student_passwords' // Trigger student password resets
+  | 'can_edit_cms'               // Edit draft CMS pages
+  | 'can_publish_cms'            // Publish / rollback CMS pages
+  | 'can_edit_branding'          // Change tenant logo, colors, name
+  | 'can_manage_students'        // Create / edit / suspend students
+  | 'can_manage_fees'            // Record fee payments, installments
+  | 'can_manage_exams'           // Create exams, enter marks
+  | 'can_manage_attendance'      // Record attendance
+  | 'can_manage_timetable'       // Edit timetable slots
+  | 'can_manage_resources'       // Upload / delete study resources
+  | 'can_manage_announcements'   // Post announcements
+  | 'can_manage_admins'          // Create / disable admin accounts (owner_admin+)
+  | 'can_view_audit_logs'        // Read audit_logs
+  | 'can_reset_admin_passwords'  // Trigger admin password resets (superadmin only by default)
+  | 'can_reset_student_passwords'// Trigger student password resets
 
-// Default permissions granted by role (no JSON override needed).
+// ─── Role → default permission set ───────────────────────────────────────────
+
 const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, PermissionKey[]> = {
   superadmin: [
     'can_edit_cms', 'can_publish_cms', 'can_edit_branding',
@@ -79,20 +79,22 @@ const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, PermissionKey[]> = {
 }
 
 /**
- * Check if an admin has a specific permission.
- * `permissionsOverride` is the `permissions` JSONB column from the admins row —
- * it can grant or revoke keys relative to role defaults.
+ * Check if an admin has a specific permission, accounting for JSON overrides.
+ *
+ * `permissionsOverride` is the `permissions` JSONB column from the admins row.
+ * An explicit `true` grants the key; explicit `false` revokes it.
+ * If the key is absent from the override, role defaults apply.
  *
  * @example
- * hasPermission('content_admin', 'can_manage_fees', {})          // false
- * hasPermission('content_admin', 'can_manage_fees', {can_manage_fees: true}) // true
+ * hasPermission('content_admin', 'can_manage_fees', {})                        // false
+ * hasPermission('content_admin', 'can_manage_fees', { can_manage_fees: true }) // true
+ * hasPermission('owner_admin',   'can_edit_cms',    { can_edit_cms: false })   // false
  */
 export function hasPermission(
   role: AdminRole,
   key: PermissionKey,
   permissionsOverride: Record<string, boolean> = {}
 ): boolean {
-  // Explicit JSON override takes precedence.
   if (key in permissionsOverride) {
     return permissionsOverride[key] === true
   }
@@ -100,20 +102,48 @@ export function hasPermission(
 }
 
 /**
+ * Returns every resolved permission for an admin (defaults merged with overrides).
+ * Useful for sending a permission map to the client without exposing role logic.
+ */
+export function resolvePermissions(
+  role: AdminRole,
+  permissionsOverride: Record<string, boolean> = {}
+): Record<PermissionKey, boolean> {
+  const allKeys: PermissionKey[] = [
+    'can_edit_cms', 'can_publish_cms', 'can_edit_branding',
+    'can_manage_students', 'can_manage_fees', 'can_manage_exams',
+    'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
+    'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
+    'can_reset_admin_passwords', 'can_reset_student_passwords',
+  ]
+  return Object.fromEntries(
+    allKeys.map(k => [k, hasPermission(role, k, permissionsOverride)])
+  ) as Record<PermissionKey, boolean>
+}
+
+/**
  * Who can reset whose credentials.
- * Returns true if `actorRole` is allowed to reset credentials for `targetRole`.
- * Rule: you can only reset credentials for roles BELOW you.
+ * Rule: you may only reset roles BELOW you in the hierarchy.
  */
 export function canResetCredentials(
   actorRole: AdminRole,
   targetRole: AdminRole | 'student'
 ): boolean {
   if (targetRole === 'student') {
-    // ops_admin, owner_admin, superadmin can reset student passwords.
     return isRoleAtLeast(actorRole, 'ops_admin')
   }
-  // Admin-to-admin resets: actor must outrank target.
   return ROLE_RANK[actorRole] > ROLE_RANK[targetRole as AdminRole]
+}
+
+/**
+ * Returns true if `actorRole` is allowed to assign `targetRole` to another admin.
+ * You can only assign roles strictly below your own rank.
+ */
+export function canAssignRole(
+  actorRole: AdminRole,
+  targetRole: AdminRole
+): boolean {
+  return ROLE_RANK[actorRole] > ROLE_RANK[targetRole]
 }
 
 export { ROLE_DEFAULT_PERMISSIONS }
