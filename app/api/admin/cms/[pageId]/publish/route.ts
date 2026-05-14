@@ -24,9 +24,12 @@ export async function POST(
       seoTitle?: string
       seoDescription?: string
     }
-    if (!Array.isArray(body.blocks)) return NextResponse.json({ error: 'blocks must be an array' }, { status: 400 })
+    if (!Array.isArray(body.blocks)) {
+      return NextResponse.json({ error: 'blocks must be an array' }, { status: 400 })
+    }
 
     const tenantId = await getAdminTenantId(admin)
+
     const version = await publishPage({
       pageId:         params.pageId,
       tenantId,
@@ -40,18 +43,22 @@ export async function POST(
     // Prune old versions asynchronously (keep last 15)
     pruneOldVersions(params.pageId, 15).catch(console.error)
 
-    // Audit log
+    // FIX: tenant_id is required by AppendAuditLogInput — was missing before
     await appendAuditLog({
-      actor_admin_id:  admin.id,
-      action_type:     'cms_publish',
-      target_type:     'cms_page',
-      target_id:       params.pageId,
-      target_label:    `Published page ${params.pageId} (v${version.version_number})`,
-      metadata:        { version_id: version.id, change_summary: body.changeSummary },
+      tenant_id:      tenantId,
+      actor_admin_id: admin.id,
+      action_type:    'cms_publish',
+      target_type:    'cms_page',
+      target_id:      params.pageId,
+      target_label:   `Published page ${params.pageId} (v${version.version_number})`,
+      metadata:       { version_id: version.id, change_summary: body.changeSummary },
     })
 
     return NextResponse.json({ version })
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Publish failed' }, { status: 500 })
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : 'Publish failed' },
+      { status: 500 }
+    )
   }
 }
