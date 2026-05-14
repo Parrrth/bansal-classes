@@ -1,6 +1,9 @@
 // app/page.tsx
 // Public landing page — no auth required. Always shown at /.
 // Every visible string comes from tenant_settings via GlobalConfigContext.
+// Step 8: All login links now point directly to /portal?tab=admin or
+// /portal?tab=student. The old /login and /login/student routes still exist
+// as server-side redirects for bookmark/SEO compat, but we no longer use them.
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -121,13 +124,13 @@ export default function LandingPage() {
               </span>
             )}
             <Link
-              href="/login/student"
+              href="/portal?tab=student"
               className="px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition"
             >
               Student Login
             </Link>
             <Link
-              href="/login"
+              href="/portal?tab=admin"
               className="px-4 py-2 text-sm font-semibold text-white rounded-lg transition hover:opacity-90"
               style={{ background: color }}
             >
@@ -185,14 +188,14 @@ export default function LandingPage() {
 
           <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
             <Link
-              href="/login/student"
+              href="/portal?tab=student"
               className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
               style={{ color }}
             >
               {heroCta} →
             </Link>
             <Link
-              href="/login"
+              href="/portal?tab=admin"
               className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
             >
               Admin Portal →
@@ -254,7 +257,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Student card */}
             <Link
-              href="/login/student"
+              href="/portal?tab=student"
               className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition text-center"
             >
               <div className="h-16 w-16 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center text-3xl transition">
@@ -271,7 +274,7 @@ export default function LandingPage() {
 
             {/* Admin card */}
             <Link
-              href="/login"
+              href="/portal?tab=admin"
               className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 bg-white transition text-center hover:bg-blue-50"
             >
               <div
