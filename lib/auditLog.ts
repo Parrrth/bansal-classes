@@ -11,6 +11,9 @@ const serviceSupabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
 
+// FIX: added 'cms_publish' and 'cms_rollback' which are used in the publish
+// and rollback API routes. Kept the old verbose names as aliases so any
+// existing code that uses them doesn't break.
 export type AuditActionType =
   | 'admin_created'
   | 'admin_role_changed'
@@ -20,8 +23,10 @@ export type AuditActionType =
   | 'student_password_reset'
   | 'student_created'
   | 'student_suspended'
-  | 'cms_page_published'
-  | 'cms_page_rolled_back'
+  | 'cms_publish'          // used by publish/route.ts
+  | 'cms_rollback'         // used by rollback/route.ts
+  | 'cms_page_published'   // legacy alias — keep for backward compat
+  | 'cms_page_rolled_back' // legacy alias — keep for backward compat
   | 'banner_published'
   | 'banner_removed'
 
@@ -42,17 +47,6 @@ export interface AppendAuditLogInput {
 /**
  * Append a record to audit_logs using the service role.
  * Fire-and-forget — awaitable but non-blocking on failure.
- *
- * @example
- * await appendAuditLog({
- *   actor_admin_id: admin.id,
- *   actor_type: 'admin',
- *   action_type: 'student_password_reset',
- *   target_type: 'student',
- *   target_id: studentId,
- *   target_label: studentName,
- *   metadata: { initiated_from: 'admin_panel' },
- * })
  */
 export async function appendAuditLog(input: AppendAuditLogInput): Promise<void> {
   try {
@@ -71,7 +65,6 @@ export async function appendAuditLog(input: AppendAuditLogInput): Promise<void> 
       })
 
     if (error) {
-      // Non-fatal: log to server console but don't break the main operation.
       console.error('[auditLog] Failed to write audit entry:', error.message)
     }
   } catch (err) {

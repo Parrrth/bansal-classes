@@ -13,6 +13,9 @@ export type AdminRecord = {
   name: string | null
   email: string | null
   role: AdminRole
+  // FIX: tenant_id was missing — tenantHelper.ts accesses admin.tenant_id
+  // and the admins table has this column. Adding it here removes the TS error.
+  tenant_id: string | null
   is_active: boolean
   permissions: Record<string, boolean>
 }
@@ -24,10 +27,6 @@ export type RequireAdminResult =
 /**
  * Use in any API route or Server Component that requires admin authentication.
  * Returns the full admin row including role and permission overrides.
- *
- * @example
- * const { admin, supabase, error } = await requireAdmin()
- * if (error || !admin) return NextResponse.json({ error }, { status: 401 })
  */
 export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResult> {
   const cookieStore = await cookies()
@@ -55,9 +54,10 @@ export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResu
     return { admin: null, supabase, error: 'Unauthorized' }
   }
 
+  // FIX: select tenant_id in addition to other fields so AdminRecord is complete
   const { data: adminRow } = await supabase
     .from('admins')
-    .select('id, auth_user_id, name, email, role, is_active, permissions')
+    .select('id, auth_user_id, name, email, role, tenant_id, is_active, permissions')
     .eq('auth_user_id', user.id)
     .maybeSingle()
 
@@ -75,10 +75,6 @@ export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResu
 /**
  * Shorthand guard that also enforces a minimum role.
  * Returns 403 error string if role is insufficient.
- *
- * @example
- * const { admin, error } = await requireRole('ops_admin')
- * if (error) return NextResponse.json({ error }, { status: 403 })
  */
 export async function requireRole(
   minimumRole: AdminRole,

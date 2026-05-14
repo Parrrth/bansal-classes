@@ -2,7 +2,7 @@
 // Shared block-by-block renderer used by:
 //   1. The inline split-screen preview inside the CMS editor
 //   2. The full-page draft preview route (/admin/cms/[pageId]/preview)
-//   3. (Future) public pages that read published content_json
+//   3. Public pages that read published content_json (Step 4)
 //
 // Keep this file free of editor state — it is a pure presentational renderer.
 
@@ -216,7 +216,6 @@ function BlockSwitch({
 
     // ── Features Grid ───────────────────────────────────────────────────────
     case 'features_grid': {
-      // FIX: FeatureItem uses `description` not `desc`
       const items = (d.items as Array<{ icon?: string; title: string; description: string }> | undefined) ?? []
       return (
         <section className="py-16 px-6 bg-gray-50">
@@ -242,7 +241,6 @@ function BlockSwitch({
 
     // ── Testimonials ────────────────────────────────────────────────────────
     case 'testimonials': {
-      // FIX: TestimonialItem uses `avatar_url` not `avatar`
       const items = (d.items as Array<{ name: string; role?: string; quote: string; avatar_url?: string }> | undefined) ?? []
       return (
         <section className="py-16 px-6" style={{ background: `${primaryColor}08` }}>
@@ -315,15 +313,6 @@ function BlockSwitch({
                   </div>
                 </div>
               )}
-              {d.hours && (
-                <div className="flex items-start gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
-                  <span className="text-xl">🕐</span>
-                  <div>
-                    <p className="text-xs font-semibold text-gray-500 mb-1">Office Hours</p>
-                    <p className="text-sm text-gray-700 whitespace-pre-line">{String(d.hours)}</p>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </section>
@@ -342,7 +331,7 @@ function BlockSwitch({
               <div className="flex-shrink-0 w-full md:w-80 lg:w-96">
                 <img
                   src={String(d.image_url)}
-                  alt={d.heading ? String(d.heading) : 'Section image'}
+                  alt={d.image_alt ? String(d.image_alt) : (d.heading ? String(d.heading) : 'Section image')}
                   className="w-full rounded-2xl object-cover shadow-md"
                 />
               </div>
@@ -384,11 +373,17 @@ function BlockSwitch({
     }
 
     // ── Unknown / fallback ──────────────────────────────────────────────────
-    default:
+    // FIX: TypeScript narrows `block.type` to `never` after exhausting the
+    // discriminated union. Casting to string before interpolating into JSX
+    // removes the "Type 'never' is not assignable to type 'ReactNode'" error.
+    default: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const unknownType = (block as any).type as string
       return (
         <div className="px-6 py-4 bg-amber-50 border-y border-amber-200 text-amber-700 text-xs text-center">
-          Unknown block type: <code>{block.type}</code>
+          Unknown block type: <code>{unknownType}</code>
         </div>
       )
+    }
   }
 }
