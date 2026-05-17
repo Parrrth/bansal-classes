@@ -185,7 +185,6 @@ function StatsEditor({ data, onChange }: { data: Record<string, unknown>; onChan
   )
 }
 
-// FIX: FeaturesGridEditor — uses `description` (matches FeatureItem type exactly)
 function FeaturesGridEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
   const d = data as { heading?: string; subheading?: string; items?: Array<{ icon?: string; title: string; description: string }> }
   const items = d.items ?? []
@@ -208,7 +207,6 @@ function FeaturesGridEditor({ data, onChange }: { data: Record<string, unknown>;
             <div><FieldLabel>Icon (emoji)</FieldLabel><TextInput value={item.icon ?? ''} onChange={v => updateItem(i, 'icon', v)} placeholder="🎯" /></div>
             <div className="col-span-3"><FieldLabel>Title *</FieldLabel><TextInput value={item.title} onChange={v => updateItem(i, 'title', v)} placeholder="Expert Faculty" /></div>
           </div>
-          {/* description — NOT desc */}
           <div><FieldLabel>Description *</FieldLabel><TextArea value={item.description} onChange={v => updateItem(i, 'description', v)} placeholder="Brief explanation" rows={2} /></div>
         </div>
       ))}
@@ -219,7 +217,6 @@ function FeaturesGridEditor({ data, onChange }: { data: Record<string, unknown>;
   )
 }
 
-// FIX: TestimonialsEditor — uses `avatar_url` (matches TestimonialItem type exactly)
 function TestimonialsEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
   const d = data as { heading?: string; items?: Array<{ name: string; role?: string; avatar_url?: string; quote: string; rating?: number }> }
   const items = d.items ?? []
@@ -241,7 +238,6 @@ function TestimonialsEditor({ data, onChange }: { data: Record<string, unknown>;
             <div><FieldLabel>Name *</FieldLabel><TextInput value={item.name} onChange={v => updateItem(i, 'name', v)} placeholder="Rahul Sharma" /></div>
             <div><FieldLabel>Role / Batch</FieldLabel><TextInput value={item.role ?? ''} onChange={v => updateItem(i, 'role', v)} placeholder="JEE 2024, AIR 142" /></div>
           </div>
-          {/* avatar_url — NOT avatar */}
           <div><FieldLabel>Avatar URL</FieldLabel><TextInput value={item.avatar_url ?? ''} onChange={v => updateItem(i, 'avatar_url', v)} placeholder="https://…" /></div>
           <div><FieldLabel>Quote *</FieldLabel><TextArea value={item.quote} onChange={v => updateItem(i, 'quote', v)} placeholder="The faculty here changed my approach completely…" rows={2} /></div>
           <div>
@@ -260,7 +256,6 @@ function TestimonialsEditor({ data, onChange }: { data: Record<string, unknown>;
   )
 }
 
-// FIX: ContactInfoEditor — all fields from ContactInfoBlockData
 function ContactInfoEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
   const d = data as { heading?: string; address?: string; phone?: string; email?: string; map_embed_url?: string }
   return (
@@ -276,7 +271,6 @@ function ContactInfoEditor({ data, onChange }: { data: Record<string, unknown>; 
   )
 }
 
-// FIX: ImageTextSplitEditor — all fields from ImageTextSplitBlockData
 function ImageTextSplitEditor({ data, onChange }: { data: Record<string, unknown>; onChange: (d: Record<string, unknown>) => void }) {
   const d = data as { heading?: string; body?: string; image_url?: string; image_alt?: string; image_position?: string; cta_text?: string; cta_href?: string }
   return (
@@ -316,7 +310,6 @@ function GenericEditor({ data, onChange, blockType }: { data: Record<string, unk
   )
 }
 
-// FIX: BlockFieldEditor — all 10 block types now have dedicated editors
 function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: CmsBlock) => void }) {
   const updateData = useCallback((d: Record<string, unknown>) => onChange({ ...block, data: d } as CmsBlock), [block, onChange])
   const data = block.data as Record<string, unknown>
@@ -391,9 +384,6 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
 }
 
 // ─── Inline Block Preview (split-screen panel) ────────────────────────────────
-// FIX: all 10 block types now have real inline previews with strong typing
-// instead of `Record<string, unknown>` — this removes the
-// "Type 'unknown' is not assignable to type 'ReactNode'" errors.
 function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryColor: string }) {
   const visibleBlocks = blocks.filter(b => b.visible)
   if (visibleBlocks.length === 0) {
@@ -836,7 +826,6 @@ export default function CmsEditorPage() {
   }, [blocks, changeSummary, pageId])
 
   const publishPage = useCallback(async () => {
-    // FIX: warn if there are no visible blocks before publishing
     const visibleCount = blocks.filter(b => b.visible).length
     if (visibleCount === 0) {
       if (!window.confirm('This page has no visible blocks. Publish an empty page anyway?')) return
@@ -894,7 +883,8 @@ export default function CmsEditorPage() {
             <ArrowLeft size={16} />
           </button>
           <div>
-            <p className="text-sm font-semibold text-gray-900 dark:text:white">{page?.title}</p>
+            {/* FIX: was dark:text:white (colon typo) → now dark:text-white */}
+            <p className="text-sm font-semibold text-gray-900 dark:text-white">{page?.title}</p>
             <code className="text-xs text-gray-400">{page?.slug}</code>
           </div>
           {page?.status === 'published' && (
