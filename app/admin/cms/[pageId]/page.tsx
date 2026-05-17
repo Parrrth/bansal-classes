@@ -8,7 +8,20 @@ import {
   CheckCircle, AlertCircle, ArrowLeft, Monitor, Smartphone,
   ExternalLink,
 } from 'lucide-react'
-import type { CmsBlock, CmsBlockType } from '@/lib/cms/blockTypes'
+import type {
+  CmsBlock,
+  CmsBlockType,
+  HeroBlockData,
+  CtaBlockData,
+  FeaturesGridBlockData,
+  TestimonialsBlockData,
+  FaqAccordionBlockData,
+  StatsStripBlockData,
+  AnnouncementStripBlockData,
+  ContactInfoBlockData,
+  ImageTextSplitBlockData,
+  RichTextBlockData,
+} from '@/lib/cms/blockTypes'
 import { BLOCK_TYPE_META } from '@/lib/cms/blockTypes'
 import type { CmsPage } from '@/lib/cms/types'
 
@@ -378,7 +391,9 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
 }
 
 // ─── Inline Block Preview (split-screen panel) ────────────────────────────────
-// FIX: all 10 block types now have real inline previews instead of JSON dumps
+// FIX: all 10 block types now have real inline previews with strong typing
+// instead of `Record<string, unknown>` — this removes the
+// "Type 'unknown' is not assignable to type 'ReactNode'" errors.
 function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryColor: string }) {
   const visibleBlocks = blocks.filter(b => b.visible)
   if (visibleBlocks.length === 0) {
@@ -393,53 +408,82 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
   return (
     <div className="text-sm font-sans text-gray-800">
       {visibleBlocks.map(block => {
-        const d = block.data as Record<string, unknown>
         switch (block.type) {
 
-          case 'hero':
+          case 'hero': {
+            const d = block.data as HeroBlockData
             return (
               <div key={block.id} className="p-8 text-center space-y-3" style={{ background: `${primaryColor}15` }}>
-                {d.background_image_url && <div className="text-xs text-gray-400 mb-1">📷 Background image set</div>}
-                <h2 className="text-2xl font-bold" style={{ color: primaryColor }}>{String(d.heading || 'Hero Heading')}</h2>
-                {d.subheading && <p className="text-gray-600 text-sm">{String(d.subheading)}</p>}
+                {d.background_image_url && (
+                  <div className="text-xs text-gray-400 mb-1">📷 Background image set</div>
+                )}
+                <h2 className="text-2xl font-bold" style={{ color: primaryColor }}>
+                  {d.heading || 'Hero Heading'}
+                </h2>
+                {d.subheading && <p className="text-gray-600 text-sm">{d.subheading}</p>}
                 {d.cta_primary_text && (
                   <button className="px-5 py-2 rounded-lg text-white text-sm font-semibold" style={{ background: primaryColor }}>
-                    {String(d.cta_primary_text)}
+                    {d.cta_primary_text}
                   </button>
                 )}
               </div>
             )
+          }
 
-          case 'cta':
+          case 'cta': {
+            const d = block.data as CtaBlockData
             return (
               <div key={block.id} className="p-6 text-center space-y-2 bg-gray-50 border-y border-gray-100">
-                <h3 className="font-bold text-lg">{String(d.heading || 'Call to Action')}</h3>
-                {d.body && <p className="text-gray-600 text-xs">{String(d.body)}</p>}
+                <h3 className="font-bold text-lg">{d.heading || 'Call to Action'}</h3>
+                {d.body && <p className="text-gray-600 text-xs">{d.body}</p>}
                 {d.button_text && (
-                  <button className="px-4 py-2 rounded-lg text-white text-xs font-semibold" style={{ background: primaryColor }}>{String(d.button_text)}</button>
+                  <button
+                    className="px-4 py-2 rounded-lg text-white text-xs font-semibold"
+                    style={{ background: primaryColor }}
+                  >
+                    {d.button_text}
+                  </button>
                 )}
               </div>
             )
+          }
 
           case 'announcement_strip': {
-            const sevColors: Record<string, string> = { info: '#3b82f6', warning: '#d97706', critical: '#dc2626' }
-            const sev = String(d.severity ?? 'info')
+            const d = block.data as AnnouncementStripBlockData
+            const sevColors: Record<string, string> = {
+              info: '#3b82f6',
+              warning: '#d97706',
+              critical: '#dc2626',
+            }
+            const sev = d.severity ?? 'info'
             return (
-              <div key={block.id} className="px-4 py-2.5 text-white text-xs text-center font-medium" style={{ background: sevColors[sev] ?? sevColors.info }}>
-                {String(d.message || 'Announcement message')}
-                {d.link_text && <span className="ml-2 underline cursor-pointer">{String(d.link_text)}</span>}
+              <div
+                key={block.id}
+                className="px-4 py-2.5 text-white text-xs text-center font-medium"
+                style={{ background: sevColors[sev] ?? sevColors.info }}
+              >
+                {d.message || 'Announcement message'}
+                {d.link_text && <span className="ml-2 underline cursor-pointer">{d.link_text}</span>}
               </div>
             )
           }
 
           case 'stats_strip': {
-            const items = (d.items as Array<{ value: string; label: string }> | undefined) ?? []
+            const d = block.data as StatsStripBlockData
+            const items = d.items ?? []
             return (
-              <div key={block.id} className="flex flex-wrap justify-center gap-6 py-6 bg-white border-y border-gray-100">
-                {items.length === 0 && <p className="text-xs text-gray-400">No stats yet — add items in the editor.</p>}
+              <div
+                key={block.id}
+                className="flex flex-wrap justify-center gap-6 py-6 bg-white border-y border-gray-100"
+              >
+                {items.length === 0 && (
+                  <p className="text-xs text-gray-400">No stats yet — add items in the editor.</p>
+                )}
                 {items.map((s, i) => (
                   <div key={i} className="text-center">
-                    <div className="text-xl font-extrabold" style={{ color: primaryColor }}>{s.value}</div>
+                    <div className="text-xl font-extrabold" style={{ color: primaryColor }}>
+                      {s.value}
+                    </div>
                     <div className="text-xs text-gray-500">{s.label}</div>
                   </div>
                 ))}
@@ -448,11 +492,16 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
           }
 
           case 'faq_accordion': {
-            const items = (d.items as Array<{ question: string; answer: string }> | undefined) ?? []
+            const d = block.data as FaqAccordionBlockData
+            const items = d.items ?? []
             return (
               <div key={block.id} className="p-5 space-y-2">
-                {d.heading && <h3 className="font-bold text-base mb-3">{String(d.heading)}</h3>}
-                {items.length === 0 && <p className="text-xs text-gray-400">No FAQ items yet.</p>}
+                {d.heading && (
+                  <h3 className="font-bold text-base mb-3">{d.heading}</h3>
+                )}
+                {items.length === 0 && (
+                  <p className="text-xs text-gray-400">No FAQ items yet.</p>
+                )}
                 {items.map((q, i) => (
                   <div key={i} className="p-3 rounded-lg bg-gray-50 border border-gray-100">
                     <p className="font-semibold text-xs text-gray-800">{q.question}</p>
@@ -463,19 +512,35 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
             )
           }
 
-          // FIX: features_grid inline preview — uses `description` not `desc`
           case 'features_grid': {
-            const items = (d.items as Array<{ icon?: string; title: string; description: string }> | undefined) ?? []
+            const d = block.data as FeaturesGridBlockData
+            const items = d.items ?? []
             return (
               <div key={block.id} className="p-5" style={{ background: '#f9fafb' }}>
-                {d.heading && <h3 className="font-bold text-base mb-3 text-center" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
-                {items.length === 0 && <p className="text-xs text-gray-400 text-center">No features yet.</p>}
+                {d.heading && (
+                  <h3
+                    className="font-bold text-base mb-3 text-center"
+                    style={{ color: primaryColor }}
+                  >
+                    {d.heading}
+                  </h3>
+                )}
+                {items.length === 0 && (
+                  <p className="text-xs text-gray-400 text-center">No features yet.</p>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   {items.map((f, i) => (
-                    <div key={i} className="p-3 bg-white rounded-lg border border-gray-100 shadow-sm">
+                    <div
+                      key={i}
+                      className="p-3 bg-white rounded-lg border border-gray-100 shadow-sm"
+                    >
                       {f.icon && <div className="text-xl mb-1">{f.icon}</div>}
-                      <p className="font-semibold text-xs text-gray-900">{f.title || '(no title)'}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{f.description || '(no description)'}</p>
+                      <p className="font-semibold text-xs text-gray-900">
+                        {f.title || '(no title)'}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        {f.description || '(no description)'}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -483,24 +548,52 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
             )
           }
 
-          // FIX: testimonials inline preview — uses `avatar_url` not `avatar`
           case 'testimonials': {
-            const items = (d.items as Array<{ name: string; role?: string; avatar_url?: string; quote: string }> | undefined) ?? []
+            const d = block.data as TestimonialsBlockData
+            const items = d.items ?? []
             return (
               <div key={block.id} className="p-5" style={{ background: `${primaryColor}08` }}>
-                {d.heading && <h3 className="font-bold text-base mb-3 text-center" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
-                {items.length === 0 && <p className="text-xs text-gray-400 text-center">No testimonials yet.</p>}
+                {d.heading && (
+                  <h3
+                    className="font-bold text-base mb-3 text-center"
+                    style={{ color: primaryColor }}
+                  >
+                    {d.heading}
+                  </h3>
+                )}
+                {items.length === 0 && (
+                  <p className="text-xs text-gray-400 text-center">No testimonials yet.</p>
+                )}
                 <div className="space-y-3">
                   {items.map((t, i) => (
-                    <div key={i} className="p-3 bg-white rounded-lg border border-gray-100 shadow-sm">
-                      <p className="text-xs text-gray-600 italic mb-2">&ldquo;{t.quote || '…'}&rdquo;</p>
+                    <div
+                      key={i}
+                      className="p-3 bg-white rounded-lg border border-gray-100 shadow-sm"
+                    >
+                      <p className="text-xs text-gray-600 italic mb-2">
+                        &ldquo;{t.quote || '…'}&rdquo;
+                      </p>
                       <div className="flex items-center gap-2">
-                        {t.avatar_url
-                          ? <img src={t.avatar_url} alt={t.name} className="w-6 h-6 rounded-full object-cover" />
-                          : <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: primaryColor }}>{(t.name || '?').charAt(0)}</div>
-                        }
-                        <span className="text-xs font-semibold text-gray-900">{t.name || '(no name)'}</span>
-                        {t.role && <span className="text-xs text-gray-400">{t.role}</span>}
+                        {t.avatar_url ? (
+                          <img
+                            src={t.avatar_url}
+                            alt={t.name}
+                            className="w-6 h-6 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                            style={{ background: primaryColor }}
+                          >
+                            {(t.name || '?').charAt(0)}
+                          </div>
+                        )}
+                        <span className="text-xs font-semibold text-gray-900">
+                          {t.name || '(no name)'}
+                        </span>
+                        {t.role && (
+                          <span className="text-xs text-gray-400">{t.role}</span>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -509,52 +602,101 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
             )
           }
 
-          // FIX: contact_info inline preview
-          case 'contact_info':
+          case 'contact_info': {
+            const d = block.data as ContactInfoBlockData
             return (
               <div key={block.id} className="p-5 bg-white">
-                {d.heading && <h3 className="font-bold text-base mb-3" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
+                {d.heading && (
+                  <h3
+                    className="font-bold text-base mb-3"
+                    style={{ color: primaryColor }}
+                  >
+                    {d.heading}
+                  </h3>
+                )}
                 <div className="space-y-1.5 text-xs text-gray-600">
-                  {d.address && <p>📍 {String(d.address)}</p>}
-                  {d.phone   && <p>📞 {String(d.phone)}</p>}
-                  {d.email   && <p>✉️ {String(d.email)}</p>}
-                  {!d.address && !d.phone && !d.email && <p className="text-gray-400">No contact details yet.</p>}
+                  {d.address && <p>📍 {d.address}</p>}
+                  {d.phone && <p>📞 {d.phone}</p>}
+                  {d.email && <p>✉️ {d.email}</p>}
+                  {!d.address && !d.phone && !d.email && (
+                    <p className="text-gray-400">No contact details yet.</p>
+                  )}
                 </div>
               </div>
             )
+          }
 
-          // FIX: image_text_split inline preview
-          case 'image_text_split':
+          case 'image_text_split': {
+            const d = block.data as ImageTextSplitBlockData
+            const imageRight = d.image_position === 'right'
             return (
               <div key={block.id} className="p-5 bg-white">
-                <div className={`flex gap-4 items-start ${d.image_position === 'right' ? 'flex-row-reverse' : ''}`}>
-                  {d.image_url
-                    ? <img src={String(d.image_url)} alt={d.image_alt ? String(d.image_alt) : ''} className="w-24 h-20 object-cover rounded-lg flex-shrink-0" />
-                    : <div className="w-24 h-20 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0 text-gray-400 text-xs">No image</div>
-                  }
+                <div
+                  className={`flex gap-4 items-start ${imageRight ? 'flex-row-reverse' : ''}`}
+                >
+                  {d.image_url ? (
+                    <img
+                      src={d.image_url}
+                      alt={d.image_alt ?? ''}
+                      className="w-24 h-20 object-cover rounded-lg flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-24 h-20 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0 text-gray-400 text-xs">
+                      No image
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
-                    {d.heading && <h3 className="font-bold text-sm mb-1" style={{ color: primaryColor }}>{String(d.heading)}</h3>}
-                    {d.body    && <p className="text-xs text-gray-600 line-clamp-3">{String(d.body)}</p>}
+                    {d.heading && (
+                      <h3
+                        className="font-bold text-sm mb-1"
+                        style={{ color: primaryColor }}
+                      >
+                        {d.heading}
+                      </h3>
+                    )}
+                    {d.body && (
+                      <p className="text-xs text-gray-600 line-clamp-3">{d.body}</p>
+                    )}
                     {d.cta_text && (
-                      <button className="mt-2 px-3 py-1 rounded-md text-white text-xs" style={{ background: primaryColor }}>{String(d.cta_text)}</button>
+                      <button
+                        className="mt-2 px-3 py-1 rounded-md text-white text-xs"
+                        style={{ background: primaryColor }}
+                      >
+                        {d.cta_text}
+                      </button>
                     )}
                   </div>
                 </div>
               </div>
             )
+          }
 
-          case 'rich_text':
+          case 'rich_text': {
+            const d = block.data as RichTextBlockData
             return (
-              <div key={block.id} className="p-5 prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: String(d.html || '<p class="text-gray-400 text-xs">Rich text block — add HTML content in the editor.</p>') }} />
+              <div
+                key={block.id}
+                className="p-5 prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{
+                  __html:
+                    d.html ||
+                    '<p class="text-gray-400 text-xs">Rich text block — add HTML content in the editor.</p>',
+                }}
+              />
             )
+          }
 
-          default:
+          default: {
+            const dataPreview = JSON.stringify(block.data ?? {}, null, 0).slice(0, 80)
             return (
-              <div key={block.id} className="px-4 py-3 bg-gray-50 border-y border-gray-100 text-xs text-gray-500">
-                [{block.type}] — {JSON.stringify(d).slice(0, 80)}
+              <div
+                key={block.id}
+                className="px-4 py-3 bg-gray-50 border-y border-gray-100 text-xs text-gray-500"
+              >
+                [{block.type}] — {dataPreview}
               </div>
             )
+          }
         }
       })}
     </div>
@@ -752,7 +894,7 @@ export default function CmsEditorPage() {
             <ArrowLeft size={16} />
           </button>
           <div>
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">{page?.title}</p>
+            <p className="text-sm font-semibold text-gray-900 dark:text:white">{page?.title}</p>
             <code className="text-xs text-gray-400">{page?.slug}</code>
           </div>
           {page?.status === 'published' && (
