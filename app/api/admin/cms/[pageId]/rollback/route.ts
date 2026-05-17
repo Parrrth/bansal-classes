@@ -13,9 +13,10 @@ import { getAdminTenantId } from '@/lib/tenantHelper'
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { pageId: string } }
+  { params }: { params: Promise<{ pageId: string }> }
 ) {
-  // Rollback requires at least content_admin
+  const { pageId } = await params
+
   const { admin, error } = await requireRole('content_admin')
   if (error || !admin) {
     return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 403 })
@@ -30,25 +31,22 @@ export async function POST(
     const tenantId = await getAdminTenantId(admin)
 
     const version = await rollbackToVersion({
-      pageId:          params.pageId,
+      pageId,
       tenantId,
       targetVersionId,
-      adminId:         admin.id,
+      adminId: admin.id,
     })
 
-    // FIX: tenant_id is required by AppendAuditLogInput — was missing before
     await appendAuditLog({
       tenant_id:      tenantId,
       actor_admin_id: admin.id,
       action_type:    'cms_rollback',
       target_type:    'cms_page',
-      target_id:      params.pageId,
+      target_id:      pageId,
       target_label:   `Rolled back to target ${targetVersionId}`,
       metadata:       { new_version_id: version.id, target_version_id: targetVersionId },
     })
 
-    // Return both the version metadata AND the blocks array so the editor
-    // can immediately call setBlocks(blocks) without an extra round-trip.
     return NextResponse.json({
       version,
       blocks: version.content_json,

@@ -11,8 +11,10 @@ import type { CmsBlock } from '@/lib/cms/blockTypes'
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { pageId: string } }
+  { params }: { params: Promise<{ pageId: string }> }
 ) {
+  const { pageId } = await params
+
   const { admin, error } = await requireRole('content_admin')
   if (error || !admin) return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 403 })
 
@@ -22,7 +24,7 @@ export async function POST(
 
     const tenantId = await getAdminTenantId(admin)
     const version = await saveDraft({
-      pageId:        params.pageId,
+      pageId,
       tenantId,
       blocks:        body.blocks,
       adminId:       admin.id,

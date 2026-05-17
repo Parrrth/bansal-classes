@@ -12,8 +12,10 @@ import type { CmsBlock } from '@/lib/cms/blockTypes'
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { pageId: string } }
+  { params }: { params: Promise<{ pageId: string }> }
 ) {
+  const { pageId } = await params
+
   const { admin, error } = await requireRole('content_admin')
   if (error || !admin) return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 403 })
 
@@ -31,7 +33,7 @@ export async function POST(
     const tenantId = await getAdminTenantId(admin)
 
     const version = await publishPage({
-      pageId:         params.pageId,
+      pageId,
       tenantId,
       blocks:         body.blocks,
       adminId:        admin.id,
@@ -41,16 +43,15 @@ export async function POST(
     })
 
     // Prune old versions asynchronously (keep last 15)
-    pruneOldVersions(params.pageId, 15).catch(console.error)
+    pruneOldVersions(pageId, 15).catch(console.error)
 
-    // FIX: tenant_id is required by AppendAuditLogInput — was missing before
     await appendAuditLog({
       tenant_id:      tenantId,
       actor_admin_id: admin.id,
       action_type:    'cms_publish',
       target_type:    'cms_page',
-      target_id:      params.pageId,
-      target_label:   `Published page ${params.pageId} (v${version.version_number})`,
+      target_id:      pageId,
+      target_label:   `Published page ${pageId} (v${version.version_number})`,
       metadata:       { version_id: version.id, change_summary: body.changeSummary },
     })
 
