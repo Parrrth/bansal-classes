@@ -1,5 +1,7 @@
-// proxy.ts — Next.js 15 route-level auth proxy
-// Called by middleware.ts (the true Next.js entry point).
+// proxy.ts — Next.js 16 route-level auth proxy
+// With Next.js 16+ the framework prefers proxy.ts as the single entry
+// point for middleware-like routing. We therefore REMOVE the root
+// middleware.ts file and keep only this proxy file.
 //
 // Route matrix:
 //   Public  (no auth needed): /, /portal, /login, /login/student,
@@ -11,13 +13,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 function url(request: NextRequest, path: string) {
   return new URL(path, request.url)
 }
-
-// ─── Main proxy ─────────────────────────────────────────────────────────────
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -28,17 +26,14 @@ export async function proxy(request: NextRequest) {
   // 2. Always-passthrough routes (no auth check needed)
   const alwaysPublic = [
     pathname === '/',
-    pathname.startsWith('/auth/'),         // Supabase OAuth/magic-link callbacks
+    pathname.startsWith('/auth/'),
     pathname === '/reset-password',
     pathname === '/maintenance',
-    pathname.startsWith('/_next/'),        // belt-and-suspenders (matcher already excludes)
+    pathname.startsWith('/_next/'),
   ]
   if (alwaysPublic.some(Boolean)) return NextResponse.next()
 
-  // 3. Build a Supabase client that refreshes the session cookie correctly.
-  //    IMPORTANT: setAll must mutate the SAME `supabaseResponse` object that
-  //    will be returned — creating a new NextResponse.next() inside setAll
-  //    would drop all previously-set cookies.
+  // 3. Supabase client with cookie refresh
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -50,11 +45,7 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          // Step A: write to the request so downstream server code can read them
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
-          // Step B: write to the EXISTING supabaseResponse (do NOT create a new one here)
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           )
@@ -63,33 +54,25 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // Always call getUser() — this is what refreshes the session
   const { data: { user } } = await supabase.auth.getUser()
 
-  // ── Classify path ──────────────────────────────────────────────────────────
-  const isPortal          = pathname === '/portal'
-  const isAdminLogin      = pathname === '/login'
-  const isStudentLogin    = pathname === '/login/student'
-  const isLoginPage       = isAdminLogin || isStudentLogin || isPortal
-  const isAdminRoute      = pathname.startsWith('/dashboard/admin') || pathname.startsWith('/admin')
-  const isStudentRoute    = pathname.startsWith('/dashboard/student')
+  const isPortal       = pathname === '/portal'
+  const isAdminLogin   = pathname === '/login'
+  const isStudentLogin = pathname === '/login/student'
+  const isLoginPage    = isAdminLogin || isStudentLogin || isPortal
+  const isAdminRoute   = pathname.startsWith('/dashboard/admin') || pathname.startsWith('/admin')
+  const isStudentRoute = pathname.startsWith('/dashboard/student')
 
-  // ── 4. Login / Portal pages ────────────────────────────────────────────────
-  // If the user is already authenticated, redirect them to the right dashboard
-  // instead of showing the login form again.
   if (isLoginPage) {
-    if (!user) return supabaseResponse // not logged in → show login
+    if (!user) return supabaseResponse
 
-    // Determine where to send them based on their role
     const { data: adminRow } = await supabase
       .from('admins')
       .select('id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
-    if (adminRow) {
-      return NextResponse.redirect(url(request, '/dashboard/admin'))
-    }
+    if (adminRow) return NextResponse.redirect(url(request, '/dashboard/admin'))
 
     const { data: studentRow } = await supabase
       .from('students')
@@ -97,22 +80,17 @@ export async function proxy(request: NextRequest) {
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
-    if (studentRow) {
-      return NextResponse.redirect(url(request, '/dashboard/student'))
-    }
+    if (studentRow) return NextResponse.redirect(url(request, '/dashboard/student'))
 
-    // Authenticated but no matching row → sign them out and show login
     await supabase.auth.signOut()
     return NextResponse.redirect(url(request, '/portal'))
   }
 
-  // ── 5. All other protected routes — must be authenticated ─────────────────
   if (!user) {
     const redirectTo = isStudentRoute ? '/portal?tab=student' : '/portal?tab=admin'
     return NextResponse.redirect(url(request, redirectTo))
   }
 
-  // ── 6. Admin route guard (/dashboard/admin/** and /admin/**) ──────────────
   if (isAdminRoute) {
     const { data: adminRow } = await supabase
       .from('admins')
@@ -121,7 +99,6 @@ export async function proxy(request: NextRequest) {
       .maybeSingle()
 
     if (!adminRow) {
-      // Authenticated but not an admin — check if they're a student
       const { data: studentRow } = await supabase
         .from('students')
         .select('id')
@@ -134,7 +111,6 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // ── 7. Student route guard (/dashboard/student/**) ────────────────────────
   if (isStudentRoute) {
     const { data: studentRow } = await supabase
       .from('students')
@@ -155,13 +131,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // ── 8. All checks passed — forward with refreshed session cookies ──────────
   return supabaseResponse
 }
 
-// ─── Matcher ────────────────────────────────────────────────────────────────
-// Run on every page route except static assets.
 export const config = {
+  // Same matcher as before; Next.js 16 will apply this to proxy.ts automatically.
   matcher: [
     '/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
