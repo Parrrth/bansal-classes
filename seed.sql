@@ -149,13 +149,14 @@ INSERT INTO public.admins (
   id, name, email, role, is_active, tenant_id, permissions
 ) VALUES
   (
-    '50000000-0000-0000-0000-000000000001',
+    '564cc7b3-18a7-40a9-b74e-3b7c72247725 
+',
     'Platform Superadmin', 'superadmin@bansalclasses.com',
     'superadmin', true, NULL,
     '{"all": true}'::jsonb
   ),
   (
-    '50000000-0000-0000-0000-000000000002',
+    'e63b7424-b837-4b5c-9a43-aff67967b618 ',
     'Vikash Bansal', 'admin@bansalclasses.com',
     'owner_admin', true, '00000000-0000-0000-0000-000000000001',
     '{"manage_students": true, "manage_fees": true, "manage_exams": true, "manage_announcements": true, "manage_cms": true, "manage_settings": true}'::jsonb
@@ -200,7 +201,7 @@ INSERT INTO public.announcements (
     '47 students from Bansal Classes qualified JEE Advanced 2025. Congratulations to all! Special felicitation ceremony on 25th June.',
     10, 'all', true, true, false,
     now() - interval '2 days', null,
-    '50000000-0000-0000-0000-000000000002'
+    'e63b7424-b837-4b5c-9a43-aff67967b618 '
   ),
   (
     '60000000-0000-0000-0000-000000000002',
@@ -208,7 +209,7 @@ INSERT INTO public.announcements (
     'Institute will remain closed on 17th June 2025 for Eid-ul-Adha. Classes will resume on 18th June as per regular schedule.',
     5, 'all', false, false, false,
     now() - interval '5 days', now() + interval '10 days',
-    '50000000-0000-0000-0000-000000000002'
+    'e63b7424-b837-4b5c-9a43-aff67967b618 '
   ),
   (
     '60000000-0000-0000-0000-000000000003',
@@ -241,7 +242,7 @@ INSERT INTO public.urgent_announcements (
     'Limited seats available for JEE Advanced 2026 batch. Enroll before 30th June to avail early bird discount.',
     'info', 'all', true, true,
     now() + interval '30 days',
-    '50000000-0000-0000-0000-000000000002'
+    'e63b7424-b837-4b5c-9a43-aff67967b618 '
   ),
   (
     '61000000-0000-0000-0000-000000000002',
@@ -249,7 +250,7 @@ INSERT INTO public.urgent_announcements (
     'Portal will be under maintenance from 11 PM to 2 AM IST. Please download study material beforehand.',
     'warning', 'students', true, true,
     now() + interval '1 day',
-    '50000000-0000-0000-0000-000000000002'
+    'e63b7424-b837-4b5c-9a43-aff67967b618 '
   ),
   (
     '61000000-0000-0000-0000-000000000003',
@@ -257,7 +258,7 @@ INSERT INTO public.urgent_announcements (
     'This banner is expired and should not be visible to anyone.',
     'critical', 'all', true, false,
     now() - interval '1 day',
-    '50000000-0000-0000-0000-000000000002'
+    'e63b7424-b837-4b5c-9a43-aff67967b618 '
   )
 ON CONFLICT DO NOTHING
 ;
@@ -274,7 +275,7 @@ INSERT INTO public.exams (
     '20000000-0000-0000-0000-000000000001',
     '2025-08-05', 180, 'Unit Test',
     'Kinematics + Newton''s Laws + Work Energy Theorem',
-    180, true, '50000000-0000-0000-0000-000000000002'
+    180, true, 'e63b7424-b837-4b5c-9a43-aff67967b618 '
   ),
   (
     '70000000-0000-0000-0000-000000000002',
@@ -282,7 +283,7 @@ INSERT INTO public.exams (
     '20000000-0000-0000-0000-000000000001',
     '2025-09-15', 300, 'Minor',
     'Full syllabus minor — all three subjects',
-    180, false, '50000000-0000-0000-0000-000000000002'
+    180, false, 'e63b7424-b837-4b5c-9a43-aff67967b618 '
   ),
   (
     '70000000-0000-0000-0000-000000000003',
@@ -290,7 +291,7 @@ INSERT INTO public.exams (
     '20000000-0000-0000-0000-000000000003',
     '2025-08-20', 720, 'Mock',
     'Full NEET pattern mock test',
-    200, true, '50000000-0000-0000-0000-000000000002'
+    200, true, 'e63b7424-b837-4b5c-9a43-aff67967b618 '
   )
 ON CONFLICT DO NOTHING
 ;
@@ -311,9 +312,9 @@ ON CONFLICT DO NOTHING
 
 -- ─── STEP 11: MARKS (only for published exams) ───────────────
 INSERT INTO public.marks (id, student_id, exam_id, subject_id, marks_obtained, is_absent, entered_by) VALUES
-  ('80000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 162, false, '50000000-0000-0000-0000-000000000002'),
-  ('80000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 147, false, '50000000-0000-0000-0000-000000000002'),
-  ('80000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 0,   true,  '50000000-0000-0000-0000-000000000002')
+  ('80000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 162, false, 'e63b7424-b837-4b5c-9a43-aff67967b618 '),
+  ('80000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 147, false, 'e63b7424-b837-4b5c-9a43-aff67967b618 '),
+  ('80000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 0,   true,  'e63b7424-b837-4b5c-9a43-aff67967b618 ')
 ON CONFLICT DO NOTHING
 ;
 
@@ -391,35 +392,37 @@ INSERT INTO public.audit_logs (
 ) VALUES
   (
     'c0000000-0000-0000-0000-000000000001',
-    '50000000-0000-0000-0000-000000000001', 'superadmin', 'admin_created',
-    'admin', '50000000-0000-0000-0000-000000000002', 'Vikash Bansal',
+    '564cc7b3-18a7-40a9-b74e-3b7c72247725 
+', 'superadmin', 'admin_created',
+    'admin', 'e63b7424-b837-4b5c-9a43-aff67967b618 ', 'Vikash Bansal',
     '{"role": "owner_admin", "email": "admin@bansalclasses.com"}'::jsonb,
     '00000000-0000-0000-0000-000000000001'
   ),
   (
     'c0000000-0000-0000-0000-000000000002',
-    '50000000-0000-0000-0000-000000000002', 'admin', 'student_created',
+    'e63b7424-b837-4b5c-9a43-aff67967b618 ', 'admin', 'student_created',
     'student', '40000000-0000-0000-0000-000000000001', 'Arjun Sharma',
     '{"student_code": "BC2526001", "batch": "JEE-A (Pinnacle)"}'::jsonb,
     '00000000-0000-0000-0000-000000000001'
   ),
   (
     'c0000000-0000-0000-0000-000000000003',
-    '50000000-0000-0000-0000-000000000002', 'admin', 'banner_published',
+    'e63b7424-b837-4b5c-9a43-aff67967b618 ', 'admin', 'banner_published',
     'urgent_announcement', '61000000-0000-0000-0000-000000000001', 'Admissions Open banner',
     '{"severity": "info", "target": "all"}'::jsonb,
     '00000000-0000-0000-0000-000000000001'
   ),
   (
     'c0000000-0000-0000-0000-000000000004',
-    '50000000-0000-0000-0000-000000000001', 'superadmin', 'admin_suspended',
+    '564cc7b3-18a7-40a9-b74e-3b7c72247725 
+', 'superadmin', 'admin_suspended',
     'admin', '50000000-0000-0000-0000-000000000006', 'Suspended Admin',
     '{"reason": "Inactivity for 60+ days"}'::jsonb,
     '00000000-0000-0000-0000-000000000001'
   ),
   (
     'c0000000-0000-0000-0000-000000000005',
-    '50000000-0000-0000-0000-000000000002', 'admin', 'branding_updated',
+    'e63b7424-b837-4b5c-9a43-aff67967b618 ', 'admin', 'branding_updated',
     'tenant_settings', '00000000-0000-0000-0000-000000000001', 'Bansal Classes branding',
     '{"field": "primary_color", "old": "#000000", "new": "#01696f"}'::jsonb,
     '00000000-0000-0000-0000-000000000001'
