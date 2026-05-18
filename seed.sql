@@ -46,7 +46,8 @@ INSERT INTO public.tenant_settings (
   'Top coaching institute in Kota for JEE Advanced, JEE Main and NEET. Enroll now.',
   'DD/MM/YYYY', 'INR', '₹',
   'students-only', false
-) ON CONFLICT (id) DO NOTHING;
+) ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 2: SUBJECTS ────────────────────────────────────────
@@ -56,7 +57,8 @@ INSERT INTO public.subjects (id, name, code, is_active, description) VALUES
   ('10000000-0000-0000-0000-000000000003', 'Mathematics',  'MAT', true, 'Calculus, Algebra, Coordinate Geometry, P&C'),
   ('10000000-0000-0000-0000-000000000004', 'Biology',     'BIO', true, 'Botany, Zoology — for NEET track'),
   ('10000000-0000-0000-0000-000000000005', 'English',     'ENG', false, 'Communication skills — currently inactive')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 3: BATCHES ─────────────────────────────────────────
@@ -67,7 +69,8 @@ INSERT INTO public.batches (id, name, academic_year, description, capacity, is_a
   ('20000000-0000-0000-0000-000000000004', 'Foundation XI',     '2025-26', 'Class XI foundation batch',             50, true,  'Physics, Chemistry, Mathematics'),
   ('20000000-0000-0000-0000-000000000005', 'Dropper Special',   '2025-26', 'Repeat year intensive batch',           40, true,  'Physics, Chemistry, Mathematics'),
   ('20000000-0000-0000-0000-000000000006', 'ARCHIVE-2024',      '2024-25', 'Previous year archived batch',          70, false, 'Physics, Chemistry, Mathematics')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 4: GUARDIANS ───────────────────────────────────────
@@ -77,7 +80,8 @@ INSERT INTO public.guardians (id, full_name, phone_whatsapp, email, relation) VA
   ('30000000-0000-0000-0000-000000000003', 'Anil Gupta',          '+91-9876543212', NULL,                     'Father'),
   ('30000000-0000-0000-0000-000000000004', 'Priya Mehta',         '+91-9876543213', 'priya.mehta@gmail.com',  'Mother'),
   ('30000000-0000-0000-0000-000000000005', 'Vikram Singh',        '+91-9876543214', NULL,                     'Father')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 5: STUDENTS (auth_user_id left NULL — fill after creating auth users) ──
@@ -136,7 +140,8 @@ INSERT INTO public.students (
     'NE-002', '2008-01-30', '+91-9988776660', 'Female', 'Kochi, Kerala',
     false, false, 'INACTIVE'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 6: ADMINS (auth_user_id left NULL — fill after creating auth users) ────
@@ -179,7 +184,8 @@ INSERT INTO public.admins (
     'content_admin', false, '00000000-0000-0000-0000-000000000001',
     '{}'::jsonb
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 7: ANNOUNCEMENTS ───────────────────────────────────
@@ -220,7 +226,8 @@ INSERT INTO public.announcements (
     now() + interval '7 days', null,
     '50000000-0000-0000-0000-000000000003'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 8: URGENT ANNOUNCEMENTS ────────────────────────────
@@ -252,7 +259,8 @@ INSERT INTO public.urgent_announcements (
     now() - interval '1 day',
     '50000000-0000-0000-0000-000000000002'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 9: EXAMS ───────────────────────────────────────────
@@ -284,7 +292,8 @@ INSERT INTO public.exams (
     'Full NEET pattern mock test',
     200, true, '50000000-0000-0000-0000-000000000002'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 10: EXAM_SUBJECTS ──────────────────────────────────
@@ -296,7 +305,8 @@ INSERT INTO public.exam_subjects (id, exam_id, subject_id, max_marks) VALUES
   ('71000000-0000-0000-0000-000000000005', '70000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', 180),
   ('71000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000002', 180),
   ('71000000-0000-0000-0000-000000000007', '70000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004', 360)
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 11: MARKS (only for published exams) ───────────────
@@ -304,7 +314,8 @@ INSERT INTO public.marks (id, student_id, exam_id, subject_id, marks_obtained, i
   ('80000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 162, false, '50000000-0000-0000-0000-000000000002'),
   ('80000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 147, false, '50000000-0000-0000-0000-000000000002'),
   ('80000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 0,   true,  '50000000-0000-0000-0000-000000000002')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 12: ATTENDANCE (last 7 days for students 1 & 2) ─────
@@ -343,7 +354,8 @@ INSERT INTO public.fee_installments (
   ('90000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000002', 2, 'Q1 Tuition Fee',   '2025-07-15', 25000, 'UNPAID', 'REQUESTED'),
   ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000003', 1, 'Registration Fee', '2025-07-01', 5000,  'PAID',   'NONE'),
   ('90000000-0000-0000-0000-000000000008', '40000000-0000-0000-0000-000000000003', 2, 'Q1 Tuition Fee',   '2025-07-15', 25000, 'UNPAID', 'NONE')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 14: TIMETABLE ──────────────────────────────────────
@@ -358,7 +370,8 @@ INSERT INTO public.timetables (id, batch_id, day_of_week, start_time, end_time, 
   ('a0000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000002', 'Wed', '10:00', '12:00', 'Chemistry',   'Mr. S. Agarwal',     'Room 202', true),
   ('a0000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000003', 'Mon', '08:00', '10:00', 'Biology',     'Dr. S. Patel',       'Room 301', true),
   ('a0000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000003', 'Thu', '08:00', '10:00', 'Physics',     'Mr. V. K. Sharma',   'Room 101', true)
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 15: RESOURCE FOLDERS ───────────────────────────────
@@ -367,7 +380,8 @@ INSERT INTO public.resource_folders (id, name, type, batch_id) VALUES
   ('b0000000-0000-0000-0000-000000000002', 'JEE-A Physics Notes',   'batch',   '20000000-0000-0000-0000-000000000001'),
   ('b0000000-0000-0000-0000-000000000003', 'JEE-A Chemistry Notes', 'batch',   '20000000-0000-0000-0000-000000000001'),
   ('b0000000-0000-0000-0000-000000000004', 'NEET Biology Notes',    'batch',   '20000000-0000-0000-0000-000000000003')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 16: AUDIT LOGS (sample history) ────────────────────
@@ -410,7 +424,8 @@ INSERT INTO public.audit_logs (
     '{"field": "primary_color", "old": "#000000", "new": "#01696f"}'::jsonb,
     '00000000-0000-0000-0000-000000000001'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 17: GRIEVANCES ─────────────────────────────────────
@@ -429,7 +444,8 @@ INSERT INTO public.grievances (id, student_id, category, subject, description, s
     'I paid Q2 fee via NEFT on 14th June but portal still shows UNPAID.',
     'in_review'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING
+;
 
 
 -- ─── STEP 18: LINK AUTH USERS ────────────────────────────────
