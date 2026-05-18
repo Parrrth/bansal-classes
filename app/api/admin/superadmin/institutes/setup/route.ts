@@ -75,8 +75,6 @@ export async function POST(request: NextRequest) {
     )
 
     // ── 1. Upsert tenant_settings (single-row; id=1 convention) ─────────────
-    // We use UPDATE on the first row rather than INSERT to avoid duplicates.
-    // If the table is empty (brand-new deployment), insert first.
     const { data: existingRow } = await svc
       .from('tenant_settings')
       .select('id')
@@ -112,7 +110,7 @@ export async function POST(request: NextRequest) {
       maintenance_mode:      false,
       timezone:              'Asia/Kolkata',
       fee_currency:          'INR',
-      fee_currency_symbol:   '₹',
+      fee_currency_symbol:   '\u20b9',
       working_days:          ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       updated_at:            new Date().toISOString(),
     }
@@ -148,7 +146,6 @@ export async function POST(request: NextRequest) {
         description: 'Default batch created during institute setup.',
         is_active:   true,
       })
-      // Non-fatal: if batches insert fails (e.g. schema mismatch) we still return success
     }
 
     // ── 3. Create welcome announcement if none exists ────────────────────────
@@ -169,10 +166,10 @@ export async function POST(request: NextRequest) {
     await appendAuditLog({
       tenant_id:      caller.tenant_id,
       actor_admin_id: caller.id,
-      actor_type:     'admin',
+      actor_type:     'superadmin',
       action_type:    'institute_setup',
       target_type:    'tenant_settings',
-      target_id:      null,
+      // target_id omitted — tenant_settings is a single-row table with no meaningful ID to track
       metadata:       {
         name: name.trim(),
         slug: slug.trim(),

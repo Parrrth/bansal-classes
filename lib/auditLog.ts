@@ -29,6 +29,7 @@ export type AuditActionType =
   | 'permissions_changed'
   | 'role_changed'
   | 'branding_updated'        // Step 11 — settings page saves
+  | 'institute_setup'         // Phase A — new institute wizard
 
 export type AuditActorType = 'admin' | 'superadmin' | 'system'
 

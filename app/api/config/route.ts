@@ -39,13 +39,6 @@ const SAFE_FIELDS = [
   'onboarding_completed', 'onboarding_step',
   // System
   'maintenance_mode', 'maintenance_message',
-  // New fields from migration
-  'seo_title', 'seo_description', 'og_image_url',
-  'social_links', 'feature_flags',
-  'contact_phone', 'contact_email',
-  'accent_color', 'text_color', 'background_color',
-  'date_format',
-  'onboarding_completed', 'onboarding_step',
 ] as const
 
 export async function GET() {
@@ -68,10 +61,18 @@ export async function GET() {
         favicon_url: null,
         tagline: null,
         about_text: null,
-        address: null, phone: null, email: null, website: null, footer_text: null,
-        instagram_url: null, youtube_url: null, facebook_url: null, whatsapp_number: null,
+        address: null,
+        phone: null,
+        email: null,
+        website: null,
+        footer_text: null,
+        instagram_url: null,
+        youtube_url: null,
+        facebook_url: null,
+        whatsapp_number: null,
         social_links: null,
-        contact_phone: null, contact_email: null,
+        contact_phone: null,
+        contact_email: null,
         primary_color: '#01696f',
         secondary_color: '#059669',
         accent_color: null,
@@ -96,7 +97,7 @@ export async function GET() {
         testimonials_json: [],
         academic_year: null,
         timezone: 'Asia/Kolkata',
-        working_days: ['Mon','Tue','Wed','Thu','Fri','Sat'],
+        working_days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
         fee_currency: 'INR',
         fee_currency_symbol: '\u20b9',
         allow_student_self_register: false,
@@ -112,20 +113,6 @@ export async function GET() {
         onboarding_step: 0,
         maintenance_mode: false,
         maintenance_message: null,
-        // New fields
-        seo_title: null,
-        seo_description: null,
-        og_image_url: null,
-        social_links: null,
-        feature_flags: null,
-        contact_phone: null,
-        contact_email: null,
-        accent_color: null,
-        text_color: null,
-        background_color: null,
-        date_format: 'DD/MM/YYYY',
-        onboarding_completed: false,
-        onboarding_step: 0,
       })
     }
 
