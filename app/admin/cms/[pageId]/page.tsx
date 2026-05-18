@@ -397,7 +397,7 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
   }
   return (
     <div className="text-sm font-sans text-gray-800">
-      {visibleBlocks.map(block => {
+      {visibleBlocks.map((block: CmsBlock) => {
         switch (block.type) {
 
           case 'hero': {
@@ -677,13 +677,16 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
           }
 
           default: {
-            const dataPreview = JSON.stringify(block.data ?? {}, null, 0).slice(0, 80)
+            // block is typed as `never` here because the switch is exhaustive over CmsBlock.
+            // We cast to a plain object to safely read runtime properties for the fallback UI.
+            const b = block as { id: string; type: string; data?: Record<string, unknown> }
+            const dataPreview = JSON.stringify(b.data ?? {}, null, 0).slice(0, 80)
             return (
               <div
-                key={block.id}
+                key={b.id}
                 className="px-4 py-3 bg-gray-50 border-y border-gray-100 text-xs text-gray-500"
               >
-                [{block.type}] — {dataPreview}
+                [{b.type}] — {dataPreview}
               </div>
             )
           }
@@ -874,7 +877,7 @@ export default function CmsEditorPage() {
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col bg-gray-50 dark:bg-gray-950">
 
-      {/* ── Top Bar ───────────────────────────────────────────────────────── */}
+      {/* ── Top Bar ───────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-5 py-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
         {/* Left */}
         <div className="flex items-center gap-3">
@@ -883,7 +886,6 @@ export default function CmsEditorPage() {
             <ArrowLeft size={16} />
           </button>
           <div>
-            {/* FIX: was dark:text:white (colon typo) → now dark:text-white */}
             <p className="text-sm font-semibold text-gray-900 dark:text-white">{page?.title}</p>
             <code className="text-xs text-gray-400">{page?.slug}</code>
           </div>
@@ -960,7 +962,7 @@ export default function CmsEditorPage() {
         </div>
       </div>
 
-      {/* ── Split pane ─────────────────────────────────────────────────────── */}
+      {/* ── Split pane ───────────────────────────────────────────────── */}
       <div className="flex-1 flex overflow-hidden">
 
         {/* Left: Block Editor */}

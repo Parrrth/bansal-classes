@@ -46,7 +46,7 @@ export default function ExamsContent() {
       // Supabase's inferred type for nested joins (exam_subjects → subjects) doesn't
       // perfectly match our hand-written Exam type, so we use `unknown` as an
       // intermediate step. The runtime shape is correct per the DB schema.
-      setExams((data ?? []) as unknown as Exam[])
+      setExams((data as unknown as Exam[]) ?? [])
       setUpcoming(Array.isArray(upcomingData) ? upcomingData : [])
       setLoading(false)
     })
