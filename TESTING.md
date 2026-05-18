@@ -1,34 +1,53 @@
 # TESTING.md — Bansal Classes Platform QA Playbook (v2)
 
-> **Purpose:** End-to-end QA pass before commercial sale: validate architecture, RLS, RBAC, and all UX workflows.  
-> **Scope:** Auth, dashboards, APIs, database, CMS, urgent communication, and security edge cases.
+> **Purpose:** End-to-end QA pass before commercial deployment. Validates architecture, RLS, RBAC, and all UX workflows.
+> **Password for all test accounts:** `TestPass123!`
+> **Scope:** Auth, Dashboards, APIs, Database, CMS, Urgent Banners, Security, Performance.
 
 ---
 
-## 1. Global Pre‑Test Setup
+## Step 0 — Fix Before Running Seed
 
-### 1.1 Objective
+> The `seed.sql` uses `ON CONFLICT (id) DO NOTHING` which does NOT protect against unique constraints on other columns (e.g. `subjects_code_key` on `code`). Before running seed, change every occurrence of:
+> ```sql
+> ON CONFLICT (id) DO NOTHING
+> ```
+> to:
+> ```sql
+> ON CONFLICT DO NOTHING
+> ```
+
+---
+
+## Step 1 — Global Pre-Test Setup
+
+### Objective
 Ensure environment, schema, and seed data are in a known-good state before any module tests.
 
-### 1.2 Pre‑requisites
-- Supabase project with all migrations applied (including RBAC, CMS, urgent announcements, indexes).
-- Local `.env` or Vercel env set with correct Supabase URL/keys.
-- `seed.sql` executed successfully in Supabase SQL editor with no errors (see root of repo).
-- All test auth users created in **Supabase → Auth → Users** with password `TestPass123!`.
-- `auth_user_id` linked in `admins` and `students` using the UPDATE snippets at bottom of `seed.sql`.
+### Pre-requisites
+- Supabase project accessible with service role key.
+- Local `.env` set with correct `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- All migrations applied (see list below).
+- `seed.sql` executed with `ON CONFLICT DO NOTHING` fix applied.
+- All 9 test auth users created in Supabase Dashboard → Auth → Users.
+- `auth_user_id` linked via the UPDATE snippets at bottom of `seed.sql`.
 
-### 1.3 Steps
+### Migrations — Apply in Order
+| File | Purpose |
+|------|---------|
+| `seed_tenant_settings.sql` | Base tenant settings schema |
+| `add_settings_columns.sql` | Extended settings columns |
+| `cms_rls_and_seed.sql` | CMS pages, versions, RLS |
+| `20260514_step9_rbac_admin_role_tracking.sql` | RBAC + role tracking |
+| `20260518_phase_b_indexes.sql` | Performance indexes |
+| `20260518_step12_urgent_announcements_rls.sql` | Urgent banner RLS |
 
-1. Run all migrations:
-   - Confirm `supabase/migrations/*` all succeed, especially:
-     - `seed_tenant_settings.sql`
-     - `add_settings_columns.sql`
-     - `cms_rls_and_seed.sql`
-     - `20260514_step9_rbac_admin_role_tracking.sql`
-     - `20260518_phase_b_indexes.sql`
-     - `20260518_step12_urgent_announcements_rls.sql`
-2. Execute `seed.sql` in Supabase SQL editor.
-3. Create the following users in **Auth → Users**, password `TestPass123!`:
+### Steps
+
+1. Run all migrations in Supabase SQL editor (in the order above). Confirm 0 errors.
+2. Fix `ON CONFLICT` clauses in `seed.sql` (see Step 0 above).
+3. Run `seed.sql` in Supabase SQL editor. Confirm 0 errors.
+4. In Supabase → Auth → Users, create these accounts with password `TestPass123!`:
    - `superadmin@bansalclasses.com`
    - `admin@bansalclasses.com`
    - `content@bansalclasses.com`
@@ -38,478 +57,580 @@ Ensure environment, schema, and seed data are in a known-good state before any m
    - `priya.verma@student.bansalclasses.com`
    - `rohit.gupta@student.bansalclasses.com`
    - `kavya.nair@student.bansalclasses.com`
-4. Copy their UUIDs and run the commented UPDATEs in `seed.sql` to populate `auth_user_id`.
-5. Run `npx tsc --noEmit` locally.
-6. Ensure Vercel build is green and deployment URL (e.g. `https://bansal-classes-beta.vercel.app`) is live.
+5. Copy each user's UUID and run the commented UPDATE statements at the bottom of `seed.sql`.
+6. Run `npx tsc --noEmit` locally. Fix any TypeScript errors.
+7. Run `npm run build` locally or confirm Vercel deployment is green.
 
-### 1.4 Expected vs Actual
+### Expected vs Actual
 
 | Check | Expected | Actual |
-| --- | --- | --- |
-| Migrations status | All migrations applied, no errors |  |
-| `seed.sql` execution | 0 errors, all inserts ok |  |
-| Auth users count | All 9 test users present |  |
-| `auth_user_id` linkage | All admins/students mapped |  |
-| `tsc --noEmit` | 0 TypeScript errors |  |
-| Vercel deployment | Live, no build errors |  |
+|-------|----------|--------|
+| All migrations | Applied, 0 errors | |
+| `seed.sql` run | 0 errors, all rows inserted | |
+| Re-run `seed.sql` | Still 0 errors (idempotent) | |
+| Auth users created | 9 users present in Auth panel | |
+| `auth_user_id` linked | All admins + students mapped | |
+| `npx tsc --noEmit` | 0 TypeScript errors | |
+| `npm run build` | Build succeeds | |
 
-### 1.5 Edge Cases
-- Re-run `seed.sql` to confirm idempotency.
-- Delete and re-create one of the auth users, then re-link `auth_user_id` to ensure linkage scripts work.
+### Edge Cases
+- Re-run `seed.sql` a second time — must produce 0 errors (idempotency check).
+- Delete one auth user and recreate — confirm `auth_user_id` re-link works correctly.
 
 ---
 
-## 2. Credentials Matrix (Reference)
+## Step 2 — Credentials & Role Matrix (Reference)
 
 | Role | Email | Password | Expected Landing Page |
-|---|---|---|---|
+|------|-------|----------|-----------------------|
 | Superadmin | `superadmin@bansalclasses.com` | `TestPass123!` | `/admin/superadmin` |
 | Owner Admin | `admin@bansalclasses.com` | `TestPass123!` | `/admin/dashboard` |
-| Content Admin | `content@bansalclasses.com` | `TestPass123!` | `/admin/dashboard` (CMS/announcements only) |
+| Content Admin | `content@bansalclasses.com` | `TestPass123!` | `/admin/dashboard` (CMS/announcements) |
 | Ops Admin | `ops@bansalclasses.com` | `TestPass123!` | `/admin/dashboard` (students/fees/attendance) |
-| Read-Only Admin | `readonly@bansalclasses.com` | `TestPass123!` | `/admin/dashboard` (view-only) |
-| Student (Arjun) | `arjun.sharma@student.bansalclasses.com` | `TestPass123!` | `/student/dashboard` |
-| Student (Priya) | `priya.verma@student.bansalclasses.com` | `TestPass123!` | `/student/dashboard` |
-| Student (Rohit) | `rohit.gupta@student.bansalclasses.com` | `TestPass123!` | `/student/dashboard` |
-| Inactive Student | `kavya.nair@student.bansalclasses.com` | `TestPass123!` | Blocked / inactive screen |
+| Read-Only Admin | `readonly@bansalclasses.com` | `TestPass123!` | `/admin/dashboard` (view only) |
 | Suspended Admin | `suspended@bansalclasses.com` | `TestPass123!` | Blocked at login |
+| Student – Arjun | `arjun.sharma@student.bansalclasses.com` | `TestPass123!` | `/student/dashboard` |
+| Student – Priya | `priya.verma@student.bansalclasses.com` | `TestPass123!` | `/student/dashboard` |
+| Student – Rohit | `rohit.gupta@student.bansalclasses.com` | `TestPass123!` | `/student/dashboard` |
+| Student – Kavya (Inactive) | `kavya.nair@student.bansalclasses.com` | `TestPass123!` | Blocked / inactive screen |
 
 ---
 
-## 3. Public Landing & Urgent Communication
+## Step 3 — Public Landing Page & Urgent Banners
 
-### 3.1 Objective
-Validate that the public homepage renders tenant branding, standard announcements, and urgent banners correctly, respecting expiry and dismissal.
+### Objective
+Validate that the homepage renders tenant branding correctly and urgent banners respect `is_active`, `expires_at`, and dismissal behaviour.
 
-### 3.2 Pre‑requisites
-- `tenant_settings` seeded with Bansal Classes branding.
-- `announcements` and `urgent_announcements` rows present from `seed.sql`.
+### Pre-requisites
+- `tenant_settings`, `announcements`, `urgent_announcements` seeded.
 - `urgent_announcements` RLS migration applied.
+- Open browser in **incognito** (anonymous user).
 
-### 3.3 Steps
+### Steps
 
-1. Navigate to `/` (public root) as an anonymous user.
-2. Verify:
-   - Branding (name, tagline, colors, contact details) match `tenant_settings`.
-   - Marquee text is visible if `marquee_enabled = true`.
-3. Check urgent banners:
-   - Info banner: “Admissions Open — JEE 2026 Batch”.
-   - Warning banner: “System Maintenance Tonight”.
-   - Ensure expired banner (“EXPIRED: Old Notice”) is not shown.
-4. Click the dismiss (×) on one banner:
-   - Confirm it hides without layout break.
-5. Resize viewport to ~375px wide:
-   - Ensure banner wraps correctly and does not overlap nav.
-6. Toggle between logged-out and logged-in (student/admin):
-   - Verify the same `is_active` and non‑expired urgent banners appear; any target‑specific behavior is consistent with product spec (e.g., `target = 'students'` visible only when logged in as student).
+1. Navigate to `/` in incognito.
+2. Verify branding:
+   - Institute name: **Bansal Classes**
+   - Tagline: **Excellence in Education Since 1991**
+   - Primary colour: `#01696f`
+   - Footer: `© 2026 Bansal Classes. All rights reserved.`
+3. Check marquee:
+   - Seeded marquee text scrolling across top (`marquee_enabled = true`).
+4. Check urgent banners:
+   - ✅ Info banner: "Admissions Open — JEE 2026 Batch" (severity = info)
+   - ✅ Warning banner: "System Maintenance Tonight" (severity = warning)
+   - ❌ Expired banner ("EXPIRED: Old Notice") must NOT appear
+5. Click dismiss (✕) on the info banner:
+   - Banner disappears without layout shift.
+   - Other banner remains visible.
+6. Resize to 375px (iPhone SE):
+   - Banner, hero, and nav readable — no horizontal scroll.
+7. Login as student (Arjun), return to `/`:
+   - Same active banners still visible.
+8. Login as admin, return to `/`:
+   - Same active banners visible (target filtering is UI responsibility).
 
-### 3.4 Expected vs Actual
+### Expected vs Actual
 
 | Scenario | Expected | Actual |
-| --- | --- | --- |
-| Branding visible | Tenant name, hero title, tagline, footer match DB |  |
-| Marquee | Seeded marquee text scrolling |  |
-| Info banner | Visible, correct text, severity style “info” |  |
-| Warning banner | Visible, correct text, severity style “warning” |  |
-| Expired banner | Not rendered at all |  |
-| Dismiss | Banner disappears, page layout intact |  |
-| Mobile layout | Banner and hero content readable at 375px |  |
-| Target behaviour | `target` filtering works as intended |  |
+|----------|----------|--------|
+| Branding | Matches `tenant_settings` exactly | |
+| Marquee | Seeded text scrolling | |
+| Info banner | Visible, correct text + info style | |
+| Warning banner | Visible, correct text + warning style | |
+| Expired banner | Not rendered at all | |
+| Dismiss | Banner gone, no layout break | |
+| Mobile 375px | No overflow, readable | |
 
-### 3.5 Edge Cases
-- Mark all urgent banners inactive in admin → homepage should show no banner and no empty gaps.
-- Create a new urgent banner with `is_dismissible = false` → ensure no dismiss icon appears and layout still okay.
-- Set `maintenance_mode = true` in `tenant_settings` → verify that public routes redirect or show maintenance page (if implemented).
+### Edge Cases
+- In admin panel, deactivate all urgent banners → homepage shows no banner, no empty gap.
+- Create a new banner with `is_dismissible = false` → no dismiss icon rendered.
+- Set `maintenance_mode = true` in `tenant_settings` → verify maintenance behaviour (redirect or overlay).
 
 ---
 
-## 4. Auth & RBAC
+## Step 4 — Authentication & RBAC
 
-### 4.1 Objective
-Confirm that authentication and role-based navigation/authorization are correct for all user types.
+### Objective
+Confirm login, session handling, and role-based access control for all user types.
 
-### 4.2 Pre‑requisites
-- All auth users seeded and linked to `admins`/`students`.
-- `/portal`, `/login`, and `/reset-password` routes deployed.
+### Pre-requisites
+- All auth users created and linked.
+- `/portal`, `/login`, `/reset-password` routes deployed.
 
-### 4.3 Steps — Login via `/portal`
+### Steps — Login
 
 1. Go to `/portal`.
 2. Verify two tabs: **Student** and **Admin**.
-3. Under Student:
-   1. Attempt login with invalid credentials (random email).
-   2. Attempt login with `arjun.sharma@...` + wrong password.
-   3. Login with correct Arjun credentials.
-4. Under Admin:
-   1. Login with `admin@bansalclasses.com`.
-   2. Logout and login with `suspended@bansalclasses.com`.
-   3. Login with `readonly@bansalclasses.com`.
+3. Student tab:
+   1. Enter random email + any password → error toast, no redirect.
+   2. Enter Arjun's email + wrong password → error, no redirect.
+   3. Enter Arjun's email + `TestPass123!` → redirect to `/student/dashboard`.
+4. Logout. Admin tab:
+   1. Login as `admin@bansalclasses.com` → `/admin/dashboard`.
+   2. Logout. Login as `suspended@bansalclasses.com` → blocked (error or suspended screen).
+   3. Logout. Login as `readonly@bansalclasses.com` → `/admin/dashboard`, view-only.
 
-### 4.4 Expected vs Actual (Auth Flow)
+### Steps — RBAC Route Access
+
+Test each route by logging in as the given user and navigating directly.
+
+| Route | Logged In As | Expected | Actual |
+|-------|-------------|----------|--------|
+| `/admin/announcements` | Content Admin | Full CRUD access | |
+| `/admin/cms` | Content Admin | Full CRUD access | |
+| `/admin/students` | Content Admin | Access denied / redirect | |
+| `/admin/fees` | Content Admin | Access denied / redirect | |
+| `/admin/students` | Ops Admin | Full access | |
+| `/admin/fees` | Ops Admin | Full access | |
+| `/admin/settings` | Ops Admin | Access denied | |
+| `/admin/settings` | Owner Admin | Full access | |
+| `/admin/superadmin` | Owner Admin | Access denied | |
+| Any admin route | Student (Arjun) | Redirect to student dashboard | |
+| Any admin route | Suspended Admin | Blocked at login | |
+
+### Expected vs Actual (Auth)
 
 | Test | Expected | Actual |
-| --- | --- | --- |
-| Invalid student credentials | Error message/toast, no navigation |  |
-| Arjun valid login | Redirect to `/student/dashboard` |  |
-| Admin valid login (`admin@`) | Redirect to `/admin/dashboard` |  |
-| Suspended admin login | Blocked: error or dedicated “suspended” screen |  |
-| Read-only admin login | `/admin/dashboard` with view-only UI |  |
+|------|----------|--------|
+| Invalid credentials | Error message, no navigation | |
+| Valid student login | Redirect to `/student/dashboard` | |
+| Valid admin login | Redirect to `/admin/dashboard` | |
+| Suspended admin | Blocked, clear message | |
+| Inactive student (Kavya) | Blocked, "account inactive" message | |
 
-### 4.5 RBAC Route Access Matrix
-
-Test each route as indicated:
-
-| Route | User | Expected | Actual |
-| --- | --- | --- | --- |
-| `/admin/students` | Content Admin | Access denied / redirect |  |
-| `/admin/fees` | Content Admin | Access denied / redirect |  |
-| `/admin/announcements` | Content Admin | Full CRUD |  |
-| `/admin/cms` | Content Admin | Full CRUD |  |
-| `/admin/students` | Ops Admin | Full access |  |
-| `/admin/fees` | Ops Admin | Full access |  |
-| `/admin/settings` | Ops Admin | Access denied |  |
-| `/admin/settings` | Owner Admin | Full access |  |
-| `/admin/superadmin` | Owner Admin | Access denied |  |
-| Any route | Suspended Admin | Blocked at login |  |
-
-### 4.6 Edge Cases
-- Attempt to manually navigate to an admin route as a student (type URL in browser) → should redirect to appropriate “not authorized” or dashboard.
-- Open `/reset-password` flow:
-  - For known email, token-based reset works.
-  - For suspended / inactive user, either block or follow your product policy.
+### Edge Cases
+- Manually type `/admin/students` in browser while logged in as student → must redirect, not render.
+- `/reset-password` flow: valid email → receives link → resets → can login with new password.
+- Try `/reset-password` for suspended admin — follow your product policy.
 
 ---
 
-## 5. Student Dashboard Module
+## Step 5 — Student Dashboard
 
-### 5.1 Objective
-Verify that student dashboards show correct personalized data (profile, attendance, exams, fees, timetable, announcements, grievances) and enforce RLS.
+### Objective
+Verify each section of the student dashboard shows correct personalised data and enforces RLS.
 
-### 5.2 Pre‑requisites
-- Seeded `students`, `attendance`, `exams`, `exam_subjects`, `marks`, `fee_installments`, `timetables`, `announcements`, `grievances`.  
-- Student logins functioning.
+### Pre-requisites
+- Seeded: `students`, `attendance`, `exams`, `exam_subjects`, `marks`, `fee_installments`, `timetables`, `announcements`, `grievances`.
 
-### 5.3 Steps — Logged in as Arjun
+### Steps (logged in as Arjun)
 
-1. Login as `arjun.sharma@student.bansalclasses.com` from `/portal`.
-2. On `/student/dashboard`, verify header:
-   - Name: “Arjun Sharma”.
-   - Batch: “JEE-A (Pinnacle)”.
-   - Code: “BC2526001”.
-3. Attendance tab:
-   - See ~7 days of entries.
-   - For Arjun: present both morning and afternoon for each seeded date.
-4. Exams & marks tab:
-   - Unit Test 1 result visible with 162/180.
-   - Minor Test 1 not shown (results not published).
-   - Verify absent mark for Rohit appears as “AB” or equivalent when you impersonate/login as Rohit.
-5. Fees tab:
-   - Show 4 installments for Arjun:
-     - #1: PAID
-     - #2: PAID
-     - #3: UNPAID
-     - #4: UNPAID
-   - Payment request action visible only for UNPAID rows.
-6. Timetable tab:
-   - JEE-A timetable showing Monday/Tuesday/Wednesday slots with correct subjects and faculty.
-7. Announcements tab:
-   - Show published announcements (Results, Holiday, Fee Reminder).
-   - Pinned announcements appear at top.
-   - Draft announcement not visible.
-8. Grievances tab:
-   - Arjun sees his own grievance about attendance.
-   - Does not see Priya’s fee grievance.
+1. Login as `arjun.sharma@student.bansalclasses.com`.
+2. **Header:** Verify name "Arjun Sharma", batch "JEE-A (Pinnacle)", code "BC2526001".
+3. **Attendance tab:**
+   - Shows 7 days of attendance.
+   - Arjun: "present" for both morning and afternoon on all seeded dates.
+4. **Exams & Marks tab:**
+   - Unit Test 1 result: **162/180** visible.
+   - Minor Test 1: **not shown** (results_published = false).
+5. **Fees tab:**
+   - 4 installments: #1 PAID, #2 PAID, #3 UNPAID, #4 UNPAID.
+   - "Request Payment" action visible only for UNPAID rows.
+6. **Timetable tab:**
+   - JEE-A slots: Mon/Tue/Wed with correct subjects and faculty names.
+7. **Announcements tab:**
+   - 3 published announcements visible.
+   - Pinned announcement at top.
+   - Draft announcement ("DRAFT: New Batch Schedule") NOT visible.
+8. **Grievances tab:**
+   - Only Arjun's attendance grievance visible (not Priya's fee grievance).
 
-### 5.4 Expected vs Actual
+### Steps (logged in as Priya)
+
+1. Login as `priya.verma@student.bansalclasses.com`.
+2. Attendance: Wednesday attendance shows **absent** (seeded pattern).
+3. Fees: Q1 installment shows `UNPAID` + `REQUESTED` status.
+4. Grievances: only Priya's fee grievance visible.
+
+### Expected vs Actual
 
 | Area | Expected | Actual |
-| --- | --- | --- |
-| Header | Name, code, batch correct |  |
-| Attendance list | 7 days, mostly "present" |  |
-| Priya’s Wednesday absences | Visible only in her dashboard |  |
-| Arjun Unit Test marks | 162/180 visible, correct exam name |  |
-| Minor Test | Not shown |  |
-| Fees | 2 PAID, 2 UNPAID for Arjun; Q1 REQUESTED for Priya |  |
-| Timetable | Correct subjects/faculty per day |  |
-| Announcements | No drafts, pinned at top |  |
-| Grievances RLS | Only own grievances visible |  |
+|------|----------|--------|
+| Header | Correct name/code/batch | |
+| Arjun attendance | 7 days, all present | |
+| Priya Wednesday absence | Visible in her dashboard only | |
+| Unit Test 1 marks (Arjun) | 162/180 | |
+| Minor Test 1 | Not shown | |
+| Fees (Arjun) | 2 PAID, 2 UNPAID | |
+| Fees (Priya) | Q1 REQUESTED | |
+| Timetable | Correct slots/faculty | |
+| Announcements | No drafts, pinned at top | |
+| Grievances RLS | Only own grievances | |
 
-### 5.5 Edge Cases
-- Login as Dev (no attendance, no marks) → verify empty states for attendance/exams.
-- Login as Kavya (INACTIVE) → verify that dashboard is blocked and an “Account inactive” message is shown.
-- Reduce connection speed (DevTools) to check skeleton loaders for dashboard sections.
+### Edge Cases
+- Login as **Dev Singh** (no attendance, no marks) → verify empty states for both sections.
+- Login as **Kavya** (INACTIVE) → blocked, "Account inactive" message, no dashboard access.
+- Slow network (DevTools throttle to Slow 3G) → skeleton loaders appear for each section.
 
 ---
 
-## 6. Admin Dashboard Module
+## Step 6 — Admin Dashboard
 
-### 6.1 Objective
-Validate that admins can manage students, fees, attendance, exams, announcements, urgent banners, and settings according to their permissions.
+### Objective
+Validate admin management of students, fees, attendance, exams, announcements, urgent banners, and settings.
 
-### 6.2 Pre‑requisites
+### Pre-requisites
 - Seed data present.
 - Admin auth configured.
-- Admin layout working.
 
-### 6.3 Steps — Owner Admin (`admin@...`)
+### Steps (Owner Admin — `admin@bansalclasses.com`)
 
-1. Login as `admin@bansalclasses.com`, expect `/admin/dashboard`.
-2. Student management:
-   - View student list: 5 active + 1 inactive (Kavya).
-   - Filter by batch “JEE-A (Pinnacle)” and confirm only JEE-A students appear.
-   - Open Arjun’s detail: tabs Profile, Attendance, Marks, Fees.
-3. Fee approvals:
-   - Open fee queue; locate Priya’s Q1 installment with status `UNPAID` and `REQUESTED`.
+1. Login. Confirm redirect to `/admin/dashboard`.
+2. **Student management:**
+   - List shows 5 active + 1 inactive (Kavya flagged).
+   - Filter by batch "JEE-A (Pinnacle)" → only JEE-A students shown.
+   - Open Arjun's detail → tabs: Profile, Attendance, Marks, Fees all load correctly.
+3. **Fee approvals:**
+   - Locate Priya's Q1 installment (`UNPAID` + `REQUESTED`).
    - Approve → status becomes `PAID`.
-   - Check Arjun’s installments remain unchanged.
-4. Announcements:
-   - List shows 3 published + 1 draft.
-   - Edit draft and publish; confirm it appears on student dashboard afterwards.
-5. Urgent banners:
-   - Open urgent banners screen.
-   - Confirm 2 active banners (info, warning) and 1 expired.
-   - Deactivate one of the active banners; verify it disappears from `/` after refresh.
-6. Settings:
-   - Go to `/admin/settings`.
-   - Change `primary_color` or `tagline`, save, and confirm:
-     - No error.
-     - UI picks up new value.
-   - Audit log should have an entry for branding update.
+   - Confirm Arjun's installments unchanged.
+4. **Announcements:**
+   - 3 published + 1 draft listed.
+   - Edit draft → publish.
+   - Login as student (Arjun) → confirm newly published announcement visible.
+5. **Urgent banners:**
+   - 2 active (info, warning) + 1 expired listed.
+   - Deactivate the info banner.
+   - Navigate to `/` → info banner no longer visible, warning still visible.
+6. **Settings (`/admin/settings`):**
+   - Change `tagline` to "Test Tagline 2026" → save.
+   - No error. UI reflects new tagline.
+   - Check audit log: entry for branding update present.
 
-### 6.4 Expected vs Actual
+### Expected vs Actual
 
 | Area | Expected | Actual |
-| --- | --- | --- |
-| Student list | All seeded students, inactive flagged |  |
-| Batch filter | Filters correctly |  |
-| Arjun detail | All tabs present, data correct |  |
-| Priya fee approval | Status from REQUESTED → PAID |  |
-| Draft announcement | Becomes published and visible to students |  |
-| Urgent banners | Deactivated banner disappears from public page |  |
-| Settings update | Saves successfully, reflected in UI & audit log |  |
+|------|----------|--------|
+| Student list | 5 active + 1 inactive | |
+| Batch filter | Filters correctly | |
+| Arjun detail tabs | All load with correct data | |
+| Priya fee approval | Status → PAID | |
+| Draft published | Visible in student dashboard | |
+| Banner deactivated | Disappears from `/` | |
+| Settings update | Saved, audit log entry created | |
 
-### 6.5 Edge Cases
-- Attempt to delete an announcement or banner that is referenced in audit_logs → should either soft-delete or handle gracefully.
-- Try saving settings with invalid values (e.g., bad timezone) → server‑side validation should show clear errors, not crash.
+### Edge Cases
+- Save settings with an invalid timezone string → server-side validation error, no crash.
+- Read-only admin: attempt to save/edit anything → all save buttons disabled or return 403.
+- Soft-delete or deactivate a student account → student login blocked immediately.
 
 ---
 
-## 7. Superadmin & Audit Log Module
+## Step 7 — Superadmin & Audit Logs
 
-### 7.1 Objective
-Ensure platform‑wide admin management and audit logs function correctly.
+### Objective
+Validate platform-wide admin management and audit log integrity.
 
-### 7.2 Pre‑requisites
+### Pre-requisites
 - `admins` and `audit_logs` seeded.
-- Superadmin route `/admin/superadmin` implemented.
+- Superadmin route `/admin/superadmin` deployed.
 
-### 7.3 Steps
+### Steps
 
 1. Login as `superadmin@bansalclasses.com`.
-2. Visit `/admin/superadmin`:
-   - Confirm all 6 admins listed, with roles and status.
-   - Suspended admin clearly marked (badge).
-3. Change role of `content@...` from `content_admin` to `ops_admin`:
-   - Save and verify.
-   - Re-login as content admin; verify that accessible sections change accordingly (students/fees/attendance now enabled, CMS maybe disabled depending on permissions column).
-4. Reactivate the Suspended Admin.
-5. Open audit log dashboard:
-   - Confirm at least 5 entries seeded (admin_created, student_created, banner_published, admin_suspended, branding_updated).
-   - Filter by `action_type = 'admin_suspended'`.
-   - Confirm new entries for role change and reactivation.
+2. Navigate to `/admin/superadmin`.
+3. Confirm all 6 admins listed with correct roles and statuses:
+   - `suspended@...` clearly marked as suspended.
+4. Change `content@...` from `content_admin` → `ops_admin`. Save.
+5. Logout. Login as `content@...` → verify accessible sections now match `ops_admin` permissions.
+6. Return as superadmin. Reactivate the suspended admin.
+7. Open audit logs dashboard:
+   - At least 5 seeded entries visible.
+   - Filter by `action_type = 'admin_suspended'` → shows only that entry.
+   - Confirm new entries for role change and reactivation were logged.
 
-### 7.4 Expected vs Actual
+### Expected vs Actual
 
 | Test | Expected | Actual |
-| --- | --- | --- |
-| Superadmin list | All admins, correct roles/status |  |
-| Role change | Persisted and affects RBAC |  |
-| Reactivation | Suspended admin becomes active |  |
-| Audit log entries | Old + new entries visible with metadata |  |
-| Audit filter | Filters by action_type and date range |  |
+|------|----------|--------|
+| All 6 admins listed | Correct roles and statuses | |
+| Role change | Persisted and RBAC updates | |
+| Content admin with new role | Sees ops sections, not CMS | |
+| Suspended admin reactivated | Can login again | |
+| Audit log entries | Old + new entries with metadata | |
+| Audit filter | Filters correctly by action_type | |
 
-### 7.5 Edge Cases
-- Try changing superadmin’s own role → should be blocked, or at least carefully controlled.
-- Attempt to delete an admin who has audit log references → either soft-delete or refuse with clear error.
+### Edge Cases
+- Superadmin attempts to change their own role → should be blocked or require extra confirmation.
+- Attempt to delete an admin referenced in audit logs → soft-delete or clear error.
 
 ---
 
-## 8. CMS Pages Module
+## Step 8 — CMS Pages
 
-### 8.1 Objective
-Verify CMS page management, RLS, and public rendering of published content.
+### Objective
+Verify CMS page creation, draft/publish flow, versioning, RLS, and public rendering.
 
-### 8.2 Pre‑requisites
+### Pre-requisites
 - `cms_rls_and_seed.sql` applied.
-- CMS routes under `/admin/cms` and public pages under `/pages/[slug]` (or equivalent) implemented.
-- At least one admin with `manage_cms` permission (content_admin or owner_admin).
+- CMS admin routes and public page routes deployed.
+- Content admin (`content@...`) has `manage_cms` permission.
 
-### 8.3 Steps
+### Steps
 
 1. Login as `content@bansalclasses.com`.
-2. Open `/admin/cms`:
-   - Seeded pages may appear (depending on tenant_id alignment), or list may be empty — in either case:
-3. Create a new page:
-   - Title: `About JEE Coaching`.
-   - Slug auto‑generated (e.g. `/about-jee-coaching`).
-   - Body: rich text with headings, paragraphs, and links.
-   - Status: Draft.
-4. Save draft:
-   - Page appears with `Draft` status.
-5. Publish:
-   - Change status to Published and save.
-   - Confirm a version snapshot is created (if UI exposes version history).
-6. Visit public URL:
-   - Navigate to `/pages/about-jee-coaching` (or your route pattern).
-   - Confirm content renders correctly to anonymous visitors.
+2. Navigate to `/admin/cms`.
+3. Create new page:
+   - Title: "About JEE Coaching"
+   - Slug: auto-generated (e.g. `about-jee-coaching`)
+   - Body: headings + paragraphs + at least one link
+   - Status: **Draft**
+4. Save → page listed with "Draft" badge, no error.
+5. Publish → status becomes "Published". Version snapshot created (check version list if exposed in UI).
+6. Navigate to public URL (e.g. `/pages/about-jee-coaching`) in incognito → page renders correctly.
+7. Change status back to Draft → public URL now returns 404 or access denied.
 
-### 8.4 Expected vs Actual
+### Expected vs Actual
 
 | Test | Expected | Actual |
-| --- | --- | --- |
-| Draft save | No error; status = Draft |  |
-| Publish | Status = Published; version snapshot |  |
-| Public view | Page visible anonymously; correct content |  |
-| RLS | Only active admins or service_role mutate CMS tables |  |
+|------|----------|--------|
+| Draft save | No error, status = Draft | |
+| Draft URL | Not accessible publicly | |
+| Publish | Status = Published, version created | |
+| Public view (anon) | Content renders correctly | |
+| Unpublish | Public URL inaccessible | |
 
-### 8.5 Edge Cases
-- Verify that a Draft page is **not** accessible at its public URL.
-- As a non-admin (student), attempt to call CMS CRUD API endpoints (e.g., via DevTools) → RLS + API should refuse writes.
-- Confirm that published content remains accessible even if the admin who created it is later suspended (RLS is based on snapshots, not creator status).
+### Edge Cases
+- Student token attempts CMS POST/PUT via DevTools → RLS blocks write, returns 403.
+- Suspend the admin who published a page → page remains publicly accessible (correct).
 
 ---
 
-## 9. Attendance, Exams & Marks APIs (Admin Side)
+## Step 9 — Attendance & Marks (Admin)
 
-### 9.1 Objective
-Confirm that admin operations on attendance and marks work correctly and data is consistent with student views.
+### Objective
+Confirm admin edits to attendance and marks reflect immediately in student dashboards.
 
-### 9.2 Pre‑requisites
-- Seeded attendance, exams, and marks.
-- Admin with `manage_attendance` and `manage_exams` (ops_admin or owner_admin).
+### Pre-requisites
+- Seeded attendance and marks.
+- Ops admin has `manage_attendance` permission.
 
-### 9.3 Steps — Attendance
+### Steps — Attendance
 
 1. Login as `ops@bansalclasses.com`.
 2. Go to `/admin/attendance`.
-3. Select batch “JEE-A (Pinnacle)” and a date from the last 7 days.
-4. Verify list of students and their existing status.
-5. Modify attendance for one date:
-   - Mark Arjun “absent” for a specific day.
-   - Save.
-6. Login as Arjun and check his dashboard:
-   - Attendance for that date should now show “Absent”.
-7. Revert change to present for cleanup.
+3. Select batch "JEE-A (Pinnacle)", pick a date from the last 7 days.
+4. Verify Arjun shows "present" for that date.
+5. Change Arjun's status to "absent" → save.
+6. Login as Arjun → confirm that date now shows "Absent" in his dashboard.
+7. Revert to "present" for cleanup.
 
-### 9.4 Steps — Marks
+### Steps — Marks
 
-1. As same ops_admin or owner_admin, open `/admin/exams`.
-2. Select Unit Test 1 — Mechanics.
-3. Open marks entry screen.
-4. Modify Priya’s marks slightly (e.g., from 147 → 150).
-5. Save and confirm:
-   - Student dashboard for Priya shows updated marks.
-   - Any aggregated stats (percentages, ranking) update accordingly.
+1. As owner or ops admin, go to `/admin/exams` → select "Unit Test 1 — Mechanics".
+2. Change Priya's marks from 147 → 150.
+3. Save → no error.
+4. Login as Priya → marks show 150/180.
 
-### 9.5 Expected vs Actual
+### Expected vs Actual
 
 | Area | Expected | Actual |
-| --- | --- | --- |
-| Attendance update | Changes reflected in student view |  |
-| Marks update | Changes reflected in student view |  |
-| Constraints | Marks do not exceed max_marks, validations hold |  |
+|------|----------|--------|
+| Attendance edit | Reflected in student view | |
+| Marks edit | Reflected in student view | |
+| Marks > max_marks | Validation error, not saved | |
 
-### 9.6 Edge Cases
-- Mark a student absent in one subject only (if subject‑level attendance UI exists).
-- Try to enter marks > `max_marks` → server/client validation should reject.
+### Edge Cases
+- Enter marks value of 200 for a 180-max exam → client/server validation rejects.
+- Mark attendance for a date older than current batch start → check if UI restricts this.
 
 ---
 
-## 10. Fees & Payments Module
+## Step 10 — Fees & Payment Requests
 
-### 10.1 Objective
-Validate fee installment states, payment request flow, and admin approval/rejection.
+### Objective
+Validate fee installment states, student payment request flow, and admin approval/rejection.
 
-### 10.2 Pre‑requisites
-- Seeded `fee_installments` as per `seed.sql`.
+### Steps
 
-### 10.3 Steps
+1. Login as Arjun. Go to Fees tab.
+2. Click "Request Payment" on installment #3 (UNPAID) → status updates to `REQUESTED`.
+3. Login as owner admin. Open fee approval queue.
+4. See Priya's Q1 (`REQUESTED` from seed) and Arjun's new request.
+5. Approve Priya's installment → status becomes `PAID`.
+6. Reject Arjun's request with a reason → status resets to `UNPAID`.
+7. Login as Arjun → confirm installment #3 shows rejection reason or back to UNPAID.
 
-1. As Arjun:
-   - Go to Fees tab.
-   - Click “Request Payment” on an UNPAID installment (if UI supports).
-2. As Owner Admin:
-   - Visit fee approval queue.
-   - See Priya’s Q1 installment with `REQUESTED` status from seed.
-   - Approve Priya’s installment.
-   - Reject Arjun’s new request (if you created one).
-3. Verify in DB (optional):
-   - `status` and `payment_request_status` change correctly.
-
-### 10.4 Expected vs Actual
+### Expected vs Actual
 
 | Test | Expected | Actual |
-| --- | --- | --- |
-| Student request | Sets `payment_request_status = 'REQUESTED'` |  |
-| Admin approval | `status = 'PAID'`, request cleared |  |
-| Admin rejection | `status = 'UNPAID'`, `payment_request_status` reset, reason saved |  |
+|------|----------|--------|
+| Student request | `payment_request_status = REQUESTED` | |
+| Admin approval | `status = PAID`, queue entry cleared | |
+| Admin rejection | `status = UNPAID`, reason visible | |
 
-### 10.5 Edge Cases
-- Attempt duplicate requests on the same installment → should not create multiple queue entries.
-- Ensure read-only admin cannot approve/reject fees.
+### Edge Cases
+- Submit duplicate requests on same installment → should not create multiple queue entries.
+- Read-only admin opens fee queue → approve/reject buttons absent or non-functional.
 
 ---
 
-## 11. Grievances Module
+## Step 11 — Grievances
 
-### 11.1 Objective
-Ensure students can raise grievances and admins can triage them, with RLS intact.
+### Objective
+Ensure students can raise grievances, admins can triage, and RLS isolates records.
 
-### 11.2 Pre‑requisites
-- Seeded `grievances` for Arjun and Priya.
-
-### 11.3 Steps
+### Steps
 
 1. Login as Arjun.
-2. Go to Grievances section:
-   - Confirm only his attendance grievance is visible.
-3. Submit a new grievance (e.g., category “fee”).
-4. Login as ops_admin or owner_admin.
-5. View grievances list:
-   - See both seeded grievances and Arjun’s new one.
-   - Change status of one grievance (e.g., from open → in_review, or in_review → resolved).
+2. Grievances section → only his attendance grievance visible (not Priya's).
+3. Submit new grievance: category "fee", subject "Fee not showing", description "Q3 still UNPAID".
+4. Confirm grievance created with status "open".
+5. Login as ops admin.
+6. View grievances list → Arjun's old + new grievance + Priya's fee grievance visible.
+7. Change status of one from "open" → "in_review" → save.
+8. Login as Arjun → grievance shows "in_review" status.
 
-### 11.4 Expected vs Actual
+### Expected vs Actual
 
 | Test | Expected | Actual |
-| --- | --- | --- |
-| Student view | Only own grievances |  |
-| Admin view | All grievances |  |
-| Status change | Persisted and reflected in student view |  |
+|------|----------|--------|
+| Student view | Only own grievances | |
+| Admin view | All grievances | |
+| Status change | Reflected in student view | |
 
-### 11.5 Edge Cases
-- Student tries to edit or delete a grievance after status becomes “resolved” → either blocked or handled per your policy.
-- Student attempts to access another student’s grievance via URL manipulation → RLS should block.
+### Edge Cases
+- Student tries to access another student's grievance via URL manipulation → RLS blocks it, 403 or empty response.
+- Student attempts to edit a resolved grievance → blocked or read-only per policy.
 
 ---
 
-## 12. Security & RLS Tests
+## Step 12 — Security & RLS
 
-### 12.1 Objective
-Validate row‑level security and input hardening.
+### Objective
+Validate row-level security and input hardening across all sensitive endpoints.
 
-### 12.2 Pre‑requisites
-- Supabase REST endpoint accessible.
-- Browser DevTools or curl.
+### Pre-requisites
+- Browser DevTools open.
+- Access to a terminal with `curl`.
 
-### 12.3 RLS: Students Table
+### Steps — RLS: Students Table
 
-1. Login as Arjun; open DevTools → Network.
-2. Find any Supabase REST call initiated by student dashboard.
-3. Copy `Authorization: Bearer <token>` header.
-4. Run:
-
+1. Login as Arjun. Open DevTools → Network tab.
+2. Find any Supabase REST call from the student dashboard.
+3. Copy the `Authorization: Bearer <token>` header value.
+4. Run in terminal:
 ```bash
 curl "https://<PROJECT_REF>.supabase.co/rest/v1/students?select=*" \
   -H "Authorization: Bearer <ARJUN_TOKEN>" \
   -H "apikey: <ANON_KEY>"
+```
+5. Confirm response contains **only Arjun's row** (not all 6 students).
+
+### Steps — RLS: CMS & Urgent Banners (Unauthorised Write)
+
+1. As student (logged in), open DevTools → Console.
+2. Attempt a write:
+```js
+const { data, error } = await supabase
+  .from('urgent_announcements')
+  .insert({ title: 'Hack', body: 'Test', severity: 'critical', is_active: true });
+console.log(error); // Should be a permission denied error
+```
+3. Confirm error (not null) and no row inserted.
+
+### Steps — Input Hardening
+
+In the following free-text inputs, enter:
+- `test ' OR 1=1--`
+- `<script>alert('xss')</script>`
+
+Test these fields:
+- Grievance description
+- Announcement body
+- CMS page body
+
+For each: confirm the page does not crash, no SQL error appears, and the string is stored/rendered safely (no script execution).
+
+### Expected vs Actual
+
+| Test | Expected | Actual |
+|------|----------|--------|
+| Students RLS (curl) | Only Arjun's row returned | |
+| Urgent banner write as student | Permission denied error | |
+| CMS write as student | Permission denied error | |
+| SQL injection payload | Stored as plain text, no DB error | |
+| XSS payload | Escaped in UI, no alert popup | |
+
+---
+
+## Step 13 — Responsive & Performance
+
+### Objective
+Verify layout and performance across key breakpoints.
+
+### Steps
+
+Test `/`, `/portal`, `/student/dashboard`, `/admin/dashboard` at:
+
+| Width | Device | Key Checks |
+|-------|--------|------------|
+| 375px | iPhone SE | Nav collapses, cards stack, no horizontal scroll |
+| 390px | iPhone 14 | Banners readable, touch targets ≥ 44px |
+| 768px | iPad | 2-column layouts where appropriate |
+| 1024px | Laptop | Admin sidebar visible |
+| 1280px+ | Desktop | Content breathes, no overflow |
+
+Additionally:
+1. Throttle to Slow 3G in DevTools → skeleton loaders appear for all data sections.
+2. Run Lighthouse (Chrome DevTools) on `/` and `/student/dashboard`:
+   - Target: Performance ≥ 80, Accessibility ≥ 90, Best Practices ≥ 90, SEO ≥ 80.
+3. Verify no console errors on any page.
+
+---
+
+## Step 14 — 10-Minute Pre-Launch Quick Pass
+
+Run this as the final sign-off before every production deployment or client handoff.
+
+```
+ 1. Navigate to /  → public page loads, banners visible, branding correct
+ 2. Login as admin@bansalclasses.com  → /admin/dashboard loads
+ 3. Student list  → all 6 students visible, inactive flagged
+ 4. Approve a fee request  → status changes, visible in student dashboard
+ 5. Audit log  → new entry present from step 4
+ 6. Login as arjun.sharma@student.bansalclasses.com  → dashboard loads
+ 7. Check marks  → Unit Test 1 shows 162/180
+ 8. Deactivate urgent banner in admin  → disappears from / after refresh
+ 9. RLS curl test  → only Arjun's row returned with his token
+10. Logout all sessions  → all routes require re-login
+```
+
+---
+
+## Step 15 — Commercial Readiness Checklist
+
+Before onboarding a real institute:
+
+- [ ] All test auth users removed from Supabase Auth panel
+- [ ] `tenant_settings` updated with client's branding, colours, contact details
+- [ ] Client `owner_admin` created and walkthrough completed
+- [ ] RLS tests passed (cross-student isolation verified)
+- [ ] Environment variables correct on Vercel (URL, anon key, service role key)
+- [ ] Custom domain configured and SSL active
+- [ ] No hardcoded "Bansal Classes" strings outside `tenant_settings`/CMS
+- [ ] `npx tsc --noEmit` passes with 0 errors
+- [ ] `npm run build` passes with 0 errors
+- [ ] 10-Minute Quick Pass (Step 14) completed and green
+- [ ] Lighthouse scores meet targets on production domain
+EOF
+
+git add TESTING.md
+git commit -m "docs: update TESTING.md to QA Playbook v2 with step-by-step execution plan"
+git push
+```
+
+Run that single block in your terminal from the project root. It will:
+1. Write the full `TESTING.md` v2
+2. Stage it
+3. Commit with a clean message
+4. Push to your remote
+
+**Then your execution order is:**
+
+1. **Fix seed.sql** — swap `ON CONFLICT (id) DO NOTHING` → `ON CONFLICT DO NOTHING` everywhere
+2. **Step 1** — run migrations + seed + create auth users + link `auth_user_id`
+3. **Steps 3–13** — work through each module top to bottom
+4. **Step 14** — 10-minute quick pass as final gate before sharing with a client
+
