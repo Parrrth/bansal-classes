@@ -1,6 +1,7 @@
 // app/api/admin/generate-batch-fees/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -35,7 +36,6 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // ✅ Fixed: use account_status = 'ACTIVE' (not is_active boolean)
     const { data: students, error: studentsError } = await service
       .from('students')
       .select('id')
@@ -49,7 +49,6 @@ export async function POST(req: NextRequest) {
 
     const studentIds = students.map(s => s.id)
 
-    // Check which students already have this installment_no (same label optional check)
     const { data: existing } = await service
       .from('fee_installments')
       .select('student_id')
@@ -86,6 +85,26 @@ export async function POST(req: NextRequest) {
 
     if (insertError)
       return NextResponse.json({ error: insertError.message }, { status: 500 })
+
+    // ── Audit log ───────────────────────────────────────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'fee_batch_generated',
+      target_type:    'batch',
+      target_id:      batch_id,
+      target_label:   `${label} — batch ${batch_id}`,
+      metadata: {
+        batch_id,
+        label,
+        installment_no,
+        default_amount,
+        generated:  rows.length,
+        skipped:    students.length - rows.length,
+      },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    })
 
     return NextResponse.json({
       success: true,
