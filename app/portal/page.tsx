@@ -47,7 +47,7 @@ function PortalInner() {
 
   const instituteName = config?.name      ?? 'Institute'
   const logoUrl       = config?.logo_url  ?? null
-  const accent        = (config as any)?.secondary_color ?? '#01696f'
+  const accent        = config?.primary_color ?? '#01696f'
 
   // Tab comes from ?tab= query param, default student
   const initialTab = (searchParams.get('tab') === 'admin' ? 'admin' : 'student') as Tab
@@ -193,7 +193,7 @@ function PortalInner() {
   // ── Panel colours based on active tab ──────────────────────────
   const panelBg = tab === 'student'
     ? `linear-gradient(135deg, ${accent}ee 0%, ${accent} 100%)`
-    : 'linear-gradient(135deg, #1e3a5f 0%, #1e40af 60%, #312e81 100%)'
+    : `linear-gradient(135deg, ${accent}cc 0%, ${accent} 60%, ${accent}dd 100%)`
 
   const features = tab === 'student' ? STUDENT_FEATURES : ADMIN_FEATURES
 

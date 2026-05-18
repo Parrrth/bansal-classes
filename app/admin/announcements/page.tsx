@@ -36,7 +36,7 @@ const EMPTY: Omit<Announcement, 'id' | 'created_at'> = {
 
 export default function AnnouncementsPage() {
   const { config } = useGlobalConfig()
-  const accent = config?.primary_color ?? '#0f766e'
+  const accent = config?.primary_color ?? '#01696f'
 
   const [list, setList]         = useState<Announcement[]>([])
   const [loading, setLoading]   = useState(true)

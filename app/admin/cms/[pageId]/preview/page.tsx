@@ -11,11 +11,15 @@ import { Monitor, Smartphone, ArrowLeft, Eye, Loader2, AlertCircle } from 'lucid
 import type { CmsBlock } from '@/lib/cms/blockTypes'
 import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
 import BlockRenderer from '@/components/cms/BlockRenderer'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type PreviewDevice = 'desktop' | 'mobile'
 
 export default function CmsPreviewPage() {
   const { pageId } = useParams() as { pageId: string }
+  const { config }  = useGlobalConfig()
+  const primaryColor   = config?.primary_color   ?? '#01696f'
+  const secondaryColor = config?.secondary_color ?? '#059669'
   const [page, setPage]       = useState<CmsPage | null>(null)
   const [blocks, setBlocks]   = useState<CmsBlock[]>([])
   const [version, setVersion] = useState<CmsPageVersion | null>(null)
@@ -139,14 +143,14 @@ export default function CmsPreviewPage() {
           {/* Mini nav (matches real landing page) */}
           <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 bg-white">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#01696f] flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: primaryColor }}>
                 {page?.title?.charAt(0) ?? 'P'}
               </div>
               <span className="font-semibold text-gray-900 text-sm">{page?.title ?? 'Page Preview'}</span>
             </div>
             <div className="flex gap-2">
               <div className="px-3 py-1.5 bg-gray-100 rounded-lg text-xs text-gray-400">Student Login</div>
-              <div className="px-3 py-1.5 bg-[#01696f] rounded-lg text-xs text-white">Admin Login</div>
+              <div className="px-3 py-1.5 rounded-lg text-xs text-white" style={{ backgroundColor: primaryColor }}>Admin Login</div>
             </div>
           </div>
 

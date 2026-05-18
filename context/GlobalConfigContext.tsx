@@ -61,6 +61,23 @@ export type TenantConfig = {
   // System
   maintenance_mode: boolean
   maintenance_message: string | null
+  // SEO
+  seo_title: string | null
+  seo_description: string | null
+  og_image_url: string | null
+  // Extended contact
+  contact_phone: string | null
+  contact_email: string | null
+  // Extended branding
+  accent_color: string | null
+  text_color: string | null
+  background_color: string | null
+  // Misc
+  social_links: Record<string, string> | null
+  feature_flags: Record<string, boolean> | null
+  date_format: string
+  onboarding_completed: boolean
+  onboarding_step: number
 }
 
 export type FeatureFlags = {
