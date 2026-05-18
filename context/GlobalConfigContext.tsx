@@ -5,6 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
 
+// ── TenantConfig ─────────────────────────────────────────────────────────────
+// Single source of truth for all fields returned by /api/config.
+// Keep in sync with: app/api/config/route.ts SAFE_FIELDS array.
 export type TenantConfig = {
   id: string
   // Identity
@@ -77,23 +80,6 @@ export type TenantConfig = {
   // System
   maintenance_mode: boolean
   maintenance_message: string | null
-  // SEO
-  seo_title: string | null
-  seo_description: string | null
-  og_image_url: string | null
-  // Extended contact
-  contact_phone: string | null
-  contact_email: string | null
-  // Extended branding
-  accent_color: string | null
-  text_color: string | null
-  background_color: string | null
-  // Misc
-  social_links: Record<string, string> | null
-  feature_flags: Record<string, boolean> | null
-  date_format: string
-  onboarding_completed: boolean
-  onboarding_step: number
 }
 
 export type FeatureFlags = {
@@ -144,8 +130,8 @@ let customStyleEl: HTMLStyleElement | null = null
 function applyBranding(data: TenantConfig) {
   if (typeof document === 'undefined') return
 
-  document.documentElement.style.setProperty('--primary',    data.primary_color)
-  document.documentElement.style.setProperty('--secondary',  data.secondary_color)
+  document.documentElement.style.setProperty('--primary',   data.primary_color)
+  document.documentElement.style.setProperty('--secondary', data.secondary_color)
   if (data.accent_color) {
     document.documentElement.style.setProperty('--accent', data.accent_color)
   }
@@ -190,7 +176,7 @@ function buildFeatureFlags(data: TenantConfig): FeatureFlags {
 /**
  * Fetch config via the public API route (/api/config) so that ALL users
  * (admin, student, unauthenticated) can load branding without hitting
- * tenant_settings directly — avoiding the RLS “new row violates policy” error.
+ * tenant_settings directly — avoiding the RLS "new row violates policy" error.
  */
 async function fetchConfig(): Promise<TenantConfig | null> {
   try {
@@ -243,10 +229,10 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
 
     if (studentRow) {
       setUser({
-        id:                  studentRow.id,
-        auth_user_id:        studentRow.auth_user_id,
-        name:                studentRow.name,
-        role:                'student',
+        id:                   studentRow.id,
+        auth_user_id:         studentRow.auth_user_id,
+        name:                 studentRow.name,
+        role:                 'student',
         force_password_reset: studentRow.force_password_reset ?? false,
       })
       return
