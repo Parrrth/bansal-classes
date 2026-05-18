@@ -84,7 +84,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
     target_type:    'urgent_announcement',
     target_id:      id,
     target_label:   updated.title,
-    meta       { fields_updated: Object.keys(updates) },
+    meta:      { fields_updated: Object.keys(updates) },
   })
 
   return NextResponse.json({ announcement: updated })

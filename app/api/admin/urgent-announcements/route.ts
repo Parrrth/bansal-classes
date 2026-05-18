@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     target_type:    'urgent_announcement',
     target_id:      created.id,
     target_label:   created.title,
-    meta       { severity: created.severity, target: created.target },
+    meta:      { severity: created.severity, target: created.target },
   })
 
   return NextResponse.json({ announcement: created }, { status: 201 })
