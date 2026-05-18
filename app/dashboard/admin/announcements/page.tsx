@@ -1,545 +1,346 @@
 // app/dashboard/admin/announcements/page.tsx
+// Step 12: Urgent Announcements CRUD — admin dashboard view
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-
-const supabase = createClient()
-
-type Batch = { id: string; name: string }
 
 type Announcement = {
   id: string
   title: string
   body: string | null
-  priority: number
-  target_role: string | null
-  target_batch_id: string | null
-  batch_name?: string | null
-  is_marquee: boolean
-  is_pinned: boolean
-  is_draft: boolean
-  attachment_url: string | null
-  attachment_label: string | null
-  publish_at: string | null
+  severity: 'info' | 'warning' | 'critical'
+  target: 'public' | 'students' | 'all'
+  is_active: boolean
+  is_dismissible: boolean
   expires_at: string | null
   created_at: string
-  read_count?: number
 }
 
 type FormState = {
   title: string
   body: string
-  target_role: string
-  target_batch_id: string
-  priority: number
-  is_pinned: boolean
-  is_marquee: boolean
-  is_draft: boolean
-  attachment_url: string
-  attachment_label: string
-  publish_at: string
+  severity: 'info' | 'warning' | 'critical'
+  target: 'public' | 'students' | 'all'
+  is_dismissible: boolean
   expires_at: string
 }
 
 const EMPTY_FORM: FormState = {
-  title: '', body: '', target_role: 'all', target_batch_id: '',
-  priority: 0, is_pinned: false, is_marquee: false, is_draft: false,
-  attachment_url: '', attachment_label: '', publish_at: '', expires_at: '',
+  title: '',
+  body: '',
+  severity: 'info',
+  target: 'all',
+  is_dismissible: true,
+  expires_at: '',
 }
 
-const inputCls = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
-  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-  transition bg-white`
+const SEVERITY_BADGE: Record<string, string> = {
+  info:     'bg-blue-100 text-blue-700',
+  warning:  'bg-amber-100 text-amber-700',
+  critical: 'bg-red-100 text-red-700',
+}
 
-export default function AnnouncementsPage() {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([])
-  const [batches, setBatches] = useState<Batch[]>([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [deleting, setDeleting] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+const SEVERITY_ICON: Record<string, string> = {
+  info: '📢', warning: '⚠️', critical: '🚨',
+}
+
+const TARGET_LABEL: Record<string, string> = {
+  public: 'Public site',
+  students: 'Students only',
+  all: 'Everyone',
+}
+
+export default function AdminAnnouncementsPage() {
+  const [items, setItems]       = useState<Announcement[]>([])
+  const [loading, setLoading]   = useState(true)
+  const [saving, setSaving]     = useState(false)
+  const [error, setError]       = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [form, setForm] = useState<FormState>(EMPTY_FORM)
-  const [tab, setTab] = useState<'all' | 'pinned' | 'drafts' | 'urgent' | 'expired'>('all')
-  const [search, setSearch] = useState('')
+  const [editing, setEditing]   = useState<Announcement | null>(null)
+  const [form, setForm]         = useState<FormState>(EMPTY_FORM)
 
-  useEffect(() => { loadData() }, [])
-
-  async function loadData() {
+  async function load() {
     setLoading(true)
-    const [{ data: ann }, { data: bat }] = await Promise.all([
-      supabase
-        .from('announcements')
-        .select('id,title,body,priority,target_role,target_batch_id,is_marquee,is_pinned,is_draft,attachment_url,attachment_label,publish_at,expires_at,created_at,batches(name)')
-        .order('is_pinned', { ascending: false })
-        .order('priority', { ascending: false })
-        .order('created_at', { ascending: false }),
-      supabase.from('batches').select('id,name').order('name'),
-    ])
-
-    // read counts
-    const ids = (ann ?? []).map((a: any) => a.id)
-    let readMap: Record<string, number> = {}
-    if (ids.length > 0) {
-      const { data: reads } = await supabase
-        .from('announcement_reads')
-        .select('announcement_id')
-        .in('announcement_id', ids)
-      ;(reads ?? []).forEach((r: any) => {
-        readMap[r.announcement_id] = (readMap[r.announcement_id] ?? 0) + 1
-      })
+    try {
+      const res = await fetch('/api/admin/announcements')
+      const { data } = await res.json()
+      setItems(data ?? [])
+    } catch {
+      setError('Failed to load announcements.')
+    } finally {
+      setLoading(false)
     }
-
-    setAnnouncements(
-      (ann ?? []).map((a: any) => ({
-        ...a,
-        batch_name: a.batches?.name ?? null,
-        read_count: readMap[a.id] ?? 0,
-      }))
-    )
-    setBatches(bat ?? [])
-    setLoading(false)
   }
 
-  function setF(field: keyof FormState, value: any) {
-    setForm(prev => ({ ...prev, [field]: value }))
-  }
+  useEffect(() => { load() }, [])
 
-  function openNew() {
-    setEditingId(null)
+  function openCreate() {
+    setEditing(null)
     setForm(EMPTY_FORM)
     setShowForm(true)
   }
 
   function openEdit(a: Announcement) {
-    setEditingId(a.id)
+    setEditing(a)
     setForm({
-      title:            a.title,
-      body:             a.body ?? '',
-      target_role:      a.target_role ?? 'all',
-      target_batch_id:  a.target_batch_id ?? '',
-      priority:         a.priority,
-      is_pinned:        a.is_pinned,
-      is_marquee:       a.is_marquee,
-      is_draft:         a.is_draft,
-      attachment_url:   a.attachment_url ?? '',
-      attachment_label: a.attachment_label ?? '',
-      publish_at:       a.publish_at ? a.publish_at.slice(0, 16) : '',
-      expires_at:       a.expires_at ? a.expires_at.slice(0, 16) : '',
+      title: a.title,
+      body: a.body ?? '',
+      severity: a.severity,
+      target: a.target,
+      is_dismissible: a.is_dismissible,
+      expires_at: a.expires_at ? a.expires_at.slice(0, 16) : '',
     })
     setShowForm(true)
   }
 
-  function cancelForm() {
-    setShowForm(false)
-    setEditingId(null)
-    setForm(EMPTY_FORM)
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.title.trim()) { setMessage({ type: 'error', text: 'Title is required.' }); return }
-
     setSaving(true)
-    setMessage(null)
-
-    const payload = {
-      title:            form.title.trim(),
-      body:             form.body.trim() || null,
-      target_role:      form.target_batch_id ? null : (form.target_role || 'all'),
-      target_batch_id:  form.target_batch_id || null,
-      priority:         form.priority,
-      is_pinned:        form.is_pinned,
-      is_marquee:       form.is_marquee,
-      is_draft:         form.is_draft,
-      attachment_url:   form.attachment_url.trim() || null,
-      attachment_label: form.attachment_label.trim() || null,
-      publish_at:       form.publish_at || null,
-      expires_at:       form.expires_at || null,
+    setError(null)
+    try {
+      const payload = {
+        ...form,
+        expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
+      }
+      const url    = editing ? `/api/admin/announcements/${editing.id}` : '/api/admin/announcements'
+      const method = editing ? 'PATCH' : 'POST'
+      const res    = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Save failed')
+      setShowForm(false)
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
     }
+  }
 
-    const { error } = editingId
-      ? await supabase.from('announcements').update(payload).eq('id', editingId)
-      : await supabase.from('announcements').insert(payload)
-
-    if (error) {
-      setMessage({ type: 'error', text: error.message })
-    } else {
-      setMessage({ type: 'success', text: editingId ? 'Announcement updated.' : 'Announcement posted.' })
-      cancelForm()
-      loadData()
+  async function toggleActive(a: Announcement) {
+    try {
+      await fetch(`/api/admin/announcements/${a.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: !a.is_active }),
+      })
+      setItems(prev => prev.map(x => x.id === a.id ? { ...x, is_active: !x.is_active } : x))
+    } catch {
+      setError('Failed to update.')
     }
-    setSaving(false)
-    setTimeout(() => setMessage(null), 4000)
   }
 
-  async function handleTogglePin(a: Announcement) {
-    await supabase.from('announcements').update({ is_pinned: !a.is_pinned }).eq('id', a.id)
-    setAnnouncements(prev =>
-      prev.map(x => x.id === a.id ? { ...x, is_pinned: !x.is_pinned } : x)
-    )
-  }
-
-  async function handleToggleDraft(a: Announcement) {
-    await supabase.from('announcements').update({ is_draft: !a.is_draft }).eq('id', a.id)
-    setAnnouncements(prev =>
-      prev.map(x => x.id === a.id ? { ...x, is_draft: !x.is_draft } : x)
-    )
-  }
-
-  async function handleDelete(a: Announcement) {
-    if (!confirm(`Delete "${a.title}"?`)) return
-    setDeleting(a.id)
-    const { error } = await supabase.from('announcements').delete().eq('id', a.id)
-    if (error) {
-      setMessage({ type: 'error', text: error.message })
-    } else {
-      setAnnouncements(prev => prev.filter(x => x.id !== a.id))
+  async function handleDelete(id: string) {
+    if (!confirm('Delete this announcement?')) return
+    try {
+      await fetch(`/api/admin/announcements/${id}`, { method: 'DELETE' })
+      setItems(prev => prev.filter(x => x.id !== id))
+    } catch {
+      setError('Failed to delete.')
     }
-    setDeleting(null)
-    setTimeout(() => setMessage(null), 4000)
   }
-
-  async function handleDuplicate(a: Announcement) {
-    const { error } = await supabase.from('announcements').insert({
-      title:            `[Copy] ${a.title}`,
-      body:             a.body,
-      target_role:      a.target_role,
-      target_batch_id:  a.target_batch_id,
-      priority:         a.priority,
-      is_pinned:        false,
-      is_marquee:       false,
-      is_draft:         true,
-      attachment_url:   a.attachment_url,
-      attachment_label: a.attachment_label,
-      publish_at:       null,
-      expires_at:       null,
-    })
-    if (!error) { loadData(); setMessage({ type: 'success', text: 'Duplicated as draft.' }) }
-    setTimeout(() => setMessage(null), 3000)
-  }
-
-  const now = new Date()
-  const filtered = announcements.filter(a => {
-    if (search && !a.title.toLowerCase().includes(search.toLowerCase()) &&
-        !(a.body ?? '').toLowerCase().includes(search.toLowerCase())) return false
-    if (tab === 'pinned')  return a.is_pinned
-    if (tab === 'drafts')  return a.is_draft
-    if (tab === 'urgent')  return a.priority === 2
-    if (tab === 'expired') return a.expires_at ? new Date(a.expires_at) < now : false
-    return true
-  })
-
-  const roleLabel = (a: Announcement) => {
-    if (a.target_batch_id && a.batch_name)
-      return { label: a.batch_name, cls: 'bg-violet-50 text-violet-700 border-violet-100' }
-    const role = a.target_role
-    if (!role || role === 'all')  return { label: 'All',      cls: 'bg-blue-50 text-blue-600 border-blue-100' }
-    if (role === 'student')       return { label: 'Students', cls: 'bg-purple-50 text-purple-700 border-purple-100' }
-    if (role === 'admin')         return { label: 'Admins',   cls: 'bg-orange-50 text-orange-700 border-orange-100' }
-    return { label: role, cls: 'bg-gray-50 text-gray-600 border-gray-100' }
-  }
-
-  const tabs: { key: typeof tab; label: string }[] = [
-    { key: 'all',     label: 'All' },
-    { key: 'pinned',  label: '📌 Pinned' },
-    { key: 'urgent',  label: '🔴 Urgent' },
-    { key: 'drafts',  label: '📝 Drafts' },
-    { key: 'expired', label: '⏰ Expired' },
-  ]
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
-
+    <div className="p-4 lg:p-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Announcements</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Post notices to students by role or batch</p>
+          <h1 className="text-2xl font-bold text-gray-900">Urgent Announcements</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Site-wide banners shown to students or the public</p>
         </div>
-        <button onClick={openNew}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-700 text-white
-                           text-sm font-semibold rounded-lg hover:bg-blue-800 transition">
-          + Post Announcement
+        <button
+          onClick={openCreate}
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition"
+        >
+          <span className="text-base">+</span> New Announcement
         </button>
       </div>
 
-      {/* Message */}
-      {message && (
-        <div className={`px-4 py-3 rounded-lg text-sm border ${
-          message.type === 'success'
-            ? 'bg-green-50 text-green-700 border-green-100'
-            : 'bg-red-50 text-red-700 border-red-100'
-        }`}>{message.text}</div>
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+          {error}
+          <button onClick={() => setError(null)} className="ml-2 underline">Dismiss</button>
+        </div>
       )}
 
-      {/* ── Form ── */}
+      {/* Modal Form */}
       {showForm && (
-        <div className="bg-white border border-blue-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-800">
-              {editingId ? 'Edit Announcement' : 'New Announcement'}
-            </h2>
-            <button onClick={cancelForm} className="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
-          </div>
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
-
-            {/* Title */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
-              <input type="text" value={form.title} onChange={e => setF('title', e.target.value)}
-                     placeholder="e.g. Holiday Notice – Diwali 2025"
-                     className={inputCls} required />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900">
+                {editing ? 'Edit Announcement' : 'New Announcement'}
+              </h2>
+              <button onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
             </div>
-
-            {/* Body */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
-              <textarea value={form.body} onChange={e => setF('body', e.target.value)}
-                        rows={4} placeholder="Write the full notice here…"
-                        className={inputCls} />
-            </div>
-
-            {/* Targeting */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Target Audience</label>
-                <select value={form.target_role} onChange={e => { setF('target_role', e.target.value); setF('target_batch_id', '') }}
-                        className={inputCls}>
-                  <option value="all">All (Students + Admins)</option>
-                  <option value="student">Students only</option>
-                  <option value="admin">Admins only</option>
-                </select>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Title <span className="text-red-500">*</span></label>
+                <input
+                  required
+                  value={form.title}
+                  onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="e.g. Holiday on 25th Dec"
+                />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Specific Batch <span className="text-gray-400 font-normal">(overrides audience)</span>
-                </label>
-                <select value={form.target_batch_id} onChange={e => setF('target_batch_id', e.target.value)}
-                        className={inputCls}>
-                  <option value="">— No specific batch —</option>
-                  {batches.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                <textarea
+                  rows={3}
+                  value={form.body}
+                  onChange={e => setForm(p => ({ ...p, body: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  placeholder="Optional longer description…"
+                />
               </div>
-            </div>
-
-            {/* Priority */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
-                <select value={form.priority} onChange={e => setF('priority', Number(e.target.value))}
-                        className={inputCls}>
-                  <option value={0}>Normal</option>
-                  <option value={1}>Important</option>
-                  <option value={2}>Urgent</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Schedule */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Publish At (optional)</label>
-                <input type="datetime-local" value={form.publish_at}
-                       onChange={e => setF('publish_at', e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Expires At (optional)</label>
-                <input type="datetime-local" value={form.expires_at}
-                       onChange={e => setF('expires_at', e.target.value)} className={inputCls} />
-              </div>
-            </div>
-
-            {/* Attachment */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Attachment URL (optional)</label>
-                <input type="url" value={form.attachment_url}
-                       onChange={e => setF('attachment_url', e.target.value)}
-                       placeholder="https://…" className={inputCls} />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Attachment Button Label</label>
-                <input type="text" value={form.attachment_label}
-                       onChange={e => setF('attachment_label', e.target.value)}
-                       placeholder="e.g. Download Timetable" className={inputCls} />
-              </div>
-            </div>
-
-            {/* Toggles */}
-            <div className="flex items-center gap-6 flex-wrap">
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={form.is_pinned} onChange={e => setF('is_pinned', e.target.checked)} />
-                📌 Pin
-              </label>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={form.is_marquee} onChange={e => setF('is_marquee', e.target.checked)} />
-                📣 Marquee ticker
-              </label>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={form.is_draft} onChange={e => setF('is_draft', e.target.checked)} />
-                📝 Save as Draft
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-1">
-              <button type="button" onClick={cancelForm}
-                      className="text-sm text-gray-500 hover:text-gray-700">Cancel</button>
-              <button type="submit" disabled={saving}
-                      className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold
-                                 rounded-lg hover:bg-blue-800 transition disabled:opacity-60
-                                 flex items-center gap-2">
-                {saving ? (
-                  <><svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                  </svg>Saving…</>
-                ) : editingId ? 'Update Announcement' : 'Post Announcement'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ── Filter Bar ── */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex gap-1 flex-wrap">
-          {tabs.map(t => (
-            <button key={t.key} onClick={() => setTab(t.key)}
-                    className={`text-xs px-3 py-1.5 rounded-full font-medium border transition ${
-                      tab === t.key
-                        ? 'bg-blue-700 text-white border-blue-700'
-                        : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-                    }`}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <input value={search} onChange={e => setSearch(e.target.value)}
-               placeholder="Search announcements…"
-               className="flex-1 px-3 py-1.5 text-sm border border-gray-200 rounded-lg
-                          focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white" />
-      </div>
-
-      {/* ── List ── */}
-      <div className="space-y-3">
-        {loading ? (
-          [...Array(3)].map((_, i) => (
-            <div key={i} className="h-24 bg-white border border-gray-100 rounded-xl animate-pulse" />
-          ))
-        ) : filtered.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-xl py-16
-                          flex flex-col items-center text-gray-400">
-            <span className="text-4xl mb-3">📢</span>
-            <p className="text-sm font-medium text-gray-500">No announcements found</p>
-          </div>
-        ) : (
-          filtered.map(a => {
-            const rl = roleLabel(a)
-            const isExpired = a.expires_at ? new Date(a.expires_at) < now : false
-            const borderCls = a.priority === 2
-              ? 'border-red-200 bg-red-50/20'
-              : a.priority === 1
-              ? 'border-orange-200 bg-orange-50/10'
-              : a.is_pinned
-              ? 'border-amber-200 bg-amber-50/30'
-              : 'border-gray-200'
-
-            return (
-              <div key={a.id} className={`bg-white border rounded-xl px-5 py-4 transition ${borderCls} ${
-                isExpired ? 'opacity-60' : ''
-              } ${a.is_draft ? 'border-dashed' : ''}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {a.is_pinned  && <span className="text-sm">📌</span>}
-                      {a.is_marquee && <span className="text-sm">📣</span>}
-                      {a.is_draft   && (
-                        <span className="text-xs bg-gray-100 text-gray-500 border border-gray-200
-                                         px-2 py-0.5 rounded-full font-medium">Draft</span>
-                      )}
-                      <h3 className="text-sm font-semibold text-gray-900">{a.title}</h3>
-                      <span className={`text-xs border px-2 py-0.5 rounded-full ${rl.cls}`}>{rl.label}</span>
-                      {a.priority === 2 && (
-                        <span className="text-xs bg-red-50 text-red-600 border border-red-100
-                                         px-2 py-0.5 rounded-full font-medium">Urgent</span>
-                      )}
-                      {a.priority === 1 && (
-                        <span className="text-xs bg-orange-50 text-orange-600 border border-orange-100
-                                         px-2 py-0.5 rounded-full font-medium">Important</span>
-                      )}
-                      {isExpired && (
-                        <span className="text-xs bg-gray-100 text-gray-500 border border-gray-200
-                                         px-2 py-0.5 rounded-full">Expired</span>
-                      )}
-                    </div>
-
-                    {a.body && (
-                      <p className="text-sm text-gray-600 mt-1.5 whitespace-pre-line line-clamp-2">{a.body}</p>
-                    )}
-
-                    {a.attachment_url && (
-                      <a href={a.attachment_url} target="_blank" rel="noopener noreferrer"
-                         className="inline-flex items-center gap-1.5 mt-2 text-xs text-blue-600
-                                    hover:underline font-medium">
-                        📎 {a.attachment_label || 'Attachment'}
-                      </a>
-                    )}
-
-                    <div className="flex items-center gap-3 mt-2 flex-wrap">
-                      <p className="text-xs text-gray-400">
-                        {new Date(a.created_at).toLocaleDateString('en-IN', {
-                          day: 'numeric', month: 'short', year: 'numeric',
-                          hour: '2-digit', minute: '2-digit',
-                        })}
-                      </p>
-                      {a.expires_at && (
-                        <p className="text-xs text-gray-400">
-                          Expires: {new Date(a.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                        </p>
-                      )}
-                      {(a.read_count ?? 0) > 0 && (
-                        <p className="text-xs text-teal-600 font-medium">👁 {a.read_count} read</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1 flex-shrink-0 flex-wrap justify-end">
-                    <button onClick={() => openEdit(a)}
-                            className="text-xs text-blue-600 hover:bg-blue-50 px-2 py-1 rounded transition font-medium">
-                      Edit
-                    </button>
-                    <button onClick={() => handleTogglePin(a)}
-                            className={`text-xs font-medium px-2 py-1 rounded transition ${
-                              a.is_pinned ? 'text-amber-700 hover:bg-amber-100' : 'text-gray-500 hover:bg-gray-100'
-                            }`}>
-                      {a.is_pinned ? 'Unpin' : 'Pin'}
-                    </button>
-                    <button onClick={() => handleToggleDraft(a)}
-                            className="text-xs text-gray-500 hover:bg-gray-100 px-2 py-1 rounded transition font-medium">
-                      {a.is_draft ? 'Publish' : 'Draft'}
-                    </button>
-                    <button onClick={() => handleDuplicate(a)}
-                            className="text-xs text-gray-500 hover:bg-gray-100 px-2 py-1 rounded transition font-medium">
-                      Copy
-                    </button>
-                    <button onClick={() => handleDelete(a)} disabled={deleting === a.id}
-                            className="text-xs text-red-500 hover:bg-red-50 px-2 py-1 rounded
-                                       transition font-medium disabled:opacity-50">
-                      {deleting === a.id ? '…' : 'Delete'}
-                    </button>
-                  </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Severity</label>
+                  <select
+                    value={form.severity}
+                    onChange={e => setForm(p => ({ ...p, severity: e.target.value as FormState['severity'] }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="info">📢 Info</option>
+                    <option value="warning">⚠️ Warning</option>
+                    <option value="critical">🚨 Critical</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Show to</label>
+                  <select
+                    value={form.target}
+                    onChange={e => setForm(p => ({ ...p, target: e.target.value as FormState['target'] }))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="all">Everyone</option>
+                    <option value="public">Public site only</option>
+                    <option value="students">Students only</option>
+                  </select>
                 </div>
               </div>
-            )
-          })
-        )}
-      </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Expires at (optional)</label>
+                <input
+                  type="datetime-local"
+                  value={form.expires_at}
+                  onChange={e => setForm(p => ({ ...p, expires_at: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.is_dismissible}
+                  onChange={e => setForm(p => ({ ...p, is_dismissible: e.target.checked }))}
+                  className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                Allow users to dismiss this banner
+              </label>
+
+              {error && <p className="text-sm text-red-600">{error}</p>}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition"
+                >
+                  {saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Table */}
+      {loading ? (
+        <div className="space-y-3">
+          {[1,2,3].map(i => (
+            <div key={i} className="h-16 bg-gray-100 rounded-xl animate-pulse" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center text-gray-400">
+          <span className="text-5xl mb-4">📢</span>
+          <p className="font-medium text-gray-600">No announcements yet</p>
+          <p className="text-sm mt-1">Create one to display a banner across the site.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {items.map(a => (
+            <div
+              key={a.id}
+              className={`flex items-start gap-4 p-4 rounded-xl border transition ${
+                a.is_active
+                  ? 'bg-white border-gray-200 shadow-sm'
+                  : 'bg-gray-50 border-gray-200 opacity-60'
+              }`}
+            >
+              <span className="text-2xl flex-shrink-0">{SEVERITY_ICON[a.severity]}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-gray-900 text-sm">{a.title}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${SEVERITY_BADGE[a.severity]}`}>
+                    {a.severity}
+                  </span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                    {TARGET_LABEL[a.target]}
+                  </span>
+                  {!a.is_active && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-500">Inactive</span>
+                  )}
+                  {a.expires_at && new Date(a.expires_at) < new Date() && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-600">Expired</span>
+                  )}
+                </div>
+                {a.body && <p className="text-xs text-gray-500 mt-0.5 truncate">{a.body}</p>}
+                <p className="text-xs text-gray-400 mt-1">
+                  Created {new Date(a.created_at).toLocaleDateString()}
+                  {a.expires_at && ` · Expires ${new Date(a.expires_at).toLocaleString()}`}
+                  {a.is_dismissible && ' · Dismissible'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {/* Active toggle */}
+                <button
+                  onClick={() => toggleActive(a)}
+                  title={a.is_active ? 'Deactivate' : 'Activate'}
+                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
+                    a.is_active ? 'bg-indigo-600' : 'bg-gray-300'
+                  }`}
+                >
+                  <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                    a.is_active ? 'translate-x-4' : 'translate-x-1'
+                  }`} />
+                </button>
+                <button
+                  onClick={() => openEdit(a)}
+                  className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition text-sm"
+                  title="Edit"
+                >✏️</button>
+                <button
+                  onClick={() => handleDelete(a.id)}
+                  className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition text-sm"
+                  title="Delete"
+                >🗑️</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
