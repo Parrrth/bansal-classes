@@ -9,17 +9,35 @@ export const dynamic = 'force-dynamic'
 const SAFE_FIELDS = [
   'id', 'name', 'slug', 'logo_url', 'favicon_url', 'tagline', 'about_text',
   'address', 'phone', 'email', 'website', 'footer_text',
+  // Social
   'instagram_url', 'youtube_url', 'facebook_url', 'whatsapp_number',
-  'primary_color', 'secondary_color', 'custom_css',
+  'social_links',
+  // Contact aliases (may exist as separate cols post-migration)
+  'contact_phone', 'contact_email',
+  // Branding
+  'primary_color', 'secondary_color', 'accent_color', 'text_color', 'background_color',
+  'custom_css',
+  // SEO / OG
+  'seo_title', 'seo_description', 'og_image_url',
+  // Student Portal
   'student_login_message', 'student_portal_notice',
   'marquee_text', 'marquee_enabled',
   'admission_open', 'admission_form_url', 'results_visibility',
+  // Landing Page
   'landing_page_enabled', 'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
   'landing_features_json', 'testimonials_json',
+  // Academic
   'academic_year', 'timezone', 'working_days',
   'fee_currency', 'fee_currency_symbol', 'allow_student_self_register',
+  'date_format',
+  // Feature flags (individual boolean cols)
   'feature_timetable', 'feature_exams', 'feature_resources',
   'feature_announcements', 'feature_attendance', 'feature_fees',
+  // Feature flags (JSONB — new unified col)
+  'feature_flags',
+  // Onboarding
+  'onboarding_completed', 'onboarding_step',
+  // System
   'maintenance_mode', 'maintenance_message',
   // New fields from migration
   'seo_title', 'seo_description', 'og_image_url',
@@ -52,9 +70,17 @@ export async function GET() {
         about_text: null,
         address: null, phone: null, email: null, website: null, footer_text: null,
         instagram_url: null, youtube_url: null, facebook_url: null, whatsapp_number: null,
+        social_links: null,
+        contact_phone: null, contact_email: null,
         primary_color: '#01696f',
         secondary_color: '#059669',
+        accent_color: null,
+        text_color: null,
+        background_color: null,
         custom_css: null,
+        seo_title: null,
+        seo_description: null,
+        og_image_url: null,
         student_login_message: null,
         student_portal_notice: null,
         marquee_text: null,
@@ -74,12 +100,16 @@ export async function GET() {
         fee_currency: 'INR',
         fee_currency_symbol: '\u20b9',
         allow_student_self_register: false,
+        date_format: 'DD/MM/YYYY',
         feature_timetable: true,
         feature_exams: true,
         feature_resources: true,
         feature_announcements: true,
         feature_attendance: true,
         feature_fees: true,
+        feature_flags: null,
+        onboarding_completed: false,
+        onboarding_step: 0,
         maintenance_mode: false,
         maintenance_message: null,
         // New fields

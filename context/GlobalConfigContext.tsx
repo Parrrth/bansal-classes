@@ -20,15 +20,25 @@ export type TenantConfig = {
   email: string | null
   website: string | null
   footer_text: string | null
+  contact_phone: string | null
+  contact_email: string | null
   // Social
   instagram_url: string | null
   youtube_url: string | null
   facebook_url: string | null
   whatsapp_number: string | null
+  social_links: Record<string, string> | null
   // Branding
   primary_color: string
   secondary_color: string
+  accent_color: string | null
+  text_color: string | null
+  background_color: string | null
   custom_css: string | null
+  // SEO / OG
+  seo_title: string | null
+  seo_description: string | null
+  og_image_url: string | null
   // Student Portal
   student_login_message: string | null
   student_portal_notice: string | null
@@ -51,13 +61,19 @@ export type TenantConfig = {
   fee_currency: string
   fee_currency_symbol: string
   allow_student_self_register: boolean
-  // Feature Flags
+  date_format: string | null
+  // Feature Flags (individual boolean cols — legacy)
   feature_timetable: boolean
   feature_exams: boolean
   feature_resources: boolean
   feature_announcements: boolean
   feature_attendance: boolean
   feature_fees: boolean
+  // Feature Flags (JSONB — new unified col)
+  feature_flags: Record<string, boolean> | null
+  // Onboarding
+  onboarding_completed: boolean
+  onboarding_step: number
   // System
   maintenance_mode: boolean
   maintenance_message: string | null
@@ -128,8 +144,11 @@ let customStyleEl: HTMLStyleElement | null = null
 function applyBranding(data: TenantConfig) {
   if (typeof document === 'undefined') return
 
-  document.documentElement.style.setProperty('--primary',   data.primary_color)
-  document.documentElement.style.setProperty('--secondary', data.secondary_color)
+  document.documentElement.style.setProperty('--primary',    data.primary_color)
+  document.documentElement.style.setProperty('--secondary',  data.secondary_color)
+  if (data.accent_color) {
+    document.documentElement.style.setProperty('--accent', data.accent_color)
+  }
 
   if (data.name) document.title = data.name
 
@@ -156,20 +175,22 @@ function applyBranding(data: TenantConfig) {
 }
 
 function buildFeatureFlags(data: TenantConfig): FeatureFlags {
+  // Prefer unified feature_flags JSONB if present, fall back to individual boolean cols
+  const ff = data.feature_flags
   return {
-    timetable:     data.feature_timetable,
-    exams:         data.feature_exams,
-    resources:     data.feature_resources,
-    announcements: data.feature_announcements,
-    attendance:    data.feature_attendance,
-    fees:          data.feature_fees,
+    timetable:     ff?.timetable     ?? data.feature_timetable,
+    exams:         ff?.exams         ?? data.feature_exams,
+    resources:     ff?.resources     ?? data.feature_resources,
+    announcements: ff?.announcements ?? data.feature_announcements,
+    attendance:    ff?.attendance    ?? data.feature_attendance,
+    fees:          ff?.fees          ?? data.feature_fees,
   }
 }
 
 /**
  * Fetch config via the public API route (/api/config) so that ALL users
  * (admin, student, unauthenticated) can load branding without hitting
- * tenant_settings directly — avoiding the RLS "new row violates policy" error.
+ * tenant_settings directly — avoiding the RLS “new row violates policy” error.
  */
 async function fetchConfig(): Promise<TenantConfig | null> {
   try {
