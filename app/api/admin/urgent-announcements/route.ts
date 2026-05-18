@@ -69,24 +69,24 @@ export async function POST(req: NextRequest) {
   }
 
   const payload: UrgentAnnouncementInsert & { created_by: string } = {
-    title:         title.trim(),
-    body:          msgBody.trim(),
-    severity:      severity      ?? 'info',
-    target:        target        ?? 'all',
-    is_active:     is_active     ?? true,
+    title:          title.trim(),
+    body:           msgBody.trim(),
+    severity:       severity       ?? 'info',
+    target:         target         ?? 'all',
+    is_active:      is_active      ?? true,
     is_dismissible: is_dismissible ?? true,
-    expires_at:    expires_at    ?? null,
-    created_by:    admin.id,
+    expires_at:     expires_at     ?? null,
+    created_by:     admin.id,
   }
 
-  const {  created, error: insertErr } = await svc
+  const { data: created, error: insertErr } = await svc
     .from('urgent_announcements')
     .insert(payload)
     .select('*')
     .single()
 
-  if (insertErr) {
-    console.error('[admin/urgent-announcements] POST error:', insertErr.message)
+  if (insertErr || !created) {
+    console.error('[admin/urgent-announcements] POST error:', insertErr?.message)
     return NextResponse.json({ error: 'Failed to create announcement.' }, { status: 500 })
   }
 
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     target_type:    'urgent_announcement',
     target_id:      created.id,
     target_label:   created.title,
-    meta:      { severity: created.severity, target: created.target },
+    metadata:       { severity: created.severity, target: created.target },
   })
 
   return NextResponse.json({ announcement: created }, { status: 201 })
