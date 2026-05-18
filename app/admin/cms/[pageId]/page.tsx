@@ -324,7 +324,7 @@ function BlockFieldEditor({ block, onChange }: { block: CmsBlock; onChange: (b: 
     case 'testimonials':       return <TestimonialsEditor data={data} onChange={updateData} />
     case 'contact_info':       return <ContactInfoEditor data={data} onChange={updateData} />
     case 'image_text_split':   return <ImageTextSplitEditor data={data} onChange={updateData} />
-    default:                   return <GenericEditor data={data} onChange={updateData} blockType={block.type} />
+    default:                   return <GenericEditor data={data} onChange={updateData} blockType={(block as { type: string }).type} />
   }
 }
 

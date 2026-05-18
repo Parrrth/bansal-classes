@@ -22,6 +22,10 @@ export type StudentRow = {
   dob: string | null
   gender: string | null
   admission_date: string | null
+  roll_number: string | null
+  date_of_birth: string | null
+  guardian_name: string | null
+  guardian_phone: string | null
 }
 
 const StudentContext = createContext<StudentRow | null>(null)
@@ -42,6 +46,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
           must_change_password, account_status,
           is_login_enabled, class_level, stream,
           dob, gender, admission_date,
+          roll_number, date_of_birth,
+          guardian_name, guardian_phone,
           batches(name)
         `)
         .eq('auth_user_id', user.id)
