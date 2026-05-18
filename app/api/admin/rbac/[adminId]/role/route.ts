@@ -94,6 +94,7 @@ export async function PATCH(
 
   // Audit log
   await appendAuditLog({
+    tenant_id:      actor.tenant_id,
     actor_admin_id: actor.id,
     actor_type:     actor.role === 'superadmin' ? 'superadmin' : 'admin',
     action_type:    'admin_role_changed',
