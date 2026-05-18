@@ -144,7 +144,7 @@ export default function LandingPage() {
       </header>
 
       {/* ─── URGENT ANNOUNCEMENT BANNER (public-targeted alerts) ─ */}
-      <AnnouncementBanner audience="public" />
+      <AnnouncementBanner context="public" />
 
       {/* ─── HERO ─────────────────────────────────────────────── */}
       <section
