@@ -62,15 +62,15 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
     return NextResponse.json({ error: 'No valid fields to update.' }, { status: 400 })
   }
 
-  const {  updated, error: patchErr } = await svc
+  const { data: updated, error: patchErr } = await svc
     .from('urgent_announcements')
     .update(updates)
     .eq('id', id)
     .select('*')
     .single()
 
-  if (patchErr) {
-    console.error('[admin/urgent-announcements/[id]] PATCH error:', patchErr.message)
+  if (patchErr || !updated) {
+    console.error('[admin/urgent-announcements/[id]] PATCH error:', patchErr?.message)
     return NextResponse.json({ error: 'Failed to update announcement.' }, { status: 500 })
   }
 
@@ -84,7 +84,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
     target_type:    'urgent_announcement',
     target_id:      id,
     target_label:   updated.title,
-    meta:      { fields_updated: Object.keys(updates) },
+    meta:           { fields_updated: Object.keys(updates) },
   })
 
   return NextResponse.json({ announcement: updated })
@@ -101,7 +101,7 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
   if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
 
   // Fetch title before deleting for audit log
-  const {  existing } = await svc
+  const { data: existing } = await svc
     .from('urgent_announcements')
     .select('title')
     .eq('id', id)
@@ -125,7 +125,7 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
     target_type:    'urgent_announcement',
     target_id:      id,
     target_label:   existing?.title ?? 'Unknown',
-    meta       { action: 'deleted' },
+    meta:           { action: 'deleted' },
   })
 
   return NextResponse.json({ success: true })
