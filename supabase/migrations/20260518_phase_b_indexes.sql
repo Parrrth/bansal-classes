@@ -11,6 +11,10 @@
 --   • Composite indexes ordered by selectivity (most selective column first)
 --   • Partial indexes for the two hottest filtered query paths
 --   • FK backing indexes for every FK column Postgres won't auto-index
+--
+-- FIX (2026-05-18): exam_results does not exist. The actual marks table is
+-- named 'marks' with columns: exam_id, student_id, subject_id, marks_obtained.
+-- All three exam-related indexes below now target the correct table name.
 -- =============================================================================
 
 -- ---------------------------------------------------------------------------
@@ -28,13 +32,15 @@ CREATE INDEX IF NOT EXISTS idx_attendance_batch_date
   ON attendance (batch_id, date DESC);
 
 -- ---------------------------------------------------------------------------
--- 2. EXAM RESULTS — joined on every student exam page load
+-- 2. MARKS — joined on every student exam page load
+--    (table is 'marks', not 'exam_results')
 -- ---------------------------------------------------------------------------
 
--- Used by: student exam history, admin result entry (check-if-exists)
--- Query pattern: WHERE student_id = $1 AND exam_id = $2
-CREATE INDEX IF NOT EXISTS idx_exam_results_student_exam
-  ON exam_results (student_id, exam_id);
+-- Used by: student exam history, admin marks entry (check-if-exists)
+-- Query pattern: WHERE exam_id = $1 AND student_id = $2
+-- onConflict key in app code: 'exam_id,student_id,subject_id'
+CREATE INDEX IF NOT EXISTS idx_marks_exam_student
+  ON marks (exam_id, student_id);
 
 -- ---------------------------------------------------------------------------
 -- 3. EXAMS — admin exam list + upcoming exams feed
@@ -81,11 +87,15 @@ CREATE INDEX IF NOT EXISTS idx_students_batch_active_only
 CREATE INDEX IF NOT EXISTS idx_attendance_batch_id
   ON attendance (batch_id);
 
-CREATE INDEX IF NOT EXISTS idx_exam_results_exam_id
-  ON exam_results (exam_id);
+-- marks: back all three FK columns independently
+CREATE INDEX IF NOT EXISTS idx_marks_exam_id
+  ON marks (exam_id);
 
-CREATE INDEX IF NOT EXISTS idx_exam_results_student_id
-  ON exam_results (student_id);
+CREATE INDEX IF NOT EXISTS idx_marks_student_id
+  ON marks (student_id);
+
+CREATE INDEX IF NOT EXISTS idx_marks_subject_id
+  ON marks (subject_id);
 
 CREATE INDEX IF NOT EXISTS idx_fees_batch_id
   ON fees (batch_id);
@@ -111,16 +121,17 @@ CREATE INDEX IF NOT EXISTS idx_announcements_active_expiry
   WHERE is_active = true;
 
 -- =============================================================================
--- SUMMARY — 15 indexes
+-- SUMMARY — 16 indexes
 -- =============================================================================
 -- Table                   Index                             Type
 -- ──────────────────────────────────────────────────────────────────────────
 -- attendance              idx_attendance_student_date       Composite
 -- attendance              idx_attendance_batch_date         Composite
 -- attendance              idx_attendance_batch_id           FK backing
--- exam_results            idx_exam_results_student_exam     Composite
--- exam_results            idx_exam_results_exam_id          FK backing
--- exam_results            idx_exam_results_student_id       FK backing
+-- marks                   idx_marks_exam_student            Composite
+-- marks                   idx_marks_exam_id                 FK backing
+-- marks                   idx_marks_student_id              FK backing
+-- marks                   idx_marks_subject_id              FK backing
 -- exams                   idx_exams_batch_created           Composite
 -- fees                    idx_fees_student_status           Composite
 -- fees                    idx_fees_student_pending          Partial
