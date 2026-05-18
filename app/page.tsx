@@ -4,11 +4,13 @@
 // Step 8: All login links now point directly to /portal?tab=admin or
 // /portal?tab=student. The old /login and /login/student routes still exist
 // as server-side redirects for bookmark/SEO compat, but we no longer use them.
+// Step 12: AnnouncementBanner injected below navbar (context="public").
 'use client'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import AnnouncementBanner from '@/components/AnnouncementBanner'
 
 export default function LandingPage() {
   const { config } = useGlobalConfig()
@@ -139,6 +141,9 @@ export default function LandingPage() {
           </div>
         </div>
       </header>
+
+      {/* ─── URGENT ANNOUNCEMENT BANNER (public context) ─────── */}
+      <AnnouncementBanner context="public" className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-4" />
 
       {/* ─── HERO ─────────────────────────────────────────────── */}
       <section

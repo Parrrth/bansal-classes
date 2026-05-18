@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { StudentProvider, useStudent } from '@/context/StudentContext'
+import AnnouncementBanner from '@/components/AnnouncementBanner'
 
 const ALL_NAV_ITEMS = [
   { href: '/dashboard/student',               label: 'Home',          icon: '🏠',  key: 'home',          featureKey: null },
@@ -66,7 +67,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const navItems = ALL_NAV_ITEMS.filter(item => {
     if (!item.featureKey) return true
     const flag = config?.[item.featureKey as keyof typeof config]
-    return flag !== false // show if true or undefined (default show)
+    return flag !== false
   })
 
   function isActive(href: string) {
@@ -173,6 +174,9 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         )}
+
+        {/* ─── URGENT ANNOUNCEMENT BANNER (students context) ──── */}
+        <AnnouncementBanner context="students" className="mx-4 mt-4 lg:mx-6" />
 
         <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
           {children}
