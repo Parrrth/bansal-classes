@@ -2,8 +2,10 @@
 // app/admin/superadmin/page.tsx
 // Step 10 — Superadmin Command Center
 // Full admin lifecycle management: create · suspend/enable · reset password · activity feed
+// Phase A Task 4 — added '🏫 Setup Wizard' tab
 
 import { Fragment, useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAdminPermissions }  from '@/hooks/useAdminPermissions'
 import { RoleBadge }            from '@/components/admin/RoleBadge'
 import type { AdminRole }       from '@/lib/rbac'
@@ -27,7 +29,6 @@ interface AuditRow {
   target_type: string
   target_id:   string | null
   actor_admin_id: string | null
-  // FIX: real DB column is `metadata`, not `metadata_json`
   metadata:    Record<string, unknown> | null
   created_at:  string
 }
@@ -50,17 +51,17 @@ function fmtDateTime(iso: string | null) {
   })
 }
 
-// FIX: aligned with actual AuditActionType values from lib/auditLog.ts
 const ACTION_LABEL: Record<string, string> = {
-  admin_created:       '🆕 Admin created',
-  admin_suspended:     '🚫 Admin suspended',
-  admin_reactivated:   '✅ Admin re-enabled',
-  admin_password_reset:'🔑 Password reset sent',
-  admin_role_changed:  '🎭 Role changed',
-  permissions_changed: '🔐 Permissions updated',
-  branding_updated:    '🎨 Branding updated',
-  cms_publish:         '📄 CMS published',
-  cms_rollback:        '↩️ CMS rolled back',
+  admin_created:        '🆕 Admin created',
+  admin_suspended:      '🚫 Admin suspended',
+  admin_reactivated:    '✅ Admin re-enabled',
+  admin_password_reset: '🔑 Password reset sent',
+  admin_role_changed:   '🎭 Role changed',
+  permissions_changed:  '🔐 Permissions updated',
+  branding_updated:     '🎨 Branding updated',
+  cms_publish:          '📄 CMS published',
+  cms_rollback:         '↩️ CMS rolled back',
+  institute_setup:      '🏫 Institute setup / updated',
 }
 
 // ─── Inline Create Form ───────────────────────────────────────────────────────
@@ -148,12 +149,52 @@ function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
   )
 }
 
+// ─── Setup Wizard Card ────────────────────────────────────────────────────────
+
+function SetupWizardCard() {
+  const router = useRouter()
+  return (
+    <div className="rounded-xl border border-teal-200 bg-teal-50 p-6 space-y-4">
+      <div className="flex items-start gap-4">
+        <span className="text-3xl">🏫</span>
+        <div>
+          <h2 className="text-base font-bold text-teal-900">Institute Setup Wizard</h2>
+          <p className="text-sm text-teal-700 mt-1">
+            Configure your institute&apos;s name, branding, colours, SEO tags, and contact details
+            in one guided flow. Also seeds a default batch and welcome announcement
+            if your database is freshly deployed.
+          </p>
+        </div>
+      </div>
+
+      <ul className="text-sm text-teal-700 space-y-1 list-disc list-inside">
+        <li><strong>Step 1 — Identity:</strong> Name, slug, tagline, contact info, address</li>
+        <li><strong>Step 2 — Branding:</strong> Colours, logo, favicon, SEO title &amp; description</li>
+        <li><strong>Step 3 — Review &amp; Save:</strong> One-click upsert — safe to re-run anytime</li>
+      </ul>
+
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => router.push('/admin/superadmin/create-institute')}
+          className="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold
+            hover:bg-teal-700 transition-colors"
+        >
+          🚀 Open Wizard
+        </button>
+        <span className="text-xs text-teal-600">
+          Safe to re-run on existing installs — all changes are upserts.
+        </span>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function SuperadminCommandCenter() {
   const { role: myRole, loading: meLoading } = useAdminPermissions()
 
-  const [tab,      setTab]     = useState<'admins' | 'activity'>('admins')
+  const [tab,      setTab]     = useState<'admins' | 'activity' | 'setup'>('admins')
   const [admins,   setAdmins]  = useState<AdminRow[]>([])
   const [activity, setActivity]= useState<AuditRow[]>([])
   const [loading,  setLoading] = useState(true)
@@ -255,7 +296,7 @@ export default function SuperadminCommandCenter() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">🛡️ Superadmin Command Center</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Full control over admin accounts — create, suspend, reset passwords, and monitor activity.
+          Full control over admin accounts — create, suspend, reset passwords, monitor activity, and configure the institute.
         </p>
       </div>
 
@@ -283,15 +324,19 @@ export default function SuperadminCommandCenter() {
 
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex gap-6">
-          {(['admins', 'activity'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)}
+          {([
+            { key: 'admins',   label: '👥 All Admins' },
+            { key: 'activity', label: '📋 Activity Log' },
+            { key: 'setup',    label: '🏫 Setup Wizard' },
+          ] as const).map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)}
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
-                tab === t
+                tab === t.key
                   ? 'border-indigo-600 text-indigo-700'
                   : 'border-transparent text-gray-500 hover:text-gray-800'
               }`}
             >
-              {t === 'admins' ? '👥 All Admins' : '📋 Activity Log'}
+              {t.label}
             </button>
           ))}
         </nav>
@@ -405,6 +450,8 @@ export default function SuperadminCommandCenter() {
           )}
         </div>
       )}
+
+      {tab === 'setup' && <SetupWizardCard />}
     </div>
   )
 }
