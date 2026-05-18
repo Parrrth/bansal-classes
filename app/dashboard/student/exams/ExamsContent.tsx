@@ -43,7 +43,10 @@ export default function ExamsContent() {
       fetch('/api/student/upcoming-exams').then(r => r.json()),
     ]).then(([{ data, error: e }, upcomingData]) => {
       if (e) { setError('Could not load exam results.'); setLoading(false); return }
-      setExams((data as Exam[]) ?? [])
+      // Supabase's inferred type for nested joins (exam_subjects → subjects) doesn't
+      // perfectly match our hand-written Exam type, so we use `unknown` as an
+      // intermediate step. The runtime shape is correct per the DB schema.
+      setExams((data ?? []) as unknown as Exam[])
       setUpcoming(Array.isArray(upcomingData) ? upcomingData : [])
       setLoading(false)
     })
