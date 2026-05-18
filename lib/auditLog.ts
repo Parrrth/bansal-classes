@@ -12,24 +12,63 @@ const serviceSupabase = createClient(
 )
 
 export type AuditActionType =
+  // ── Admin lifecycle ──────────────────────────────────────
   | 'admin_created'
   | 'admin_role_changed'
   | 'admin_suspended'
   | 'admin_reactivated'
   | 'admin_password_reset'
-  | 'student_password_reset'
+  // ── Student management ───────────────────────────────────
   | 'student_created'
+  | 'student_updated'
+  | 'student_deleted'
   | 'student_suspended'
+  | 'student_password_reset'
+  | 'student_login_toggled'
+  | 'student_batch_changed'
+  | 'student_csv_imported'
+  // ── Fee management ───────────────────────────────────────
+  | 'fee_installment_added'
+  | 'fee_installment_edited'
+  | 'fee_installment_deleted'
+  | 'fee_bulk_updated'
+  | 'fee_template_applied'
+  | 'fee_batch_generated'
+  | 'fee_payment_request_actioned'
+  // ── Attendance ───────────────────────────────────────────
+  | 'attendance_marked'
+  | 'attendance_bulk_marked'
+  // ── Batch / Class management ─────────────────────────────
+  | 'batch_created'
+  | 'batch_updated'
+  | 'batch_deleted'
+  // ── Exam / Result management ─────────────────────────────
+  | 'exam_created'
+  | 'exam_updated'
+  | 'exam_deleted'
+  | 'result_uploaded'
+  | 'result_deleted'
+  // ── Timetable ────────────────────────────────────────────
+  | 'timetable_updated'
+  // ── Notifications ────────────────────────────────────────
+  | 'notification_sent'
+  // ── Announcements ────────────────────────────────────────
+  | 'announcement_created'
+  | 'announcement_deleted'
+  // ── CMS ──────────────────────────────────────────────────
   | 'cms_publish'
   | 'cms_rollback'
   | 'cms_page_published'      // legacy alias kept for DB compatibility
   | 'cms_page_rolled_back'    // legacy alias kept for DB compatibility
+  // ── Banners ──────────────────────────────────────────────
   | 'banner_published'
   | 'banner_removed'
+  // ── RBAC / Permissions ───────────────────────────────────
   | 'permissions_changed'
   | 'role_changed'
-  | 'branding_updated'        // Step 11 — settings page saves
-  | 'institute_setup'         // Phase A — new institute wizard
+  // ── Settings ─────────────────────────────────────────────
+  | 'branding_updated'
+  | 'institute_setup'
 
 export type AuditActorType = 'admin' | 'superadmin' | 'system'
 

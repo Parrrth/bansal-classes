@@ -1,41 +1,65 @@
 // app/api/admin/edit-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   try {
-    const { id, label, due_date, amount, notes } = await req.json()
-
-    if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 })
-    }
-
     const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Only allow editing fields that don't affect payment status
-    const updates: Record<string, unknown> = {}
-    if (label    !== undefined) updates.label    = label
-    if (due_date !== undefined) updates.due_date = due_date
-    if (amount   !== undefined) updates.amount   = Number(amount)
-    if (notes    !== undefined) updates.notes    = notes || null
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('id, tenant_id')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
+    if (!adminRow)
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    if (Object.keys(updates).length === 0) {
-      return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
-    }
+    const body = await req.json()
+    const { installmentId, label, due_date, amount, status, notes } = body
 
-    const { error } = await supabase
+    if (!installmentId)
+      return NextResponse.json({ error: 'installmentId is required' }, { status: 400 })
+
+    const rawStatus = String(status || '').toLowerCase()
+    const validStatuses = ['pending', 'paid', 'overdue', 'waived']
+    const resolvedStatus = validStatuses.includes(rawStatus) ? rawStatus : 'pending'
+    const paid_at = resolvedStatus === 'paid' ? new Date().toISOString() : null
+
+    const updatePayload: Record<string, unknown> = {}
+    if (label     !== undefined) updatePayload.label    = String(label).trim()
+    if (due_date  !== undefined) updatePayload.due_date = String(due_date).trim()
+    if (amount    !== undefined) updatePayload.amount   = Number(amount)
+    if (status    !== undefined) { updatePayload.status = resolvedStatus; updatePayload.paid_at = paid_at }
+    if (notes     !== undefined) updatePayload.notes    = notes ? String(notes).trim() : null
+
+    const service = createServiceClient()
+    const { error } = await service
       .from('fee_installments')
-      .update(updates)
-      .eq('id', id)
+      .update(updatePayload)
+      .eq('id', installmentId)
 
-    if (error) {
-      console.error('[edit-fee-installment]', error)
+    if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })
-    }
 
-    return NextResponse.json({ message: 'Installment updated successfully' })
+    // ── Audit log ───────────────────────────────────────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'fee_installment_edited',
+      target_type:    'fee_installment',
+      target_id:      installmentId,
+      target_label:   String(label || installmentId),
+      metadata:       { changes: updatePayload },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    })
+
+    return NextResponse.json({ success: true })
   } catch (err) {
-    console.error('[edit-fee-installment] Unexpected:', err)
+    console.error('[edit-fee-installment]', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   // ── Auth check ─────────────────────────────────────────
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
 
   const { data: adminRow } = await supabase
     .from('admins')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
   if (!adminRow)
@@ -32,7 +33,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Name is required' }, { status: 400 })
   if (!class_level)
     return NextResponse.json({ error: 'Class level is required' }, { status: 400 })
-  // class_level must be a number (DB column is integer NOT NULL)
   const classLevelInt = parseInt(class_level)
   if (isNaN(classLevelInt))
     return NextResponse.json({ error: 'Class level must be a number (6–12 or 13 for Dropper)' }, { status: 400 })
@@ -92,11 +92,33 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Student record creation failed: ${studentErr?.message}` }, { status: 500 })
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       studentId: newStudent.id,
       authUserId,
     }, { status: 201 })
+
+    // ── Audit log (non-fatal, fire after response) ──────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'student_created',
+      target_type:    'student',
+      target_id:      newStudent.id,
+      target_label:   name.trim(),
+      metadata: {
+        student_code: student_code?.trim() || null,
+        class_level:  classLevelInt,
+        stream:       stream || null,
+        batch_id:     batch_id || null,
+        has_login:    !!create_login,
+        account_status,
+      },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    })
+
+    return response
 
   } catch (err: any) {
     if (authUserId) await service.auth.admin.deleteUser(authUserId)

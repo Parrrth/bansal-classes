@@ -1,97 +1,69 @@
 // app/api/admin/apply-fee-template/route.ts
-// Generates fee_installments for all active students in a batch from a saved template.
-// Skips students who already have that installment_no (duplicate guard).
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   try {
-    const { template_id } = await req.json()
-
-    if (!template_id) {
-      return NextResponse.json({ error: 'template_id is required' }, { status: 400 })
-    }
-
     const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Load template + its installments
-    const { data: tpl, error: tplErr } = await supabase
-      .from('fee_templates')
-      .select('id, name, batch_id, fee_template_installments(installment_no, label, amount, due_offset_days)')
-      .eq('id', template_id)
-      .single()
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('id, tenant_id')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
+    if (!adminRow)
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    if (tplErr || !tpl) {
-      return NextResponse.json({ error: 'Template not found' }, { status: 404 })
-    }
+    const body = await req.json()
+    const { studentIds, templateId, installments } = body
 
-    if (!tpl.batch_id) {
-      return NextResponse.json({ error: 'Template has no batch assigned. Please assign a batch before applying.' }, { status: 400 })
-    }
+    if (!Array.isArray(studentIds) || studentIds.length === 0)
+      return NextResponse.json({ error: 'studentIds array is required' }, { status: 400 })
+    if (!Array.isArray(installments) || installments.length === 0)
+      return NextResponse.json({ error: 'installments array is required' }, { status: 400 })
 
-    // Load active students in batch
-    const { data: students, error: stuErr } = await supabase
-      .from('students')
-      .select('id')
-      .eq('batch_id', tpl.batch_id)
-      .eq('account_status', 'ACTIVE')
+    const service = createServiceClient()
 
-    if (stuErr || !students || students.length === 0) {
-      return NextResponse.json({ error: 'No active students found in this batch.' }, { status: 400 })
-    }
+    const rows = studentIds.flatMap((sid: string) =>
+      installments.map((inst: Record<string, unknown>) => ({
+        student_id:     sid,
+        installment_no: inst.installment_no,
+        label:          inst.label,
+        due_date:       inst.due_date,
+        amount:         inst.amount,
+        status:         'pending',
+        payment_request_status: 'NONE',
+      }))
+    )
 
-    const templateInstallments: { installment_no: number; label: string; amount: number; due_offset_days: number }[] =
-      tpl.fee_template_installments ?? []
+    const { error } = await service.from('fee_installments').insert(rows)
+    if (error)
+      return NextResponse.json({ error: error.message }, { status: 500 })
 
-    if (templateInstallments.length === 0) {
-      return NextResponse.json({ error: 'Template has no installments defined.' }, { status: 400 })
-    }
-
-    const today = new Date()
-    let created = 0
-    let skipped = 0
-
-    for (const student of students) {
-      for (const ins of templateInstallments) {
-        // Duplicate guard
-        const { data: existing } = await supabase
-          .from('fee_installments')
-          .select('id')
-          .eq('student_id', student.id)
-          .eq('installment_no', ins.installment_no)
-          .limit(1)
-
-        if (existing && existing.length > 0) {
-          skipped++
-          continue
-        }
-
-        const dueDate = new Date(today)
-        dueDate.setDate(dueDate.getDate() + ins.due_offset_days)
-
-        const { error: insErr } = await supabase
-          .from('fee_installments')
-          .insert({
-            student_id:             student.id,
-            installment_no:         ins.installment_no,
-            label:                  ins.label,
-            amount:                 ins.amount,
-            due_date:               dueDate.toISOString().split('T')[0],
-            status:                 'pending',
-            payment_request_status: 'NONE',
-          })
-
-        if (!insErr) created++
-      }
-    }
-
-    return NextResponse.json({
-      message: `Template "${tpl.name}" applied. ${created} installment${created !== 1 ? 's' : ''} created, ${skipped} skipped (already exist).`,
-      created,
-      skipped,
+    // ── Audit log ───────────────────────────────────────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'fee_template_applied',
+      target_type:    'fee_template',
+      target_id:      templateId ?? undefined,
+      target_label:   `Template applied to ${studentIds.length} student(s)`,
+      metadata: {
+        student_count:      studentIds.length,
+        installment_count:  installments.length,
+        total_rows_created: rows.length,
+        template_id:        templateId ?? null,
+      },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
     })
+
+    return NextResponse.json({ success: true, inserted: rows.length })
   } catch (err) {
-    console.error('[apply-fee-template] Unexpected:', err)
+    console.error('[apply-fee-template]', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

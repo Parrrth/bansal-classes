@@ -1,6 +1,7 @@
 // app/api/admin/delete-student/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -23,17 +24,14 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Get auth_user_id from students table before deleting
+    // Get student details before deletion for audit record
     const { data: studentRow } = await service
       .from('students')
-      .select('auth_user_id')
+      .select('auth_user_id, name, student_code')
       .eq('id', studentId)
       .single()
 
     // Cascade-safe: delete related records first
-    // Note: attendance has ON DELETE CASCADE via student_id FK
-    // Note: marks has ON DELETE CASCADE via student_id FK
-    // Note: batch_id is a column on students — no join table to clean
     await service.from('attendance').delete().eq('student_id', studentId)
     await service.from('marks').delete().eq('student_id', studentId)
     await service.from('fee_installments').delete().eq('student_id', studentId)
@@ -50,6 +48,22 @@ export async function POST(req: NextRequest) {
     if (studentRow?.auth_user_id) {
       await service.auth.admin.deleteUser(studentRow.auth_user_id)
     }
+
+    // ── Audit log ───────────────────────────────────────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'student_deleted',
+      target_type:    'student',
+      target_id:      studentId,
+      target_label:   studentRow?.name ?? studentId,
+      metadata: {
+        student_code:    studentRow?.student_code ?? null,
+        had_auth_login:  !!studentRow?.auth_user_id,
+      },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    })
 
     return NextResponse.json({ success: true })
   } catch (err: any) {

@@ -1,6 +1,7 @@
 // app/api/admin/add-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest) {
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -25,7 +26,6 @@ export async function POST(req: NextRequest) {
     const amount         = Number(body?.amount)
     const notes          = body?.notes ? String(body.notes).trim() : null
 
-    // status must be lowercase to match live DB values: pending | paid | overdue | waived
     const rawStatus = String(body?.status || '').toLowerCase()
     const status    = rawStatus === 'paid' ? 'paid' : 'pending'
 
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     const paid_at = status === 'paid' ? new Date().toISOString() : null
 
     const service = createServiceClient()
-    const { error } = await service
+    const { data: newFee, error } = await service
       .from('fee_installments')
       .insert({
         student_id,
@@ -54,12 +54,32 @@ export async function POST(req: NextRequest) {
         status,
         paid_at,
         notes,
-        // required by DB check constraint: must be one of NONE | REQUESTED | APPROVED | REJECTED
         payment_request_status: 'NONE',
       })
+      .select('id')
+      .single()
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // ── Audit log ───────────────────────────────────────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'fee_installment_added',
+      target_type:    'fee_installment',
+      target_id:      newFee?.id ?? student_id,
+      target_label:   label,
+      metadata: {
+        student_id,
+        installment_no,
+        amount,
+        status,
+        due_date,
+      },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    })
 
     return NextResponse.json({ success: true, message: 'Fee installment added successfully.' })
   } catch (error) {
