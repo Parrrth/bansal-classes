@@ -228,7 +228,8 @@ export default function AdminSettingsPage() {
   if (!settings) {
     return (
       <div className="p-8 text-center text-sm text-gray-500">
-        Could not load settings. <button onClick={fetchSettings} className="text-indigo-600 underline">Retry</button>
+        Could not load settings.{' '}
+        <button onClick={fetchSettings} className="text-indigo-600 underline">Retry</button>
       </div>
     )
   }
@@ -262,7 +263,7 @@ export default function AdminSettingsPage() {
               disabled:opacity-50 transition-colors
               focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
-            {saving ? 'Saving…' : dirty ? '💾 Save Changes' : 'Saved'}
+            {saving ? 'Saving\u2026' : dirty ? '\uD83D\uDCBE Save Changes' : 'Saved'}
           </button>
         </div>
       </div>
@@ -270,7 +271,7 @@ export default function AdminSettingsPage() {
       {/* Permission notice */}
       {!canEdit && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          ⚠️ You have read-only access to settings. Contact a superadmin to request edit access.
+          \u26A0\uFE0F You have read-only access to settings. Contact a superadmin to request edit access.
         </div>
       )}
 
@@ -283,7 +284,7 @@ export default function AdminSettingsPage() {
       )}
 
       {/* ── 1. Identity & Branding ─────────────────────────────────────── */}
-      <Section title="🎨 Identity & Branding">
+      <Section title="\uD83C\uDFA8 Identity & Branding">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Institute Name *">
             <input
@@ -303,7 +304,7 @@ export default function AdminSettingsPage() {
           <Field label="Logo URL" hint="Public URL to your institute logo image.">
             <input
               className={inputCls} type="url" value={str('logo_url')}
-              placeholder="https://..."
+              placeholder="https://"
               disabled={!canEdit}
               onChange={e => setStr('logo_url', e.target.value)}
             />
@@ -311,7 +312,7 @@ export default function AdminSettingsPage() {
           <Field label="Favicon URL" hint="Small icon shown in browser tabs.">
             <input
               className={inputCls} type="url" value={str('favicon_url')}
-              placeholder="https://..."
+              placeholder="https://"
               disabled={!canEdit}
               onChange={e => setStr('favicon_url', e.target.value)}
             />
@@ -356,7 +357,7 @@ export default function AdminSettingsPage() {
       </Section>
 
       {/* ── 2. Contact & Location ──────────────────────────────────────── */}
-      <Section title="📍 Contact & Location">
+      <Section title="\uD83D\uDCCD Contact & Location">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Address">
             <input className={inputCls} type="text" value={str('address')} disabled={!canEdit}
@@ -377,7 +378,7 @@ export default function AdminSettingsPage() {
         </div>
         <Field label="Footer Text">
           <input className={inputCls} type="text" value={str('footer_text')} disabled={!canEdit}
-            placeholder="© 2026 Bansal Classes. All rights reserved."
+            placeholder="\u00A9 2026 Your Institute Name. All rights reserved."
             onChange={e => setStr('footer_text', e.target.value)} />
         </Field>
         <Field label="About Text" hint="Short description shown on the public landing page.">
@@ -387,29 +388,29 @@ export default function AdminSettingsPage() {
       </Section>
 
       {/* ── 3. Social Links ───────────────────────────────────────────── */}
-      <Section title="🔗 Social Links">
+      <Section title="\uD83D\uDD17 Social Links">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Instagram">
             <input className={inputCls} type="url" value={str('instagram_url')} disabled={!canEdit}
-              placeholder="https://instagram.com/..." onChange={e => setStr('instagram_url', e.target.value)} />
+              placeholder="https://instagram.com/" onChange={e => setStr('instagram_url', e.target.value)} />
           </Field>
           <Field label="YouTube">
             <input className={inputCls} type="url" value={str('youtube_url')} disabled={!canEdit}
-              placeholder="https://youtube.com/..." onChange={e => setStr('youtube_url', e.target.value)} />
+              placeholder="https://youtube.com/" onChange={e => setStr('youtube_url', e.target.value)} />
           </Field>
           <Field label="Facebook">
             <input className={inputCls} type="url" value={str('facebook_url')} disabled={!canEdit}
-              placeholder="https://facebook.com/..." onChange={e => setStr('facebook_url', e.target.value)} />
+              placeholder="https://facebook.com/" onChange={e => setStr('facebook_url', e.target.value)} />
           </Field>
           <Field label="WhatsApp Number" hint="Include country code, e.g. +91 98765 43210">
             <input className={inputCls} type="tel" value={str('whatsapp_number')} disabled={!canEdit}
-              placeholder="+91..." onChange={e => setStr('whatsapp_number', e.target.value)} />
+              placeholder="+91" onChange={e => setStr('whatsapp_number', e.target.value)} />
           </Field>
         </div>
       </Section>
 
       {/* ── 4. Student Portal Messages ────────────────────────────────── */}
-      <Section title="🎓 Student Portal Messages">
+      <Section title="\uD83C\uDF93 Student Portal Messages">
         <Field label="Login Page Message">
           <input className={inputCls} type="text" value={str('student_login_message')} disabled={!canEdit}
             placeholder="Welcome back! Please login to continue."
@@ -429,7 +430,7 @@ export default function AdminSettingsPage() {
       </Section>
 
       {/* ── 5. Landing Page ───────────────────────────────────────────── */}
-      <Section title="🌐 Landing Page">
+      <Section title="\uD83C\uDF10 Landing Page">
         <Toggle label="Landing page enabled (public homepage)" checked={bool('landing_page_enabled')}
           onChange={v => setBool('landing_page_enabled', v)} disabled={!canEdit} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -439,7 +440,7 @@ export default function AdminSettingsPage() {
           </Field>
           <Field label="Hero Subtitle">
             <input className={inputCls} type="text" value={str('landing_hero_subtitle')} disabled={!canEdit}
-              placeholder="Expert coaching for JEE · NEET · Boards" onChange={e => setStr('landing_hero_subtitle', e.target.value)} />
+              placeholder="Expert coaching for JEE \u00B7 NEET \u00B7 Boards" onChange={e => setStr('landing_hero_subtitle', e.target.value)} />
           </Field>
           <Field label="Hero CTA Button Text">
             <input className={inputCls} type="text" value={str('landing_hero_cta_text')} disabled={!canEdit}
@@ -451,24 +452,24 @@ export default function AdminSettingsPage() {
             onChange={v => setBool('admission_open', v)} disabled={!canEdit} />
           <Field label="Admission Form URL" hint="Link to your online admission form.">
             <input className={inputCls} type="url" value={str('admission_form_url')} disabled={!canEdit}
-              placeholder="https://forms.google.com/..." onChange={e => setStr('admission_form_url', e.target.value)} />
+              placeholder="https://forms.google.com/" onChange={e => setStr('admission_form_url', e.target.value)} />
           </Field>
         </div>
       </Section>
 
       {/* ── 6. Feature Flags ──────────────────────────────────────────── */}
-      <Section title="🔧 Feature Flags">
+      <Section title="\uD83D\uDD27 Feature Flags">
         <p className="text-xs text-gray-400 -mt-1 mb-2">
           Disabling a feature hides it from both the admin dashboard and student portal.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {([
-            ['feature_attendance',    '📋 Attendance'],
-            ['feature_fees',          '💰 Fees & Payments'],
-            ['feature_exams',         '📝 Exams & Results'],
-            ['feature_timetable',     '🗓️ Timetable'],
-            ['feature_resources',     '📂 Resources'],
-            ['feature_announcements', '📣 Announcements'],
+            ['feature_attendance',    '\uD83D\uDCCB Attendance'],
+            ['feature_fees',          '\uD83D\uDCB0 Fees & Payments'],
+            ['feature_exams',         '\uD83D\uDCDD Exams & Results'],
+            ['feature_timetable',     '\uD83D\uDDD3\uFE0F Timetable'],
+            ['feature_resources',     '\uD83D\uDCC2 Resources'],
+            ['feature_announcements', '\uD83D\uDCE3 Announcements'],
           ] as [keyof TenantSettings, string][]).map(([key, label]) => (
             <Toggle key={key} label={label} checked={bool(key)}
               onChange={v => setBool(key, v)} disabled={!canEdit} />
@@ -477,7 +478,7 @@ export default function AdminSettingsPage() {
       </Section>
 
       {/* ── 7. Academic Settings ──────────────────────────────────────── */}
-      <Section title="🎓 Academic Settings">
+      <Section title="\uD83C\uDF93 Academic Settings">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Academic Year" hint="Displayed throughout the platform.">
             <input className={inputCls} type="text" value={str('academic_year')} disabled={!canEdit}
@@ -493,7 +494,7 @@ export default function AdminSettingsPage() {
           </Field>
           <Field label="Fee Currency Symbol">
             <input className={inputCls} type="text" value={str('fee_currency_symbol')} disabled={!canEdit}
-              placeholder="₹" onChange={e => setStr('fee_currency_symbol', e.target.value)} />
+              placeholder="\u20B9" onChange={e => setStr('fee_currency_symbol', e.target.value)} />
           </Field>
           <Field label="Results Visibility">
             <select
@@ -512,7 +513,7 @@ export default function AdminSettingsPage() {
       </Section>
 
       {/* ── 8. Maintenance Mode ───────────────────────────────────────── */}
-      <Section title="🚧 Maintenance Mode">
+      <Section title="\uD83D\uDEA7 Maintenance Mode">
         <Toggle label="Enable maintenance mode (hides portal from students)"
           checked={bool('maintenance_mode')}
           onChange={v => setBool('maintenance_mode', v)} disabled={!canEdit} />
