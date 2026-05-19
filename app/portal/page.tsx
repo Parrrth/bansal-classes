@@ -12,11 +12,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   auth_callback_failed: 'Authentication failed. Please try again.',
 }
 
+const API_ERROR_MESSAGES: Record<string, string> = {
+  no_admin_account: 'No admin account found for this email. If you are a student, use the Student tab.',
+  no_student_account: 'No student account found for this email. If you are an admin, use the Admin tab.',
+  account_suspended: 'Your admin account has been suspended. Contact the platform administrator.',
+  account_inactive: 'Your account is inactive. Please contact the institute.',
+}
+
 function PortalForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Default to 'admin' tab so superadmin/admin users land correctly
   const initialTab = (searchParams.get('tab') as Tab) ?? 'admin'
   const [tab, setTab] = useState<Tab>(initialTab)
   const [email, setEmail] = useState('')
@@ -44,100 +50,44 @@ function PortalForm() {
     const supabase = createClient()
 
     try {
-      // Step 1: Sign in with Supabase Auth
+      // Step 1: Sign in — gets us a session + access token
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
       })
 
-      if (signInError || !data.user) {
+      if (signInError || !data.user || !data.session) {
         setError('Invalid email or password. Please check and try again.')
         setLoading(false)
         return
       }
 
-      const userId = data.user.id
+      // Step 2: Verify role server-side using the access token
+      // The API route uses service client — bypasses RLS completely
+      const res = await fetch('/api/auth/verify-role', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${data.session.access_token}`,
+        },
+        body: JSON.stringify({ tab }),
+      })
 
-      if (tab === 'admin') {
-        // Step 2a: Look up admin by auth_user_id
-        // Use maybeSingle — never throws on missing row
-        const { data: admin, error: adminErr } = await supabase
-          .from('admins')
-          .select('id, role, is_active')
-          .eq('auth_user_id', userId)
-          .maybeSingle()
+      const result = await res.json()
 
-        if (adminErr) {
-          console.error('Admin lookup error:', adminErr)
-          setError('Could not verify admin account. Please try again.')
-          await supabase.auth.signOut()
-          setLoading(false)
-          return
-        }
+      if (!res.ok) {
+        // Sign out on any role verification failure
+        await supabase.auth.signOut()
 
-        if (!admin) {
-          // Auth succeeded but no admins row — wrong tab or not an admin
-          setError(
-            'No admin account found for this email. If you are a student, use the Student tab.'
-          )
-          await supabase.auth.signOut()
-          setLoading(false)
-          return
-        }
-
-        if (!admin.is_active) {
-          setError('Your admin account has been suspended. Contact the platform administrator.')
-          await supabase.auth.signOut()
-          setLoading(false)
-          return
-        }
-
-        // Redirect based on role
-        if (admin.role === 'superadmin') {
-          router.replace('/admin/superadmin')
-        } else {
-          router.replace('/dashboard/admin')
-        }
-
-      } else {
-        // Step 2b: Look up student by auth_user_id
-        const { data: student, error: studentErr } = await supabase
-          .from('students')
-          .select('id, account_status, is_login_enabled, must_change_password')
-          .eq('auth_user_id', userId)
-          .maybeSingle()
-
-        if (studentErr) {
-          console.error('Student lookup error:', studentErr)
-          setError('Could not verify student account. Please try again.')
-          await supabase.auth.signOut()
-          setLoading(false)
-          return
-        }
-
-        if (!student) {
-          setError(
-            'No student account found for this email. If you are an admin, use the Admin tab.'
-          )
-          await supabase.auth.signOut()
-          setLoading(false)
-          return
-        }
-
-        if (student.account_status !== 'ACTIVE' || !student.is_login_enabled) {
-          setError('Your account is inactive. Please contact the institute.')
-          await supabase.auth.signOut()
-          setLoading(false)
-          return
-        }
-
-        if (student.must_change_password) {
-          router.replace('/dashboard/student/change-password')
-          return
-        }
-
-        router.replace('/dashboard/student')
+        const msg = API_ERROR_MESSAGES[result.error]
+          ?? 'Could not verify your account. Please try again.'
+        setError(msg)
+        setLoading(false)
+        return
       }
+
+      // Step 3: Redirect to the correct dashboard
+      router.replace(result.redirectTo)
 
     } catch (err) {
       console.error('Login error:', err)
@@ -185,7 +135,6 @@ function PortalForm() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
 
-          {/* Error banner */}
           {error && (
             <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3.5 py-3">
               <svg className="w-4 h-4 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -195,7 +144,6 @@ function PortalForm() {
             </div>
           )}
 
-          {/* Email */}
           <div className="space-y-1.5">
             <label htmlFor="email" className="block text-sm font-medium text-gray-700">
               {tab === 'admin' ? 'Admin Email' : 'Student Email'}
@@ -207,16 +155,11 @@ function PortalForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={
-                tab === 'admin'
-                  ? 'admin@bansalclasses.com'
-                  : 'you@student.bansalclasses.com'
-              }
+              placeholder={tab === 'admin' ? 'admin@bansalclasses.com' : 'you@student.bansalclasses.com'}
               className="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 placeholder:text-gray-400 transition"
             />
           </div>
 
-          {/* Password */}
           <div className="space-y-1.5">
             <label htmlFor="password" className="block text-sm font-medium text-gray-700">
               Password
@@ -253,7 +196,6 @@ function PortalForm() {
             </div>
           </div>
 
-          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
@@ -272,7 +214,6 @@ function PortalForm() {
             )}
           </button>
 
-          {/* Forgot password — students only */}
           {tab === 'student' && (
             <p className="text-center text-xs text-gray-500 pt-1">
               Forgot your password?{' '}
