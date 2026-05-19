@@ -1,7 +1,10 @@
 // app/login/student/page.tsx
-// Step 8 — redirect to unified /portal?tab=student
-import { redirect } from 'next/navigation'
+// Permanent redirect → /portal?tab=student
+// Keeps old bookmarks, middleware rules, and any external links working.
+import { permanentRedirect } from 'next/navigation'
 
-export default function OldStudentLoginPage() {
-  redirect('/portal?tab=student')
+export const dynamic = 'force-dynamic'
+
+export default function OldStudentLoginStudentPage() {
+  permanentRedirect('/portal?tab=student')
 }

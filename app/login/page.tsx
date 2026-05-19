@@ -1,8 +1,10 @@
 // app/login/page.tsx
-// Step 8 — redirect to unified /portal?tab=admin
-// Keeps old URLs working (bookmarks, middleware rules, etc.)
-import { redirect } from 'next/navigation'
+// Permanent redirect → /portal?tab=admin
+// Keeps old bookmarks, middleware rules, and any external links working.
+import { permanentRedirect } from 'next/navigation'
+
+export const dynamic = 'force-dynamic'
 
 export default function OldAdminLoginPage() {
-  redirect('/portal?tab=admin')
+  permanentRedirect('/portal?tab=admin')
 }
