@@ -171,6 +171,7 @@ function PortalInner() {
     }
 
     if (!adminRow) {
+      // Signed into Supabase Auth but no admin record — could be a student using admin tab
       setError('No admin account found for this email. Are you a student?')
       await supabase.auth.signOut()
       setLoading(false)
@@ -184,12 +185,10 @@ function PortalInner() {
       return
     }
 
-    // Step 3: Redirect based on role
-    if (adminRow.role === 'superadmin') {
-      router.replace('/admin/superadmin')
-    } else {
-      router.replace('/admin/dashboard')
-    }
+    // Step 3: Redirect to correct dashboard route
+    // NOTE: All admin roles land at /dashboard/admin — the layout handles
+    // further role-based navigation (superadmin panel, etc.) from within.
+    router.replace('/dashboard/admin')
     router.refresh()
   }
 
