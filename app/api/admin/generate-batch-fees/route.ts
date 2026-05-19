@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     if (!students || students.length === 0)
       return NextResponse.json({ error: 'No active students found in this batch.' }, { status: 400 })
 
-    const studentIds = students.map(s => s.id)
+    const studentIds = students.map((s: { id: string }) => s.id)
 
     const { data: existing } = await service
       .from('fee_installments')
@@ -58,8 +58,8 @@ export async function POST(req: NextRequest) {
     const alreadyHas = new Set((existing ?? []).map(e => e.student_id))
 
     const rows = students
-      .filter(s => !alreadyHas.has(s.id))
-      .map(s => {
+      .filter((s: { id: string }) => !alreadyHas.has(s.id))
+      .map((s: { id: string }) => {
         const ov = overrides[s.id] ?? {}
         return {
           student_id:             s.id,
