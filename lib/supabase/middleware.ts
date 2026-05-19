@@ -19,5 +19,5 @@ export function createMiddlewareClient(request: NextRequest) {
       },
     }
   )
-  return { supabase,  return { supabase,  return { supabasnse }
+  return { supabase, supabaseResponse: () => supabaseResponse }
 }
