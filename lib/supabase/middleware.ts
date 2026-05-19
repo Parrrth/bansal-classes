@@ -1,7 +1,23 @@
-// This file is intentionally left as a non-middleware module.
-// It is NOT the Next.js middleware — that lives at /middleware.ts (project root).
-// Keeping this file empty/non-exporting prevents Next.js from emitting the
-// ⚠ 'middleware file convention is deprecated' warning during build.
-//
-// Do not add middleware exports here.
-export {}
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from 'next/server'
+
+export function createMiddlewareClient(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() { return request.cookies.getAll() },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          supabaseResponse = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          )
+        },
+      },
+    }
+  )
+  return { supabase,  return { supabase,  return { supabasnse }
+}
