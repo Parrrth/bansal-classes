@@ -1,13 +1,13 @@
 // app/auth/callback/route.ts
-// Handles Supabase magic-link & password-reset redirects
+// Handles Supabase auth redirects (password reset, email confirmation)
+import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { NextResponse, type NextRequest } from 'next/server'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code  = searchParams.get('code')
-  const next  = searchParams.get('next') ?? '/'
+  const next  = searchParams.get('next') ?? '/portal'
 
   if (code) {
     const cookieStore = await cookies()
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
-          getAll()              { return cookieStore.getAll() },
+          getAll()          { return cookieStore.getAll() },
           setAll(cookiesToSet) {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)
@@ -25,18 +25,12 @@ export async function GET(request: NextRequest) {
         },
       }
     )
-
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
-      // For password reset flow, always land on /reset-password
-      const isPasswordReset = next.includes('reset-password') ||
-                              searchParams.get('type') === 'recovery'
-      return NextResponse.redirect(
-        `${origin}${isPasswordReset ? '/reset-password' : next}`
-      )
+      return NextResponse.redirect(`${origin}${next}`)
     }
   }
 
-  // Something went wrong — send back to login
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`)
+  // Auth error — redirect back to portal with error hint
+  return NextResponse.redirect(`${origin}/portal?error=auth_callback_failed`)
 }

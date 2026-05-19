@@ -1,7 +1,4 @@
 // app/portal/page.tsx
-// Step 8 — Unified Portal Access UX
-// Single entry point for both students and admins.
-// URL: /portal?tab=student (default) | /portal?tab=admin
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
@@ -11,10 +8,9 @@ import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 
-type Tab    = 'student' | 'admin'
-type Mode   = 'login'   | 'forgot'
+type Tab  = 'student' | 'admin'
+type Mode = 'login'   | 'forgot'
 
-// ── Feature bullets shown in the left branded panel ──────────────
 const STUDENT_FEATURES = [
   { icon: '📅', text: 'Attendance records & monthly reports' },
   { icon: '📝', text: 'Exam results & performance trends' },
@@ -29,7 +25,6 @@ const ADMIN_FEATURES = [
   { icon: '🎓', text: 'Manage students, batches & results' },
 ]
 
-// ── Spinner SVG ──────────────────────────────────────────────────
 function Spinner() {
   return (
     <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
@@ -39,41 +34,39 @@ function Spinner() {
   )
 }
 
-// ── Inner component (uses useSearchParams — must be inside Suspense) ──
 function PortalInner() {
   const router       = useRouter()
   const searchParams = useSearchParams()
   const { config }   = useGlobalConfig()
 
-  const instituteName = config?.name      ?? 'Institute'
-  const logoUrl       = config?.logo_url  ?? null
+  const instituteName = config?.name         ?? 'Institute'
+  const logoUrl       = config?.logo_url     ?? null
   const accent        = config?.primary_color ?? '#01696f'
 
-  // Tab comes from ?tab= query param, default student
   const initialTab = (searchParams.get('tab') === 'admin' ? 'admin' : 'student') as Tab
 
-  const [tab,      setTab]      = useState<Tab>(initialTab)
-  const [mode,     setMode]     = useState<Mode>('login')
-  const [mounted,  setMounted]  = useState(false)
+  const [tab,     setTab]     = useState<Tab>(initialTab)
+  const [mode,    setMode]    = useState<Mode>('login')
+  const [mounted, setMounted] = useState(false)
 
-  // Student form state
+  // Student form
   const [studentCode, setStudentCode] = useState('')
   const [stuPassword, setStuPassword] = useState('')
   const [showStuPass, setShowStuPass] = useState(false)
 
-  // Admin form state
+  // Admin form
   const [adminEmail,    setAdminEmail]    = useState('')
   const [adminPassword, setAdminPassword] = useState('')
+  const [showAdminPass, setShowAdminPass] = useState(false)
   const [forgotEmail,   setForgotEmail]   = useState('')
 
-  // Shared status state
+  // Status
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState('')
   const [success, setSuccess] = useState('')
 
   useEffect(() => { setMounted(true) }, [])
 
-  // Reset errors/form mode when switching tabs
   function switchTab(t: Tab) {
     setTab(t)
     setMode('login')
@@ -81,12 +74,13 @@ function PortalInner() {
     setSuccess('')
   }
 
-  // ── Student login ───────────────────────────────────────────────
+  // ── Student login ──────────────────────────────────────────────
   async function handleStudentLogin(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError('')
 
+    // Step 1: resolve student login email from student_code
     let loginEmail: string
     try {
       const res  = await fetch('/api/auth/student-login', {
@@ -96,7 +90,7 @@ function PortalInner() {
       })
       const json = await res.json()
       if (!res.ok || !json.loginEmail) {
-        setError(json.error ?? 'Invalid Student ID or password.')
+        setError(json.error ?? 'Invalid Student ID. Please check and try again.')
         setLoading(false)
         return
       }
@@ -107,53 +101,69 @@ function PortalInner() {
       return
     }
 
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email:    loginEmail,
-      password: stuPassword,
-    })
+    // Step 2: Supabase auth
+    const { data: authData, error: authError } =
+      await supabase.auth.signInWithPassword({ email: loginEmail, password: stuPassword })
 
-    if (authError) {
+    if (authError || !authData.user) {
       setError('Invalid Student ID or password. Please try again.')
       setLoading(false)
       return
     }
 
-    router.replace('/dashboard/student')
-  }
+    // Step 3: Check student account status
+    const { data: studentRow } = await supabase
+      .from('students')
+      .select('account_status, is_login_enabled, must_change_password')
+      .eq('auth_user_id', authData.user.id)
+      .maybeSingle()
 
-  // ── Admin login ─────────────────────────────────────────────────
-  async function handleAdminLogin(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
-    setError('')
-
-    const { data: authData, error: authError } =
-      await supabase.auth.signInWithPassword({ email: adminEmail, password: adminPassword })
-
-    if (authError || !authData.user) {
-      setError(authError?.message ?? 'Login failed. Check your credentials.')
-      setLoading(false)
-      return
-    }
-
-    // Small delay to let the session propagate
-    await new Promise(res => setTimeout(res, 300))
-    const { data: { session } } = await supabase.auth.getSession()
-
-    if (!session) {
-      setError('Session could not be established. Please try again.')
+    if (!studentRow) {
+      setError('No student account found. Please contact your institute.')
       await supabase.auth.signOut()
       setLoading(false)
       return
     }
 
-    const { data: adminRow, error: adminError } = await supabase
+    if (studentRow.account_status === 'INACTIVE' || !studentRow.is_login_enabled) {
+      setError('Your account is inactive. Please contact your institute admin.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    // Step 4: Redirect (force password change if required)
+    if (studentRow.must_change_password) {
+      router.replace('/reset-password?reason=first_login')
+    } else {
+      router.replace('/dashboard/student')
+    }
+  }
+
+  // ── Admin login ────────────────────────────────────────────────
+  async function handleAdminLogin(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+
+    // Step 1: Supabase auth
+    const { data: authData, error: authError } =
+      await supabase.auth.signInWithPassword({ email: adminEmail, password: adminPassword })
+
+    if (authError || !authData.user) {
+      setError('Invalid email or password. Please try again.')
+      setLoading(false)
+      return
+    }
+
+    // Step 2: Check admin record + active status + role
+    const { data: adminRow, error: adminDbError } = await supabase
       .from('admins')
-      .select('id')
-      .eq('auth_user_id', session.user.id)
+      .select('id, role, is_active')
+      .eq('auth_user_id', authData.user.id)
       .maybeSingle()
 
-    if (adminError) {
+    if (adminDbError) {
       setError('Unable to verify admin access. Please try again.')
       await supabase.auth.signOut()
       setLoading(false)
@@ -167,11 +177,23 @@ function PortalInner() {
       return
     }
 
-    router.push('/dashboard/admin')
+    if (!adminRow.is_active) {
+      setError('Your admin account has been suspended. Please contact the platform administrator.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
+    // Step 3: Redirect based on role
+    if (adminRow.role === 'superadmin') {
+      router.replace('/admin/superadmin')
+    } else {
+      router.replace('/admin/dashboard')
+    }
     router.refresh()
   }
 
-  // ── Forgot password (admin only) ────────────────────────────────
+  // ── Forgot password ────────────────────────────────────────────
   async function handleForgotPassword(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -190,26 +212,22 @@ function PortalInner() {
     }
   }
 
-  // ── Panel colours based on active tab ──────────────────────────
-  const panelBg = tab === 'student'
-    ? `linear-gradient(135deg, ${accent}ee 0%, ${accent} 100%)`
-    : `linear-gradient(135deg, ${accent}cc 0%, ${accent} 60%, ${accent}dd 100%)`
-
+  const panelBg = `linear-gradient(135deg, ${accent}ee 0%, ${accent} 100%)`
   const features = tab === 'student' ? STUDENT_FEATURES : ADMIN_FEATURES
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row" style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.35s ease' }}>
-
-      {/* ── LEFT: Branded panel ─────────────────────────────────── */}
+    <div
+      className="min-h-screen flex flex-col lg:flex-row"
+      style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.35s ease' }}
+    >
+      {/* ── LEFT branded panel ────────────────────────────────── */}
       <div
         className="hidden lg:flex lg:w-5/12 xl:w-1/2 flex-col justify-between p-12 text-white relative overflow-hidden"
-        style={{ background: panelBg, transition: 'background 0.4s ease' }}
+        style={{ background: panelBg }}
       >
-        {/* Decorative circles */}
         <div className="absolute top-[-80px] right-[-80px] w-80 h-80 rounded-full bg-white/5 pointer-events-none" />
         <div className="absolute bottom-[-60px] left-[-60px] w-56 h-56 rounded-full bg-white/5 pointer-events-none" />
 
-        {/* Logo */}
         <div className="relative z-10 flex items-center gap-3">
           {logoUrl ? (
             <img src={logoUrl} alt={instituteName} className="h-12 w-auto object-contain" />
@@ -221,7 +239,6 @@ function PortalInner() {
           <span className="text-xl font-semibold">{instituteName}</span>
         </div>
 
-        {/* Headline */}
         <div className="relative z-10 space-y-5">
           <h1 className="text-4xl font-bold leading-tight">
             {tab === 'student' ? (
@@ -250,7 +267,7 @@ function PortalInner() {
         </p>
       </div>
 
-      {/* ── RIGHT: Form panel ───────────────────────────────────── */}
+      {/* ── RIGHT form panel ──────────────────────────────────── */}
       <div className="flex-1 flex flex-col items-center justify-center px-5 py-10 bg-white min-h-screen lg:min-h-0">
         <div className="w-full max-w-sm space-y-6">
 
@@ -266,7 +283,7 @@ function PortalInner() {
             <p className="text-gray-500 text-sm font-medium">{instituteName}</p>
           </div>
 
-          {/* ── Tab switcher ── */}
+          {/* Tab switcher */}
           {mode === 'login' && (
             <div className="flex rounded-xl border border-gray-200 p-1 bg-gray-50">
               {(['student', 'admin'] as Tab[]).map(t => (
@@ -285,7 +302,7 @@ function PortalInner() {
             </div>
           )}
 
-          {/* ── Error / Success banners ── */}
+          {/* Error / Success banners */}
           {error && (
             <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
               ⚠️ {error}
@@ -297,32 +314,35 @@ function PortalInner() {
             </div>
           )}
 
-          {/* ══════════════════════════════════════════════════════ */}
-          {/*  STUDENT LOGIN FORM                                    */}
-          {/* ══════════════════════════════════════════════════════ */}
+          {/* ── STUDENT LOGIN ── */}
           {tab === 'student' && mode === 'login' && (
             <>
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Student Sign In</h2>
-                <p className="mt-1 text-sm text-gray-500">Use your Student ID and password provided by your institute.</p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Use your Student ID and password provided by your institute.
+                </p>
               </div>
 
               <form onSubmit={handleStudentLogin} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Student ID</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    Student ID
+                  </label>
                   <input
                     type="text"
                     value={studentCode}
                     onChange={e => setStudentCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. STU001"
+                    placeholder="e.g. BC2526001"
                     required
                     autoComplete="username"
                     autoCapitalize="characters"
                     spellCheck={false}
                     disabled={loading}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-mono tracking-wider uppercase
-                               focus:outline-none focus:ring-2 focus:ring-[var(--portal-accent,#01696f)] focus:border-transparent
-                               disabled:opacity-50 transition"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-mono
+                               tracking-wider uppercase focus:outline-none focus:ring-2
+                               focus:border-transparent disabled:opacity-50 transition"
+                    style={{ '--tw-ring-color': accent } as React.CSSProperties}
                   />
                   <p className="text-xs text-gray-400 mt-1">Provided by your institute admin</p>
                 </div>
@@ -339,7 +359,7 @@ function PortalInner() {
                       autoComplete="current-password"
                       disabled={loading}
                       className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm pr-16
-                                 focus:outline-none focus:ring-2 focus:ring-[var(--portal-accent,#01696f)] focus:border-transparent
+                                 focus:outline-none focus:ring-2 focus:border-transparent
                                  disabled:opacity-50 transition"
                     />
                     <button
@@ -350,11 +370,14 @@ function PortalInner() {
                       {showStuPass ? 'Hide' : 'Show'}
                     </button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">Default password is your Student ID — change it after first login.</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Default password is your Student ID — change it after first login.
+                  </p>
                 </div>
 
                 <button
-                  type="submit" disabled={loading}
+                  type="submit"
+                  disabled={loading}
                   className="w-full py-2.5 rounded-xl text-white text-sm font-semibold transition
                              disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   style={{ backgroundColor: accent }}
@@ -369,14 +392,14 @@ function PortalInner() {
             </>
           )}
 
-          {/* ══════════════════════════════════════════════════════ */}
-          {/*  ADMIN LOGIN FORM                                      */}
-          {/* ══════════════════════════════════════════════════════ */}
+          {/* ── ADMIN LOGIN ── */}
           {tab === 'admin' && mode === 'login' && (
             <>
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Admin Sign In</h2>
-                <p className="mt-1 text-sm text-gray-500">Enter your admin credentials to access the management portal.</p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Enter your admin credentials to access the management portal.
+                </p>
               </div>
 
               <form onSubmit={handleAdminLogin} className="space-y-4">
@@ -385,12 +408,18 @@ function PortalInner() {
                     Email
                   </label>
                   <input
-                    id="admin-email" type="email" autoComplete="email" required
-                    value={adminEmail} onChange={e => setAdminEmail(e.target.value)}
-                    placeholder="admin@example.com" disabled={loading}
+                    id="admin-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={adminEmail}
+                    onChange={e => setAdminEmail(e.target.value)}
+                    placeholder="admin@example.com"
+                    disabled={loading}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm
-                               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+                               focus:outline-none focus:ring-2 focus:border-transparent
                                disabled:opacity-50 transition"
+                    style={{ '--tw-ring-color': accent } as React.CSSProperties}
                   />
                 </div>
 
@@ -402,26 +431,42 @@ function PortalInner() {
                     <button
                       type="button"
                       onClick={() => { setMode('forgot'); setError(''); setSuccess('') }}
-                      className="text-xs text-blue-600 hover:underline"
+                      className="text-xs hover:underline"
+                      style={{ color: accent }}
                     >
                       Forgot password?
                     </button>
                   </div>
-                  <input
-                    id="admin-password" type="password" autoComplete="current-password" required
-                    value={adminPassword} onChange={e => setAdminPassword(e.target.value)}
-                    placeholder="••••••••" disabled={loading}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm
-                               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                               disabled:opacity-50 transition"
-                  />
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      type={showAdminPass ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={adminPassword}
+                      onChange={e => setAdminPassword(e.target.value)}
+                      placeholder="••••••••"
+                      disabled={loading}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm pr-16
+                                 focus:outline-none focus:ring-2 focus:border-transparent
+                                 disabled:opacity-50 transition"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminPass(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-medium"
+                    >
+                      {showAdminPass ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
                 </div>
 
                 <button
-                  type="submit" disabled={loading}
-                  className="w-full py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white
-                             font-semibold rounded-xl text-sm transition
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-2.5 px-4 text-white font-semibold rounded-xl text-sm transition
                              disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  style={{ backgroundColor: accent }}
                 >
                   {loading ? <><Spinner /> Signing in…</> : 'Sign In'}
                 </button>
@@ -429,9 +474,7 @@ function PortalInner() {
             </>
           )}
 
-          {/* ══════════════════════════════════════════════════════ */}
-          {/*  ADMIN FORGOT PASSWORD FORM                           */}
-          {/* ══════════════════════════════════════════════════════ */}
+          {/* ── FORGOT PASSWORD ── */}
           {tab === 'admin' && mode === 'forgot' && (
             <>
               <div>
@@ -447,20 +490,25 @@ function PortalInner() {
                     Email
                   </label>
                   <input
-                    id="forgot-email" type="email" required
-                    value={forgotEmail} onChange={e => setForgotEmail(e.target.value)}
-                    placeholder="admin@example.com" disabled={loading}
+                    id="forgot-email"
+                    type="email"
+                    required
+                    value={forgotEmail}
+                    onChange={e => setForgotEmail(e.target.value)}
+                    placeholder="admin@example.com"
+                    disabled={loading}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm
-                               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+                               focus:outline-none focus:ring-2 focus:border-transparent
                                disabled:opacity-50 transition"
                   />
                 </div>
 
                 <button
-                  type="submit" disabled={loading}
-                  className="w-full py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white
-                             font-semibold rounded-xl text-sm transition
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-2.5 px-4 text-white font-semibold rounded-xl text-sm transition
                              disabled:opacity-60 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: accent }}
                 >
                   {loading ? 'Sending…' : 'Send Reset Link'}
                 </button>
@@ -475,7 +523,6 @@ function PortalInner() {
             </>
           )}
 
-          {/* Footer */}
           <p className="text-center text-xs text-gray-400 pt-2">
             {instituteName} · Secure Portal
           </p>
@@ -485,7 +532,6 @@ function PortalInner() {
   )
 }
 
-// ── Default export wrapped in Suspense (required for useSearchParams) ──
 export default function PortalPage() {
   return (
     <Suspense fallback={
