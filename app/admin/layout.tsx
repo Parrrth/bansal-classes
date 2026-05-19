@@ -6,31 +6,32 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-type AdminRole = 'superadmin' | 'admin' | 'staff'
+type AdminRole = 'superadmin' | 'owner_admin' | 'content_admin' | 'ops_admin' | 'read_only'
 
 type NavItem = {
   href: string
   label: string
   icon: string
-  roles: AdminRole[]
-  section?: string
+  section: string
 }
 
+// ── Management pages live under /dashboard/admin/*
+// ── Superadmin-specific pages live under /admin/*
 const NAV_ITEMS: NavItem[] = [
-  // Core
-  { href: '/admin',                label: 'Dashboard',       icon: '🏠', roles: ['superadmin','admin','staff'],     section: 'core' },
-  { href: '/admin/students',       label: 'Students',         icon: '🎓', roles: ['superadmin','admin','staff'],     section: 'core' },
-  { href: '/admin/batches',        label: 'Batches',          icon: '🗂️', roles: ['superadmin','admin','staff'],     section: 'core' },
-  { href: '/admin/attendance',     label: 'Attendance',       icon: '📅', roles: ['superadmin','admin','staff'],     section: 'core' },
-  { href: '/admin/exams',          label: 'Exams',            icon: '📝', roles: ['superadmin','admin','staff'],     section: 'core' },
-  { href: '/admin/fees',           label: 'Fees',             icon: '💳', roles: ['superadmin','admin'],             section: 'core' },
-  // Content & Communication
-  { href: '/admin/announcements',  label: 'Announcements',    icon: '📢', roles: ['superadmin','admin'],             section: 'comms' },
-  { href: '/admin/cms',            label: 'Website CMS',      icon: '🌐', roles: ['superadmin','admin'],             section: 'comms' },
-  // Management
-  { href: '/admin/team',           label: 'Team',             icon: '👥', roles: ['superadmin','admin'],             section: 'mgmt' },
-  { href: '/admin/superadmin',     label: 'Admin Accounts',   icon: '🔐', roles: ['superadmin'],                    section: 'mgmt' },
-  { href: '/admin/settings',       label: 'Settings',         icon: '⚙️', roles: ['superadmin'],                    section: 'mgmt' },
+  // Management (all point to /dashboard/admin/*)
+  { href: '/dashboard/admin',              label: 'Dashboard',     icon: '🏠', section: 'core' },
+  { href: '/dashboard/admin/students',     label: 'Students',      icon: '🎓', section: 'core' },
+  { href: '/dashboard/admin/batches',      label: 'Batches',       icon: '🗂️', section: 'core' },
+  { href: '/dashboard/admin/attendance',   label: 'Attendance',    icon: '📅', section: 'core' },
+  { href: '/dashboard/admin/exams',        label: 'Exams',         icon: '📝', section: 'core' },
+  { href: '/dashboard/admin/fees',         label: 'Fees',          icon: '💳', section: 'core' },
+  // Content & Comms
+  { href: '/admin/announcements',          label: 'Announcements', icon: '📢', section: 'comms' },
+  { href: '/admin/cms',                    label: 'Website CMS',   icon: '🌐', section: 'comms' },
+  // Administration (superadmin section — /admin/*)
+  { href: '/admin/team',                   label: 'Team',          icon: '👥', section: 'mgmt' },
+  { href: '/admin/superadmin',             label: 'Admin Accounts',icon: '🔐', section: 'mgmt' },
+  { href: '/dashboard/admin/settings',     label: 'Settings',      icon: '⚙️', section: 'mgmt' },
 ]
 
 const SECTIONS = [
@@ -40,10 +41,10 @@ const SECTIONS = [
 ]
 
 const BOTTOM_TABS = [
-  { href: '/admin',            icon: '🏠', label: 'Home' },
-  { href: '/admin/students',   icon: '🎓', label: 'Students' },
-  { href: '/admin/attendance', icon: '📅', label: 'Attend.' },
-  { href: '/admin/exams',      icon: '📝', label: 'Exams' },
+  { href: '/dashboard/admin',            icon: '🏠', label: 'Home' },
+  { href: '/dashboard/admin/students',   icon: '🎓', label: 'Students' },
+  { href: '/dashboard/admin/attendance', icon: '📅', label: 'Attend.' },
+  { href: '/dashboard/admin/exams',      icon: '📝', label: 'Exams' },
 ]
 
 function getInitials(name: string) {
@@ -59,43 +60,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [admin, setAdmin] = useState<{ name: string; email: string; role: AdminRole } | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Auth guard + fetch admin profile
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) { router.replace('/login/admin'); return }
+    // Always use getUser() not getSession() for server-validated auth
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) { router.replace('/portal'); return }
       const { data } = await supabase
         .from('admins')
-        .select('name,email,role')
-        .eq('auth_user_id', session.user.id)
+        .select('name, email, role')
+        .eq('auth_user_id', user.id)
         .eq('is_active', true)
-        .single()
-      if (!data) { router.replace('/login/admin'); return }
+        .maybeSingle()
+      if (!data) { router.replace('/portal?error=access_denied'); return }
       setAdmin(data as { name: string; email: string; role: AdminRole })
       setLoading(false)
     })
-  }, [])
-
-  const role = admin?.role ?? 'staff'
-
-  const visibleItems = NAV_ITEMS.filter(item => item.roles.includes(role as AdminRole))
+  }, [router])
 
   function isActive(href: string) {
+    if (href === '/dashboard/admin') return pathname === '/dashboard/admin'
     if (href === '/admin') return pathname === '/admin'
     return pathname.startsWith(href)
   }
 
   async function handleSignOut() {
     await createClient().auth.signOut()
-    router.replace('/login/admin')
+    router.replace('/portal')
   }
 
-  // Breadcrumb: derive from pathname
-  const crumbItem = visibleItems.find(item => {
-    if (item.href === '/admin') return pathname === '/admin'
+  const crumbItem = NAV_ITEMS.find(item => {
+    if (item.href === '/dashboard/admin') return pathname === '/dashboard/admin'
     return pathname.startsWith(item.href)
   })
-  const breadcrumb = crumbItem ? crumbItem.label : 'Admin'
+  const breadcrumb = crumbItem?.label ?? 'Admin'
+  const role = admin?.role ?? ''
 
   if (loading) {
     return (
@@ -111,8 +109,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-
-      {/* Mobile overlay */}
       {open && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setOpen(false)} />}
 
       {/* Sidebar */}
@@ -130,14 +126,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           }
           <div className="min-w-0">
             <p className="text-sm font-bold text-gray-900 truncate">{config?.name ?? 'Admin Panel'}</p>
-            <p className="text-xs text-gray-400 capitalize">{role} Portal</p>
+            <p className="text-xs text-gray-400 capitalize">{role.replace('_', ' ')} Portal</p>
           </div>
         </div>
 
-        {/* Nav with sections */}
+        {/* Nav */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           {SECTIONS.map(section => {
-            const sectionItems = visibleItems.filter(i => i.section === section.key)
+            const sectionItems = NAV_ITEMS.filter(i => i.section === section.key)
             if (sectionItems.length === 0) return null
             return (
               <div key={section.key} className="mb-4">
@@ -174,7 +170,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{admin?.name ?? 'Admin'}</p>
-              <p className="text-xs text-gray-400 truncate capitalize">{role}</p>
+              <p className="text-xs text-gray-400 truncate capitalize">{role.replace('_', ' ')}</p>
             </div>
           </div>
           <button onClick={handleSignOut}
@@ -186,12 +182,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-
-        {/* Desktop top bar with breadcrumb */}
+        {/* Desktop topbar */}
         <header className="hidden lg:flex sticky top-0 z-20 bg-white border-b border-gray-200 px-6 py-3 items-center justify-between">
           <div className="flex items-center gap-2 text-sm">
             <span className="text-gray-400">Admin</span>
-            {pathname !== '/admin' && (
+            {pathname !== '/dashboard/admin' && pathname !== '/admin' && (
               <>
                 <span className="text-gray-300">/</span>
                 <span className="font-semibold text-gray-800">{breadcrumb}</span>
@@ -200,7 +195,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-gray-400 capitalize px-2.5 py-1 bg-gray-100 rounded-full font-medium">
-              {role}
+              {role.replace('_', ' ')}
             </span>
             <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
                  style={{ backgroundColor: accent }}>
@@ -228,7 +223,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </main>
       </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tabs */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 flex">
         {BOTTOM_TABS.map(tab => {
           const active = isActive(tab.href)
