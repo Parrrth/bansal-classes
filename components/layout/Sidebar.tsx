@@ -1,6 +1,7 @@
 // components/layout/Sidebar.tsx
 'use client'
 
+import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -25,7 +26,7 @@ type SidebarProps = {
 
 /** Lucide-style SVG icons — no emoji, no external font */
 function NavIcon({ name, className = 'w-4 h-4' }: { name: string; className?: string }) {
-  const icons: Record<string, JSX.Element> = {
+  const icons: Record<string, React.ReactElement> = {
     dashboard: (
       <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
         <rect x="3" y="3" width="7" height="7" rx="1" />
