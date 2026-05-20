@@ -6,7 +6,7 @@ import {
   Save, Globe, History, Eye, EyeOff, Plus, Trash2,
   GripVertical, ChevronDown, ChevronUp, Loader2,
   CheckCircle, AlertCircle, ArrowLeft, Monitor, Smartphone,
-  ExternalLink,
+  ExternalLink, Clock,
 } from 'lucide-react'
 import type {
   CmsBlock,
@@ -23,7 +23,7 @@ import type {
   RichTextBlockData,
 } from '@/lib/cms/blockTypes'
 import { BLOCK_TYPE_META } from '@/lib/cms/blockTypes'
-import type { CmsPage } from '@/lib/cms/types'
+import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
 
 // ─── Tiny reusable field components ───────────────────────────────────────────
 
@@ -384,11 +384,13 @@ function BlockCard({ block, index, total, onChange, onDelete, onMoveUp, onMoveDo
 }
 
 // ─── Inline Block Preview (split-screen panel) ────────────────────────────────
+// FIX: Removed overflow-hidden from the browser-chrome wrapper so the preview
+//      content can grow freely and the outer overflow-y:auto container handles scroll.
 function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryColor: string }) {
   const visibleBlocks = blocks.filter(b => b.visible)
   if (visibleBlocks.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-gray-400 text-sm gap-2 p-8">
+      <div className="flex flex-col items-center justify-center min-h-[200px] text-gray-400 text-sm gap-2 p-8">
         <Globe size={28} className="opacity-40" />
         <p>No visible blocks yet.</p>
         <p className="text-xs opacity-70">Add blocks from the left panel to see a preview here.</p>
@@ -677,8 +679,6 @@ function BlockPreview({ blocks, primaryColor }: { blocks: CmsBlock[]; primaryCol
           }
 
           default: {
-            // block is typed as `never` here because the switch is exhaustive over CmsBlock.
-            // We cast to a plain object to safely read runtime properties for the fallback UI.
             const b = block as { id: string; type: string; data?: Record<string, unknown> }
             const dataPreview = JSON.stringify(b.data ?? {}, null, 0).slice(0, 80)
             return (
@@ -731,6 +731,61 @@ function BlockPicker({ onAdd }: { onAdd: (type: CmsBlockType) => void }) {
   )
 }
 
+// ─── Publish Confirm Modal ─────────────────────────────────────────────────────
+// FIX: Replaced window.confirm() (blocked in iframes/Vercel preview) with a
+//      proper in-page modal that always works.
+function PublishConfirmModal({
+  visibleCount,
+  onConfirm,
+  onCancel,
+}: {
+  visibleCount: number
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-sm p-6">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 rounded-xl bg-[var(--primary,#01696f)]/10 flex items-center justify-center flex-shrink-0">
+            <Globe size={20} className="text-[var(--primary,#01696f)]" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-gray-900 dark:text-white">Publish page?</h3>
+            <p className="text-xs text-gray-500">This will go live immediately.</p>
+          </div>
+        </div>
+        {visibleCount === 0 && (
+          <div className="mb-3 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-400">
+            ⚠️ No visible blocks — you&apos;re publishing an empty page.
+          </div>
+        )}
+        <p className="text-xs text-gray-600 dark:text-gray-400 mb-5">
+          {visibleCount > 0
+            ? `${visibleCount} visible block${visibleCount !== 1 ? 's' : ''} will be published.`
+            : 'Are you sure you want to continue?'}
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={onCancel}
+            className="flex-1 px-4 py-2 rounded-xl text-sm font-medium border border-gray-200 dark:border-gray-700
+              text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--primary,#01696f)] text-white
+              hover:opacity-90 transition"
+          >
+            Publish now
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Editor Page ──────────────────────────────────────────────────────────
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -748,13 +803,19 @@ export default function CmsEditorPage() {
   const [showPreview, setShowPreview] = useState(true)
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [changeSummary, setChangeSummary] = useState('')
+  // FIX: In-page publish confirm state — replaces window.confirm()
+  const [showPublishConfirm, setShowPublishConfirm] = useState(false)
+  // FIX: Track last published version info to display in history sidebar
+  const [lastPublished, setLastPublished] = useState<{ at: string; version: number } | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const mounted   = useRef(true)
+  // FIX: Scroll preview to bottom when blocks change so new additions are visible
+  const previewScrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
 
   useEffect(() => {
-    fetch(`/api/admin/cms/${pageId}`)
+    fetch(`/api/admin/cms/${pageId}`, { credentials: 'include' })
       .then(r => r.json())
       .then(d => {
         if (!mounted.current) return
@@ -789,6 +850,12 @@ export default function CmsEditorPage() {
       data: defaultData[type] ?? {},
     } as CmsBlock
     setBlocks(prev => [...prev, newBlock])
+    // FIX: Auto-scroll preview to show newly added block
+    setTimeout(() => {
+      if (previewScrollRef.current) {
+        previewScrollRef.current.scrollTo({ top: previewScrollRef.current.scrollHeight, behavior: 'smooth' })
+      }
+    }, 100)
   }, [])
 
   const updateBlock = useCallback((index: number, updated: CmsBlock) => {
@@ -814,10 +881,12 @@ export default function CmsEditorPage() {
     try {
       const res = await fetch(`/api/admin/cms/${pageId}/save`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ blocks, changeSummary: changeSummary || 'Draft saved' }),
       })
-      if (!res.ok) { const j = await res.json(); throw new Error(j.error) }
+      const j = await res.json()
+      if (!res.ok) throw new Error(j.error ?? `Save failed (${res.status})`)
       if (mounted.current) {
         setSaveState('saved'); setSaveMsg('Draft saved')
         setOrigBlocks(JSON.stringify(blocks))
@@ -828,31 +897,42 @@ export default function CmsEditorPage() {
     }
   }, [blocks, changeSummary, pageId])
 
-  const publishPage = useCallback(async () => {
-    const visibleCount = blocks.filter(b => b.visible).length
-    if (visibleCount === 0) {
-      if (!window.confirm('This page has no visible blocks. Publish an empty page anyway?')) return
-    } else {
-      if (!window.confirm('Publish this page? It will go live immediately.')) return
-    }
+  // FIX: Split publish into confirm step + execute step.
+  //      Removed window.confirm() — replaced with PublishConfirmModal.
+  //      Added credentials:'include' so auth cookie is always sent.
+  //      Updates lastPublished state and page status after success.
+  const handlePublishClick = useCallback(() => {
+    setShowPublishConfirm(true)
+  }, [])
+
+  const executePublish = useCallback(async () => {
+    setShowPublishConfirm(false)
     setSaveState('saving'); setSaveMsg(null)
     try {
       const res = await fetch(`/api/admin/cms/${pageId}/publish`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ blocks, changeSummary: changeSummary || 'Published' }),
       })
-      if (!res.ok) { const j = await res.json(); throw new Error(j.error) }
+      const j = await res.json()
+      if (!res.ok) throw new Error(j.error ?? `Publish failed (${res.status})`)
       if (mounted.current) {
-        setSaveState('saved'); setSaveMsg('Published!')
+        const version = j.version as CmsPageVersion
+        setSaveState('saved')
+        setSaveMsg(`✓ Published as v${version.version_number}`)
         setOrigBlocks(JSON.stringify(blocks))
-        if (page) setPage(p => p ? { ...p, status: 'published' } : p)
-        saveTimer.current = setTimeout(() => { if (mounted.current) setSaveState('idle') }, 3000)
+        setPage(p => p ? { ...p, status: 'published' } : p)
+        setLastPublished({ at: new Date().toLocaleTimeString(), version: version.version_number })
+        saveTimer.current = setTimeout(() => { if (mounted.current) setSaveState('idle') }, 4000)
       }
     } catch (e) {
-      if (mounted.current) { setSaveState('error'); setSaveMsg(e instanceof Error ? e.message : 'Publish failed') }
+      if (mounted.current) {
+        setSaveState('error')
+        setSaveMsg(e instanceof Error ? e.message : 'Publish failed')
+      }
     }
-  }, [blocks, changeSummary, page, pageId])
+  }, [blocks, changeSummary, pageId])
 
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current) }, [])
 
@@ -874,165 +954,196 @@ export default function CmsEditorPage() {
     </div>
   )
 
+  const visibleCount = blocks.filter(b => b.visible).length
+
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col bg-gray-50 dark:bg-gray-950">
+    <>
+      {/* FIX: In-page publish confirm modal — replaces window.confirm() */}
+      {showPublishConfirm && (
+        <PublishConfirmModal
+          visibleCount={visibleCount}
+          onConfirm={executePublish}
+          onCancel={() => setShowPublishConfirm(false)}
+        />
+      )}
 
-      {/* ── Top Bar ───────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-5 py-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
-        {/* Left */}
-        <div className="flex items-center gap-3">
-          <button onClick={() => router.push('/admin/cms')}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">{page?.title}</p>
-            <code className="text-xs text-gray-400">{page?.slug}</code>
-          </div>
-          {page?.status === 'published' && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 font-medium">Live</span>
-          )}
-          {page?.status === 'draft' && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">Draft</span>
-          )}
-          {isDirty && (
-            <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Unsaved
-            </span>
-          )}
-        </div>
+      <div className="h-[calc(100vh-4rem)] flex flex-col bg-gray-50 dark:bg-gray-950">
 
-        {/* Center: inline preview device toggle */}
-        <div className="hidden md:flex items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
-          <button onClick={() => { setShowPreview(true); setPreviewMode('desktop') }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
-              showPreview && previewMode === 'desktop' ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
-            }`}>
-            <Monitor size={13} /> Desktop
-          </button>
-          <button onClick={() => { setShowPreview(true); setPreviewMode('mobile') }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
-              showPreview && previewMode === 'mobile' ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
-            }`}>
-            <Smartphone size={13} /> Mobile
-          </button>
-          <button onClick={() => setShowPreview(false)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
-              !showPreview ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
-            }`}>
-            <EyeOff size={13} /> Hide
-          </button>
-        </div>
-
-        {/* Right: actions */}
-        <div className="flex items-center gap-2">
-          {saveState === 'saved' && <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400"><CheckCircle size={13} /> {saveMsg}</span>}
-          {saveState === 'error' && <span className="flex items-center gap-1 text-xs text-red-600"><AlertCircle size={13} /> {saveMsg}</span>}
-
-          <button
-            onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
-            title="Open full-page draft preview in a new tab"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
-              border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
-          >
-            <ExternalLink size={13} /> Preview
-          </button>
-
-          <button onClick={() => router.push(`/admin/cms/${pageId}/history`)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
-              border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-            <History size={13} /> History
-          </button>
-
-          <button onClick={saveDraft} disabled={saveState === 'saving' || !isDirty}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200
-              border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800
-              disabled:opacity-40 disabled:cursor-not-allowed transition">
-            {saveState === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-            Save Draft
-          </button>
-
-          <button onClick={publishPage} disabled={saveState === 'saving'}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold
-              bg-[var(--primary,#01696f)] text-white hover:opacity-90
-              disabled:opacity-40 disabled:cursor-not-allowed transition">
-            {saveState === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Globe size={13} />}
-            Publish
-          </button>
-        </div>
-      </div>
-
-      {/* ── Split pane ───────────────────────────────────────────────── */}
-      <div className="flex-1 flex overflow-hidden">
-
-        {/* Left: Block Editor */}
-        <div className={`flex flex-col overflow-y-auto bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 ${
-          showPreview ? 'w-[420px] min-w-[320px]' : 'w-full'
-        }`}>
-          <div className="p-4 space-y-3">
+        {/* ── Top Bar ───────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between px-5 py-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+          {/* Left */}
+          <div className="flex items-center gap-3">
+            <button onClick={() => router.push('/admin/cms')}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+              <ArrowLeft size={16} />
+            </button>
             <div>
-              <FieldLabel hint="Optional: describe what you changed (shown in version history)">
-                Change Note
-              </FieldLabel>
-              <TextInput value={changeSummary} onChange={setChangeSummary} placeholder="e.g. Updated hero heading" />
+              <p className="text-sm font-semibold text-gray-900 dark:text-white">{page?.title}</p>
+              <code className="text-xs text-gray-400">{page?.slug}</code>
             </div>
-
-            <hr className="border-gray-100 dark:border-gray-800" />
-
-            {blocks.length === 0 && (
-              <div className="text-center py-10 text-gray-400 text-sm">
-                <Globe size={28} className="mx-auto mb-2 opacity-30" />
-                No blocks yet. Add one below to get started.
-              </div>
+            {page?.status === 'published' && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 font-medium">Live</span>
             )}
+            {page?.status === 'draft' && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">Draft</span>
+            )}
+            {isDirty && (
+              <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Unsaved
+              </span>
+            )}
+            {/* FIX: Show last published info inline so admin can confirm it worked */}
+            {lastPublished && (
+              <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
+                <Clock size={11} /> Published v{lastPublished.version} at {lastPublished.at}
+              </span>
+            )}
+          </div>
 
-            {blocks.map((block, i) => (
-              <BlockCard
-                key={block.id}
-                block={block}
-                index={i}
-                total={blocks.length}
-                onChange={updated => updateBlock(i, updated)}
-                onDelete={() => deleteBlock(i)}
-                onMoveUp={() => moveBlock(i, 'up')}
-                onMoveDown={() => moveBlock(i, 'down')}
-              />
-            ))}
+          {/* Center: inline preview device toggle */}
+          <div className="hidden md:flex items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
+            <button onClick={() => { setShowPreview(true); setPreviewMode('desktop') }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+                showPreview && previewMode === 'desktop' ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
+              }`}>
+              <Monitor size={13} /> Desktop
+            </button>
+            <button onClick={() => { setShowPreview(true); setPreviewMode('mobile') }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+                showPreview && previewMode === 'mobile' ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
+              }`}>
+              <Smartphone size={13} /> Mobile
+            </button>
+            <button onClick={() => setShowPreview(false)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+                !showPreview ? 'bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700'
+              }`}>
+              <EyeOff size={13} /> Hide
+            </button>
+          </div>
 
-            <BlockPicker onAdd={addBlock} />
+          {/* Right: actions */}
+          <div className="flex items-center gap-2">
+            {saveState === 'saved' && <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400"><CheckCircle size={13} /> {saveMsg}</span>}
+            {saveState === 'error' && <span className="flex items-center gap-1 text-xs text-red-600"><AlertCircle size={13} /> {saveMsg}</span>}
+
+            <button
+              onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
+              title="Open full-page draft preview in a new tab"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
+                border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
+            >
+              <ExternalLink size={13} /> Preview
+            </button>
+
+            <button onClick={() => router.push(`/admin/cms/${pageId}/history`)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
+                border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+              <History size={13} /> History
+            </button>
+
+            <button onClick={saveDraft} disabled={saveState === 'saving' || !isDirty}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200
+                border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800
+                disabled:opacity-40 disabled:cursor-not-allowed transition">
+              {saveState === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+              Save Draft
+            </button>
+
+            <button onClick={handlePublishClick} disabled={saveState === 'saving'}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold
+                bg-[var(--primary,#01696f)] text-white hover:opacity-90
+                disabled:opacity-40 disabled:cursor-not-allowed transition">
+              {saveState === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Globe size={13} />}
+              Publish
+            </button>
           </div>
         </div>
 
-        {/* Right: Inline Live Preview */}
-        {showPreview && (
-          <div className="flex-1 bg-gray-100 dark:bg-gray-800 overflow-auto flex flex-col items-center py-6 px-4 gap-4">
-            <div className="flex items-center gap-2 text-xs text-gray-500">
-              <Eye size={12} /> Live Preview
-              {previewMode === 'mobile' && <span className="text-amber-600">— 390px mobile frame</span>}
-              <button
-                onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
-                className="flex items-center gap-1 ml-2 text-[var(--primary,#01696f)] hover:underline transition"
-              >
-                <ExternalLink size={11} /> Full page
-              </button>
-            </div>
-            <div className={`bg-white rounded-xl shadow-md overflow-hidden transition-all ${
-              previewMode === 'mobile' ? 'w-[390px]' : 'w-full max-w-4xl'
-            }`}>
-              <div className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 border-b border-gray-200">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                <span className="ml-2 flex-1 px-3 py-0.5 rounded bg-white text-xs text-gray-400 font-mono">{page?.slug}</span>
+        {/* ── Split pane ───────────────────────────────────────────────── */}
+        <div className="flex-1 flex overflow-hidden">
+
+          {/* Left: Block Editor */}
+          <div className={`flex flex-col overflow-y-auto bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800 ${
+            showPreview ? 'w-[420px] min-w-[320px]' : 'w-full'
+          }`}>
+            <div className="p-4 space-y-3">
+              <div>
+                <FieldLabel hint="Optional: describe what you changed (shown in version history)">
+                  Change Note
+                </FieldLabel>
+                <TextInput value={changeSummary} onChange={setChangeSummary} placeholder="e.g. Updated hero heading" />
               </div>
-              <BlockPreview
-                blocks={blocks}
-                primaryColor="var(--primary, #01696f)"
-              />
+
+              <hr className="border-gray-100 dark:border-gray-800" />
+
+              {blocks.length === 0 && (
+                <div className="text-center py-10 text-gray-400 text-sm">
+                  <Globe size={28} className="mx-auto mb-2 opacity-30" />
+                  No blocks yet. Add one below to get started.
+                </div>
+              )}
+
+              {blocks.map((block, i) => (
+                <BlockCard
+                  key={block.id}
+                  block={block}
+                  index={i}
+                  total={blocks.length}
+                  onChange={updated => updateBlock(i, updated)}
+                  onDelete={() => deleteBlock(i)}
+                  onMoveUp={() => moveBlock(i, 'up')}
+                  onMoveDown={() => moveBlock(i, 'down')}
+                />
+              ))}
+
+              <BlockPicker onAdd={addBlock} />
             </div>
           </div>
-        )}
+
+          {/* Right: Inline Live Preview */}
+          {/* FIX: ref added for auto-scroll; overflow-y:auto on this container
+                    so the inner content can grow freely without being clipped.
+                    The browser-chrome wrapper no longer has overflow-hidden. */}
+          {showPreview && (
+            <div
+              ref={previewScrollRef}
+              className="flex-1 bg-gray-100 dark:bg-gray-800 overflow-y-auto flex flex-col items-center py-6 px-4 gap-4"
+            >
+              <div className="flex items-center gap-2 text-xs text-gray-500 flex-shrink-0">
+                <Eye size={12} /> Live Preview
+                {previewMode === 'mobile' && <span className="text-amber-600">— 390px mobile frame</span>}
+                <button
+                  onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
+                  className="flex items-center gap-1 ml-2 text-[var(--primary,#01696f)] hover:underline transition"
+                >
+                  <ExternalLink size={11} /> Full page
+                </button>
+              </div>
+
+              {/* FIX: Removed overflow-hidden from this wrapper — it was the root cause
+                        of the preview content being clipped and not scrollable.
+                        Content now grows naturally and the parent container scrolls. */}
+              <div className={`bg-white rounded-xl shadow-md transition-all w-full ${
+                previewMode === 'mobile' ? 'max-w-[390px]' : 'max-w-4xl'
+              }`}>
+                {/* Browser chrome decoration */}
+                <div className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 border-b border-gray-200 rounded-t-xl flex-shrink-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
+                  <span className="ml-2 flex-1 px-3 py-0.5 rounded bg-white text-xs text-gray-400 font-mono">{page?.slug}</span>
+                </div>
+                {/* Preview content — grows freely, no overflow clipping */}
+                <BlockPreview
+                  blocks={blocks}
+                  primaryColor="var(--primary, #01696f)"
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
