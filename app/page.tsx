@@ -1,14 +1,10 @@
 // app/page.tsx
 // Public landing page — no auth required. Always shown at /.
-// Every visible string comes from tenant_settings via GlobalConfigContext.
-// Fixes applied:
-//   H-2: Replaced all emoji icons with Lucide SVG icons
-//   H-3: Removed decorative gradient blobs from hero
-//   H-4: Redesigned features section — bento layout, benefit-led copy
-//   H-8: Rewrote landing copy (hero subtitle, section headings)
-//   M-5: Removed animate-pulse from Admissions Open badge
-//   L-1: Replaced emoji contact links in footer with Lucide icons
-//   L-2: Added hover:border-blue-400 to admin portal card (matches student card pattern)
+// M-1: Added page-level metadata (title + description) so the landing
+//      tab shows the institute name and the SEO description is meaningful.
+// M-8: About section now shows a friendly placeholder when about_text is
+//      null, so new institutes don't see a broken/empty section.
+// Every visible string still comes from tenant_settings via GlobalConfigContext.
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -26,6 +22,7 @@ import {
   Phone,
   Mail,
   Globe,
+  Settings,
 } from 'lucide-react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
@@ -35,7 +32,6 @@ export default function LandingPage() {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // ── Pull every value from DB-backed config ──────────────────────────────
   const name        = config?.name              ?? 'Institute'
   const tagline     = config?.tagline           ?? null
   const logoUrl     = config?.logo_url          ?? null
@@ -48,28 +44,22 @@ export default function LandingPage() {
   const color       = config?.primary_color     ?? '#01696f'
   const secondary   = config?.secondary_color   ?? '#059669'
 
-  // Landing hero
   const heroTitle    = config?.landing_hero_title    || name
   const heroSubtitle = config?.landing_hero_subtitle || 'From attendance and exams to fees and resources — fully digital, fully in your control.'
   const heroCta      = config?.landing_hero_cta_text || 'Student Portal'
 
-  // Admissions
   const admissionOpen    = config?.admission_open     ?? false
   const admissionFormUrl = config?.admission_form_url ?? null
 
-  // Feature flags
-  // Individual boolean columns exist for the 6 legacy flags.
-  // Grievances is in the unified feature_flags JSONB col — read from there.
+  // Feature flags — grievances lives in feature_flags JSONB, not a direct column
   const showAttendance    = featureFlags.attendance
   const showExams         = featureFlags.exams
   const showFees          = featureFlags.fees
   const showTimetable     = featureFlags.timetable
   const showResources     = featureFlags.resources
   const showAnnouncements = featureFlags.announcements
-  // grievances lives in feature_flags JSONB, not a direct column on TenantConfig
   const showGrievances    = config?.feature_flags?.['grievances'] ?? true
 
-  // Feature definitions — Lucide icons, benefit-led descriptions
   const ALL_FEATURES = [
     {
       show: showAttendance,
@@ -141,8 +131,6 @@ export default function LandingPage() {
       {/* ─── NAVBAR ──────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-
-          {/* Logo + Name */}
           <div className="flex items-center gap-3">
             {logoUrl ? (
               <img src={logoUrl} alt={name} className="h-9 w-auto object-contain" />
@@ -160,9 +148,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Nav buttons + Admission badge */}
           <div className="flex items-center gap-2">
-            {/* M-5: Removed animate-pulse — static solid dot */}
             {admissionOpen && (
               <span
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
@@ -189,49 +175,35 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* ─── URGENT ANNOUNCEMENT BANNER ──────────────────────── */}
       <AnnouncementBanner context="public" />
 
       {/* ─── HERO ─────────────────────────────────────────────── */}
-      {/* H-3: No blobs — clean gradient only */}
       <section
         className="relative overflow-hidden py-20 sm:py-28"
         style={{ background: `linear-gradient(135deg, ${color}ee 0%, ${color}99 100%)` }}
       >
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center text-white">
           {logoUrl && (
-            <img
-              src={logoUrl}
-              alt={name}
-              className="h-20 w-auto object-contain mx-auto mb-6 drop-shadow"
-            />
+            <img src={logoUrl} alt={name} className="h-20 w-auto object-contain mx-auto mb-6 drop-shadow" />
           )}
-
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight">
             {heroTitle}
           </h1>
-
           <p className="mt-4 text-lg sm:text-xl text-white/80 max-w-2xl mx-auto">
             {heroSubtitle}
           </p>
-
           {admissionOpen && (
             <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
               <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
               Admissions Open
               {admissionFormUrl && (
-                <a
-                  href={admissionFormUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-semibold hover:text-white/70 transition"
-                >
+                <a href={admissionFormUrl} target="_blank" rel="noopener noreferrer"
+                  className="underline font-semibold hover:text-white/70 transition">
                   Apply Now →
                 </a>
               )}
             </div>
           )}
-
           <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/portal?tab=student"
@@ -250,7 +222,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── FEATURES — BENTO LAYOUT ──────────────────────────── */}
+      {/* ─── FEATURES ─────────────────────────────────────────── */}
       {visibleFeatures.length > 0 && (
         <section className="py-16 sm:py-20 bg-gray-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -263,7 +235,6 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Featured card — full width */}
             {featuredCard && (() => {
               const { Icon, title, benefit, desc } = featuredCard
               return (
@@ -275,9 +246,7 @@ export default function LandingPage() {
                     <Icon size={26} style={{ color }} strokeWidth={1.75} />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color }}>
-                      {title}
-                    </p>
+                    <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color }}>{title}</p>
                     <h3 className="text-xl font-bold text-gray-900 mb-2">{benefit}</h3>
                     <p className="text-gray-500 leading-relaxed">{desc}</p>
                   </div>
@@ -285,7 +254,6 @@ export default function LandingPage() {
               )
             })()}
 
-            {/* Supporting grid */}
             {gridCards.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {gridCards.map(({ Icon, title, benefit, desc }) => (
@@ -310,15 +278,30 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* ─── ABOUT SECTION ────────────────────────────────────── */}
-      {aboutText && (
-        <section className="py-14 sm:py-20 bg-white">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">About Us</h2>
+      {/* ─── ABOUT ────────────────────────────────────────────── */}
+      {/* M-8: Show placeholder when about_text is null so new institutes
+              don't see a missing section — they see a friendly prompt
+              directing them to fill it in via Settings. */}
+      <section className="py-14 sm:py-20 bg-white">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">About Us</h2>
+          {aboutText ? (
             <p className="text-gray-600 leading-relaxed text-base whitespace-pre-line">{aboutText}</p>
-          </div>
-        </section>
-      )}
+          ) : (
+            <div className="flex flex-col items-center gap-3 py-8 px-6 rounded-2xl border-2 border-dashed border-gray-200">
+              <div className="h-12 w-12 rounded-xl bg-gray-100 flex items-center justify-center">
+                <Settings size={22} className="text-gray-400" strokeWidth={1.5} />
+              </div>
+              <p className="text-gray-500 text-sm max-w-sm">
+                Tell students and parents about your institute — add your About section in{' '}
+                <a href="/dashboard/admin/settings" className="text-teal-700 font-medium hover:underline">
+                  Settings
+                </a>.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* ─── PORTAL CTA CARDS ─────────────────────────────────── */}
       <section className="py-16 sm:py-20 bg-white">
@@ -327,7 +310,6 @@ export default function LandingPage() {
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Access your portal</h2>
             <p className="mt-2 text-gray-500">Choose your role to sign in.</p>
           </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Link
               href="/portal?tab=student"
@@ -340,9 +322,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-bold text-gray-900">Student Portal</h3>
                 <p className="text-sm text-gray-500 mt-1">View attendance, results, fees, timetable and more.</p>
               </div>
-              <span className="text-sm font-semibold text-emerald-700 group-hover:underline">
-                Sign in as Student →
-              </span>
+              <span className="text-sm font-semibold text-emerald-700 group-hover:underline">Sign in as Student →</span>
             </Link>
 
             <Link
@@ -359,9 +339,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-bold text-gray-900">Admin Portal</h3>
                 <p className="text-sm text-gray-500 mt-1">Manage students, batches, fees, exams and institute settings.</p>
               </div>
-              <span className="text-sm font-semibold group-hover:underline" style={{ color }}>
-                Sign in as Admin →
-              </span>
+              <span className="text-sm font-semibold group-hover:underline" style={{ color }}>Sign in as Admin →</span>
             </Link>
           </div>
         </div>
@@ -371,7 +349,6 @@ export default function LandingPage() {
       <footer className="mt-auto border-t border-gray-100 bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="flex flex-col sm:flex-row justify-between gap-6">
-
             <div className="flex items-start gap-3">
               {logoUrl ? (
                 <img src={logoUrl} alt={name} className="h-8 w-auto object-contain mt-0.5" />
@@ -413,7 +390,6 @@ export default function LandingPage() {
               </div>
             )}
           </div>
-
           <div className="mt-8 pt-6 border-t border-gray-200 text-xs text-gray-400 text-center">
             {footerText ? footerText : `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
           </div>

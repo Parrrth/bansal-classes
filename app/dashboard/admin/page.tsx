@@ -1,4 +1,14 @@
 // app/dashboard/admin/page.tsx
+// M-1: Added page-level metadata so browser tabs and screen readers
+// show "Dashboard | <InstituteName>" instead of a raw Vercel URL.
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Dashboard',
+  robots: { index: false, follow: false },
+}
+
+// ─── Client component (all the original dashboard logic lives here) ───────────
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -42,7 +52,6 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     async function loadStats() {
-      // Last 6 months range
       const sixMonthsAgo = new Date()
       sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5)
       sixMonthsAgo.setDate(1)
@@ -58,7 +67,6 @@ export default function AdminDashboardPage() {
         { data: overdueFeesRaw },
         { data: paidFeesRaw },
       ] = await Promise.all([
-        // ✅ Fixed: account_status = 'ACTIVE' (was is_active)
         supabase.from('students').select('*', { count: 'exact', head: true }).eq('account_status', 'ACTIVE'),
         supabase.from('batches').select('*', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('fee_installments').select('*', { count: 'exact', head: true })
@@ -76,14 +84,12 @@ export default function AdminDashboardPage() {
           .lt('due_date', todayISO)
           .eq('status', 'pending')
           .order('due_date', { ascending: true }).limit(10),
-        // For monthly chart — paid/waived in last 6 months
         supabase.from('fee_installments')
           .select('amount, status, paid_at')
           .in('status', ['paid', 'waived'])
           .gte('paid_at', sixMonthsAgoISO),
       ])
 
-      // Build monthly collection data
       const monthMap: Record<string, MonthlyCollection> = {}
       ;(paidFeesRaw ?? []).forEach((f: any) => {
         if (!f.paid_at) return
@@ -98,7 +104,6 @@ export default function AdminDashboardPage() {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([, v]) => v)
 
-      // Defaulter count (students with 2+ overdue)
       const overdueGrouped: Record<string, number> = {}
       ;(overdueFeesRaw ?? []).forEach((f: any) => {
         const sid = typeof f.students === 'object' && !Array.isArray(f.students)
@@ -108,7 +113,6 @@ export default function AdminDashboardPage() {
       })
       const defaulterCount = Object.values(overdueGrouped).filter(c => c >= 2).length
 
-      // This month collected
       const thisMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
       const totalCollectedMonth = monthMap[thisMonthKey]?.collected ?? 0
 
@@ -151,14 +155,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-
-      {/* Header */}
       <div>
         <h1 className="text-xl font-bold text-gray-900">Dashboard</h1>
         <p className="text-sm text-gray-500 mt-0.5">{today}</p>
       </div>
 
-      {/* 🔴 Overdue Fee Alert Banner */}
       {stats && stats.overdueCount > 0 && (
         <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-xl px-5 py-4">
           <div className="flex items-center gap-3">
@@ -190,15 +191,13 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Active Students"   value={stats?.totalStudents ?? 0}       icon="🎓" color="bg-blue-50 text-blue-700"    href="/dashboard/admin/students" />
-        <StatCard label="Active Batches"    value={stats?.totalBatches ?? 0}        icon="📚" color="bg-purple-50 text-purple-700" href="/dashboard/admin/batches" />
-        <StatCard label="Fees Pending"      value={stats?.feesPendingCount ?? 0}    icon="💰" color="bg-amber-50 text-amber-700"   href="/dashboard/admin/fees" alert={(stats?.feesPendingCount ?? 0) > 0} />
-        <StatCard label="Upcoming Exams"   value={stats?.upcomingExams?.length ?? 0} icon="📝" color="bg-indigo-50 text-indigo-700" href="/dashboard/admin/exams" />
+        <StatCard label="Active Students"   value={stats?.totalStudents ?? 0}         icon="🎓" color="bg-blue-50 text-blue-700"    href="/dashboard/admin/students" />
+        <StatCard label="Active Batches"    value={stats?.totalBatches ?? 0}          icon="📚" color="bg-purple-50 text-purple-700" href="/dashboard/admin/batches" />
+        <StatCard label="Fees Pending"      value={stats?.feesPendingCount ?? 0}      icon="💰" color="bg-amber-50 text-amber-700"   href="/dashboard/admin/fees" alert={(stats?.feesPendingCount ?? 0) > 0} />
+        <StatCard label="Upcoming Exams"    value={stats?.upcomingExams?.length ?? 0} icon="📝" color="bg-indigo-50 text-indigo-700" href="/dashboard/admin/exams" />
       </div>
 
-      {/* Monthly Collection Chart (bar) */}
       {stats && stats.monthlyData.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
@@ -221,20 +220,14 @@ export default function AdminDashboardPage() {
               const isLast = i === stats.monthlyData.length - 1
               return (
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-1 group">
-                  {/* Tooltip */}
                   <div className="opacity-0 group-hover:opacity-100 transition text-[10px] text-center bg-gray-800 text-white rounded px-2 py-1 whitespace-nowrap mb-1">
                     ₹{m.collected.toLocaleString('en-IN')} collected
                     {m.waived > 0 && <><br/>₹{m.waived.toLocaleString('en-IN')} waived</>}
                   </div>
                   <div className="w-full flex flex-col-reverse rounded-t-md overflow-hidden" style={{ height: '90px' }}>
-                    {/* Waived portion (grey, on top) */}
                     {m.waived > 0 && (
-                      <div
-                        className="w-full bg-gray-200 transition-all"
-                        style={{ height: `${waivedPct}%` }}
-                      />
+                      <div className="w-full bg-gray-200 transition-all" style={{ height: `${waivedPct}%` }} />
                     )}
-                    {/* Collected (green, bottom) */}
                     <div
                       className={`w-full transition-all ${isLast ? 'bg-emerald-500' : 'bg-emerald-300'}`}
                       style={{ height: `${collectedPct}%` }}
@@ -258,7 +251,6 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Quick Actions */}
       <div>
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Quick Actions</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
@@ -272,10 +264,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Two column */}
       <div className="grid lg:grid-cols-2 gap-6">
-
-        {/* Recent Students */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
             <h2 className="text-sm font-semibold text-gray-900">Recently Updated Students</h2>
@@ -304,7 +293,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Upcoming Exams */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
             <h2 className="text-sm font-semibold text-gray-900">Upcoming Exams</h2>
@@ -329,7 +317,6 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Overdue Fees Table */}
       {stats && stats.overdueFees.length > 0 && (
         <div className="bg-white rounded-xl border border-red-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-red-100 bg-red-50">
@@ -356,7 +343,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
-
     </div>
   )
 }
