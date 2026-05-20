@@ -20,29 +20,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const logoUrl       = config?.logo_url ?? null
 
   // Build nav dynamically from feature flags.
-  // NOTE: The Admin Team page (/admin/team) and Superadmin page (/admin/superadmin)
-  // each guard themselves via useAdminPermissions — lower-role admins see a
-  // "no permission" message instead of a hard redirect, so it's safe to include both.
+  // app/admin/* pages (cms, team, superadmin) each self-guard via useAdminPermissions.
   const ADMIN_NAV: NavItem[] = [
-    { href: '/dashboard/admin',                  label: 'Dashboard',       icon: '▦'  },
-    { href: '/dashboard/admin/students',         label: 'Students',        icon: '🎓' },
-    { href: '/dashboard/admin/batches',          label: 'Batches',         icon: '📚' },
-    ...(config?.feature_attendance !== false    ? [{ href: '/dashboard/admin/attendance',           label: 'Attendance',      icon: '✅' }] : []),
-    ...(config?.feature_exams !== false         ? [{ href: '/dashboard/admin/exams',                label: 'Exams & Results', icon: '📝' }] : []),
-    ...(config?.feature_fees !== false          ? [{ href: '/dashboard/admin/fees',                 label: 'Fees',            icon: '💰' }] : []),
-    ...(config?.feature_timetable !== false     ? [{ href: '/dashboard/admin/timetable',            label: 'Timetable',       icon: '🗓️' }] : []),
-    ...(config?.feature_announcements !== false ? [{ href: '/dashboard/admin/announcements',        label: 'Announcements',   icon: '📢' }] : []),
-    // ── Step 12: Urgent Alerts (always visible, independent of feature flag) ─
-    { href: '/dashboard/admin/announcements/urgent', label: 'Urgent Alerts', icon: '🚨' },
-    ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',            label: 'Resources',       icon: '📁' }] : []),
-    { href: '/dashboard/admin/student-accounts', label: 'Accounts',        icon: '👤' },
-    { href: '/dashboard/admin/subjects',         label: 'Subjects',        icon: '📖' },
-    { href: '/admin/cms',                        label: 'Page Editor',     icon: '🖊️' },
-    // ── Step 9: Admin Team / RBAC management ─────────────────────────────────
-    { href: '/admin/team',                       label: 'Admin Team',      icon: '🛡️' },
-    // ── Step 10: Superadmin Command Center (page self-guards by role) ────────
-    { href: '/admin/superadmin',                 label: 'Superadmin',      icon: '🔐' },
-    { href: '/dashboard/admin/settings',         label: 'Settings',        icon: '⚙️' },
+    { href: '/dashboard/admin',                   label: 'Dashboard',       icon: 'dashboard'   },
+    { href: '/dashboard/admin/students',          label: 'Students',        icon: 'students'    },
+    { href: '/dashboard/admin/batches',           label: 'Batches',         icon: 'batches'     },
+    ...(config?.feature_attendance !== false    ? [{ href: '/dashboard/admin/attendance',    label: 'Attendance',      icon: 'attendance'   }] : []),
+    ...(config?.feature_exams !== false         ? [{ href: '/dashboard/admin/exams',         label: 'Exams & Results', icon: 'exams'        }] : []),
+    ...(config?.feature_fees !== false          ? [{ href: '/dashboard/admin/fees',          label: 'Fees',            icon: 'fees'         }] : []),
+    ...(config?.feature_timetable !== false     ? [{ href: '/dashboard/admin/timetable',     label: 'Timetable',       icon: 'timetable'    }] : []),
+    ...(config?.feature_announcements !== false ? [{ href: '/dashboard/admin/announcements', label: 'Announcements',   icon: 'announcements', badge: 'urgent' }] : []),
+    ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',     label: 'Resources',       icon: 'resources'    }] : []),
+    { href: '/dashboard/admin/student-accounts', label: 'Accounts',         icon: 'accounts'    },
+    { href: '/dashboard/admin/subjects',          label: 'Subjects',         icon: 'subjects'    },
+    { href: '/admin/cms',                         label: 'Page Editor',      icon: 'cms'         },
+    { href: '/admin/team',                        label: 'Admin Team',       icon: 'team'        },
+    { href: '/admin/superadmin',                  label: 'Superadmin',       icon: 'superadmin'  },
+    { href: '/dashboard/admin/settings',          label: 'Settings',         icon: 'settings'    },
   ]
 
   useEffect(() => {
@@ -66,7 +60,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     try {
       await fetch('/api/auth/signout?type=admin', { method: 'POST' })
     } catch (_) {}
-    window.location.href = '/login'
+    // Go directly to /portal — /login just redirects there anyway
+    window.location.href = '/portal'
   }
 
   return (
@@ -87,7 +82,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Maintenance Mode Banner */}
         {config?.maintenance_mode && (
           <div className="flex items-center justify-center gap-2 px-4 py-2 bg-amber-500 text-white text-xs font-medium">
-            <span>⚠️</span>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
             <span>Maintenance Mode is ON — students cannot access the portal.</span>
           </div>
         )}
@@ -107,7 +104,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="flex items-center gap-3">
             {config?.admission_open && (
               <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
-                🟢 Admissions Open
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                Admissions Open
               </span>
             )}
             <span className="text-sm text-gray-500">
@@ -120,7 +118,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {sessionReady ? children : (
             <div className="flex items-center justify-center h-full">
               <div className="flex flex-col items-center gap-3 text-gray-400">
-                <div className="h-8 w-8 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+                <div className="h-8 w-8 rounded-full border-4 border-teal-200 border-t-teal-600 animate-spin" />
                 <p className="text-sm">Loading…</p>
               </div>
             </div>

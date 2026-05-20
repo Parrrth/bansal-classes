@@ -27,6 +27,10 @@ const anonClient = () =>
  * Get the published content_json for a slug.
  * Used by the public page renderer (SSG/ISR).
  * Returns null if the page doesn't exist or isn't published.
+ *
+ * FIX: was using !cms_pages_current_version_id_fkey embed hint which
+ * doesn't exist in the DB → PostgREST returned 400.
+ * Now uses a two-step query: fetch page, then fetch version by ID.
  */
 export async function getPublishedContent(
   tenantId: string,
@@ -34,22 +38,33 @@ export async function getPublishedContent(
 ): Promise<{ page: CmsPage; blocks: CmsBlock[] } | null> {
   const sb = anonClient()
 
-  const { data: page, error } = await sb
+  // Step 1: Fetch the page row
+  const { data: page, error: pageError } = await sb
     .from('cms_pages')
-    .select('*, current_version:cms_page_versions!cms_pages_current_version_id_fkey(*)')
+    .select('id, tenant_id, slug, title, status, current_version_id, seo_title, seo_description, og_image_url, is_system_page, sort_order, created_at, updated_at')
     .eq('tenant_id', tenantId)
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle()
 
-  if (error || !page) return null
+  if (pageError || !page) return null
 
-  const version = (page as CmsPageWithContent).current_version
+  // Step 2: Fetch the current version if we have a pointer
+  let version: CmsPageVersion | null = null
+  if (page.current_version_id) {
+    const { data: ver } = await sb
+      .from('cms_page_versions')
+      .select('*')
+      .eq('id', page.current_version_id)
+      .maybeSingle()
+    version = ver ?? null
+  }
+
   const blocks: CmsBlock[] = Array.isArray(version?.content_json)
-    ? (version.content_json as CmsBlock[])
+    ? (version!.content_json as CmsBlock[])
     : []
 
-  return { page, blocks }
+  return { page: page as CmsPage, blocks }
 }
 
 /**
@@ -69,21 +84,41 @@ export async function listCmsPages(tenantId: string): Promise<CmsPage[]> {
 
 /**
  * Get a single page with its current version joined.
+ *
+ * FIX: was using !cms_pages_current_version_id_fkey embed hint which
+ * doesn't exist in the DB → PostgREST returned 400.
+ * Now uses a two-step query: fetch page, then fetch version by ID.
  */
 export async function getCmsPage(
   tenantId: string,
   pageId: string
 ): Promise<CmsPageWithContent | null> {
   const sb = serviceClient()
-  const { data, error } = await sb
+
+  // Step 1: Fetch the page row
+  const { data: page, error: pageError } = await sb
     .from('cms_pages')
-    .select('*, current_version:cms_page_versions!cms_pages_current_version_id_fkey(*)')
+    .select('*')
     .eq('tenant_id', tenantId)
     .eq('id', pageId)
     .maybeSingle()
 
-  if (error) throw new Error(`getCmsPage: ${error.message}`)
-  return data as CmsPageWithContent | null
+  if (pageError) throw new Error(`getCmsPage: ${pageError.message}`)
+  if (!page) return null
+
+  // Step 2: Fetch the current version if we have a pointer
+  let current_version: CmsPageVersion | null = null
+  if (page.current_version_id) {
+    const { data: ver, error: verError } = await sb
+      .from('cms_page_versions')
+      .select('*')
+      .eq('id', page.current_version_id)
+      .maybeSingle()
+    if (verError) throw new Error(`getCmsPage (version): ${verError.message}`)
+    current_version = ver ?? null
+  }
+
+  return { ...page, current_version } as CmsPageWithContent
 }
 
 /**
@@ -110,7 +145,6 @@ export async function getPageVersions(
 /**
  * Save a draft version.
  * Creates a new version row; does NOT change current_version_id.
- * Returns the new version.
  */
 export async function saveDraft(input: {
   pageId: string
@@ -141,7 +175,6 @@ export async function saveDraft(input: {
  * Publish a version.
  * 1. Creates a new version row marked is_published_snapshot = true.
  * 2. Updates the page's current_version_id and status = 'published'.
- * Returns the new published version.
  */
 export async function publishPage(input: {
   pageId: string
@@ -154,7 +187,6 @@ export async function publishPage(input: {
 }): Promise<CmsPageVersion> {
   const sb = serviceClient()
 
-  // Step A: insert new version
   const { data: version, error: vErr } = await sb
     .from('cms_page_versions')
     .insert({
@@ -170,7 +202,6 @@ export async function publishPage(input: {
 
   if (vErr) throw new Error(`publishPage (version insert): ${vErr.message}`)
 
-  // Step B: update page pointer
   const updatePayload: Partial<CmsPage> & Record<string, unknown> = {
     current_version_id: version.id,
     status: 'published',
@@ -202,7 +233,6 @@ export async function rollbackToVersion(input: {
 }): Promise<CmsPageVersion> {
   const sb = serviceClient()
 
-  // Fetch the target version to copy its blocks
   const { data: target, error: fetchErr } = await sb
     .from('cms_page_versions')
     .select('content_json, version_number')
@@ -223,11 +253,6 @@ export async function rollbackToVersion(input: {
 
 /**
  * Prune old versions, keeping the most recent N per page.
- * Call this after publishPage() to prevent unbounded growth.
- * Default: keep last 10 versions.
- *
- * FIX: use Supabase `in` filter with a plain UUID array instead of
- * manual SQL string interpolation (avoids injection risk and quoting bugs).
  */
 export async function pruneOldVersions(
   pageId: string,
@@ -235,7 +260,6 @@ export async function pruneOldVersions(
 ): Promise<void> {
   const sb = serviceClient()
 
-  // Get the IDs of the versions we want to KEEP (newest first)
   const { data: toKeep } = await sb
     .from('cms_page_versions')
     .select('id')
@@ -247,8 +271,6 @@ export async function pruneOldVersions(
 
   const keepIds = toKeep.map(v => v.id)
 
-  // FIX: use the Supabase PostgREST `not.in` filter with a proper array,
-  // not a hand-rolled SQL string — safe and works correctly with UUIDs.
   await sb
     .from('cms_page_versions')
     .delete()
