@@ -31,7 +31,7 @@ import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 
 export default function LandingPage() {
-  const { config } = useGlobalConfig()
+  const { config, featureFlags } = useGlobalConfig()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
@@ -58,17 +58,18 @@ export default function LandingPage() {
   const admissionFormUrl = config?.admission_form_url ?? null
 
   // Feature flags
-  const showAttendance    = config?.feature_attendance    ?? true
-  const showExams         = config?.feature_exams         ?? true
-  const showFees          = config?.feature_fees          ?? true
-  const showTimetable     = config?.feature_timetable     ?? true
-  const showResources     = config?.feature_resources     ?? true
-  const showAnnouncements = config?.feature_announcements ?? true
-  const showGrievances    = config?.feature_grievances    ?? true
+  // Individual boolean columns exist for the 6 legacy flags.
+  // Grievances is in the unified feature_flags JSONB col — read from there.
+  const showAttendance    = featureFlags.attendance
+  const showExams         = featureFlags.exams
+  const showFees          = featureFlags.fees
+  const showTimetable     = featureFlags.timetable
+  const showResources     = featureFlags.resources
+  const showAnnouncements = featureFlags.announcements
+  // grievances lives in feature_flags JSONB, not a direct column on TenantConfig
+  const showGrievances    = config?.feature_flags?.['grievances'] ?? true
 
   // Feature definitions — Lucide icons, benefit-led descriptions
-  // H-2: All icons are now Lucide SVGs (no emoji)
-  // H-4: Each feature has a short benefit headline + a detail line
   const ALL_FEATURES = [
     {
       show: showAttendance,
@@ -76,7 +77,6 @@ export default function LandingPage() {
       title: 'Attendance Tracking',
       benefit: 'Never chase attendance sheets again',
       desc: 'Mark daily attendance batch-wise. Students see their own record in real time.',
-      // H-4: Span full width on desktop as the featured hero card
       featured: true,
     },
     {
@@ -129,7 +129,6 @@ export default function LandingPage() {
     },
   ]
   const visibleFeatures = ALL_FEATURES.filter(f => f.show)
-  // H-4: Featured card is the first visible feature; rest are in the grid
   const featuredCard = visibleFeatures[0] ?? null
   const gridCards    = visibleFeatures.slice(1)
 
@@ -163,7 +162,7 @@ export default function LandingPage() {
 
           {/* Nav buttons + Admission badge */}
           <div className="flex items-center gap-2">
-            {/* M-5: Removed animate-pulse — replaced with static solid dot badge */}
+            {/* M-5: Removed animate-pulse — static solid dot */}
             {admissionOpen && (
               <span
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
@@ -194,12 +193,10 @@ export default function LandingPage() {
       <AnnouncementBanner context="public" />
 
       {/* ─── HERO ─────────────────────────────────────────────── */}
-      {/* H-3: Removed decorative blobs — clean gradient only */}
+      {/* H-3: No blobs — clean gradient only */}
       <section
         className="relative overflow-hidden py-20 sm:py-28"
-        style={{
-          background: `linear-gradient(135deg, ${color}ee 0%, ${color}99 100%)`,
-        }}
+        style={{ background: `linear-gradient(135deg, ${color}ee 0%, ${color}99 100%)` }}
       >
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center text-white">
           {logoUrl && (
@@ -214,12 +211,10 @@ export default function LandingPage() {
             {heroTitle}
           </h1>
 
-          {/* H-8: More specific, benefit-led subtitle */}
           <p className="mt-4 text-lg sm:text-xl text-white/80 max-w-2xl mx-auto">
             {heroSubtitle}
           </p>
 
-          {/* Admissions Open CTA */}
           {admissionOpen && (
             <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
               <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
@@ -256,12 +251,9 @@ export default function LandingPage() {
       </section>
 
       {/* ─── FEATURES — BENTO LAYOUT ──────────────────────────── */}
-      {/* H-4: Replaced symmetric 3-col grid with featured card + supporting grid */}
       {visibleFeatures.length > 0 && (
         <section className="py-16 sm:py-20 bg-gray-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-
-            {/* H-8: More compelling section copy */}
             <div className="text-center mb-12">
               <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
                 Run your entire institute from one screen
@@ -271,13 +263,11 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Featured card — full width, more prominent */}
+            {/* Featured card — full width */}
             {featuredCard && (() => {
               const { Icon, title, benefit, desc } = featuredCard
               return (
-                <div
-                  className="mb-5 bg-white rounded-2xl border border-gray-100 p-8 shadow-sm flex flex-col sm:flex-row items-start gap-6"
-                >
+                <div className="mb-5 bg-white rounded-2xl border border-gray-100 p-8 shadow-sm flex flex-col sm:flex-row items-start gap-6">
                   <div
                     className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0"
                     style={{ background: `${color}18` }}
@@ -339,13 +329,11 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {/* Student card */}
             <Link
               href="/portal?tab=student"
               className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition text-center"
             >
               <div className="h-16 w-16 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center transition">
-                {/* H-2: Replaced 🎓 emoji with Lucide GraduationCap */}
                 <GraduationCap size={32} className="text-emerald-700" strokeWidth={1.5} />
               </div>
               <div>
@@ -357,8 +345,6 @@ export default function LandingPage() {
               </span>
             </Link>
 
-            {/* Admin card */}
-            {/* L-2: Added hover:border-blue-400 to match student card hover pattern */}
             <Link
               href="/portal?tab=admin"
               className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-blue-400 bg-white hover:bg-blue-50 transition text-center"
@@ -367,17 +353,13 @@ export default function LandingPage() {
                 className="h-16 w-16 rounded-2xl flex items-center justify-center"
                 style={{ background: `${color}20` }}
               >
-                {/* H-2: Replaced 🏫 emoji with Lucide School */}
                 <School size={32} style={{ color }} strokeWidth={1.5} />
               </div>
               <div>
                 <h3 className="text-lg font-bold text-gray-900">Admin Portal</h3>
                 <p className="text-sm text-gray-500 mt-1">Manage students, batches, fees, exams and institute settings.</p>
               </div>
-              <span
-                className="text-sm font-semibold group-hover:underline"
-                style={{ color }}
-              >
+              <span className="text-sm font-semibold group-hover:underline" style={{ color }}>
                 Sign in as Admin →
               </span>
             </Link>
@@ -390,7 +372,6 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="flex flex-col sm:flex-row justify-between gap-6">
 
-            {/* Brand */}
             <div className="flex items-start gap-3">
               {logoUrl ? (
                 <img src={logoUrl} alt={name} className="h-8 w-auto object-contain mt-0.5" />
@@ -409,37 +390,22 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* L-1: Replaced emoji contact links with Lucide SVG icons + aria-labels */}
             {(phone || email || website) && (
               <div className="flex flex-col gap-2 text-sm text-gray-500">
                 {phone && (
-                  <a
-                    href={`tel:${phone}`}
-                    aria-label="Call us"
-                    className="flex items-center gap-2 hover:text-gray-800 transition"
-                  >
+                  <a href={`tel:${phone}`} aria-label="Call us" className="flex items-center gap-2 hover:text-gray-800 transition">
                     <Phone size={14} className="flex-shrink-0" />
                     {phone}
                   </a>
                 )}
                 {email && (
-                  <a
-                    href={`mailto:${email}`}
-                    aria-label="Email us"
-                    className="flex items-center gap-2 hover:text-gray-800 transition"
-                  >
+                  <a href={`mailto:${email}`} aria-label="Email us" className="flex items-center gap-2 hover:text-gray-800 transition">
                     <Mail size={14} className="flex-shrink-0" />
                     {email}
                   </a>
                 )}
                 {website && (
-                  <a
-                    href={website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Visit website"
-                    className="flex items-center gap-2 hover:text-gray-800 transition"
-                  >
+                  <a href={website} target="_blank" rel="noopener noreferrer" aria-label="Visit website" className="flex items-center gap-2 hover:text-gray-800 transition">
                     <Globe size={14} className="flex-shrink-0" />
                     {website}
                   </a>
@@ -449,10 +415,7 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-8 pt-6 border-t border-gray-200 text-xs text-gray-400 text-center">
-            {footerText
-              ? footerText
-              : `© ${new Date().getFullYear()} ${name}. All rights reserved.`
-            }
+            {footerText ? footerText : `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
           </div>
         </div>
       </footer>
