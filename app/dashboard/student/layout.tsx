@@ -9,16 +9,16 @@ import { StudentProvider, useStudent } from '@/context/StudentContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 
 const ALL_NAV_ITEMS = [
-  { href: '/dashboard/student',               label: 'Home',          icon: '🏠',  key: 'home',          featureKey: null },
-  { href: '/dashboard/student/attendance',    label: 'Attendance',    icon: '📅',  key: 'attendance',    featureKey: 'feature_attendance' },
-  { href: '/dashboard/student/exams',         label: 'Exams',         icon: '📝',  key: 'exams',         featureKey: 'feature_exams' },
-  { href: '/dashboard/student/fees',          label: 'Fees',          icon: '💳',  key: 'fees',          featureKey: 'feature_fees' },
-  { href: '/dashboard/student/timetable',     label: 'Timetable',     icon: '🗓️', key: 'timetable',     featureKey: 'feature_timetable' },
-  { href: '/dashboard/student/resources',     label: 'Resources',     icon: '📚',  key: 'resources',     featureKey: 'feature_resources' },
-  { href: '/dashboard/student/announcements', label: 'Announcements', icon: '📢',  key: 'announcements', featureKey: 'feature_announcements' },
-  { href: '/dashboard/student/grievances',    label: 'Grievances',    icon: '📩',  key: 'grievances',    featureKey: null },
-  { href: '/dashboard/student/profile',       label: 'My Profile',    icon: '👤',  key: 'profile',       featureKey: null },
-  { href: '/dashboard/student/change-password', label: 'Change Password', icon: '🔒', key: 'password',  featureKey: null },
+  { href: '/dashboard/student',               label: 'Home',            icon: '🏠',  key: 'home',          featureKey: null },
+  { href: '/dashboard/student/attendance',    label: 'Attendance',      icon: '📅',  key: 'attendance',    featureKey: 'feature_attendance' },
+  { href: '/dashboard/student/exams',         label: 'Exams',           icon: '📝',  key: 'exams',         featureKey: 'feature_exams' },
+  { href: '/dashboard/student/fees',          label: 'Fees',            icon: '💳',  key: 'fees',          featureKey: 'feature_fees' },
+  { href: '/dashboard/student/timetable',     label: 'Timetable',       icon: '🗓️', key: 'timetable',     featureKey: 'feature_timetable' },
+  { href: '/dashboard/student/resources',     label: 'Resources',       icon: '📚',  key: 'resources',     featureKey: 'feature_resources' },
+  { href: '/dashboard/student/announcements', label: 'Announcements',   icon: '📢',  key: 'announcements', featureKey: 'feature_announcements' },
+  { href: '/dashboard/student/grievances',    label: 'Grievances',      icon: '📩',  key: 'grievances',    featureKey: null },
+  { href: '/dashboard/student/profile',       label: 'My Profile',      icon: '👤',  key: 'profile',       featureKey: null },
+  { href: '/dashboard/student/change-password', label: 'Change Password', icon: '🔒', key: 'password',    featureKey: null },
 ]
 
 const BOTTOM_TABS = [
@@ -41,11 +41,12 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
 
-  // Auth guard
+  // Auth guard — redirect unauthenticated users to the portal student tab
+  // (never to /login/student which is a permanentRedirect shell)
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) router.replace('/login/student')
+      if (!session) router.replace('/portal?tab=student')
     })
   }, [])
 
@@ -59,7 +60,9 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   // Suspended — force logout immediately on any page load
   useEffect(() => {
     if (student?.account_status === 'SUSPENDED') {
-      createClient().auth.signOut().then(() => router.replace('/login/student?error=suspended'))
+      createClient().auth.signOut().then(() =>
+        router.replace('/portal?tab=student&error=suspended')
+      )
     }
   }, [student])
 
@@ -76,7 +79,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
   async function handleSignOut() {
     await createClient().auth.signOut()
-    router.replace('/login/student')
+    router.replace('/portal?tab=student')
   }
 
   const portalNotice = config?.student_portal_notice as string | null | undefined

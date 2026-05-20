@@ -82,19 +82,20 @@ export async function proxy(request: NextRequest) {
       .maybeSingle()
 
     if (adminRow?.is_active) {
-      // ALL admins (including superadmin) land on /dashboard/admin
-      // Superadmin can then navigate to /admin/superadmin from the sidebar
       return redirectTo(request, '/dashboard/admin')
     }
 
     const { data: studentRow } = await supabase
       .from('students')
-      .select('account_status, is_login_enabled')
+      .select('account_status, is_login_enabled, must_change_password')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
     if (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled) {
-      return redirectTo(request, '/dashboard/student')
+      const dest = studentRow.must_change_password
+        ? '/dashboard/student/change-password'
+        : '/dashboard/student'
+      return redirectTo(request, dest)
     }
 
     await supabase.auth.signOut()
@@ -115,7 +116,7 @@ export async function proxy(request: NextRequest) {
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
-    // Not an admin at all
+    // Not an admin at all — check if they're a student
     if (!adminRow) {
       const { data: studentRow } = await supabase
         .from('students')
@@ -141,7 +142,6 @@ export async function proxy(request: NextRequest) {
       return redirectTo(request, '/dashboard/admin')
     }
 
-    // Allow — superadmin can access everything, regular admins get /dashboard/admin/*
     return supabaseResponse
   }
 
@@ -178,6 +178,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }
