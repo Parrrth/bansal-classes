@@ -1,0 +1,12 @@
+# robots.txt — controls what search engines crawl
+# Dashboard, portal, and admin routes should never be indexed
+
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /portal
+Disallow: /portal/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: /sitemap.xml
