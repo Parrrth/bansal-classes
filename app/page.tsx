@@ -9,6 +9,11 @@
 //   - Sticky mobile bottom bar with primary CTA
 // Every visible string comes from tenant_settings via GlobalConfigContext.
 // No hardcoded institute name.
+//
+// BUG FIX: Social / contact fields stored as empty strings ("") in the DB
+// must be treated identically to null — otherwise conditional renders fire
+// and we get broken <a href=""> anchor tags with no destination.
+// All string fields now go through str() which converts "" → null.
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -40,7 +45,14 @@ import {
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 
-// ── Types ────────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
+// Normalise a config string field: undefined / null / "" all become null.
+function str(v: string | null | undefined): string | null {
+  if (!v || v.trim() === '') return null
+  return v.trim()
+}
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 type Testimonial = {
   name: string
   role?: string
@@ -53,41 +65,41 @@ export default function LandingPage() {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // ── Config fields ─────────────────────────────────────────────────────────
-  const name        = config?.name              ?? 'Institute'
-  const tagline     = config?.tagline           ?? null
-  const logoUrl     = config?.logo_url          ?? null
-  const address     = config?.address           ?? null
-  const phone       = config?.phone             ?? null
-  const email       = config?.email             ?? null
-  const website     = config?.website           ?? null
-  const footerText  = config?.footer_text       ?? null
-  const aboutText   = config?.about_text        ?? null
-  const color       = config?.primary_color     ?? '#01696f'
-  const secondary   = config?.secondary_color   ?? '#059669'
+  // ── Config fields ──────────────────────────────────────────────────────────
+  const name        = str(config?.name)              ?? 'Institute'
+  const tagline     = str(config?.tagline)
+  const logoUrl     = str(config?.logo_url)
+  const address     = str(config?.address)
+  const phone       = str(config?.phone)
+  const email       = str(config?.email)
+  const website     = str(config?.website)
+  const footerText  = str(config?.footer_text)
+  const aboutText   = str(config?.about_text)
+  const color       = str(config?.primary_color)     ?? '#01696f'
+  const secondary   = str(config?.secondary_color)   ?? '#059669'
 
-  const heroTitle    = config?.landing_hero_title    || name
-  const heroSubtitle = config?.landing_hero_subtitle || 'From attendance and exams to fees and resources — fully digital, fully in your control.'
-  const heroCta      = config?.landing_hero_cta_text || 'Student Portal'
+  const heroTitle    = str(config?.landing_hero_title)    ?? name
+  const heroSubtitle = str(config?.landing_hero_subtitle) ?? 'From attendance and exams to fees and resources — fully digital, fully in your control.'
+  const heroCta      = str(config?.landing_hero_cta_text) ?? 'Student Portal'
 
   const admissionOpen    = config?.admission_open     ?? false
-  const admissionFormUrl = config?.admission_form_url ?? null
+  const admissionFormUrl = str(config?.admission_form_url)
 
-  // Social media links
-  const instagramUrl  = config?.instagram_url   ?? null
-  const youtubeUrl    = config?.youtube_url      ?? null
-  const facebookUrl   = config?.facebook_url     ?? null
-  const whatsappNum   = config?.whatsapp_number  ?? null
-  const whatsappHref  = whatsappNum
+  // Social media — all normalised through str() so "" === null
+  const instagramUrl = str(config?.instagram_url)
+  const youtubeUrl   = str(config?.youtube_url)
+  const facebookUrl  = str(config?.facebook_url)
+  const whatsappNum  = str(config?.whatsapp_number)
+  const whatsappHref = whatsappNum
     ? `https://wa.me/${whatsappNum.replace(/[^0-9]/g, '')}`
     : null
 
-  // Testimonials from DB
+  // Testimonials from DB — testimonials_json: [{name, role?, text, rating?}]
   const testimonials: Testimonial[] = Array.isArray(config?.testimonials_json)
-    ? (config.testimonials_json as Testimonial[])
+    ? (config.testimonials_json as Testimonial[]).filter(t => t?.name && t?.text)
     : []
 
-  // ── Feature flags ─────────────────────────────────────────────────────────
+  // ── Feature flags ──────────────────────────────────────────────────────────
   const showAttendance    = featureFlags.attendance
   const showExams         = featureFlags.exams
   const showFees          = featureFlags.fees
@@ -97,21 +109,21 @@ export default function LandingPage() {
   const showGrievances    = config?.feature_flags?.['grievances'] ?? true
 
   const ALL_FEATURES = [
-    { show: showAttendance, Icon: ClipboardList, title: 'Attendance Tracking',   benefit: 'Never chase attendance sheets again',          desc: 'Mark daily attendance batch-wise. Students see their own record in real time.' },
-    { show: showExams,      Icon: FileText,      title: 'Exams & Results',        benefit: 'From marks entry to student report in seconds', desc: 'Create multi-subject exams, enter marks, upload via CSV. Students view performance charts.' },
-    { show: showFees,       Icon: IndianRupee,   title: 'Fee Management',         benefit: 'Know exactly who has paid and who hasn\'t',    desc: 'Track installments, due dates, and payment status for every student.' },
-    { show: showTimetable,  Icon: CalendarDays,  title: 'Timetable',              benefit: 'One schedule, always up to date for everyone',  desc: 'Publish weekly schedules per batch. Always visible to students and staff.' },
-    { show: showResources,  Icon: FolderOpen,    title: 'Study Resources',        benefit: 'All notes and PDFs in one organised place',     desc: 'Upload PDFs, notes, and study material. Students download anytime.' },
-    { show: showAnnouncements, Icon: Megaphone,  title: 'Announcements',          benefit: 'Reach every student instantly',                 desc: 'Post notices and updates instantly. Every student sees them on their dashboard.' },
-    { show: showGrievances, Icon: MessageSquareWarning, title: 'Grievance Management', benefit: 'Students raise concerns, admins resolve them', desc: 'A structured channel for student complaints and queries. No more missed messages.' },
+    { show: showAttendance,    Icon: ClipboardList,        title: 'Attendance Tracking',   benefit: 'Never chase attendance sheets again',          desc: 'Mark daily attendance batch-wise. Students see their own record in real time.' },
+    { show: showExams,         Icon: FileText,             title: 'Exams & Results',        benefit: 'From marks entry to student report in seconds', desc: 'Create multi-subject exams, enter marks, upload via CSV. Students view performance charts.' },
+    { show: showFees,          Icon: IndianRupee,          title: 'Fee Management',         benefit: 'Know exactly who has paid and who hasn\'t',     desc: 'Track installments, due dates, and payment status for every student.' },
+    { show: showTimetable,     Icon: CalendarDays,         title: 'Timetable',              benefit: 'One schedule, always up to date for everyone',  desc: 'Publish weekly schedules per batch. Always visible to students and staff.' },
+    { show: showResources,     Icon: FolderOpen,           title: 'Study Resources',        benefit: 'All notes and PDFs in one organised place',     desc: 'Upload PDFs, notes, and study material. Students download anytime.' },
+    { show: showAnnouncements, Icon: Megaphone,            title: 'Announcements',          benefit: 'Reach every student instantly',                 desc: 'Post notices and updates instantly. Every student sees them on their dashboard.' },
+    { show: showGrievances,    Icon: MessageSquareWarning, title: 'Grievance Management',   benefit: 'Students raise concerns, admins resolve them',  desc: 'A structured channel for student complaints and queries. No more missed messages.' },
   ]
   const visibleFeatures = ALL_FEATURES.filter(f => f.show)
   const featuredCard    = visibleFeatures[0] ?? null
   const gridCards       = visibleFeatures.slice(1)
 
-  // Stats: count enabled features + rough student trust signal
   const enabledModules = visibleFeatures.length
-  const hasSocials = instagramUrl || youtubeUrl || facebookUrl || whatsappHref
+  const hasSocials     = instagramUrl || youtubeUrl || facebookUrl || whatsappHref
+  const hasContact     = phone || email || whatsappHref
 
   return (
     <div
@@ -214,19 +226,18 @@ export default function LandingPage() {
       </section>
 
       {/* ─── STATS BAR ────────────────────────────────────────── */}
-      {/* Trust signals — shown whenever there are enabled modules */}
       {enabledModules > 0 && (
         <div className="bg-white border-b border-gray-100">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x sm:divide-gray-100">
               {[
                 { value: `${enabledModules}+`, label: 'Modules included' },
-                { value: '100%', label: 'Digital — no paperwork' },
-                { value: '1 screen', label: 'For your entire institute' },
-                { value: 'Real-time', label: 'Updates for students' },
+                { value: '100%',               label: 'Digital — no paperwork' },
+                { value: '1 screen',           label: 'For your entire institute' },
+                { value: 'Real-time',          label: 'Updates for students' },
               ].map(({ value, label }) => (
                 <div key={label} className="flex flex-col items-center text-center px-4 py-1">
-                  <span className="text-2xl font-extrabold text-gray-900" style={{ color }}>{value}</span>
+                  <span className="text-2xl font-extrabold" style={{ color }}>{value}</span>
                   <span className="text-xs text-gray-400 mt-0.5">{label}</span>
                 </div>
               ))}
@@ -302,24 +313,9 @@ export default function LandingPage() {
             {/* Connector line — desktop only */}
             <div className="hidden sm:block absolute top-8 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gray-200" />
             {[
-              {
-                step: '01',
-                Icon: Settings,
-                title: 'Configure your institute',
-                desc: 'Add your name, logo, batches, and subjects. Takes under 5 minutes.',
-              },
-              {
-                step: '02',
-                Icon: UserCheck,
-                title: 'Add students & staff',
-                desc: 'Import via CSV or add one by one. Accounts are created automatically.',
-              },
-              {
-                step: '03',
-                Icon: LayoutDashboard,
-                title: 'Go live instantly',
-                desc: 'Students log in to their portal. Admins manage everything from the dashboard.',
-              },
+              { step: '01', Icon: Settings,        title: 'Configure your institute', desc: 'Add your name, logo, batches, and subjects. Takes under 5 minutes.' },
+              { step: '02', Icon: UserCheck,        title: 'Add students & staff',     desc: 'Import via CSV or add one by one. Accounts are created automatically.' },
+              { step: '03', Icon: LayoutDashboard,  title: 'Go live instantly',        desc: 'Students log in to their portal. Admins manage everything from the dashboard.' },
             ].map(({ step, Icon, title, desc }) => (
               <div key={step} className="flex flex-col items-center text-center relative">
                 <div
@@ -328,10 +324,7 @@ export default function LandingPage() {
                 >
                   <Icon size={26} style={{ color }} strokeWidth={1.75} />
                 </div>
-                <span
-                  className="text-xs font-bold tracking-widest uppercase mb-2"
-                  style={{ color }}
-                >
+                <span className="text-xs font-bold tracking-widest uppercase mb-2" style={{ color }}>
                   Step {step}
                 </span>
                 <h3 className="font-bold text-gray-900 text-base mb-1">{title}</h3>
@@ -365,7 +358,6 @@ export default function LandingPage() {
       </section>
 
       {/* ─── TESTIMONIALS ─────────────────────────────────────── */}
-      {/* Only rendered if testimonials_json is populated in tenant_settings */}
       {testimonials.length > 0 && (
         <section className="py-16 sm:py-20 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -379,20 +371,17 @@ export default function LandingPage() {
                   key={i}
                   className="bg-gray-50 rounded-2xl border border-gray-100 p-6 flex flex-col gap-3"
                 >
-                  {/* Stars */}
-                  {(t.rating ?? 5) > 0 && (
-                    <div className="flex gap-0.5">
-                      {Array.from({ length: 5 }).map((_, s) => (
-                        <Star
-                          key={s}
-                          size={14}
-                          fill={s < (t.rating ?? 5) ? color : 'transparent'}
-                          style={{ color }}
-                          strokeWidth={1.5}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex gap-0.5">
+                    {Array.from({ length: 5 }).map((_, s) => (
+                      <Star
+                        key={s}
+                        size={14}
+                        fill={s < (t.rating ?? 5) ? color : 'transparent'}
+                        style={{ color }}
+                        strokeWidth={1.5}
+                      />
+                    ))}
+                  </div>
                   <p className="text-gray-700 text-sm leading-relaxed flex-1">&ldquo;{t.text}&rdquo;</p>
                   <div className="flex items-center gap-2 mt-1">
                     <div
@@ -456,8 +445,7 @@ export default function LandingPage() {
       </section>
 
       {/* ─── CONTACT / DEMO CTA ───────────────────────────────── */}
-      {/* Shown when phone or email is configured — primary lead-capture section */}
-      {(phone || email || whatsappHref) && (
+      {hasContact && (
         <section
           className="py-16 sm:py-20"
           style={{ background: `linear-gradient(135deg, ${color}f0 0%, ${color}cc 100%)` }}
@@ -557,7 +545,7 @@ export default function LandingPage() {
                 </div>
               )}
 
-              {/* Social media icons */}
+              {/* Social icons — only rendered when URLs are actually configured */}
               {hasSocials && (
                 <div className="flex items-center gap-3 mt-1">
                   {instagramUrl && (
@@ -590,14 +578,12 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-8 pt-6 border-t border-gray-200 text-xs text-gray-400 text-center">
-            {footerText ? footerText : `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
+            {footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
           </div>
         </div>
       </footer>
 
       {/* ─── STICKY MOBILE CTA ────────────────────────────────── */}
-      {/* Only visible on small screens — gives users a persistent action
-          without requiring them to scroll back to the hero */}
       <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-safe pb-4 pt-3 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <Link
           href="/portal?tab=student"
@@ -610,7 +596,7 @@ export default function LandingPage() {
         </Link>
       </div>
 
-      {/* Bottom padding on mobile so sticky bar doesn\'t overlap footer */}
+      {/* Bottom padding on mobile so sticky bar doesn't overlap footer */}
       <div className="sm:hidden h-20" />
 
     </div>
