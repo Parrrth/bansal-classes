@@ -5,6 +5,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 type Tab = 'student' | 'admin'
@@ -33,6 +34,7 @@ function PortalForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [selfRegisterEnabled, setSelfRegisterEnabled] = useState(false)
 
   useEffect(() => {
     const urlError = searchParams.get('error')
@@ -44,6 +46,14 @@ function PortalForm() {
     setEmail('')
     setPassword('')
   }, [tab])
+
+  // Check if self-registration is open (for showing Register link on student tab)
+  useEffect(() => {
+    fetch('/api/public/register-status')
+      .then(r => r.json())
+      .then(d => setSelfRegisterEnabled(!!d.enabled))
+      .catch(() => {})
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -216,6 +226,16 @@ function PortalForm() {
               `Sign in as ${tab === 'student' ? 'Student' : 'Admin'}`
             )}
           </button>
+
+          {/* Self-registration link — only visible on student tab when feature is enabled */}
+          {tab === 'student' && selfRegisterEnabled && (
+            <p className="text-center text-sm text-gray-500 pt-1">
+              New student?{' '}
+              <Link href="/register" className="text-teal-600 hover:text-teal-800 font-medium hover:underline transition">
+                Register here
+              </Link>
+            </p>
+          )}
         </form>
       </div>
 
