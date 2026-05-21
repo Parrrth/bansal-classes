@@ -1,119 +1,141 @@
 // app/dashboard/admin/fees/concessions/page.tsx
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 
-const supabase = createClient()
-
-type WaivedRecord = {
+type Student = { id: string; name: string; student_code: string | null; batch_name: string | null }
+type Concession = {
+  id: string
+  student_id: string
   student_name: string
   student_code: string | null
   batch_name: string | null
-  batch_id: string | null
-  installment_no: number
-  label: string | null
-  amount: number
-  paid_at: string | null
-  approval_note: string | null
+  label: string
+  concession_type: 'fixed' | 'percentage'
+  amount: number | null
+  percentage: number | null
+  applies_to: string
+  is_active: boolean
+  notes: string | null
+  created_at: string
 }
 
-type BatchSummary = {
-  batch_id: string | null
-  batch_name: string
-  count: number
-  total: number
-  students: Set<string>
+const EMPTY_FORM = {
+  student_id: '',
+  label: '',
+  concession_type: 'fixed' as 'fixed' | 'percentage',
+  amount: '',
+  percentage: '',
+  applies_to: 'all',
+  notes: '',
+  is_active: true,
 }
 
 export default function ConcessionsPage() {
-  const [records, setRecords]   = useState<WaivedRecord[]>([])
-  const [loading, setLoading]   = useState(true)
-  const [filterBatch, setFilterBatch] = useState('all')
-  const [batches, setBatches]   = useState<{ id: string; name: string }[]>([])
-  const today = new Date().toISOString().split('T')[0]
+  const [concessions, setConcessions] = useState<Concession[]>([])
+  const [students,    setStudents]    = useState<Student[]>([])
+  const [loading,     setLoading]     = useState(true)
+  const [showForm,    setShowForm]    = useState(false)
+  const [editing,     setEditing]     = useState<Concession | null>(null)
+  const [form,        setForm]        = useState(EMPTY_FORM)
+  const [saving,      setSaving]      = useState(false)
+  const [deleting,    setDeleting]    = useState<string | null>(null)
+  const [msg,         setMsg]         = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [filterActive, setFilterActive] = useState<'all' | 'active' | 'inactive'>('all')
 
-  useEffect(() => {
-    async function load() {
-      const [{ data: batchData }, { data: waivedData }] = await Promise.all([
-        supabase.from('batches').select('id, name').order('name'),
-        supabase
-          .from('fee_installments')
-          .select(`id, installment_no, label, amount, paid_at, approval_note,
-            students(name, student_code, batch_id, batches(name))`)
-          .eq('status', 'waived')
-          .order('paid_at', { ascending: false }),
-      ])
-      setBatches(batchData ?? [])
-      setRecords(
-        (waivedData ?? []).map((f: any) => ({
-          student_name:   f.students?.name ?? '—',
-          student_code:   f.students?.student_code ?? null,
-          batch_name:     f.students?.batches?.name ?? null,
-          batch_id:       f.students?.batch_id ?? null,
-          installment_no: f.installment_no,
-          label:          f.label,
-          amount:         Number(f.amount),
-          paid_at:        f.paid_at,
-          approval_note:  f.approval_note,
-        }))
-      )
-      setLoading(false)
-    }
-    load()
+  const load = useCallback(async () => {
+    setLoading(true)
+    const [conRes, stRes] = await Promise.all([
+      fetch('/api/admin/fees/concessions'),
+      fetch('/api/admin/fees/concessions?resource=students'),
+    ])
+    const conJson = await conRes.json()
+    const stJson  = await stRes.json()
+    if (conJson.data)     setConcessions(conJson.data)
+    if (stJson.students)  setStudents(stJson.students)
+    setLoading(false)
   }, [])
 
-  const filtered = useMemo(() => {
-    if (filterBatch === 'all') return records
-    return records.filter(r => r.batch_id === filterBatch)
-  }, [records, filterBatch])
+  useEffect(() => { load() }, [load])
 
-  // Per-batch summary
-  const batchSummaries = useMemo(() => {
-    const map: Record<string, BatchSummary> = {}
-    records.forEach(r => {
-      const key = r.batch_id ?? '__none__'
-      if (!map[key]) map[key] = { batch_id: r.batch_id, batch_name: r.batch_name ?? 'No Batch', count: 0, total: 0, students: new Set() }
-      map[key].count++
-      map[key].total += r.amount
-      map[key].students.add(r.student_name)
+  function openCreate() {
+    setEditing(null)
+    setForm(EMPTY_FORM)
+    setMsg(null)
+    setShowForm(true)
+  }
+
+  function openEdit(c: Concession) {
+    setEditing(c)
+    setForm({
+      student_id:       c.student_id,
+      label:            c.label,
+      concession_type:  c.concession_type,
+      amount:           c.amount != null ? String(c.amount) : '',
+      percentage:       c.percentage != null ? String(c.percentage) : '',
+      applies_to:       c.applies_to,
+      notes:            c.notes ?? '',
+      is_active:        c.is_active,
     })
-    return Object.values(map).sort((a, b) => b.total - a.total)
-  }, [records])
-
-  const grandTotal = filtered.reduce((s, r) => s + r.amount, 0)
-  const totalStudents = new Set(filtered.map(r => r.student_name)).size
-
-  function exportCSV() {
-    const rows = [
-      ['Student', 'Code', 'Batch', 'Installment #', 'Label', 'Waived On', 'Amount (₹)', 'Reason'].join(','),
-      ...filtered.map(r => [
-        `"${r.student_name}"`,
-        r.student_code ?? '',
-        `"${r.batch_name ?? ''}"`,
-        r.installment_no,
-        `"${r.label ?? ''}"`,
-        r.paid_at ? new Date(r.paid_at).toLocaleDateString('en-IN') : '',
-        r.amount,
-        `"${r.approval_note ?? ''}"`,
-      ].join(','))
-    ].join('\n')
-    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `concessions_report_${today}.csv`
-    a.click()
+    setMsg(null)
+    setShowForm(true)
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4 animate-pulse p-4">
-        <div className="h-7 bg-gray-200 rounded w-48" />
-        {[...Array(4)].map((_, i) => <div key={i} className="h-16 bg-gray-200 rounded-xl" />)}
-      </div>
-    )
+  async function handleSave() {
+    if (!form.student_id || !form.label.trim()) {
+      setMsg({ type: 'error', text: 'Student and label are required.' }); return
+    }
+    if (form.concession_type === 'fixed' && (!form.amount || isNaN(Number(form.amount)))) {
+      setMsg({ type: 'error', text: 'Enter a valid fixed amount.' }); return
+    }
+    if (form.concession_type === 'percentage' && (!form.percentage || isNaN(Number(form.percentage)) || Number(form.percentage) > 100)) {
+      setMsg({ type: 'error', text: 'Enter a valid percentage (0–100).' }); return
+    }
+    setSaving(true); setMsg(null)
+    const body = {
+      student_id:      form.student_id,
+      label:           form.label.trim(),
+      concession_type: form.concession_type,
+      amount:          form.concession_type === 'fixed'      ? Number(form.amount)     : null,
+      percentage:      form.concession_type === 'percentage' ? Number(form.percentage) : null,
+      applies_to:      form.applies_to.trim() || 'all',
+      notes:           form.notes.trim() || null,
+      is_active:       form.is_active,
+    }
+    const url    = editing ? `/api/admin/fees/concessions/${editing.id}` : '/api/admin/fees/concessions'
+    const method = editing ? 'PATCH' : 'POST'
+    const res    = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const json   = await res.json()
+    if (!res.ok) {
+      setMsg({ type: 'error', text: json.error ?? 'Save failed.' })
+      setSaving(false); return
+    }
+    setMsg({ type: 'success', text: editing ? 'Concession updated.' : 'Concession created.' })
+    setSaving(false)
+    setShowForm(false)
+    load()
   }
+
+  async function handleDelete(id: string) {
+    if (!confirm('Delete this concession? This cannot be undone.')) return
+    setDeleting(id)
+    const res = await fetch(`/api/admin/fees/concessions/${id}`, { method: 'DELETE' })
+    if (!res.ok) { alert('Delete failed.') }
+    setDeleting(null)
+    load()
+  }
+
+  const filtered = concessions.filter(c => {
+    if (filterActive === 'active')   return c.is_active
+    if (filterActive === 'inactive') return !c.is_active
+    return true
+  })
+
+  const totalValue = filtered.reduce((s, c) => {
+    if (c.concession_type === 'fixed' && c.amount) return s + c.amount
+    return s
+  }, 0)
 
   return (
     <div className="space-y-5 max-w-full">
@@ -124,74 +146,54 @@ export default function ConcessionsPage() {
           <div className="flex items-center gap-2">
             <Link href="/dashboard/admin/fees" className="text-sm text-gray-400 hover:text-gray-600">← Fees</Link>
             <span className="text-gray-300">/</span>
-            <h1 className="text-xl font-bold text-gray-900">Concession / Waiver Report</h1>
+            <h1 className="text-xl font-bold text-gray-900">Fee Concessions</h1>
           </div>
-          <p className="text-sm text-gray-500 mt-0.5">All fee installments waived or exempted by the institute</p>
+          <p className="text-sm text-gray-500 mt-0.5">Manage discounts and exemptions granted to students</p>
         </div>
-        <div className="flex gap-2">
-          <select
-            value={filterBatch}
-            onChange={e => setFilterBatch(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
-            <option value="all">All Batches</option>
-            {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-          <button
-            onClick={exportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
-            ⬇ Export CSV
-          </button>
-        </div>
+        <button
+          onClick={openCreate}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-teal-700 text-white text-sm font-semibold rounded-xl hover:bg-teal-800 transition"
+        >
+          + Add Concession
+        </button>
       </div>
 
-      {/* Summary stat cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
-          <p className="text-2xl font-bold text-gray-700 tabular-nums">{filtered.length}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Total Concessions</p>
-        </div>
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
-          <p className="text-2xl font-bold text-gray-700 tabular-nums">{totalStudents}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Students Benefited</p>
-        </div>
-        <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 col-span-2 sm:col-span-1">
-          <p className="text-2xl font-bold text-rose-700 tabular-nums">₹{grandTotal.toLocaleString('en-IN')}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Total Amount Waived</p>
-        </div>
-      </div>
-
-      {/* Batch summary chips */}
-      {batchSummaries.length > 0 && (
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">By Batch</p>
-          <div className="flex flex-wrap gap-2">
-            {batchSummaries.map(b => (
-              <button
-                key={b.batch_name}
-                onClick={() => {
-                  const found = batches.find(bt => bt.name === b.batch_name)
-                  setFilterBatch(found ? found.id : 'all')
-                }}
-                className={`text-xs px-3 py-2 rounded-xl border font-medium transition ${
-                  filterBatch === (batches.find(bt => bt.name === b.batch_name)?.id ?? 'all')
-                    ? 'bg-gray-800 text-white border-gray-800'
-                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                }`}>
-                <span className="font-semibold">{b.batch_name}</span>
-                <span className="ml-2 opacity-70">{b.count} waived · ₹{b.total.toLocaleString('en-IN')}</span>
-                <span className="ml-2 opacity-50">{b.students.size} student{b.students.size !== 1 ? 's' : ''}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* Toast */}
+      {msg && !showForm && (
+        <div className={`px-4 py-2.5 rounded-xl text-sm border ${
+          msg.type === 'success' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100'
+        }`}>{msg.text}</div>
       )}
 
-      {/* Records table */}
-      {filtered.length === 0 ? (
+      {/* Summary + filter */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
+          {(['all', 'active', 'inactive'] as const).map(f => (
+            <button
+              key={f}
+              onClick={() => setFilterActive(f)}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold capitalize transition ${
+                filterActive === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >{f}</button>
+          ))}
+        </div>
+        <span className="text-xs text-gray-400">{filtered.length} concession{filtered.length !== 1 ? 's' : ''}</span>
+        {totalValue > 0 && (
+          <span className="text-xs text-gray-400">· ₹{totalValue.toLocaleString('en-IN')} fixed value</span>
+        )}
+      </div>
+
+      {/* Table */}
+      {loading ? (
+        <div className="space-y-3 animate-pulse">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-16 bg-gray-100 rounded-xl" />)}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="bg-white border border-gray-200 rounded-xl px-6 py-16 text-center">
-          <p className="text-3xl mb-2">🎗</p>
-          <p className="text-sm font-medium text-gray-600">No waivers recorded{filterBatch !== 'all' ? ' for this batch' : ''}.</p>
-          <p className="text-xs text-gray-400 mt-1">Waive fee installments from the main Fees page.</p>
+          <p className="text-3xl mb-2">🎗️</p>
+          <p className="text-sm font-medium text-gray-600">No concessions found.</p>
+          <p className="text-xs text-gray-400 mt-1">Click "+ Add Concession" to grant a discount to a student.</p>
         </div>
       ) : (
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -199,48 +201,201 @@ export default function ConcessionsPage() {
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200 text-left">
                 <th className="px-4 py-3 font-semibold text-gray-700">Student</th>
-                <th className="px-4 py-3 font-semibold text-gray-700">Installment</th>
-                <th className="px-4 py-3 font-semibold text-gray-700">Waived On</th>
-                <th className="px-4 py-3 font-semibold text-gray-700 text-right">Amount</th>
-                <th className="px-4 py-3 font-semibold text-gray-700">Reason</th>
+                <th className="px-4 py-3 font-semibold text-gray-700">Label</th>
+                <th className="px-4 py-3 font-semibold text-gray-700">Value</th>
+                <th className="px-4 py-3 font-semibold text-gray-700">Applies To</th>
+                <th className="px-4 py-3 font-semibold text-gray-700">Status</th>
+                <th className="px-4 py-3 font-semibold text-gray-700">Notes</th>
+                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filtered.map((r, i) => (
-                <tr key={i} className="hover:bg-gray-50 transition">
+              {filtered.map(c => (
+                <tr key={c.id} className="hover:bg-gray-50 transition">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-gray-900">{r.student_name}</div>
+                    <div className="font-medium text-gray-900">{c.student_name}</div>
                     <div className="text-xs text-gray-400">
-                      {r.batch_name ?? 'No batch'}{r.student_code ? ` · ${r.student_code}` : ''}
+                      {c.batch_name ?? 'No batch'}{c.student_code ? ` · ${c.student_code}` : ''}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-gray-700">
-                    #{r.installment_no}{r.label ? ` — ${r.label}` : ''}
+                  <td className="px-4 py-3 text-gray-700 font-medium">{c.label}</td>
+                  <td className="px-4 py-3">
+                    {c.concession_type === 'fixed'
+                      ? <span className="font-semibold text-gray-800">₹{Number(c.amount).toLocaleString('en-IN')}</span>
+                      : <span className="font-semibold text-blue-700">{c.percentage}%</span>
+                    }
                   </td>
-                  <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
-                    {r.paid_at
-                      ? new Date(r.paid_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-                      : '—'}
+                  <td className="px-4 py-3 text-gray-500 text-xs">
+                    {c.applies_to === 'all' ? 'All installments' : c.applies_to}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold text-gray-700 tabular-nums">
-                    ₹{r.amount.toLocaleString('en-IN')}
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                      c.is_active
+                        ? 'bg-green-50 text-green-700 border-green-100'
+                        : 'bg-gray-100 text-gray-400 border-gray-200'
+                    }`}>
+                      {c.is_active ? 'Active' : 'Inactive'}
+                    </span>
                   </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs max-w-[200px]">
-                    {r.approval_note ?? <span className="text-gray-300">—</span>}
+                  <td className="px-4 py-3 text-gray-400 text-xs max-w-[160px] truncate">
+                    {c.notes ?? '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2 justify-end">
+                      <button
+                        onClick={() => openEdit(c)}
+                        className="px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition"
+                      >Edit</button>
+                      <button
+                        onClick={() => handleDelete(c.id)}
+                        disabled={deleting === c.id}
+                        className="px-2.5 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition disabled:opacity-50"
+                      >{deleting === c.id ? '…' : 'Delete'}</button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
-            <tfoot>
-              <tr className="bg-gray-50 border-t-2 border-gray-200">
-                <td colSpan={3} className="px-4 py-3 text-sm font-semibold text-gray-700">Total</td>
-                <td className="px-4 py-3 text-right text-sm font-bold text-rose-700 tabular-nums">
-                  ₹{grandTotal.toLocaleString('en-IN')}
-                </td>
-                <td />
-              </tr>
-            </tfoot>
           </table>
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-base font-bold text-gray-900">{editing ? 'Edit Concession' : 'Add Concession'}</h2>
+              <button onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+            </div>
+
+            <div className="px-6 py-4 space-y-4">
+              {/* Student */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Student *</label>
+                <select
+                  value={form.student_id}
+                  onChange={e => setForm(p => ({ ...p, student_id: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="">Select a student…</option>
+                  {students.map(s => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}{s.student_code ? ` (${s.student_code})` : ''}{s.batch_name ? ` — ${s.batch_name}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Label */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Concession Label *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Sibling Discount, Merit Scholarship"
+                  value={form.label}
+                  onChange={e => setForm(p => ({ ...p, label: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              {/* Type + Value */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Type</label>
+                <div className="flex gap-2 mb-2">
+                  {(['fixed', 'percentage'] as const).map(t => (
+                    <button
+                      key={t}
+                      onClick={() => setForm(p => ({ ...p, concession_type: t }))}
+                      className={`flex-1 py-2 rounded-lg text-xs font-semibold border transition capitalize ${
+                        form.concession_type === t
+                          ? 'bg-teal-700 text-white border-teal-700'
+                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >{t === 'fixed' ? '₹ Fixed Amount' : '% Percentage'}</button>
+                  ))}
+                </div>
+                {form.concession_type === 'fixed' ? (
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Amount in ₹"
+                    value={form.amount}
+                    onChange={e => setForm(p => ({ ...p, amount: e.target.value }))}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                ) : (
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    placeholder="Percentage (0–100)"
+                    value={form.percentage}
+                    onChange={e => setForm(p => ({ ...p, percentage: e.target.value }))}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                )}
+              </div>
+
+              {/* Applies To */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Applies To</label>
+                <input
+                  type="text"
+                  placeholder='"all" or specific label e.g. "Term 2 Fee"'
+                  value={form.applies_to}
+                  onChange={e => setForm(p => ({ ...p, applies_to: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Notes (optional)</label>
+                <textarea
+                  rows={2}
+                  placeholder="Reason for concession…"
+                  value={form.notes}
+                  onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              {/* Active toggle */}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setForm(p => ({ ...p, is_active: !p.is_active }))}
+                  className={`relative w-10 h-5 rounded-full transition-colors ${
+                    form.is_active ? 'bg-teal-600' : 'bg-gray-300'
+                  }`}
+                >
+                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                    form.is_active ? 'translate-x-5' : 'translate-x-0'
+                  }`} />
+                </button>
+                <span className="text-sm text-gray-700">{form.is_active ? 'Active' : 'Inactive'}</span>
+              </div>
+
+              {msg && (
+                <div className={`px-3 py-2 rounded-lg text-sm border ${
+                  msg.type === 'success' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100'
+                }`}>{msg.text}</div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-gray-100 flex gap-3 justify-end">
+              <button
+                onClick={() => setShowForm(false)}
+                className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition font-medium"
+              >Cancel</button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="px-5 py-2 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 transition disabled:opacity-60"
+              >{saving ? 'Saving…' : editing ? 'Save Changes' : 'Create'}</button>
+            </div>
+          </div>
         </div>
       )}
     </div>

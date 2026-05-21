@@ -31,6 +31,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     ...(config?.feature_timetable !== false     ? [{ href: '/dashboard/admin/timetable',     label: 'Timetable',       icon: 'timetable'    }] : []),
     ...(config?.feature_announcements !== false ? [{ href: '/dashboard/admin/announcements', label: 'Announcements',   icon: 'announcements', badge: 'urgent' }] : []),
     ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',     label: 'Resources',       icon: 'resources'    }] : []),
+    { href: '/dashboard/admin/grievances',        label: 'Grievances',       icon: 'grievances'  },
     { href: '/dashboard/admin/student-accounts', label: 'Accounts',         icon: 'accounts'    },
     { href: '/dashboard/admin/subjects',          label: 'Subjects',         icon: 'subjects'    },
     { href: '/admin/cms',                         label: 'Page Editor',      icon: 'cms'         },
@@ -60,7 +61,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     try {
       await fetch('/api/auth/signout?type=admin', { method: 'POST' })
     } catch (_) {}
-    // Go directly to /portal — /login just redirects there anyway
     window.location.href = '/portal'
   }
 

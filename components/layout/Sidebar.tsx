@@ -8,8 +8,8 @@ import { usePathname } from 'next/navigation'
 export type NavItem = {
   href: string
   label: string
-  icon: string   // icon key — rendered as SVG by NavIcon below
-  badge?: string // optional badge key (e.g. 'urgent')
+  icon: string
+  badge?: string
 }
 
 type SidebarProps = {
@@ -24,7 +24,6 @@ type SidebarProps = {
   signingOut?: boolean
 }
 
-/** Lucide-style SVG icons — no emoji, no external font */
 function NavIcon({ name, className = 'w-4 h-4' }: { name: string; className?: string }) {
   const icons: Record<string, React.ReactElement> = {
     dashboard: (
@@ -91,6 +90,11 @@ function NavIcon({ name, className = 'w-4 h-4' }: { name: string; className?: st
         <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
       </svg>
     ),
+    grievances: (
+      <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+        <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+      </svg>
+    ),
     accounts: (
       <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
         <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
@@ -129,7 +133,6 @@ function NavIcon({ name, className = 'w-4 h-4' }: { name: string; className?: st
         <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
       </svg>
     ),
-    // Student portal icons
     home: (
       <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
         <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
@@ -164,7 +167,6 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Mobile overlay */}
       {isOpen && (
         <div
           className="fixed inset-0 bg-black/40 z-20 lg:hidden"
@@ -179,13 +181,11 @@ export default function Sidebar({
         transform transition-transform duration-200 ease-in-out
         ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
-        {/* Logo / Institute name */}
         <div className="flex items-center gap-3 px-5 py-5 border-b border-gray-100 flex-shrink-0">
           {logoUrl ? (
             <img src={logoUrl} alt={instituteName} className="h-8 w-auto object-contain" />
           ) : (
-            <div className="h-8 w-8 rounded-lg bg-teal-700 flex items-center justify-center
-                            text-white text-sm font-bold flex-shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-teal-700 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
               {instituteName?.charAt(0) ?? 'B'}
             </div>
           )}
@@ -195,7 +195,6 @@ export default function Sidebar({
           </div>
         </div>
 
-        {/* Nav links */}
         <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
           {navItems.map(item => {
             const isActive = item.href === '/dashboard/admin' || item.href === '/dashboard/student'
@@ -220,7 +219,6 @@ export default function Sidebar({
                   <NavIcon name={item.icon} />
                 </span>
                 <span className="truncate flex-1">{item.label}</span>
-                {/* Urgent Alerts badge — shown on Announcements item */}
                 {hasUrgentBadge && (
                   <span
                     title="Includes Urgent Alerts"
@@ -233,11 +231,9 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* User + sign out */}
         <div className="px-4 py-4 border-t border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-3 mb-3">
-            <div className="h-8 w-8 rounded-full bg-teal-100 flex items-center justify-center
-                            text-teal-700 text-xs font-semibold flex-shrink-0">
+            <div className="h-8 w-8 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-xs font-semibold flex-shrink-0">
               {adminName?.charAt(0)?.toUpperCase() ?? '?'}
             </div>
             <div className="min-w-0">
@@ -248,8 +244,7 @@ export default function Sidebar({
           <button
             onClick={onSignOut}
             disabled={signingOut}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-red-600
-                       hover:bg-red-50 transition-colors disabled:opacity-50"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
           >
             <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
