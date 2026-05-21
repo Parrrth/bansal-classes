@@ -1,25 +1,69 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import { createClient } from '@supabase/supabase-js'
+
+// Service-role client — bypasses RLS, used only after auth is verified
+function createServiceClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  )
+}
 
 export async function GET() {
-  const supabase = await createClient()
+  try {
+    // 1. Verify the session using the user (anon-key) client
+    const cookieStore = await cookies()
+    const userClient = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() { return cookieStore.getAll() },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              cookieStore.set(name, value, options)
+            })
+          },
+        },
+      }
+    )
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { data: { user }, error: authError } = await userClient.auth.getUser()
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+    }
 
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow)
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    // 2. Use service-role client to look up admins row (bypasses RLS)
+    const serviceClient = createServiceClient()
 
-  const { data, error } = await supabase
-    .from('tenant_settings')
-    .select('*')
-    .single()
+    const { data: adminRow } = await serviceClient
+      .from('admins')
+      .select('id, role, is_active')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+    if (!adminRow || adminRow.is_active === false) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // 3. Fetch tenant settings (public-readable, but use service client for consistency)
+    const { data, error } = await serviceClient
+      .from('tenant_settings')
+      .select('*')
+      .single()
+
+    if (error) {
+      console.error('[get-settings] DB error:', error)
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    return NextResponse.json(data)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[get-settings] unexpected:', msg)
+    return NextResponse.json({ error: msg }, { status: 500 })
+  }
 }
