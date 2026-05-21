@@ -91,8 +91,8 @@ export async function POST(req: Request) {
 
     const publicUrl = urlData.publicUrl
 
-    // ── Track asset in cms_assets table ────────────────────────────────────
-    serviceClient
+    // ── Track asset in cms_assets table (awaited — errors must not be silent) ──
+    const { error: assetErr } = await serviceClient
       .from('cms_assets')
       .insert({
         tenant_id:    adminRow.tenant_id,
@@ -103,9 +103,12 @@ export async function POST(req: Request) {
         file_size_kb: Math.round(file.size / 1024),
         uploaded_by:  adminRow.id,
       })
-      .then(({ error: assetErr }) => {
-        if (assetErr) console.error('[upload-asset] cms_assets insert failed:', assetErr.message)
-      })
+
+    if (assetErr) {
+      // File is already in storage — log and continue but warn in response
+      console.error('[upload-asset] cms_assets insert failed:', assetErr.message)
+      return NextResponse.json({ url: publicUrl, warning: 'Asset uploaded but metadata tracking failed: ' + assetErr.message })
+    }
 
     return NextResponse.json({ url: publicUrl })
   } catch (err) {
