@@ -65,17 +65,21 @@ export default function SettingsPage() {
   const [uploadError, setUploadError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('/api/admin/update-settings')
+    // Use the dedicated GET endpoint (has proper admin auth check)
+    fetch('/api/admin/get-settings')
       .then(r => r.json())
       .then(data => {
         if (data && !data.error) {
           if (typeof data.working_days === 'string') {
             try { data.working_days = JSON.parse(data.working_days) } catch { data.working_days = [] }
           }
+          if (!Array.isArray(data.working_days)) data.working_days = []
           setSettings(data)
+        } else {
+          console.error('[Settings] load error:', data?.error)
         }
       })
-      .catch(console.error)
+      .catch(err => console.error('[Settings] fetch failed:', err))
       .finally(() => setLoading(false))
   }, [])
 
@@ -109,7 +113,7 @@ export default function SettingsPage() {
         refreshConfig?.()
         setTimeout(() => setSaveMsg(null), 3000)
       }
-    } catch (err) {
+    } catch {
       setSaveMsg({ type: 'error', text: 'Network error. Please try again.' })
     } finally {
       setSaving(false)
@@ -155,7 +159,14 @@ export default function SettingsPage() {
   )
 
   if (!settings) return (
-    <div className="p-6 text-red-600">Failed to load settings. Please refresh.</div>
+    <div className="p-6 space-y-2">
+      <p className="text-red-600 font-medium">Failed to load settings.</p>
+      <p className="text-sm text-gray-500">Please make sure you are logged in as an admin and try refreshing the page.</p>
+      <button
+        onClick={() => { setLoading(true); fetch('/api/admin/get-settings').then(r => r.json()).then(data => { if (data && !data.error) setSettings(data) }).catch(console.error).finally(() => setLoading(false)) }}
+        className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition"
+      >Try Again</button>
+    </div>
   )
 
   return (
