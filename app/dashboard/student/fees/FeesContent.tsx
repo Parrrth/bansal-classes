@@ -1,5 +1,4 @@
 // app/dashboard/student/fees/FeesContent.tsx
-// Moved from fees/page.tsx — full original fees logic
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -32,6 +31,7 @@ export default function FeesContent() {
   const [noteModal,  setNoteModal]      = useState<string | null>(null)
   const [noteText,   setNoteText]       = useState('')
   const [message,    setMessage]        = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [downloading, setDownloading]   = useState<string | null>(null)
   const today = new Date().toISOString().split('T')[0]
 
   const totalAmount = installments.reduce((s, i) => s + Number(i.amount), 0)
@@ -72,6 +72,35 @@ export default function FeesContent() {
     } catch { setMessage({ type: 'error', text: 'Network error.' }) }
     setRequesting(null)
     setTimeout(() => setMessage(null), 5000)
+  }
+
+  async function downloadReceipt(installmentId: string) {
+    setDownloading(installmentId)
+    try {
+      const res = await fetch(`/api/admin/fees/receipt/${installmentId}`)
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        setMessage({ type: 'error', text: json?.error ?? 'Could not generate receipt.' })
+        setTimeout(() => setMessage(null), 5000)
+        return
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const cd = res.headers.get('content-disposition')
+      const nameMatch = cd?.match(/filename="(.+)"/);
+      a.download = nameMatch?.[1] ?? `fee-receipt-${installmentId}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch {
+      setMessage({ type: 'error', text: 'Network error while downloading receipt.' })
+      setTimeout(() => setMessage(null), 5000)
+    } finally {
+      setDownloading(null)
+    }
   }
 
   const statusConfig: Record<string, { label: string; cls: string }> = {
@@ -133,6 +162,7 @@ export default function FeesContent() {
                   const sc = statusConfig[effectiveStatus] ?? { label: effectiveStatus, cls: 'bg-gray-100 text-gray-600 border-gray-200' }
                   const rc = requestConfig[inst.payment_request_status] ?? requestConfig['NONE']
                   const canRequest = inst.status === 'pending' && ['NONE', 'REJECTED'].includes(inst.payment_request_status)
+                  const isPaid = inst.status === 'paid'
                   return (
                     <div key={inst.id} className={`flex items-start gap-4 px-5 py-4 ${effectiveStatus === 'overdue' ? 'bg-red-50/30' : ''}`}>
                       <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-600 flex-shrink-0 mt-0.5">{inst.installment_no}</div>
@@ -154,8 +184,21 @@ export default function FeesContent() {
                         )}
                         {inst.notes && <p className="text-xs text-gray-400 mt-1">{inst.notes}</p>}
                       </div>
-                      <div className="flex items-center gap-3 flex-shrink-0 text-right">
+                      <div className="flex items-center gap-2 flex-shrink-0 text-right flex-wrap justify-end">
                         <p className="text-sm font-bold text-gray-900 tabular-nums">{currencySymbol}{Number(inst.amount).toLocaleString('en-IN')}</p>
+                        {isPaid && (
+                          <button
+                            onClick={() => downloadReceipt(inst.id)}
+                            disabled={downloading === inst.id}
+                            title="Download PDF Receipt"
+                            className="text-xs px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50 font-medium flex items-center gap-1"
+                          >
+                            {downloading === inst.id ? (
+                              <span className="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            ) : '🧾'}
+                            {downloading === inst.id ? 'Generating…' : 'Receipt'}
+                          </button>
+                        )}
                         {canRequest && (
                           <button onClick={() => { setNoteModal(inst.id); setNoteText('') }}
                             disabled={requesting === inst.id}
