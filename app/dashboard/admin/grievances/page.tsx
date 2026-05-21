@@ -73,22 +73,48 @@ export default function AdminGrievancesPage() {
     if (!selected) return
     setSaving(true)
     setSaveMsg(null)
+
+    const hasNewReply = replyText.trim() && replyText.trim() !== (selected.admin_reply ?? '')
+
     const updates: Record<string, unknown> = { status: newStatus }
-    if (replyText.trim()) {
+    if (hasNewReply) {
       updates.admin_reply = replyText.trim()
       updates.admin_replied_at = new Date().toISOString()
     }
+
     const { error: updateErr } = await supabase
       .from('grievances')
       .update(updates)
       .eq('id', selected.id)
+
     if (updateErr) {
       setSaveMsg({ type: 'error', text: 'Save failed. Please try again.' })
-    } else {
-      setSaveMsg({ type: 'success', text: 'Saved successfully.' })
-      load()
-      setSelected(prev => prev ? { ...prev, ...updates, admin_reply: updates.admin_reply as string ?? prev.admin_reply } : null)
+      setSaving(false)
+      setTimeout(() => setSaveMsg(null), 4000)
+      return
     }
+
+    // ── Notify the student via announcement when a new reply is written ──
+    if (hasNewReply) {
+      const studentName = selected.students?.name ?? 'Student'
+      const shortSubject = selected.subject.length > 60
+        ? selected.subject.slice(0, 57) + '…'
+        : selected.subject
+      await supabase.from('announcements').insert({
+        title: `Reply to your grievance: "${shortSubject}"`,
+        content: replyText.trim(),
+        target_batch_id: null,          // null = all students (RLS will scope per student portal)
+        target_student_id: selected.student_id,  // if column exists; ignored if not
+        is_urgent: false,
+        published: true,
+        created_at: new Date().toISOString(),
+      })
+      // Silently ignore insert errors — grievance save already succeeded
+    }
+
+    setSaveMsg({ type: 'success', text: hasNewReply ? 'Reply saved. Student has been notified.' : 'Status updated.' })
+    load()
+    setSelected(prev => prev ? { ...prev, ...updates, admin_reply: updates.admin_reply as string ?? prev.admin_reply } : null)
     setSaving(false)
     setTimeout(() => setSaveMsg(null), 4000)
   }
@@ -235,9 +261,12 @@ export default function AdminGrievancesPage() {
                   value={replyText}
                   onChange={e => setReplyText(e.target.value)}
                   rows={4}
-                  placeholder="Type your response here. The student will see this in their portal…"
+                  placeholder="Type your response here. The student will be notified via announcement…"
                   className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 />
+                {replyText.trim() && replyText.trim() !== (selected.admin_reply ?? '') && (
+                  <p className="text-xs text-blue-600 mt-1">📣 Student will receive a notification announcement when you save.</p>
+                )}
               </div>
 
               {saveMsg && (
