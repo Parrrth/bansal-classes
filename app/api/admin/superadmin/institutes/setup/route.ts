@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
 
-    // ── 1. Upsert tenant_settings ─────────────────────────────────────────
+    // ── 1. Upsert tenant_settings ────────────────────────────────────────────
     const { data: existingRow } = await svc
       .from('tenant_settings')
       .select('id')
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: insertErr.message }, { status: 500 })
     }
 
-    // ── 2. Create default batch if none exists ─────────────────────────────
+    // ── 2. Create default batch if none exists ───────────────────────────────
     const { count: batchCount } = await svc
       .from('batches')
       .select('id', { count: 'exact', head: true })
@@ -141,23 +141,24 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // ── 3. Create welcome announcement if none exists ─────────────────────
+    // ── 3. Create welcome announcement if none exists ────────────────────────
     const { count: annCount } = await svc
       .from('announcements')
       .select('*', { count: 'exact', head: true })
 
     if (!annCount || annCount === 0) {
       await svc.from('announcements').insert({
-        title:           `Welcome to ${name.trim()}!`,
-        content:         `This is the official student portal for ${name.trim()}. Check here regularly for updates, results, and important notices.`,
-        type:            'info',
-        target_audience: 'all',
-        created_by:      caller.id,
-        tenant_id:       caller.tenant_id,
+        title:       `Welcome to ${name.trim()}!`,
+        body:        `This is the official student portal for ${name.trim()}. Check here regularly for updates, results, and important notices.`,
+        target_role: 'all',
+        created_by:  caller.id,
+        tenant_id:   caller.tenant_id,
+        is_draft:    false,
+        publish_at:  new Date().toISOString(),
       })
     }
 
-    // ── 4. Audit log ─────────────────────────────────────────────────
+    // ── 4. Audit log ─────────────────────────────────────────────────────────
     await appendAuditLog({
       tenant_id:      caller.tenant_id,
       actor_admin_id: caller.id,

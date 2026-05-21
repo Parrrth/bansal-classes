@@ -25,13 +25,14 @@ export async function GET() {
     const now = new Date().toISOString()
 
     // Fetch published, non-expired announcements for:
-    //   target_audience = 'all'  OR
-    //   target_audience = 'batch' AND target_batch_id = student's batch
+    //   target_role = 'all'  OR  target_role = 'student'
+    //   AND (target_batch_id is null OR target_batch_id = student's batch)
     const { data: announcements, error } = await service
       .from('announcements')
-      .select('id, title, body, is_pinned, created_at, target_audience, created_by, admins:created_by(name)')
+      .select('id, title, body, is_pinned, created_at, target_role, target_batch_id, created_by, admins:created_by(name)')
       .eq('is_draft', false)
-      .or(`target_audience.eq.all,and(target_audience.eq.batch,target_batch_id.eq.${studentRow.batch_id})`)
+      .in('target_role', ['all', 'student'])
+      .or(`target_batch_id.is.null,target_batch_id.eq.${studentRow.batch_id}`)
       .or(`expires_at.is.null,expires_at.gte.${now}`)
       .lte('publish_at', now)
       .order('is_pinned', { ascending: false })
