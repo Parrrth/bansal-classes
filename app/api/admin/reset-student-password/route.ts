@@ -1,8 +1,7 @@
 // app/api/admin/reset-student-password/route.ts
 // Resets a student's login password and forces them to change it on next login.
-// Supports both flows:
-//   - studentId: looks up auth_user_id from students table
-//   - userId: looks up auth_user_id from users table (for admin accounts)
+// studentId  -> looks up auth_user_id from students table
+// authUserId -> directly passed auth UUID (fastest path)
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
@@ -22,7 +21,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
-    const { newPassword, authUserId, studentId, userId } = body
+    const { newPassword, authUserId, studentId } = body
 
     const password = newPassword?.trim()
     if (!password || password.length < 6)
@@ -42,15 +41,6 @@ export async function POST(req: NextRequest) {
       resolvedAuthId = studentRow?.auth_user_id ?? null
     }
 
-    if (!resolvedAuthId && userId) {
-      const { data: userRow } = await service
-        .from('users')
-        .select('auth_user_id')
-        .eq('id', userId)
-        .single()
-      resolvedAuthId = userRow?.auth_user_id ?? null
-    }
-
     if (!resolvedAuthId)
       return NextResponse.json({ error: 'Could not find auth user ID for this account' }, { status: 400 })
 
@@ -62,19 +52,12 @@ export async function POST(req: NextRequest) {
     if (resetError)
       return NextResponse.json({ error: resetError.message }, { status: 400 })
 
-    // Mark force-password-reset on the appropriate table
+    // Mark must-change-password on students
     if (studentId) {
       await service
         .from('students')
         .update({ must_change_password: true })
         .eq('id', studentId)
-    }
-
-    if (userId) {
-      await service
-        .from('users')
-        .update({ force_password_reset: true })
-        .eq('id', userId)
     }
 
     return NextResponse.json({ success: true })
