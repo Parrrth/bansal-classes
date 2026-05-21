@@ -29,7 +29,6 @@ export async function POST(req: NextRequest) {
   const title       = formData.get('title')       as string
   const description = formData.get('description') as string | null
   const folder_id   = formData.get('folder_id')   as string
-  // Treat empty string as null
   const batch_id_raw = formData.get('batch_id')   as string | null
   const batch_id     = batch_id_raw?.trim() || null
 
@@ -37,7 +36,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
-  // Server-side size guard (50 MB)
   if (file.size > 50 * 1024 * 1024) {
     return NextResponse.json({ error: 'File too large. Max 50 MB allowed.' }, { status: 413 })
   }
@@ -65,7 +63,7 @@ export async function POST(req: NextRequest) {
       file_size:   file.size,
       folder_id,
       batch_id,
-      uploaded_by: user.id,
+      uploaded_by: adminRow.id,   // ✅ M-6 fix: admins.id, not auth.users.id
       tenant_id:   adminRow.tenant_id,
     })
     .select('id')
