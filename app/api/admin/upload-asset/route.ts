@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const serviceClient = createServiceClient()
     const { data: adminRow } = await serviceClient
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .single()
 
@@ -67,14 +67,14 @@ export async function POST(req: Request) {
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase() || 'png'
-    const path = `institute/${type}s/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+    const storagePath = `institute/${type}s/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
 
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
     const { data, error } = await serviceClient.storage
       .from('institute-assets')
-      .upload(path, buffer, {
+      .upload(storagePath, buffer, {
         contentType: file.type,
         upsert: true,
         cacheControl: '3600',
@@ -89,7 +89,25 @@ export async function POST(req: Request) {
       .from('institute-assets')
       .getPublicUrl(data.path)
 
-    return NextResponse.json({ url: urlData.publicUrl })
+    const publicUrl = urlData.publicUrl
+
+    // ── Track asset in cms_assets table ────────────────────────────────────
+    serviceClient
+      .from('cms_assets')
+      .insert({
+        tenant_id:    adminRow.tenant_id,
+        storage_path: data.path,
+        public_url:   publicUrl,
+        file_name:    file.name,
+        mime_type:    file.type,
+        file_size_kb: Math.round(file.size / 1024),
+        uploaded_by:  adminRow.id,
+      })
+      .then(({ error: assetErr }) => {
+        if (assetErr) console.error('[upload-asset] cms_assets insert failed:', assetErr.message)
+      })
+
+    return NextResponse.json({ url: publicUrl })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[upload-asset] unexpected:', msg)
