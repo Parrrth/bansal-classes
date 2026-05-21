@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
 
   const { data: adminRow } = await supabase
     .from('admins')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
   if (!adminRow)
@@ -26,9 +26,10 @@ export async function POST(req: NextRequest) {
     const { data, error } = await service
       .from('exam_subjects')
       .insert({
-        exam_id: subject.exam_id,
+        exam_id:    subject.exam_id,
         subject_id: subject.subject_id,
-        max_marks: subject.max_marks,
+        max_marks:  subject.max_marks,
+        tenant_id:  adminRow.tenant_id,
       })
       .select('id')
       .single()

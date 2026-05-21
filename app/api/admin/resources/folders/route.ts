@@ -13,18 +13,28 @@ async function verifyAdmin() {
   const serverClient = await createServerClient()
   const { data: { user } } = await serverClient.auth.getUser()
   if (!user) return null
-  const { data } = await serverClient.from('admins').select('id').eq('auth_user_id', user.id).single()
-  return data ? user : null
+  const { data } = await serverClient
+    .from('admins')
+    .select('id, tenant_id')
+    .eq('auth_user_id', user.id)
+    .single()
+  return data ? { user, adminRow: data } : null
 }
 
 export async function POST(req: NextRequest) {
-  const user = await verifyAdmin()
-  if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const result = await verifyAdmin()
+  if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { adminRow } = result
 
   const body = await req.json()
   const { error, data } = await adminSupabase
     .from('resource_folders')
-    .insert({ name: body.name, type: body.type, batch_id: body.batch_id || null })
+    .insert({
+      name:      body.name,
+      type:      body.type,
+      batch_id:  body.batch_id || null,
+      tenant_id: adminRow.tenant_id,
+    })
     .select('id, name, type, batch_id')
     .single()
 
@@ -33,8 +43,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = await verifyAdmin()
-  if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const result = await verifyAdmin()
+  if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id, name } = await req.json()
   const { error } = await adminSupabase
@@ -45,8 +55,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const user = await verifyAdmin()
-  if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const result = await verifyAdmin()
+  if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id } = await req.json()
   await adminSupabase.from('resources').update({ folder_id: null }).eq('folder_id', id)

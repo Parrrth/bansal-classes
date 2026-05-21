@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
 
   const { data: adminRow } = await supabase
     .from('admins')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
   if (!adminRow)
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Subject name is required' }, { status: 400 })
     const { data, error } = await service
       .from('subjects')
-      .insert({ name: subject.name.trim(), code: subject.code?.trim() || null })
+      .insert({ name: subject.name.trim(), code: subject.code?.trim() || null, tenant_id: adminRow.tenant_id })
       .select('id').single()
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ id: data.id }, { status: 201 })

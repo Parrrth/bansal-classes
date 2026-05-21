@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
     const { data, error } = await service
       .from('announcements')
       .select('*')
+      .eq('tenant_id', adminRow.tenant_id)
       .order('created_at', { ascending: false })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest) {
         expires_at:      expires_at || null,
         target_audience: target_audience || 'all',
         created_by:      adminRow.id,
+        tenant_id:       adminRow.tenant_id,
       })
       .select('id')
       .single()

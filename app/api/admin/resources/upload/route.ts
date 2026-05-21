@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   }
   const { data: adminRow } = await serverClient
     .from('admins')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .single()
   if (!adminRow) {
@@ -66,6 +66,7 @@ export async function POST(req: NextRequest) {
       folder_id,
       batch_id,
       uploaded_by: user.id,
+      tenant_id:   adminRow.tenant_id,
     })
     .select('id')
     .single()
