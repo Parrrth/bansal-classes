@@ -22,8 +22,8 @@ export default function ProfilePage() {
     { label: 'Email',         value: student.email ?? '—' },
     { label: 'Phone',         value: student.phone ?? '—' },
     { label: 'Batch',         value: student.batch_name ?? '—' },
-    { label: 'Date of Birth', value: student.date_of_birth
-        ? new Date(student.date_of_birth).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    { label: 'Date of Birth', value: student.dob
+        ? new Date(student.dob).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
         : '—' },
     { label: 'Address',       value: student.address ?? '—' },
     { label: 'Guardian Name', value: student.guardian_name ?? '—' },

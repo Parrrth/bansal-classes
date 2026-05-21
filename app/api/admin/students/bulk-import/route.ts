@@ -26,7 +26,7 @@ type IncomingRow = {
 export async function POST(req: NextRequest) {
   const supabase = await createServerClient()
 
-  // ── Auth check ────────────────────────────────────────────────────────────
+  // ── Auth check ──────────────────────────────────────────────────────────────
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
   }
 
-  // ── Parse body ───────────────────────────────────────────────────────────
+  // ── Parse body ──────────────────────────────────────────────────────────────────
   let rows: IncomingRow[]
   try {
     const body = await req.json()
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  // ── Resolve batch names → batch IDs ─────────────────────────────────────
+  // ── Resolve batch names → batch IDs ───────────────────────────────────────────────
   const batchNames = [...new Set(rows.map(r => r.batch_name).filter(Boolean))] as string[]
   const batchMap: Record<string, string> = {}
 
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     })
   }
 
-  // ── Upsert rows ──────────────────────────────────────────────────────────
+  // ── Upsert rows ───────────────────────────────────────────────────────────────────────
   let inserted = 0
   let updated  = 0
   let skipped  = 0
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
         class_level:     r.class_level ? parseInt(r.class_level, 10) || null : null,
         phone:           r.phone       || null,
         gender:          r.gender      || null,
-        date_of_birth:   r.dob         || null,
+        dob:             r.dob         || null,
         address:         r.address     || null,
         guardian_name:   r.guardian_name  || null,
         guardian_phone:  r.guardian_phone || null,
