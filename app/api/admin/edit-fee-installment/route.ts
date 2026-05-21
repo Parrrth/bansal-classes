@@ -44,7 +44,37 @@ export async function POST(req: NextRequest) {
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // ── Audit log ───────────────────────────────────────────
+    // ── fee_payment_logs (financial audit trail) ────────────────────────────
+    let feeAction = 'edited'
+    if (updatePayload.status) {
+      if (updatePayload.status === 'paid')    feeAction = 'marked_paid'
+      else if (updatePayload.status === 'waived')  feeAction = 'waived'
+      else if (updatePayload.status === 'overdue') feeAction = 'marked_overdue'
+      else feeAction = `status_changed_to_${updatePayload.status}`
+    }
+
+    const logParts = [
+      updatePayload.label    ? `Label: ${updatePayload.label}`       : null,
+      updatePayload.amount   ? `Amount: ${updatePayload.amount}`     : null,
+      updatePayload.due_date ? `Due: ${updatePayload.due_date}`      : null,
+      updatePayload.status   ? `Status → ${updatePayload.status}`    : null,
+      updatePayload.notes    ? `Notes: ${updatePayload.notes}`       : null,
+    ].filter(Boolean).join(' | ')
+
+    service
+      .from('fee_payment_logs')
+      .insert({
+        fee_installment_id:   installmentId,
+        action:               feeAction,
+        performed_by_admin:   adminRow.id,
+        performed_by_student: null,
+        note:                 logParts || null,
+      })
+      .then(({ error: logErr }) => {
+        if (logErr) console.error('[edit-fee-installment] fee_payment_logs insert failed:', logErr.message)
+      })
+
+    // ── audit_logs (admin action trail) ────────────────────────────────────
     void appendAuditLog({
       tenant_id:      adminRow.tenant_id,
       actor_admin_id: adminRow.id,
