@@ -3,18 +3,24 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-type Tab = 'identity' | 'branding' | 'portal' | 'contact' | 'academic' | 'features' | 'system'
+type Tab = 'identity' | 'branding' | 'portal' | 'contact' | 'academic' | 'features' | 'seo' | 'system'
 
 interface Settings {
   id: string
+  // Identity
   name: string
   tagline: string
   logo_url: string
   favicon_url: string
   about_text: string
+  // Branding
   primary_color: string
   secondary_color: string
+  accent_color: string
+  text_color: string
+  background_color: string
   custom_css: string
+  // Portal / Landing
   student_login_message: string
   student_portal_notice: string
   marquee_text: string
@@ -22,36 +28,70 @@ interface Settings {
   admission_open: boolean
   admission_form_url: string
   results_visibility: string
+  landing_page_enabled: boolean
   landing_hero_title: string
   landing_hero_subtitle: string
   landing_hero_cta_text: string
-  landing_page_enabled: boolean
+  landing_features_json: any[]
+  testimonials_json: any[]
+  // Contact
   address: string
   phone: string
   email: string
   website: string
+  contact_phone: string
+  contact_email: string
+  footer_text: string
   instagram_url: string
   youtube_url: string
   facebook_url: string
   whatsapp_number: string
-  footer_text: string
+  // Academic
   academic_year: string
   timezone: string
   working_days: string[]
   fee_currency: string
   fee_currency_symbol: string
+  date_format: string
+  language: string
   allow_student_self_register: boolean
+  // Features
   feature_timetable: boolean
   feature_exams: boolean
   feature_resources: boolean
   feature_announcements: boolean
   feature_attendance: boolean
   feature_fees: boolean
+  // SEO
+  seo_title: string
+  seo_description: string
+  og_image_url: string
+  // System
   maintenance_mode: boolean
   maintenance_message: string
+  onboarding_completed: boolean
+  onboarding_step: number
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+const DATE_FORMATS = [
+  { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY — 21/05/2026 (India default)' },
+  { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY — 05/21/2026 (US)' },
+  { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD — 2026-05-21 (ISO 8601)' },
+  { value: 'DD-MM-YYYY', label: 'DD-MM-YYYY — 21-05-2026' },
+  { value: 'DD MMM YYYY', label: 'DD MMM YYYY — 21 May 2026' },
+]
+
+const LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'hi', label: 'Hindi (हिन्दी)' },
+  { value: 'mr', label: 'Marathi (मराठी)' },
+  { value: 'gu', label: 'Gujarati (ગુજરાતી)' },
+  { value: 'ta', label: 'Tamil (தமிழ்)' },
+  { value: 'te', label: 'Telugu (తెలుగు)' },
+  { value: 'bn', label: 'Bengali (বাংলা)' },
+]
 
 export default function SettingsPage() {
   const { refreshConfig } = useGlobalConfig()
@@ -63,9 +103,9 @@ export default function SettingsPage() {
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [uploadingFavicon, setUploadingFavicon] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [jsonErrors, setJsonErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    // Use the dedicated GET endpoint (has proper admin auth check)
     fetch('/api/admin/get-settings')
       .then(r => r.json())
       .then(data => {
@@ -74,6 +114,14 @@ export default function SettingsPage() {
             try { data.working_days = JSON.parse(data.working_days) } catch { data.working_days = [] }
           }
           if (!Array.isArray(data.working_days)) data.working_days = []
+          if (typeof data.landing_features_json === 'string') {
+            try { data.landing_features_json = JSON.parse(data.landing_features_json) } catch { data.landing_features_json = [] }
+          }
+          if (!Array.isArray(data.landing_features_json)) data.landing_features_json = []
+          if (typeof data.testimonials_json === 'string') {
+            try { data.testimonials_json = JSON.parse(data.testimonials_json) } catch { data.testimonials_json = [] }
+          }
+          if (!Array.isArray(data.testimonials_json)) data.testimonials_json = []
           setSettings(data)
         } else {
           console.error('[Settings] load error:', data?.error)
@@ -94,8 +142,22 @@ export default function SettingsPage() {
     update('working_days', next)
   }
 
+  const updateJson = (key: 'landing_features_json' | 'testimonials_json', raw: string) => {
+    try {
+      const parsed = JSON.parse(raw)
+      update(key, parsed)
+      setJsonErrors(prev => { const n = { ...prev }; delete n[key]; return n })
+    } catch {
+      setJsonErrors(prev => ({ ...prev, [key]: 'Invalid JSON — fix before saving' }))
+    }
+  }
+
   const save = async () => {
     if (!settings) return
+    if (Object.keys(jsonErrors).length > 0) {
+      setSaveMsg({ type: 'error', text: 'Fix JSON errors before saving.' })
+      return
+    }
     setSaving(true)
     setSaveMsg(null)
     try {
@@ -149,6 +211,7 @@ export default function SettingsPage() {
     { id: 'contact', label: 'Contact & Social', icon: '🌐' },
     { id: 'academic', label: 'Academic', icon: '📅' },
     { id: 'features', label: 'Features', icon: '🔧' },
+    { id: 'seo', label: 'SEO', icon: '🔍' },
     { id: 'system', label: 'System', icon: '⚠️' },
   ]
 
@@ -163,7 +226,10 @@ export default function SettingsPage() {
       <p className="text-red-600 font-medium">Failed to load settings.</p>
       <p className="text-sm text-gray-500">Please make sure you are logged in as an admin and try refreshing the page.</p>
       <button
-        onClick={() => { setLoading(true); fetch('/api/admin/get-settings').then(r => r.json()).then(data => { if (data && !data.error) setSettings(data) }).catch(console.error).finally(() => setLoading(false)) }}
+        onClick={() => {
+          setLoading(true)
+          fetch('/api/admin/get-settings').then(r => r.json()).then(data => { if (data && !data.error) setSettings(data) }).catch(console.error).finally(() => setLoading(false))
+        }}
         className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition"
       >Try Again</button>
     </div>
@@ -269,7 +335,7 @@ export default function SettingsPage() {
         {/* ── TAB 2: BRANDING ── */}
         {activeTab === 'branding' && (
           <>
-            <SectionTitle>Branding & Appearance</SectionTitle>
+            <SectionTitle>Branding &amp; Appearance</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Field label="Primary Color" hint="Main accent color used for buttons and highlights">
                 <div className="flex items-center gap-3">
@@ -281,6 +347,24 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-3">
                   <input type="color" value={settings.secondary_color || '#64748b'} onChange={e => update('secondary_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
                   <input className={inputCls + ' font-mono'} value={settings.secondary_color || ''} onChange={e => update('secondary_color', e.target.value)} placeholder="#64748b" />
+                </div>
+              </Field>
+              <Field label="Accent Color" hint="3rd brand color — used for CTAs, badges, and highlights">
+                <div className="flex items-center gap-3">
+                  <input type="color" value={settings.accent_color || '#f59e0b'} onChange={e => update('accent_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
+                  <input className={inputCls + ' font-mono'} value={settings.accent_color || ''} onChange={e => update('accent_color', e.target.value)} placeholder="#f59e0b" />
+                </div>
+              </Field>
+              <Field label="Text Color" hint="Default body text color across the app">
+                <div className="flex items-center gap-3">
+                  <input type="color" value={settings.text_color || '#111827'} onChange={e => update('text_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
+                  <input className={inputCls + ' font-mono'} value={settings.text_color || ''} onChange={e => update('text_color', e.target.value)} placeholder="#111827" />
+                </div>
+              </Field>
+              <Field label="Background Color" hint="Main page background color">
+                <div className="flex items-center gap-3">
+                  <input type="color" value={settings.background_color || '#f9fafb'} onChange={e => update('background_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
+                  <input className={inputCls + ' font-mono'} value={settings.background_color || ''} onChange={e => update('background_color', e.target.value)} placeholder="#f9fafb" />
                 </div>
               </Field>
             </div>
@@ -298,7 +382,7 @@ export default function SettingsPage() {
         {/* ── TAB 3: STUDENT PORTAL ── */}
         {activeTab === 'portal' && (
           <>
-            <SectionTitle>Student Portal & Landing Page</SectionTitle>
+            <SectionTitle>Student Portal</SectionTitle>
             <Field label="Student Login Screen Message" hint="Shown below the login form on the student login page">
               <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_login_message || ''} onChange={e => update('student_login_message', e.target.value)} placeholder="Welcome back! Login to access your portal." />
             </Field>
@@ -325,11 +409,41 @@ export default function SettingsPage() {
               <input className={inputCls} value={settings.landing_hero_cta_text || ''} onChange={e => update('landing_hero_cta_text', e.target.value)} placeholder="Student Login" />
             </Field>
 
+            <Field
+              label="Landing Page Features (JSON)"
+              hint='Array of feature cards shown on the landing page. Each item: { "icon": "📚", "title": "Exams", "description": "Track your results" }'
+            >
+              <textarea
+                className={`${inputCls} h-36 resize-y font-mono text-xs ${
+                  jsonErrors.landing_features_json ? 'border-red-400 ring-1 ring-red-400' : ''
+                }`}
+                defaultValue={JSON.stringify(settings.landing_features_json || [], null, 2)}
+                onChange={e => updateJson('landing_features_json', e.target.value)}
+              />
+              {jsonErrors.landing_features_json && (
+                <p className="text-xs text-red-500 mt-1">{jsonErrors.landing_features_json}</p>
+              )}
+            </Field>
+
+            <Field
+              label="Testimonials (JSON)"
+              hint='Array of student testimonials. Each item: { "name": "Ravi K.", "text": "Great coaching!", "batch": "JEE 2025" }'
+            >
+              <textarea
+                className={`${inputCls} h-36 resize-y font-mono text-xs ${
+                  jsonErrors.testimonials_json ? 'border-red-400 ring-1 ring-red-400' : ''
+                }`}
+                defaultValue={JSON.stringify(settings.testimonials_json || [], null, 2)}
+                onChange={e => updateJson('testimonials_json', e.target.value)}
+              />
+              {jsonErrors.testimonials_json && (
+                <p className="text-xs text-red-500 mt-1">{jsonErrors.testimonials_json}</p>
+              )}
+            </Field>
+
             <hr className="border-gray-100" />
             <SectionTitle>Admissions</SectionTitle>
-            <div className="flex items-center gap-6">
-              <Toggle label="Admissions Open" checked={settings.admission_open} onChange={v => update('admission_open', v)} />
-            </div>
+            <Toggle label="Admissions Open" checked={settings.admission_open} onChange={v => update('admission_open', v)} />
             <Field label="Admission Form URL" hint="External link to your admission form (Google Form, etc.)">
               <input className={inputCls} value={settings.admission_form_url || ''} onChange={e => update('admission_form_url', e.target.value)} placeholder="https://forms.google.com/…" />
             </Field>
@@ -346,7 +460,8 @@ export default function SettingsPage() {
         {/* ── TAB 4: CONTACT & SOCIAL ── */}
         {activeTab === 'contact' && (
           <>
-            <SectionTitle>Contact Information</SectionTitle>
+            <SectionTitle>Primary Contact Information</SectionTitle>
+            <p className="text-xs text-gray-400">Used in the admin panel header and system emails.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Field label="Address">
                 <textarea className={inputCls + ' h-20 resize-none'} value={settings.address || ''} onChange={e => update('address', e.target.value)} placeholder="123, Education Hub, Your City" />
@@ -368,6 +483,18 @@ export default function SettingsPage() {
             </Field>
 
             <hr className="border-gray-100" />
+            <SectionTitle>Public / Landing Page Contact</SectionTitle>
+            <p className="text-xs text-gray-400">Shown on the public landing page contact section. Leave blank to use primary contact above.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Field label="Public Contact Phone">
+                <input className={inputCls} value={settings.contact_phone || ''} onChange={e => update('contact_phone', e.target.value)} placeholder="+91 98765 43210" />
+              </Field>
+              <Field label="Public Contact Email">
+                <input className={inputCls} type="email" value={settings.contact_email || ''} onChange={e => update('contact_email', e.target.value)} placeholder="admissions@yourinstitute.com" />
+              </Field>
+            </div>
+
+            <hr className="border-gray-100" />
             <SectionTitle>Social Links</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Instagram">
@@ -379,7 +506,7 @@ export default function SettingsPage() {
               <Field label="Facebook">
                 <input className={inputCls} value={settings.facebook_url || ''} onChange={e => update('facebook_url', e.target.value)} placeholder="https://facebook.com/…" />
               </Field>
-              <Field label="WhatsApp Number" hint="Number for WhatsApp chat widget (with country code)">
+              <Field label="WhatsApp Number" hint="With country code — used for WhatsApp chat widget">
                 <input className={inputCls} value={settings.whatsapp_number || ''} onChange={e => update('whatsapp_number', e.target.value)} placeholder="+919876543210" />
               </Field>
             </div>
@@ -404,6 +531,20 @@ export default function SettingsPage() {
                   <option value="Asia/Dubai">Gulf Standard Time</option>
                 </select>
               </Field>
+              <Field label="Date Format" hint="How dates are displayed across the app">
+                <select className={inputCls} value={settings.date_format || 'DD/MM/YYYY'} onChange={e => update('date_format', e.target.value)}>
+                  {DATE_FORMATS.map(f => (
+                    <option key={f.value} value={f.value}>{f.label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Language" hint="Interface language (used for future localisation)">
+                <select className={inputCls} value={settings.language || 'en'} onChange={e => update('language', e.target.value)}>
+                  {LANGUAGES.map(l => (
+                    <option key={l.value} value={l.value}>{l.label}</option>
+                  ))}
+                </select>
+              </Field>
               <Field label="Fee Currency">
                 <select className={inputCls} value={settings.fee_currency || 'INR'} onChange={e => {
                   const map: Record<string, string> = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED' }
@@ -418,7 +559,7 @@ export default function SettingsPage() {
                 </select>
               </Field>
             </div>
-            <Field label="Working Days" hint="Days shown as active in attendance calendar">
+            <Field label="Working Days" hint="Days shown as active in attendance calendar and timetable">
               <div className="flex flex-wrap gap-2 mt-1">
                 {DAYS.map(day => (
                   <button
@@ -472,7 +613,55 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB 7: SYSTEM ── */}
+        {/* ── TAB 7: SEO ── */}
+        {activeTab === 'seo' && (
+          <>
+            <SectionTitle>Search Engine Optimisation</SectionTitle>
+            <p className="text-sm text-gray-500">These values control how your landing page appears in Google search results and social media link previews.</p>
+            <Field label="SEO Title" hint="Appears in browser tab and Google results. Recommended: 50–60 chars">
+              <input
+                className={inputCls}
+                value={settings.seo_title || ''}
+                onChange={e => update('seo_title', e.target.value)}
+                placeholder="Your Institute — Premier Coaching for JEE & NEET"
+                maxLength={70}
+              />
+              <p className="text-xs text-gray-400 mt-1">{(settings.seo_title || '').length}/70 characters</p>
+            </Field>
+            <Field label="SEO Description" hint="Shown below the title in Google results. Recommended: 150–160 chars">
+              <textarea
+                className={inputCls + ' h-24 resize-none'}
+                value={settings.seo_description || ''}
+                onChange={e => update('seo_description', e.target.value)}
+                placeholder="Join thousands of students achieving their goals at Your Institute. Expert faculty, proven results."
+                maxLength={200}
+              />
+              <p className="text-xs text-gray-400 mt-1">{(settings.seo_description || '').length}/200 characters</p>
+            </Field>
+            <Field label="OG Image URL" hint="Image shown when the landing page is shared on WhatsApp, Twitter, Facebook. Recommended: 1200×630px">
+              <input
+                className={inputCls}
+                value={settings.og_image_url || ''}
+                onChange={e => update('og_image_url', e.target.value)}
+                placeholder="https://yourinstitute.com/og-image.png"
+              />
+              {settings.og_image_url && (
+                <img src={settings.og_image_url} alt="OG preview" className="mt-2 h-24 w-auto rounded border border-gray-200 object-cover" />
+              )}
+            </Field>
+
+            <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+              <p className="font-medium">💡 SEO Preview</p>
+              <div className="mt-2 p-3 bg-white rounded border border-gray-200 space-y-0.5">
+                <p className="text-blue-700 text-sm font-medium truncate">{settings.seo_title || settings.name || 'Your Institute'}</p>
+                <p className="text-green-700 text-xs">{settings.website || 'https://yourinstitute.com'}</p>
+                <p className="text-gray-600 text-xs line-clamp-2">{settings.seo_description || 'No description set yet.'}</p>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ── TAB 8: SYSTEM ── */}
         {activeTab === 'system' && (
           <>
             <SectionTitle>Maintenance Mode</SectionTitle>
@@ -489,6 +678,31 @@ export default function SettingsPage() {
                 <textarea className={inputCls + ' h-20 resize-none'} value={settings.maintenance_message || ''} onChange={e => update('maintenance_message', e.target.value)} placeholder="We are currently under maintenance. We'll be back shortly!" />
               </Field>
             )}
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Onboarding Status</SectionTitle>
+            <p className="text-sm text-gray-500">Read-only — tracks initial setup wizard progress.</p>
+            <div className="flex items-center gap-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+              <div className="flex items-center gap-2">
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                  settings.onboarding_completed ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                }`}>
+                  {settings.onboarding_completed ? '✅ Completed' : '⏳ In Progress'}
+                </span>
+              </div>
+              <p className="text-sm text-gray-600">
+                Step <span className="font-semibold">{settings.onboarding_step ?? 0}</span> completed
+              </p>
+              {!settings.onboarding_completed && (
+                <button
+                  type="button"
+                  onClick={() => { update('onboarding_completed', true); update('onboarding_step', 5) }}
+                  className="ml-auto text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                >
+                  Mark as Complete
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>
