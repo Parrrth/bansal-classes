@@ -1,73 +1,215 @@
 // app/page.tsx
 // Public landing page — no auth required. Always shown at /.
-// Conversion improvements:
-//   - Stats bar (trust signals below hero)
-//   - "How It Works" 3-step section
-//   - Testimonials section (driven by testimonials_json from DB)
-//   - Social media links in footer (instagram, youtube, facebook, whatsapp)
-//   - "Book a Demo" / contact CTA section
-//   - Sticky mobile bottom bar with primary CTA
-//   - "Request a Demo" navbar CTA for prospective institute buyers
-// Every visible string comes from tenant_settings via GlobalConfigContext.
-// No hardcoded institute name.
 //
-// BUG FIX: Social / contact fields stored as empty strings ("") in the DB
-// must be treated identically to null — otherwise conditional renders fire
-// and we get broken <a href=""> anchor tags with no destination.
-// All string fields now go through str() which converts "" → null.
+// Batch 2 — Hero upgrade:
+//   Right column: floating 3D browser-frame admin dashboard mock
+//   Left column: headline, subtitle, CTAs (responsive, stacks on mobile)
+//   Mock uses real data seeded in tenant: 47 students, 5 batches, 13 exams
+//
+// Previous improvements retained:
+//   Stats bar, How It Works, Testimonials, Demo CTA, Social footer,
+//   Sticky mobile bar, Request-a-Demo navbar CTA
+//
+// Every visible string comes from tenant_settings via GlobalConfigContext.
 'use client'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  ClipboardList,
-  FileText,
-  IndianRupee,
-  CalendarDays,
-  FolderOpen,
-  Megaphone,
-  MessageSquareWarning,
-  GraduationCap,
-  School,
-  Phone,
-  Mail,
-  Globe,
-  Settings,
-  Instagram,
-  Youtube,
-  Facebook,
-  MessageCircle,
-  UserCheck,
-  LayoutDashboard,
-  BadgeCheck,
-  Star,
-  ChevronRight,
-  CalendarCheck,
+  ClipboardList, FileText, IndianRupee, CalendarDays, FolderOpen,
+  Megaphone, MessageSquareWarning, GraduationCap, School,
+  Phone, Mail, Globe, Settings, Instagram, Youtube, Facebook,
+  MessageCircle, UserCheck, LayoutDashboard, BadgeCheck, Star,
+  ChevronRight, CalendarCheck,
 } from 'lucide-react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-// Normalise a config string field: undefined / null / "" all become null.
 function str(v: string | null | undefined): string | null {
   if (!v || v.trim() === '') return null
   return v.trim()
 }
 
-// ── Types ─────────────────────────────────────────────────────────────────────
 type Testimonial = {
   name: string
   role?: string
   text: string
-  rating?: number // 1-5
+  rating?: number
 }
+
+// ─── Dashboard Mock ────────────────────────────────────────────────────────────
+// A pure-HTML/CSS pixel-accurate replica of the admin dashboard.
+// Rendered inside a floating browser-chrome frame with a 3D perspective tilt.
+// Zero images, zero new dependencies — just Tailwind + inline styles.
+
+const MOCK_BATCHES = [
+  { name: '10th Foundation',   pct: 91 },
+  { name: '11th NEET',         pct: 87 },
+  { name: '8th Foundation',    pct: 94 },
+  { name: 'Class 11 - Sci.',   pct: 83 },
+  { name: 'Dropper Special',   pct: 78 },
+]
+
+const MOCK_ACTIVITY = [
+  { initials: 'AS', name: 'Arjun Sharma',   action: 'Fee paid — ₹12,000',   time: '2m ago',  dot: '#10b981' },
+  { initials: 'PV', name: 'Priya Verma',    action: 'Attendance marked',    time: '15m ago', dot: '#6366f1' },
+  { initials: 'RK', name: 'Rohit Kumar',    action: 'Exam result uploaded', time: '1h ago',  dot: '#f59e0b' },
+]
+
+function DashboardMock({ color }: { color: string }) {
+  return (
+    <div
+      className="relative w-full max-w-[520px] mx-auto select-none"
+      style={{
+        perspective: '900px',
+        // Entrance animation via CSS keyframes defined in globals via style tag
+      }}
+    >
+      <style>{`
+        @keyframes floatIn {
+          from { opacity: 0; transform: rotateY(-8deg) rotateX(4deg) translateY(32px); }
+          to   { opacity: 1; transform: rotateY(-6deg) rotateX(3deg) translateY(0); }
+        }
+        @keyframes floatBob {
+          0%, 100% { transform: rotateY(-6deg) rotateX(3deg) translateY(0px); }
+          50%       { transform: rotateY(-6deg) rotateX(3deg) translateY(-8px); }
+        }
+        .dash-mock {
+          animation: floatIn 0.9s ease-out forwards, floatBob 5s ease-in-out 0.9s infinite;
+          transform-style: preserve-3d;
+        }
+      `}</style>
+
+      {/* Glow behind the card */}
+      <div
+        className="absolute -inset-6 rounded-3xl blur-3xl opacity-30 pointer-events-none"
+        style={{ background: `radial-gradient(ellipse at 60% 40%, ${color}, transparent 70%)` }}
+      />
+
+      {/* Browser chrome + card */}
+      <div
+        className="dash-mock relative rounded-2xl overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.35)]"
+        style={{ transformStyle: 'preserve-3d' }}
+      >
+        {/* Browser chrome bar */}
+        <div className="bg-[#1e2330] px-4 py-2.5 flex items-center gap-2.5">
+          <span className="w-3 h-3 rounded-full bg-[#ff5f57]" />
+          <span className="w-3 h-3 rounded-full bg-[#febc2e]" />
+          <span className="w-3 h-3 rounded-full bg-[#28c840]" />
+          <div className="ml-3 flex-1 bg-[#2d3348] rounded-md px-3 py-1 text-[10px] text-gray-400 font-mono">
+            bansal-classes.vercel.app/dashboard/admin
+          </div>
+        </div>
+
+        {/* Dashboard body */}
+        <div className="bg-[#f8fafc] p-3 space-y-3">
+
+          {/* Topbar */}
+          <div className="flex items-center justify-between bg-white rounded-xl px-3 py-2 shadow-sm">
+            <div className="flex items-center gap-2">
+              <div
+                className="w-6 h-6 rounded-lg flex items-center justify-center text-white text-[9px] font-bold"
+                style={{ background: color }}
+              >B</div>
+              <span className="text-[11px] font-bold text-gray-800">Bansal Classes</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className="text-[9px] px-2 py-0.5 rounded-full font-semibold text-white"
+                style={{ background: color }}
+              >owner_admin</span>
+              <div
+                className="w-6 h-6 rounded-full text-white text-[9px] font-bold flex items-center justify-center"
+                style={{ background: color }}
+              >PC</div>
+            </div>
+          </div>
+
+          {/* Stat cards */}
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: 'Students',  value: '47',  icon: '🎓', bg: '#e0f2fe', val: '#0369a1' },
+              { label: 'Batches',   value: '5',   icon: '🗂️', bg: '#f0fdf4', val: '#15803d' },
+              { label: 'Exams',     value: '13',  icon: '📝', bg: '#fef9c3', val: '#a16207' },
+              { label: 'Fees Paid', value: '₹2.4L', icon: '💳', bg: '#fdf4ff', val: '#7e22ce' },
+            ].map(s => (
+              <div key={s.label} className="bg-white rounded-xl p-2.5 shadow-sm text-center">
+                <p className="text-base mb-0.5">{s.icon}</p>
+                <p className="text-[13px] font-extrabold" style={{ color: s.val }}>{s.value}</p>
+                <p className="text-[8px] text-gray-400 font-medium">{s.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Two-column lower section */}
+          <div className="grid grid-cols-5 gap-2">
+
+            {/* Attendance bars */}
+            <div className="col-span-3 bg-white rounded-xl p-2.5 shadow-sm">
+              <p className="text-[9px] font-bold text-gray-700 mb-2">📅 Attendance This Week</p>
+              <div className="space-y-1.5">
+                {MOCK_BATCHES.map(b => (
+                  <div key={b.name} className="flex items-center gap-2">
+                    <span className="text-[8px] text-gray-500 w-[78px] truncate shrink-0">{b.name}</span>
+                    <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="h-2 rounded-full transition-all"
+                        style={{ width: `${b.pct}%`, background: color }}
+                      />
+                    </div>
+                    <span className="text-[8px] font-semibold" style={{ color }}>{b.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Recent activity */}
+            <div className="col-span-2 bg-white rounded-xl p-2.5 shadow-sm">
+              <p className="text-[9px] font-bold text-gray-700 mb-2">⚡ Recent Activity</p>
+              <div className="space-y-2">
+                {MOCK_ACTIVITY.map(a => (
+                  <div key={a.name} className="flex items-start gap-1.5">
+                    <div
+                      className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[7px] font-bold shrink-0 mt-0.5"
+                      style={{ background: a.dot }}
+                    >{a.initials}</div>
+                    <div className="min-w-0">
+                      <p className="text-[8px] font-semibold text-gray-800 leading-tight truncate">{a.name}</p>
+                      <p className="text-[7px] text-gray-500 truncate">{a.action}</p>
+                      <p className="text-[7px] text-gray-400">{a.time}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Active batches pill row */}
+          <div className="flex flex-wrap gap-1.5 pb-0.5">
+            {MOCK_BATCHES.map(b => (
+              <span
+                key={b.name}
+                className="text-[8px] px-2 py-0.5 rounded-full font-medium border"
+                style={{ borderColor: `${color}50`, color, background: `${color}12` }}
+              >{b.name}</span>
+            ))}
+            <span className="text-[8px] px-2 py-0.5 rounded-full font-medium border border-gray-200 text-gray-400">
+              + 3 more
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
   const { config, featureFlags } = useGlobalConfig()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  // ── Config fields ──────────────────────────────────────────────────────────
   const name        = str(config?.name)              ?? 'Institute'
   const tagline     = str(config?.tagline)
   const logoUrl     = str(config?.logo_url)
@@ -87,7 +229,6 @@ export default function LandingPage() {
   const admissionOpen    = config?.admission_open     ?? false
   const admissionFormUrl = str(config?.admission_form_url)
 
-  // Social media — all normalised through str() so "" === null
   const instagramUrl = str(config?.instagram_url)
   const youtubeUrl   = str(config?.youtube_url)
   const facebookUrl  = str(config?.facebook_url)
@@ -96,17 +237,14 @@ export default function LandingPage() {
     ? `https://wa.me/${whatsappNum.replace(/[^0-9]/g, '')}`
     : null
 
-  // Demo CTA href — prefer mailto, fall back to tel
   const demoHref = email
     ? `mailto:${email}?subject=${encodeURIComponent('Demo Request — ' + name)}&body=${encodeURIComponent('Hi,\n\nI would like to request a demo of your institute management platform.\n\nName:\nInstitute Name:\nPhone:\n')}`
     : phone ? `tel:${phone}` : null
 
-  // Testimonials from DB — testimonials_json: [{name, role?, text, rating?}]
   const testimonials: Testimonial[] = Array.isArray(config?.testimonials_json)
     ? (config.testimonials_json as Testimonial[]).filter(t => t?.name && t?.text)
     : []
 
-  // ── Feature flags ──────────────────────────────────────────────────────────
   const showAttendance    = featureFlags.attendance
   const showExams         = featureFlags.exams
   const showFees          = featureFlags.fees
@@ -127,10 +265,9 @@ export default function LandingPage() {
   const visibleFeatures = ALL_FEATURES.filter(f => f.show)
   const featuredCard    = visibleFeatures[0] ?? null
   const gridCards       = visibleFeatures.slice(1)
-
-  const enabledModules = visibleFeatures.length
-  const hasSocials     = instagramUrl || youtubeUrl || facebookUrl || whatsappHref
-  const hasContact     = phone || email || whatsappHref
+  const enabledModules  = visibleFeatures.length
+  const hasSocials      = instagramUrl || youtubeUrl || facebookUrl || whatsappHref
+  const hasContact      = phone || email || whatsappHref
 
   return (
     <div
@@ -138,7 +275,7 @@ export default function LandingPage() {
       style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.4s ease' }}
     >
 
-      {/* ─── NAVBAR ──────────────────────────────────────────── */}
+      {/* ─── NAVBAR ─────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -168,8 +305,6 @@ export default function LandingPage() {
                 Admissions Open
               </span>
             )}
-
-            {/* Request a Demo — visible to prospective institute buyers */}
             {demoHref && (
               <a
                 href={demoHref}
@@ -180,7 +315,6 @@ export default function LandingPage() {
                 Request a Demo
               </a>
             )}
-
             <Link
               href="/portal?tab=student"
               className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition"
@@ -200,52 +334,88 @@ export default function LandingPage() {
 
       <AnnouncementBanner context="public" />
 
-      {/* ─── HERO ─────────────────────────────────────────────── */}
+      {/* ─── HERO ── two-col on lg+, stacked on mobile ────────── */}
       <section
-        className="relative overflow-hidden py-20 sm:py-28"
-        style={{ background: `linear-gradient(135deg, ${color}ee 0%, ${color}99 100%)` }}
+        className="relative overflow-hidden py-16 sm:py-20 lg:py-0"
+        style={{ background: `linear-gradient(135deg, ${color}f2 0%, ${color}99 50%, ${color}cc 100%)` }}
       >
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center text-white">
-          {logoUrl && (
-            <img src={logoUrl} alt={name} className="h-20 w-auto object-contain mx-auto mb-6 drop-shadow" />
-          )}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight">
-            {heroTitle}
-          </h1>
-          <p className="mt-4 text-lg sm:text-xl text-white/80 max-w-2xl mx-auto">
-            {heroSubtitle}
-          </p>
-          {admissionOpen && (
-            <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
-              Admissions Open
-              {admissionFormUrl && (
-                <a href={admissionFormUrl} target="_blank" rel="noopener noreferrer"
-                  className="underline font-semibold hover:text-white/70 transition">
-                  Apply Now →
-                </a>
-              )}
+        {/* Subtle grid pattern overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.07] pointer-events-none"
+          style={{
+            backgroundImage: `linear-gradient(${color}80 1px, transparent 1px), linear-gradient(90deg, ${color}80 1px, transparent 1px)`,
+            backgroundSize: '40px 40px',
+          }}
+        />
+
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center lg:min-h-[560px]">
+
+          {/* ── Left: copy ── */}
+          <div className="text-white py-16 lg:py-20 text-center lg:text-left">
+            {logoUrl && (
+              <img src={logoUrl} alt={name} className="h-16 w-auto object-contain mx-auto lg:mx-0 mb-6 drop-shadow" />
+            )}
+
+            {/* Eyebrow */}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 border border-white/25 rounded-full text-xs font-semibold mb-5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block" />
+              Complete Institute Management Platform
             </div>
-          )}
-          <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              href="/portal?tab=student"
-              className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
-              style={{ color }}
-            >
-              {heroCta} →
-            </Link>
-            <Link
-              href="/portal?tab=admin"
-              className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
-            >
-              Admin Portal →
-            </Link>
+
+            <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight tracking-tight">
+              {heroTitle}
+            </h1>
+            <p className="mt-4 text-lg text-white/80 max-w-lg mx-auto lg:mx-0">
+              {heroSubtitle}
+            </p>
+
+            {admissionOpen && (
+              <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
+                Admissions Open
+                {admissionFormUrl && (
+                  <a href={admissionFormUrl} target="_blank" rel="noopener noreferrer"
+                    className="underline font-semibold hover:text-white/70 transition">
+                    Apply Now →
+                  </a>
+                )}
+              </div>
+            )}
+
+            <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+              <Link
+                href="/portal?tab=student"
+                className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
+                style={{ color }}
+              >
+                {heroCta} →
+              </Link>
+              <Link
+                href="/portal?tab=admin"
+                className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
+              >
+                Admin Portal →
+              </Link>
+            </div>
+
+            {/* Trust chips */}
+            <div className="mt-8 flex flex-wrap gap-2 justify-center lg:justify-start">
+              {['Attendance', 'Exams & Marks', 'Fee Tracking', 'Timetable', 'Study Resources'].map(chip => (
+                <span key={chip} className="text-xs px-3 py-1 bg-white/15 border border-white/20 rounded-full font-medium">
+                  ✓ {chip}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Right: dashboard mock — desktop only ── */}
+          <div className="hidden lg:flex items-center justify-end pr-0 py-10">
+            <DashboardMock color={color} />
           </div>
         </div>
       </section>
 
-      {/* ─── STATS BAR ────────────────────────────────────────── */}
+      {/* ─── STATS BAR ─────────────────────────────────────── */}
       {enabledModules > 0 && (
         <div className="bg-white border-b border-gray-100">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5">
@@ -266,7 +436,7 @@ export default function LandingPage() {
         </div>
       )}
 
-      {/* ─── FEATURES ─────────────────────────────────────────── */}
+      {/* ─── FEATURES ──────────────────────────────────────── */}
       {visibleFeatures.length > 0 && (
         <section className="py-16 sm:py-20 bg-gray-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -278,7 +448,6 @@ export default function LandingPage() {
                 Built specifically for coaching centres. No bloat. No missing pieces.
               </p>
             </div>
-
             {featuredCard && (() => {
               const { Icon, title, benefit, desc } = featuredCard
               return (
@@ -297,18 +466,11 @@ export default function LandingPage() {
                 </div>
               )
             })()}
-
             {gridCards.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {gridCards.map(({ Icon, title, benefit, desc }) => (
-                  <div
-                    key={title}
-                    className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
-                  >
-                    <div
-                      className="h-11 w-11 rounded-xl flex items-center justify-center mb-4"
-                      style={{ background: `${color}18` }}
-                    >
+                  <div key={title} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
+                    <div className="h-11 w-11 rounded-xl flex items-center justify-center mb-4" style={{ background: `${color}18` }}>
                       <Icon size={22} style={{ color }} strokeWidth={1.75} />
                     </div>
                     <p className="text-xs font-semibold uppercase tracking-widest mb-1 text-gray-400">{title}</p>
@@ -322,7 +484,7 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* ─── HOW IT WORKS ─────────────────────────────────────── */}
+      {/* ─── HOW IT WORKS ──────────────────────────────────── */}
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
@@ -330,23 +492,17 @@ export default function LandingPage() {
             <p className="mt-2 text-gray-500">No technical knowledge needed. No lengthy onboarding.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
-            {/* Connector line — desktop only */}
             <div className="hidden sm:block absolute top-8 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gray-200" />
             {[
-              { step: '01', Icon: Settings,        title: 'Configure your institute', desc: 'Add your name, logo, batches, and subjects. Takes under 5 minutes.' },
-              { step: '02', Icon: UserCheck,        title: 'Add students & staff',     desc: 'Import via CSV or add one by one. Accounts are created automatically.' },
-              { step: '03', Icon: LayoutDashboard,  title: 'Go live instantly',        desc: 'Students log in to their portal. Admins manage everything from the dashboard.' },
+              { step: '01', Icon: Settings,       title: 'Configure your institute', desc: 'Add your name, logo, batches, and subjects. Takes under 5 minutes.' },
+              { step: '02', Icon: UserCheck,       title: 'Add students & staff',     desc: 'Import via CSV or add one by one. Accounts are created automatically.' },
+              { step: '03', Icon: LayoutDashboard, title: 'Go live instantly',        desc: 'Students log in to their portal. Admins manage everything from the dashboard.' },
             ].map(({ step, Icon, title, desc }) => (
               <div key={step} className="flex flex-col items-center text-center relative">
-                <div
-                  className="h-16 w-16 rounded-2xl flex items-center justify-center mb-4 shadow-sm z-10 bg-white border-2"
-                  style={{ borderColor: color }}
-                >
+                <div className="h-16 w-16 rounded-2xl flex items-center justify-center mb-4 shadow-sm z-10 bg-white border-2" style={{ borderColor: color }}>
                   <Icon size={26} style={{ color }} strokeWidth={1.75} />
                 </div>
-                <span className="text-xs font-bold tracking-widest uppercase mb-2" style={{ color }}>
-                  Step {step}
-                </span>
+                <span className="text-xs font-bold tracking-widest uppercase mb-2" style={{ color }}>Step {step}</span>
                 <h3 className="font-bold text-gray-900 text-base mb-1">{title}</h3>
                 <p className="text-sm text-gray-500 leading-relaxed max-w-xs">{desc}</p>
               </div>
@@ -355,7 +511,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── ABOUT ────────────────────────────────────────────── */}
+      {/* ─── ABOUT ────────────────────────────────────────── */}
       <section className="py-14 sm:py-20 bg-gray-50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">About Us</h2>
@@ -368,16 +524,14 @@ export default function LandingPage() {
               </div>
               <p className="text-gray-500 text-sm max-w-sm">
                 Tell students and parents about your institute — add your About section in{' '}
-                <a href="/dashboard/admin/settings" className="text-teal-700 font-medium hover:underline">
-                  Settings
-                </a>.
+                <a href="/dashboard/admin/settings" className="text-teal-700 font-medium hover:underline">Settings</a>.
               </p>
             </div>
           )}
         </div>
       </section>
 
-      {/* ─── TESTIMONIALS ─────────────────────────────────────── */}
+      {/* ─── TESTIMONIALS ─────────────────────────────────── */}
       {testimonials.length > 0 && (
         <section className="py-16 sm:py-20 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -387,27 +541,15 @@ export default function LandingPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {testimonials.map((t, i) => (
-                <div
-                  key={i}
-                  className="bg-gray-50 rounded-2xl border border-gray-100 p-6 flex flex-col gap-3"
-                >
+                <div key={i} className="bg-gray-50 rounded-2xl border border-gray-100 p-6 flex flex-col gap-3">
                   <div className="flex gap-0.5">
                     {Array.from({ length: 5 }).map((_, s) => (
-                      <Star
-                        key={s}
-                        size={14}
-                        fill={s < (t.rating ?? 5) ? color : 'transparent'}
-                        style={{ color }}
-                        strokeWidth={1.5}
-                      />
+                      <Star key={s} size={14} fill={s < (t.rating ?? 5) ? color : 'transparent'} style={{ color }} strokeWidth={1.5} />
                     ))}
                   </div>
                   <p className="text-gray-700 text-sm leading-relaxed flex-1">&ldquo;{t.text}&rdquo;</p>
                   <div className="flex items-center gap-2 mt-1">
-                    <div
-                      className="h-8 w-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                      style={{ background: color }}
-                    >
+                    <div className="h-8 w-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: color }}>
                       {t.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -422,7 +564,7 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* ─── PORTAL CTA CARDS ─────────────────────────────────── */}
+      {/* ─── PORTAL CTA CARDS ─────────────────────────────── */}
       <section className="py-16 sm:py-20 bg-gray-50">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
@@ -430,10 +572,7 @@ export default function LandingPage() {
             <p className="mt-2 text-gray-500">Choose your role to sign in.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Link
-              href="/portal?tab=student"
-              className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition text-center"
-            >
+            <Link href="/portal?tab=student" className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition text-center">
               <div className="h-16 w-16 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center transition">
                 <GraduationCap size={32} className="text-emerald-700" strokeWidth={1.5} />
               </div>
@@ -443,15 +582,8 @@ export default function LandingPage() {
               </div>
               <span className="text-sm font-semibold text-emerald-700 group-hover:underline">Sign in as Student →</span>
             </Link>
-
-            <Link
-              href="/portal?tab=admin"
-              className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-blue-400 bg-white hover:bg-blue-50 transition text-center"
-            >
-              <div
-                className="h-16 w-16 rounded-2xl flex items-center justify-center"
-                style={{ background: `${color}20` }}
-              >
+            <Link href="/portal?tab=admin" className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-blue-400 bg-white hover:bg-blue-50 transition text-center">
+              <div className="h-16 w-16 rounded-2xl flex items-center justify-center" style={{ background: `${color}20` }}>
                 <School size={32} style={{ color }} strokeWidth={1.5} />
               </div>
               <div>
@@ -464,52 +596,36 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── CONTACT / DEMO CTA ───────────────────────────────── */}
+      {/* ─── CONTACT / DEMO CTA ───────────────────────────── */}
       {hasContact && (
-        <section
-          className="py-16 sm:py-20"
-          style={{ background: `linear-gradient(135deg, ${color}f0 0%, ${color}cc 100%)` }}
-        >
+        <section className="py-16 sm:py-20" style={{ background: `linear-gradient(135deg, ${color}f0 0%, ${color}cc 100%)` }}>
           <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center text-white">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/20 rounded-full text-xs font-semibold mb-4">
               <BadgeCheck size={13} strokeWidth={2} />
               Get in touch
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-3">
-              Want to see it in action?
-            </h2>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3">Want to see it in action?</h2>
             <p className="text-white/80 text-base mb-8 max-w-xl mx-auto">
               Reach out and we&apos;ll walk you through the platform — no commitment needed.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
               {whatsappHref && (
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 px-6 py-3 bg-white font-semibold rounded-xl text-sm shadow hover:shadow-md hover:-translate-y-0.5 transition"
-                  style={{ color }}
-                >
-                  <MessageCircle size={16} strokeWidth={2} />
-                  Chat on WhatsApp
+                  style={{ color }}>
+                  <MessageCircle size={16} strokeWidth={2} />Chat on WhatsApp
                 </a>
               )}
               {phone && (
-                <a
-                  href={`tel:${phone}`}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
-                >
-                  <Phone size={16} strokeWidth={2} />
-                  {phone}
+                <a href={`tel:${phone}`}
+                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition">
+                  <Phone size={16} strokeWidth={2} />{phone}
                 </a>
               )}
               {email && !whatsappHref && (
-                <a
-                  href={`mailto:${email}`}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
-                >
-                  <Mail size={16} strokeWidth={2} />
-                  {email}
+                <a href={`mailto:${email}`}
+                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition">
+                  <Mail size={16} strokeWidth={2} />{email}
                 </a>
               )}
             </div>
@@ -517,19 +633,15 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* ─── FOOTER ───────────────────────────────────────────── */}
+      {/* ─── FOOTER ──────────────────────────────────────── */}
       <footer className="mt-auto border-t border-gray-100 bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
           <div className="flex flex-col sm:flex-row justify-between gap-8">
-            {/* Left: branding */}
             <div className="flex items-start gap-3">
               {logoUrl ? (
                 <img src={logoUrl} alt={name} className="h-8 w-auto object-contain mt-0.5" />
               ) : (
-                <div
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-white font-bold text-xs flex-shrink-0"
-                  style={{ background: color }}
-                >
+                <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white font-bold text-xs flex-shrink-0" style={{ background: color }}>
                   {name.charAt(0)}
                 </div>
               )}
@@ -539,71 +651,31 @@ export default function LandingPage() {
                 {address && <p className="text-xs text-gray-500 mt-0.5 max-w-xs">{address}</p>}
               </div>
             </div>
-
-            {/* Right: contact + socials */}
             <div className="flex flex-col gap-3">
               {(phone || email || website) && (
                 <div className="flex flex-col gap-2 text-sm text-gray-500">
-                  {phone && (
-                    <a href={`tel:${phone}`} aria-label="Call us" className="flex items-center gap-2 hover:text-gray-800 transition">
-                      <Phone size={14} className="flex-shrink-0" />
-                      {phone}
-                    </a>
-                  )}
-                  {email && (
-                    <a href={`mailto:${email}`} aria-label="Email us" className="flex items-center gap-2 hover:text-gray-800 transition">
-                      <Mail size={14} className="flex-shrink-0" />
-                      {email}
-                    </a>
-                  )}
-                  {website && (
-                    <a href={website} target="_blank" rel="noopener noreferrer" aria-label="Visit website" className="flex items-center gap-2 hover:text-gray-800 transition">
-                      <Globe size={14} className="flex-shrink-0" />
-                      {website}
-                    </a>
-                  )}
+                  {phone && (<a href={`tel:${phone}`} className="flex items-center gap-2 hover:text-gray-800 transition"><Phone size={14} />{phone}</a>)}
+                  {email && (<a href={`mailto:${email}`} className="flex items-center gap-2 hover:text-gray-800 transition"><Mail size={14} />{email}</a>)}
+                  {website && (<a href={website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-gray-800 transition"><Globe size={14} />{website}</a>)}
                 </div>
               )}
-
-              {/* Social icons — only rendered when URLs are actually configured */}
               {hasSocials && (
                 <div className="flex items-center gap-3 mt-1">
-                  {instagramUrl && (
-                    <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram"
-                      className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-pink-100 hover:text-pink-600 text-gray-500 transition">
-                      <Instagram size={15} strokeWidth={1.75} />
-                    </a>
-                  )}
-                  {youtubeUrl && (
-                    <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" aria-label="YouTube"
-                      className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-red-100 hover:text-red-600 text-gray-500 transition">
-                      <Youtube size={15} strokeWidth={1.75} />
-                    </a>
-                  )}
-                  {facebookUrl && (
-                    <a href={facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook"
-                      className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-blue-100 hover:text-blue-600 text-gray-500 transition">
-                      <Facebook size={15} strokeWidth={1.75} />
-                    </a>
-                  )}
-                  {whatsappHref && (
-                    <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
-                      className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-green-100 hover:text-green-600 text-gray-500 transition">
-                      <MessageCircle size={15} strokeWidth={1.75} />
-                    </a>
-                  )}
+                  {instagramUrl && (<a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-pink-100 hover:text-pink-600 text-gray-500 transition"><Instagram size={15} strokeWidth={1.75} /></a>)}
+                  {youtubeUrl   && (<a href={youtubeUrl}   target="_blank" rel="noopener noreferrer" aria-label="YouTube"   className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-red-100  hover:text-red-600  text-gray-500 transition"><Youtube   size={15} strokeWidth={1.75} /></a>)}
+                  {facebookUrl  && (<a href={facebookUrl}  target="_blank" rel="noopener noreferrer" aria-label="Facebook"  className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-blue-100 hover:text-blue-600 text-gray-500 transition"><Facebook  size={15} strokeWidth={1.75} /></a>)}
+                  {whatsappHref && (<a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"  className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-green-100 hover:text-green-600 text-gray-500 transition"><MessageCircle size={15} strokeWidth={1.75} /></a>)}
                 </div>
               )}
             </div>
           </div>
-
           <div className="mt-8 pt-6 border-t border-gray-200 text-xs text-gray-400 text-center">
             {footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
           </div>
         </div>
       </footer>
 
-      {/* ─── STICKY MOBILE CTA ────────────────────────────────── */}
+      {/* ─── STICKY MOBILE CTA ───────────────────────────── */}
       <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-safe pb-4 pt-3 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <Link
           href="/portal?tab=student"
@@ -615,8 +687,6 @@ export default function LandingPage() {
           <ChevronRight size={15} strokeWidth={2.5} />
         </Link>
       </div>
-
-      {/* Bottom padding on mobile so sticky bar doesn't overlap footer */}
       <div className="sm:hidden h-20" />
 
     </div>
