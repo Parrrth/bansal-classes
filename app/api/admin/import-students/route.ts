@@ -1,30 +1,23 @@
 // app/api/admin/import-students/route.ts
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (cookiesToSet) => {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
+  const supabase = await createClient()
 
   // Auth check
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const { data: adminRow } = await supabase.from('admins').select('id').eq('auth_user_id', user.id).maybeSingle()
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id, tenant_id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
   if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const service = createServiceClient()
 
   const body = await req.json()
   const { rows, mode } = body as {
@@ -36,7 +29,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No rows provided' }, { status: 400 })
 
   // Load all batches for name → id lookup
-  const { data: batches } = await supabase.from('batches').select('id, name')
+  const { data: batches } = await service.from('batches').select('id, name')
   const batchMap: Record<string, string> = {}
   ;(batches ?? []).forEach((b: { id: string; name: string }) => {
     batchMap[b.name.trim().toLowerCase()] = b.id
@@ -71,19 +64,19 @@ export async function POST(req: NextRequest) {
     const dob = row.dob?.trim() || null
 
     toUpsert.push({
-      name: row.name.trim(),
-      student_code: row.student_code?.trim() || null,
+      name:             row.name.trim(),
+      student_code:     row.student_code?.trim() || null,
       batch_id,
       admission_date,
-      phone: row.phone?.trim() || null,
-      gender: row.gender?.trim() || null,
-      dob: dob,
-      address: row.address?.trim() || null,
-      class_level: row.class_level?.trim() ? parseInt(row.class_level.trim(), 10) : null,
-      stream: row.stream?.trim() || null,
-      school_name: row.school_name?.trim() || null,
-      account_status: 'ACTIVE',
-      is_active: true,
+      phone:            row.phone?.trim() || null,
+      gender:           row.gender?.trim() || null,
+      dob,
+      address:          row.address?.trim() || null,
+      class_level:      row.class_level?.trim() ? parseInt(row.class_level.trim(), 10) : null,
+      stream:           row.stream?.trim() || null,
+      school_name:      row.school_name?.trim() || null,
+      account_status:   'ACTIVE',
+      is_active:        true,
       is_login_enabled: false,
     })
   })
@@ -93,18 +86,18 @@ export async function POST(req: NextRequest) {
 
   // Replace mode: delete all existing students first
   if (mode === 'replace') {
-    const { error: delErr } = await supabase.from('students').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+    const { error: delErr } = await service.from('students').delete().neq('id', '00000000-0000-0000-0000-000000000000')
     if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
   }
 
   // Upsert by student_code (if provided), else plain insert
-  const withCode = toUpsert.filter(r => r.student_code)
+  const withCode    = toUpsert.filter(r => r.student_code)
   const withoutCode = toUpsert.filter(r => !r.student_code)
 
   let inserted = 0
 
   if (withCode.length > 0) {
-    const { error: uErr, data: uData } = await supabase
+    const { error: uErr, data: uData } = await service
       .from('students')
       .upsert(withCode, { onConflict: 'student_code', ignoreDuplicates: false })
       .select('id')
@@ -113,13 +106,29 @@ export async function POST(req: NextRequest) {
   }
 
   if (withoutCode.length > 0) {
-    const { error: iErr, data: iData } = await supabase
+    const { error: iErr, data: iData } = await service
       .from('students')
       .insert(withoutCode)
       .select('id')
     if (iErr) return NextResponse.json({ error: iErr.message }, { status: 500 })
     inserted += (iData ?? []).length
   }
+
+  // ── Audit log ──────────────────────────────────────────────────────────
+  void appendAuditLog({
+    tenant_id:      adminRow.tenant_id,
+    actor_admin_id: adminRow.id,
+    action_type:    'student_csv_imported',
+    target_type:    'students',
+    target_label:   `CSV import (${mode})`,
+    metadata: {
+      mode,
+      rows_in_file:   rows.length,
+      rows_imported:  inserted,
+    },
+    ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+    user_agent: req.headers.get('user-agent') ?? undefined,
+  })
 
   return NextResponse.json({ success: true, imported: inserted })
 }

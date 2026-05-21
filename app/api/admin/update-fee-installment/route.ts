@@ -1,6 +1,7 @@
 // app/api/admin/update-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { appendAuditLog } from '@/lib/auditLog'
 
 const VALID_STATUSES = ['pending', 'paid', 'overdue', 'waived']
 const VALID_REQUEST_STATUSES = ['NONE', 'REQUESTED', 'APPROVED', 'REJECTED']
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     const { data: adminRow } = await service
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     // Fetch current installment to compare status for log
     const { data: existing } = await service
       .from('fee_installments')
-      .select('status, payment_request_status, amount')
+      .select('status, payment_request_status, amount, student_id, label')
       .eq('id', id)
       .maybeSingle()
 
@@ -77,47 +78,63 @@ export async function POST(req: NextRequest) {
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // ── Write fee_payment_logs audit entry ──────────────────────────────────
-    // Determine the action label based on what changed
-    const newStatus    = (update.status             as string | undefined) ?? existing?.status
-    const newReqStatus = (update.payment_request_status as string | undefined) ?? existing?.payment_request_status
-
-    let action = 'updated'
-    if (update.status) {
-      if (update.status === 'paid')    action = 'marked_paid'
-      else if (update.status === 'waived') action = 'waived'
-      else if (update.status === 'overdue') action = 'marked_overdue'
-      else action = `status_changed_to_${update.status}`
-    } else if (update.payment_request_status) {
-      if (update.payment_request_status === 'APPROVED') action = 'payment_request_approved'
-      else if (update.payment_request_status === 'REJECTED') action = 'payment_request_rejected'
-      else action = `request_status_${String(update.payment_request_status).toLowerCase()}`
-    }
-
+    // ── fee_payment_logs (financial audit trail) ───────────────────────────
     const note = [
       body?.approval_note ? `Note: ${body.approval_note}` : null,
       body?.payment_method ? `Method: ${body.payment_method}` : null,
       existing?.status && update.status && existing.status !== update.status
-        ? `Status: ${existing.status} → ${update.status}`
-        : null,
-      existing?.payment_request_status && update.payment_request_status && existing.payment_request_status !== update.payment_request_status
-        ? `Request: ${existing.payment_request_status} → ${update.payment_request_status}`
-        : null,
+        ? `Status: ${existing.status} → ${update.status}` : null,
+      existing?.payment_request_status && update.payment_request_status &&
+      existing.payment_request_status !== update.payment_request_status
+        ? `Request: ${existing.payment_request_status} → ${update.payment_request_status}` : null,
     ].filter(Boolean).join(' | ') || null
 
-    // Fire-and-forget — do NOT block response on log failure
+    let feeAction = 'updated'
+    if (update.status) {
+      if (update.status === 'paid')    feeAction = 'marked_paid'
+      else if (update.status === 'waived')  feeAction = 'waived'
+      else if (update.status === 'overdue') feeAction = 'marked_overdue'
+      else feeAction = `status_changed_to_${update.status}`
+    } else if (update.payment_request_status) {
+      if (update.payment_request_status === 'APPROVED') feeAction = 'payment_request_approved'
+      else if (update.payment_request_status === 'REJECTED') feeAction = 'payment_request_rejected'
+      else feeAction = `request_status_${String(update.payment_request_status).toLowerCase()}`
+    }
+
     service
       .from('fee_payment_logs')
       .insert({
-        fee_installment_id: id,
-        action,
-        performed_by_admin: adminRow.id,
-        performed_by_student: null,
+        fee_installment_id:    id,
+        action:                feeAction,
+        performed_by_admin:    adminRow.id,
+        performed_by_student:  null,
         note,
       })
       .then(({ error: logErr }) => {
-        if (logErr) console.error('[update-fee-installment] log insert failed:', logErr.message)
+        if (logErr) console.error('[update-fee-installment] fee_payment_logs insert failed:', logErr.message)
       })
+
+    // ── audit_logs (admin action trail) ───────────────────────────────────
+    void appendAuditLog({
+      tenant_id:      adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type:    'fee_payment_request_actioned',
+      target_type:    'fee_installment',
+      target_id:      id,
+      target_label:   existing?.label ?? id,
+      metadata: {
+        action:             feeAction,
+        old_status:         existing?.status ?? null,
+        new_status:         (update.status as string | undefined) ?? null,
+        old_request_status: existing?.payment_request_status ?? null,
+        new_request_status: (update.payment_request_status as string | undefined) ?? null,
+        student_id:         existing?.student_id ?? null,
+        amount:             existing?.amount ?? null,
+        payment_method:     body?.payment_method ?? null,
+      },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    })
 
     return NextResponse.json({ success: true, message: 'Fee installment updated successfully.' })
   } catch (error) {
