@@ -25,12 +25,13 @@ export async function POST(req: NextRequest) {
   const service = createServiceClient()
 
   const rows = records.map((r: { student_id: string; status: string }) => ({
-    student_id: r.student_id,
+    student_id:   r.student_id,
     batch_id,
     date,
-    subject: subject || null,
+    subject:      subject || null,
     lecture_slot: lecture_slot || null,
-    status: r.status,
+    status:       r.status,
+    tenant_id:    adminRow.tenant_id,
   }))
 
   // Conflict key matches live unique constraint: (student_id, date, lecture_slot)
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
   if (error)
     return NextResponse.json({ error: error.message }, { status: 500 })
 
-  // ── Audit log ──────────────────────────────────────────────────────────
+  // ── Audit log ──────────────────────────────────────────────────────
   const presentCount = records.filter((r: { status: string }) => r.status === 'present').length
   const absentCount  = records.filter((r: { status: string }) => r.status === 'absent').length
 
@@ -55,11 +56,11 @@ export async function POST(req: NextRequest) {
     metadata: {
       date,
       batch_id,
-      subject:       subject ?? null,
-      lecture_slot:  lecture_slot ?? null,
-      total:         records.length,
-      present:       presentCount,
-      absent:        absentCount,
+      subject:      subject ?? null,
+      lecture_slot: lecture_slot ?? null,
+      total:        records.length,
+      present:      presentCount,
+      absent:       absentCount,
     },
     ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
     user_agent: req.headers.get('user-agent') ?? undefined,

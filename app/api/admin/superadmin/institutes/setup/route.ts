@@ -11,14 +11,12 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const {
-      // Step 1 — Identity
       name,
       slug,
       tagline,
       contact_email,
       contact_phone,
       address,
-      // Step 2 — Branding
       primary_color,
       secondary_color,
       logo_url,
@@ -34,7 +32,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Validate slug — lowercase alphanumeric + hyphens only
     if (!/^[a-z0-9-]+$/.test(slug.trim())) {
       return NextResponse.json(
         { error: 'Slug must be lowercase letters, numbers, and hyphens only.' },
@@ -74,7 +71,7 @@ export async function POST(request: NextRequest) {
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
 
-    // ── 1. Upsert tenant_settings (single-row; id=1 convention) ─────────────
+    // ── 1. Upsert tenant_settings ─────────────────────────────────────────
     const { data: existingRow } = await svc
       .from('tenant_settings')
       .select('id')
@@ -94,7 +91,6 @@ export async function POST(request: NextRequest) {
       favicon_url:         favicon_url?.trim() || null,
       seo_title:           seo_title?.trim() || null,
       seo_description:     seo_description?.trim() || null,
-      // Sensible first-run defaults for all feature flags
       feature_timetable:     true,
       feature_exams:         true,
       feature_resources:     true,
@@ -120,59 +116,57 @@ export async function POST(request: NextRequest) {
         .from('tenant_settings')
         .update(settingsPayload)
         .eq('id', existingRow.id)
-      if (updateErr) {
+      if (updateErr)
         return NextResponse.json({ error: updateErr.message }, { status: 500 })
-      }
     } else {
       const { error: insertErr } = await svc
         .from('tenant_settings')
         .insert(settingsPayload)
-      if (insertErr) {
+      if (insertErr)
         return NextResponse.json({ error: insertErr.message }, { status: 500 })
-      }
     }
 
-    // ── 2. Create default batch if none exists ───────────────────────────────
-    const { data: batchCount } = await svc
+    // ── 2. Create default batch if none exists ─────────────────────────────
+    const { count: batchCount } = await svc
       .from('batches')
       .select('id', { count: 'exact', head: true })
-
-    // @ts-expect-error — count is on the response but types don't expose it cleanly
-    const hasBatches = (batchCount as unknown as { count: number } | null)?.count > 0
+    const hasBatches = (batchCount ?? 0) > 0
 
     if (!hasBatches) {
       await svc.from('batches').insert({
         name:        'General Batch',
         description: 'Default batch created during institute setup.',
         is_active:   true,
+        tenant_id:   caller.tenant_id,
       })
     }
 
-    // ── 3. Create welcome announcement if none exists ────────────────────────
+    // ── 3. Create welcome announcement if none exists ─────────────────────
     const { count: annCount } = await svc
       .from('announcements')
       .select('*', { count: 'exact', head: true })
 
     if (!annCount || annCount === 0) {
       await svc.from('announcements').insert({
-        title:     `Welcome to ${name.trim()}!`,
-        content:   `This is the official student portal for ${name.trim()}. Check here regularly for updates, results, and important notices.`,
-        is_active: true,
-        target:    'all',
+        title:           `Welcome to ${name.trim()}!`,
+        content:         `This is the official student portal for ${name.trim()}. Check here regularly for updates, results, and important notices.`,
+        type:            'info',
+        target_audience: 'all',
+        created_by:      caller.id,
+        tenant_id:       caller.tenant_id,
       })
     }
 
-    // ── 4. Audit log ─────────────────────────────────────────────────────────
+    // ── 4. Audit log ─────────────────────────────────────────────────
     await appendAuditLog({
       tenant_id:      caller.tenant_id,
       actor_admin_id: caller.id,
       actor_type:     'superadmin',
       action_type:    'institute_setup',
       target_type:    'tenant_settings',
-      // target_id omitted — tenant_settings is a single-row table with no meaningful ID to track
-      metadata:       {
-        name: name.trim(),
-        slug: slug.trim(),
+      metadata: {
+        name:   name.trim(),
+        slug:   slug.trim(),
         action: existingRow ? 'updated' : 'created',
       },
     })
@@ -181,8 +175,8 @@ export async function POST(request: NextRequest) {
       success: true,
       message: `Institute "${name.trim()}" has been set up successfully.`,
       seeded: {
-        settings: true,
-        default_batch: !hasBatches,
+        settings:             true,
+        default_batch:        !hasBatches,
         welcome_announcement: !annCount || annCount === 0,
       },
     })

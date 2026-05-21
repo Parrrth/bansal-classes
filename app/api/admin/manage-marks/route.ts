@@ -1,5 +1,5 @@
 // app/api/admin/manage-marks/route.ts
-// Schema: marks(id, student_id, exam_id, subject_id, marks_obtained)
+// Schema: marks(id, student_id, exam_id, subject_id, marks_obtained, tenant_id)
 // Upsert conflict key: (exam_id, subject_id, student_id)
 // Absent students: their mark row is DELETED (marks_obtained is NOT NULL in DB)
 
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
 
   const { data: adminRow } = await supabase
     .from('admins')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
   if (!adminRow)
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   const service = createServiceClient()
 
-  // Split into present (upsert) and absent (delete their row so NOT NULL is never violated)
+  // Split into present (upsert) and absent (delete — marks_obtained is NOT NULL)
   const presentRecords = marks
     .filter((m: any) => !m.isAbsent && m.marksObtained !== null && m.marksObtained !== undefined && m.marksObtained !== '')
     .map((m: any) => ({
@@ -33,13 +33,13 @@ export async function POST(req: NextRequest) {
       subject_id:     subjectId,
       student_id:     m.studentId,
       marks_obtained: Number(m.marksObtained),
+      tenant_id:      adminRow.tenant_id,
     }))
 
   const absentStudentIds: string[] = marks
     .filter((m: any) => m.isAbsent)
     .map((m: any) => m.studentId)
 
-  // Upsert present students
   if (presentRecords.length > 0) {
     const { error } = await service
       .from('marks')
@@ -47,7 +47,6 @@ export async function POST(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  // Delete absent students' mark rows (instead of inserting null)
   if (absentStudentIds.length > 0) {
     const { error } = await service
       .from('marks')
