@@ -152,9 +152,21 @@ function PortalForm() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                Password
+              </label>
+              {/* Forgot password — only shown on student tab */}
+              {tab === 'student' && (
+                <a
+                  href="/reset-password/request"
+                  className="text-xs text-teal-600 hover:text-teal-800 hover:underline font-medium transition"
+                  tabIndex={0}
+                >
+                  Forgot password?
+                </a>
+              )}
+            </div>
             <div className="relative">
               <input
                 id="password"
@@ -204,15 +216,6 @@ function PortalForm() {
               `Sign in as ${tab === 'student' ? 'Student' : 'Admin'}`
             )}
           </button>
-
-          {tab === 'student' && (
-            <p className="text-center text-xs text-gray-500 pt-1">
-              Forgot your password?{' '}
-              <a href="/reset-password" className="text-teal-700 hover:underline font-medium">
-                Reset it
-              </a>
-            </p>
-          )}
         </form>
       </div>
 
