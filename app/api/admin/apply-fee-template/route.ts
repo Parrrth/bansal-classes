@@ -18,7 +18,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     const body = await req.json()
-    const { studentIds, templateId, installments } = body
+    // Support both camelCase (legacy) and snake_case (current page payload)
+    const studentIds   = body.studentIds   ?? body.student_ids
+    const templateId   = body.templateId   ?? body.template_id
+    const installments = body.installments
 
     if (!Array.isArray(studentIds) || studentIds.length === 0)
       return NextResponse.json({ error: 'studentIds array is required' }, { status: 400 })
