@@ -1,7 +1,7 @@
 // app/dashboard/admin/layout.tsx
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { createClient } from '@/lib/supabase/client'
 import Sidebar, { NavItem } from '@/components/layout/Sidebar'
@@ -11,17 +11,32 @@ const supabase = createClient()
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { config, user } = useGlobalConfig()
 
-  const [adminName,    setAdminName]    = useState(user?.name ?? '')
-  const [sidebarOpen,  setSidebarOpen]  = useState(false)
-  const [signingOut,   setSigningOut]   = useState(false)
-  const [sessionReady, setSessionReady] = useState(false)
+  const [adminName,      setAdminName]      = useState(user?.name ?? '')
+  const [sidebarOpen,    setSidebarOpen]    = useState(false)
+  const [signingOut,     setSigningOut]     = useState(false)
+  const [sessionReady,   setSessionReady]   = useState(false)
+  const [openGrievances, setOpenGrievances] = useState(0)
 
   const instituteName = config?.name     ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
 
+  // Poll open grievance count every 2 min for sidebar badge
+  useEffect(() => {
+    async function fetchOpenCount() {
+      const { count } = await supabase
+        .from('grievances')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'open')
+      setOpenGrievances(count ?? 0)
+    }
+    fetchOpenCount()
+    const interval = setInterval(fetchOpenCount, 120_000)
+    return () => clearInterval(interval)
+  }, [])
+
   // Build nav dynamically from feature flags.
   // app/admin/* pages (cms, team, superadmin) each self-guard via useAdminPermissions.
-  const ADMIN_NAV: NavItem[] = [
+  const ADMIN_NAV: NavItem[] = useMemo(() => [
     { href: '/dashboard/admin',                   label: 'Dashboard',       icon: 'dashboard'   },
     { href: '/dashboard/admin/students',          label: 'Students',        icon: 'students'    },
     { href: '/dashboard/admin/batches',           label: 'Batches',         icon: 'batches'     },
@@ -30,15 +45,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     ...(config?.feature_fees !== false          ? [{ href: '/dashboard/admin/fees',          label: 'Fees',            icon: 'fees'         }] : []),
     ...(config?.feature_timetable !== false     ? [{ href: '/dashboard/admin/timetable',     label: 'Timetable',       icon: 'timetable'    }] : []),
     ...(config?.feature_announcements !== false ? [{ href: '/dashboard/admin/announcements', label: 'Announcements',   icon: 'announcements', badge: 'urgent' }] : []),
+    { href: '/dashboard/admin/grievances',        label: 'Grievances',      icon: 'grievances',  count: openGrievances },
     ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',     label: 'Resources',       icon: 'resources'    }] : []),
-    { href: '/dashboard/admin/grievances',        label: 'Grievances',       icon: 'grievances'  },
     { href: '/dashboard/admin/student-accounts', label: 'Accounts',         icon: 'accounts'    },
     { href: '/dashboard/admin/subjects',          label: 'Subjects',         icon: 'subjects'    },
     { href: '/admin/cms',                         label: 'Page Editor',      icon: 'cms'         },
     { href: '/admin/team',                        label: 'Admin Team',       icon: 'team'        },
     { href: '/admin/superadmin',                  label: 'Superadmin',       icon: 'superadmin'  },
     { href: '/dashboard/admin/settings',          label: 'Settings',         icon: 'settings'    },
-  ]
+  ], [config, openGrievances])
 
   useEffect(() => {
     async function boot() {
@@ -96,33 +111,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition"
             aria-label="Open menu"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
             </svg>
           </button>
           <div className="hidden lg:block" />
           <div className="flex items-center gap-3">
-            {config?.admission_open && (
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                Admissions Open
-              </span>
+            {sessionReady && (
+              <div className="h-8 w-8 rounded-full bg-teal-100 flex items-center justify-center
+                              text-teal-700 text-xs font-semibold">
+                {adminName?.charAt(0)?.toUpperCase() ?? '?'}
+              </div>
             )}
-            <span className="text-sm text-gray-500">
-              Welcome, <span className="font-medium text-gray-900">{adminName || 'Admin'}</span>
-            </span>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-4 lg:px-6 py-6">
-          {sessionReady ? children : (
-            <div className="flex items-center justify-center h-full">
-              <div className="flex flex-col items-center gap-3 text-gray-400">
-                <div className="h-8 w-8 rounded-full border-4 border-teal-200 border-t-teal-600 animate-spin" />
-                <p className="text-sm">Loading…</p>
-              </div>
-            </div>
-          )}
+        {/* Page content */}
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          {children}
         </main>
       </div>
     </div>
