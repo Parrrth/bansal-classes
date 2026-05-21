@@ -1,28 +1,37 @@
 // lib/requireAdmin.ts
 // Role-aware admin guard for API routes and Server Components.
 // Returns the full admin row so routes can check role + permissions.
+//
+// FIX (Batch 2): The admins self-lookup now uses the SERVICE ROLE client
+// so that RLS policies on the admins table never block the lookup.
+// Previously the anon-key client was used here, which caused superadmin
+// users (and any admin whose RLS row-filter returned no rows) to get
+// "Forbidden: not an admin" — manifesting as "this page could not load"
+// on /admin/superadmin. The service role is safe here because:
+//   (a) we have already authenticated the user via supabase.auth.getUser()
+//   (b) we are only fetching the caller's own row (filtered by auth_user_id)
+//   (c) this code runs server-side only — never exposed to the browser.
 
 import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
-import { NextRequest } from 'next/server'
-import type { AdminRole } from './rbac'
+import { createClient }       from '@supabase/supabase-js'
+import { cookies }            from 'next/headers'
+import { NextRequest }        from 'next/server'
+import type { AdminRole }     from './rbac'
 
 export type AdminRecord = {
-  id: string
+  id:           string
   auth_user_id: string
-  name: string | null
-  email: string | null
-  role: AdminRole
-  // FIX: tenant_id was missing — tenantHelper.ts accesses admin.tenant_id
-  // and the admins table has this column. Adding it here removes the TS error.
-  tenant_id: string | null
-  is_active: boolean
-  permissions: Record<string, boolean>
+  name:         string | null
+  email:        string | null
+  role:         AdminRole
+  tenant_id:    string | null
+  is_active:    boolean
+  permissions:  Record<string, boolean>
 }
 
 export type RequireAdminResult =
   | { admin: AdminRecord; supabase: ReturnType<typeof createServerClient>; error: null }
-  | { admin: null; supabase: ReturnType<typeof createServerClient>; error: string }
+  | { admin: null;        supabase: ReturnType<typeof createServerClient>; error: string }
 
 /**
  * Use in any API route or Server Component that requires admin authentication.
@@ -31,6 +40,8 @@ export type RequireAdminResult =
 export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResult> {
   const cookieStore = await cookies()
 
+  // Anon-key client — only used for auth.getUser() so the session cookie
+  // is validated server-side (never trust getSession() alone).
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -54,8 +65,20 @@ export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResu
     return { admin: null, supabase, error: 'Unauthorized' }
   }
 
-  // FIX: select tenant_id in addition to other fields so AdminRecord is complete
-  const { data: adminRow } = await supabase
+  // ── Service role client for the DB lookup ────────────────────────────────
+  // Using service role here bypasses RLS on the admins table.
+  // This is intentional and safe: we are only fetching the row that belongs
+  // to the already-authenticated user (auth_user_id = user.id).
+  // Without this, RLS tenant_id filters can silently return null for
+  // cross-tenant admins (superadmin) or during onboarding before a
+  // tenant_id is assigned, causing a false "not an admin" 403.
+  const svc = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  )
+
+  const { data: adminRow } = await svc
     .from('admins')
     .select('id, auth_user_id, name, email, role, tenant_id, is_active, permissions')
     .eq('auth_user_id', user.id)
