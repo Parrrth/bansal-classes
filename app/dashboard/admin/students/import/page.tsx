@@ -3,7 +3,6 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import type { ParseConfig } from 'papaparse'
 
 // ---- types ------------------------------------------------------------------
 type RawRow = Record<string, string>
@@ -52,7 +51,9 @@ function downloadTemplate() {
   const csv  = [TEMPLATE_HEADERS.join(','), TEMPLATE_SAMPLE.join(',')].join('\n')
   const blob = new Blob([csv], { type: 'text/csv' })
   const url  = URL.createObjectURL(blob)
-  const a    = Object.assign(document.createElement('a'), { href: url, download: 'students_import_template.csv' })
+  const a    = Object.assign(document.createElement('a'), {
+    href: url, download: 'students_import_template.csv',
+  })
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -83,10 +84,10 @@ function parseRows(raw: RawRow[]): ParsedRow[] {
     const errors:   string[] = []
     const warnings: string[] = []
 
-    if (!student_code)                      errors.push('student_code is required')
-    if (!name)                              errors.push('name is required')
-    if (!login_email)                       errors.push('login_email is required')
-    else if (!EMAIL_RE.test(login_email))   errors.push('login_email is not a valid email')
+    if (!student_code)                    errors.push('student_code is required')
+    if (!name)                            errors.push('name is required')
+    if (!login_email)                     errors.push('login_email is required')
+    else if (!EMAIL_RE.test(login_email)) errors.push('login_email is not a valid email')
     if (student_code && codesSeen.has(student_code))
       errors.push(`Duplicate student_code "${student_code}" in this file`)
     if (student_code) codesSeen.add(student_code)
@@ -121,18 +122,22 @@ export default function ImportStudentsPage() {
     setFileError(null)
     if (!file.name.endsWith('.csv')) { setFileError('Please upload a .csv file'); return }
 
-    // Dynamic import so PapaParse is only bundled on client
-    const Papa = (await import('papaparse')).default
-    Papa.parse<RawRow>(file, {
+    // Dynamic import — loads PapaParse only when user picks a file
+    const { default: Papa } = await import('papaparse')
+
+    Papa.parse(file, {
       header:          true,
       skipEmptyLines:  true,
       transformHeader: normaliseKey,
-      complete: (res) => {
-        if (!res.data.length) { setFileError('CSV has no data rows'); return }
-        setRows(parseRows(res.data))
+      complete(res) {
+        const data = res.data as RawRow[]
+        if (!data.length) { setFileError('CSV has no data rows'); return }
+        setRows(parseRows(data))
       },
-      error: (err: { message: string }) => setFileError(err.message),
-    } as ParseConfig<RawRow>)
+      error(err) {
+        setFileError(err.message)
+      },
+    })
   }
 
   function onDrop(e: React.DragEvent) {
@@ -147,12 +152,13 @@ export default function ImportStudentsPage() {
     try {
       const validRows = rows.filter(r => r._errors.length === 0)
       const res  = await fetch('/api/admin/students/bulk-import', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rows: validRows }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Import failed')
-      setResult(json)
+      setResult(json as ImportResult)
     } catch (err: unknown) {
       setFileError(err instanceof Error ? err.message : 'Import failed')
     } finally {
@@ -167,6 +173,7 @@ export default function ImportStudentsPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -198,21 +205,26 @@ export default function ImportStudentsPage() {
           onDrop={onDrop}
           onClick={() => fileRef.current?.click()}
           className={`border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer transition ${
-            dragging ? 'border-teal-500 bg-teal-50' : 'border-gray-300 hover:border-teal-400 hover:bg-gray-50'
+            dragging
+              ? 'border-teal-500 bg-teal-50'
+              : 'border-gray-300 hover:border-teal-400 hover:bg-gray-50'
           }`}
         >
           <div className="text-5xl mb-3">📥</div>
           <p className="text-base font-medium text-gray-700">Drag &amp; drop your CSV here</p>
           <p className="text-sm text-gray-400 mt-1">or click to browse</p>
-          <input ref={fileRef} type="file" accept=".csv" className="hidden"
-            onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
+          <input
+            ref={fileRef} type="file" accept=".csv" className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }}
+          />
         </div>
       )}
 
       {/* Error banner */}
       {fileError && (
         <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-5 py-4 text-sm text-red-700">
-          <span className="text-xl">⚠️</span><span>{fileError}</span>
+          <span className="text-xl">⚠️</span>
+          <span>{fileError}</span>
           <button onClick={reset} className="ml-auto text-xs underline">Clear</button>
         </div>
       )}
@@ -225,7 +237,9 @@ export default function ImportStudentsPage() {
             <span className="text-emerald-700">↑ {result.inserted} inserted</span>
             <span className="text-blue-700">↺ {result.updated} updated</span>
             <span className="text-gray-500">— {result.skipped} skipped</span>
-            {result.errors.length > 0 && <span className="text-red-600">❌ {result.errors.length} errors</span>}
+            {result.errors.length > 0 && (
+              <span className="text-red-600">❌ {result.errors.length} errors</span>
+            )}
           </div>
           {result.errors.length > 0 && (
             <ul className="mt-3 space-y-1">
@@ -234,13 +248,16 @@ export default function ImportStudentsPage() {
               ))}
             </ul>
           )}
-          <button onClick={reset} className="mt-3 text-xs text-emerald-700 underline">Import another file</button>
+          <button onClick={reset} className="mt-3 text-xs text-emerald-700 underline">
+            Import another file
+          </button>
         </div>
       )}
 
       {/* Preview table */}
       {rows && !result && (
         <>
+          {/* Summary + action bar */}
           <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-5 py-3">
             <div className="flex gap-5 text-sm">
               <span className="text-gray-600">{rows.length} rows parsed</span>
@@ -249,21 +266,29 @@ export default function ImportStudentsPage() {
               {warningCount > 0 && <span className="text-amber-600">{warningCount} with warnings</span>}
             </div>
             <div className="flex gap-2">
-              <button onClick={reset}
-                className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition">Clear</button>
-              <button onClick={handleImport} disabled={importing || validCount === 0}
+              <button
+                onClick={reset}
+                className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+              >
+                Clear
+              </button>
+              <button
+                onClick={handleImport}
+                disabled={importing || validCount === 0}
                 className="px-4 py-1.5 text-sm font-semibold text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ background: '#01696f' }}>
+                style={{ background: '#01696f' }}
+              >
                 {importing ? 'Importing…' : `Import ${validCount} student${validCount !== 1 ? 's' : ''}`}
               </button>
             </div>
           </div>
 
+          {/* Table */}
           <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
             <table className="min-w-full text-xs">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  {['#','Code','Name','Email','Batch','Class','Phone','Status'].map(h => (
+                  {['#', 'Code', 'Name', 'Email', 'Batch', 'Class', 'Phone', 'Status'].map(h => (
                     <th key={h} className="px-3 py-2.5 text-left font-semibold text-gray-500">{h}</th>
                   ))}
                 </tr>
@@ -273,29 +298,46 @@ export default function ImportStudentsPage() {
                   const hasError   = r._errors.length   > 0
                   const hasWarning = r._warnings.length > 0
                   return (
-                    <tr key={r._rowIndex} className={hasError ? 'bg-red-50' : hasWarning ? 'bg-amber-50/40' : ''}>
+                    <tr
+                      key={r._rowIndex}
+                      className={hasError ? 'bg-red-50' : hasWarning ? 'bg-amber-50/40' : ''}
+                    >
                       <td className="px-3 py-2 text-gray-400">{r._rowIndex}</td>
-                      <td className="px-3 py-2 font-mono text-gray-800">{r.student_code || <span className="text-red-400 italic">missing</span>}</td>
-                      <td className="px-3 py-2 text-gray-800">{r.name           || <span className="text-red-400 italic">missing</span>}</td>
-                      <td className="px-3 py-2 text-gray-600">{r.login_email    || <span className="text-red-400 italic">missing</span>}</td>
-                      <td className="px-3 py-2 text-gray-600">{r.batch_name     || <span className="text-amber-400 italic">none</span>}</td>
-                      <td className="px-3 py-2 text-gray-600">{r.class_level    || '—'}</td>
-                      <td className="px-3 py-2 text-gray-600">{r.phone          || '—'}</td>
+                      <td className="px-3 py-2 font-mono text-gray-800">
+                        {r.student_code || <span className="text-red-400 italic">missing</span>}
+                      </td>
+                      <td className="px-3 py-2 text-gray-800">
+                        {r.name || <span className="text-red-400 italic">missing</span>}
+                      </td>
+                      <td className="px-3 py-2 text-gray-600">
+                        {r.login_email || <span className="text-red-400 italic">missing</span>}
+                      </td>
+                      <td className="px-3 py-2 text-gray-600">
+                        {r.batch_name || <span className="text-amber-400 italic">none</span>}
+                      </td>
+                      <td className="px-3 py-2 text-gray-600">{r.class_level || '—'}</td>
+                      <td className="px-3 py-2 text-gray-600">{r.phone || '—'}</td>
                       <td className="px-3 py-2">
                         {hasError ? (
                           <span className="flex flex-col gap-0.5">
                             {r._errors.map((e, i) => (
-                              <span key={i} className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-medium">❌ {e}</span>
+                              <span key={i} className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-medium">
+                                ❌ {e}
+                              </span>
                             ))}
                           </span>
                         ) : hasWarning ? (
                           <span className="flex flex-col gap-0.5">
                             {r._warnings.map((w, i) => (
-                              <span key={i} className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-medium">⚠️ {w}</span>
+                              <span key={i} className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-medium">
+                                ⚠️ {w}
+                              </span>
                             ))}
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-medium">✓ OK</span>
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-medium">
+                            ✓ OK
+                          </span>
                         )}
                       </td>
                     </tr>
