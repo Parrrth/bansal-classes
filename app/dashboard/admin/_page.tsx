@@ -1,7 +1,6 @@
 'use client'
 // app/dashboard/admin/_page.tsx
-// Full admin dashboard UI — moved here so page.tsx can be a server component
-// that exports metadata while this file stays 'use client'.
+// Full admin dashboard UI
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -26,6 +25,7 @@ type Stats = {
 
 const QUICK_ACTIONS = [
   { href: '/dashboard/admin/students/create',  label: 'Add Student',     icon: '➕', color: 'bg-blue-50 text-blue-700 border-blue-100' },
+  { href: '/dashboard/admin/students/import',  label: 'Import CSV',      icon: '📥', color: 'bg-sky-50 text-sky-700 border-sky-100' },
   { href: '/dashboard/admin/batches',          label: 'Manage Batches',  icon: '📚', color: 'bg-purple-50 text-purple-700 border-purple-100' },
   { href: '/dashboard/admin/attendance',       label: 'Take Attendance', icon: '✅', color: 'bg-green-50 text-green-700 border-green-100' },
   { href: '/dashboard/admin/fees',             label: 'Manage Fees',     icon: '💰', color: 'bg-amber-50 text-amber-700 border-amber-100' },
@@ -37,6 +37,8 @@ const QUICK_ACTIONS = [
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError]   = useState<string | null>(null)
+
   const today = new Date().toLocaleDateString('en-IN', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
@@ -44,93 +46,105 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     async function loadStats() {
-      const sixMonthsAgo = new Date()
-      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5)
-      sixMonthsAgo.setDate(1)
-      const sixMonthsAgoISO = sixMonthsAgo.toISOString().split('T')[0]
+      try {
+        const sixMonthsAgo = new Date()
+        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5)
+        sixMonthsAgo.setDate(1)
+        const sixMonthsAgoISO = sixMonthsAgo.toISOString().split('T')[0]
 
-      const [
-        { count: totalStudents },
-        { count: totalBatches },
-        { count: feesPendingCount },
-        { count: overdueCount },
-        { data: recentStudents },
-        { data: upcomingExams },
-        { data: overdueFeesRaw },
-        { data: paidFeesRaw },
-      ] = await Promise.all([
-        supabase.from('students').select('*', { count: 'exact', head: true }).eq('account_status', 'ACTIVE'),
-        supabase.from('batches').select('*', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('fee_installments').select('*', { count: 'exact', head: true })
-          .not('status', 'in', '("paid","waived")'),
-        supabase.from('fee_installments').select('*', { count: 'exact', head: true })
-          .lt('due_date', todayISO).eq('status', 'pending'),
-        supabase.from('students').select('id, name, login_email, updated_at')
-          .eq('account_status', 'ACTIVE')
-          .order('updated_at', { ascending: false }).limit(5),
-        supabase.from('exams').select('id, name, date, batches(name)')
-          .gte('date', todayISO)
-          .order('date', { ascending: true }).limit(5),
-        supabase.from('fee_installments')
-          .select('amount, due_date, students(name)')
-          .lt('due_date', todayISO)
-          .eq('status', 'pending')
-          .order('due_date', { ascending: true }).limit(10),
-        supabase.from('fee_installments')
-          .select('amount, status, paid_at')
-          .in('status', ['paid', 'waived'])
-          .gte('paid_at', sixMonthsAgoISO),
-      ])
+        // Run all queries — use individual error checks, not destructuring that can throw
+        const results = await Promise.all([
+          supabase.from('students').select('*', { count: 'exact', head: true }).eq('account_status', 'ACTIVE'),
+          supabase.from('batches').select('*', { count: 'exact', head: true }).eq('is_active', true),
+          // FIX: PostgREST .not('in') syntax must NOT have extra quotes around values
+          supabase.from('fee_installments').select('*', { count: 'exact', head: true })
+            .not('status', 'in', '(paid,waived)'),
+          supabase.from('fee_installments').select('*', { count: 'exact', head: true })
+            .lt('due_date', todayISO).eq('status', 'pending'),
+          supabase.from('students').select('id, name, login_email, updated_at')
+            .eq('account_status', 'ACTIVE')
+            .order('updated_at', { ascending: false }).limit(5),
+          supabase.from('exams').select('id, name, date, batches(name)')
+            .gte('date', todayISO)
+            .order('date', { ascending: true }).limit(5),
+          supabase.from('fee_installments')
+            .select('amount, due_date, students(name)')
+            .lt('due_date', todayISO)
+            .eq('status', 'pending')
+            .order('due_date', { ascending: true }).limit(10),
+          supabase.from('fee_installments')
+            .select('amount, status, paid_at')
+            .in('status', ['paid', 'waived'])
+            .gte('paid_at', sixMonthsAgoISO),
+        ])
 
-      const monthMap: Record<string, MonthlyCollection> = {}
-      ;(paidFeesRaw ?? []).forEach((f: any) => {
-        if (!f.paid_at) return
-        const d = new Date(f.paid_at)
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-        const label = d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
-        if (!monthMap[key]) monthMap[key] = { month: label, collected: 0, waived: 0 }
-        if (f.status === 'paid')   monthMap[key].collected += Number(f.amount)
-        if (f.status === 'waived') monthMap[key].waived    += Number(f.amount)
-      })
-      const monthlyData = Object.entries(monthMap)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([, v]) => v)
+        const [r0, r1, r2, r3, r4, r5, r6, r7] = results
 
-      const overdueGrouped: Record<string, number> = {}
-      ;(overdueFeesRaw ?? []).forEach((f: any) => {
-        const sid = typeof f.students === 'object' && !Array.isArray(f.students)
-          ? (f as any).student_id ?? 'x'
-          : 'x'
-        overdueGrouped[sid] = (overdueGrouped[sid] ?? 0) + 1
-      })
-      const defaulterCount = Object.values(overdueGrouped).filter(c => c >= 2).length
+        const totalStudents    = r0.count ?? 0
+        const totalBatches     = r1.count ?? 0
+        const feesPendingCount = r2.count ?? 0
+        const overdueCount     = r3.count ?? 0
+        const recentStudents   = (r4.data ?? []) as { id: string; name: string; login_email: string; updated_at: string }[]
+        const overdueFeesRaw   = r6.data ?? []
+        const paidFeesRaw      = r7.data ?? []
 
-      const thisMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
-      const totalCollectedMonth = monthMap[thisMonthKey]?.collected ?? 0
+        const upcomingExams = (r5.data ?? []).map((e: any) => ({
+          id:         e.id,
+          name:       e.name,
+          date:       e.date,
+          batch_name: Array.isArray(e.batches)
+            ? (e.batches[0]?.name ?? '—')
+            : (e.batches?.name   ?? '—'),
+        }))
 
-      setStats({
-        totalStudents:      totalStudents ?? 0,
-        totalBatches:       totalBatches ?? 0,
-        feesPendingCount:   feesPendingCount ?? 0,
-        overdueCount:       overdueCount ?? 0,
-        defaulterCount,
-        totalCollectedMonth,
-        recentStudents:     (recentStudents ?? []) as any,
-        upcomingExams: (upcomingExams ?? []).map((e: any) => ({
-          id: e.id, name: e.name, date: e.date,
-          batch_name: Array.isArray(e.batches) ? (e.batches[0]?.name ?? '—') : (e.batches?.name ?? '—'),
-        })),
-        overdueFees: (overdueFeesRaw ?? []).map((f: any) => ({
-          student_name: Array.isArray(f.students) ? (f.students[0]?.name ?? '—') : (f.students?.name ?? '—'),
-          amount: f.amount,
+        const overdueFees = overdueFeesRaw.map((f: any) => ({
+          student_name: Array.isArray(f.students)
+            ? (f.students[0]?.name ?? '—')
+            : (f.students?.name   ?? '—'),
+          amount:   f.amount,
           due_date: f.due_date,
-        })),
-        monthlyData,
-      })
-      setLoading(false)
+        }))
+
+        // Count defaulters: students with 2+ overdue installments
+        const overdueGrouped: Record<string, number> = {}
+        overdueFeesRaw.forEach((f: any) => {
+          const key = f.student_id ?? f.students?.id ?? 'x'
+          overdueGrouped[key] = (overdueGrouped[key] ?? 0) + 1
+        })
+        const defaulterCount = Object.values(overdueGrouped).filter(c => c >= 2).length
+
+        // Monthly fee chart data
+        const monthMap: Record<string, MonthlyCollection> = {}
+        paidFeesRaw.forEach((f: any) => {
+          if (!f.paid_at) return
+          const d     = new Date(f.paid_at)
+          const key   = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+          const label = d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
+          if (!monthMap[key]) monthMap[key] = { month: label, collected: 0, waived: 0 }
+          if (f.status === 'paid')   monthMap[key].collected += Number(f.amount)
+          if (f.status === 'waived') monthMap[key].waived    += Number(f.amount)
+        })
+        const monthlyData = Object.entries(monthMap)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([, v]) => v)
+
+        const thisMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
+        const totalCollectedMonth = monthMap[thisMonthKey]?.collected ?? 0
+
+        setStats({
+          totalStudents, totalBatches, feesPendingCount, overdueCount,
+          defaulterCount, totalCollectedMonth,
+          recentStudents, upcomingExams, overdueFees, monthlyData,
+        })
+      } catch (err: any) {
+        console.error('[Dashboard] loadStats error:', err)
+        setError(err?.message ?? 'Failed to load dashboard data')
+      } finally {
+        setLoading(false)
+      }
     }
     loadStats()
-  }, [])
+  }, [todayISO])
 
   if (loading) {
     return (
@@ -139,6 +153,26 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => <div key={i} className="h-24 bg-gray-200 rounded-xl" />)}
         </div>
+        <div className="h-48 bg-gray-200 rounded-xl" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-20 bg-gray-200 rounded-xl" />)}
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <div className="text-4xl">⚠️</div>
+        <h2 className="text-lg font-semibold text-gray-800">Dashboard failed to load</h2>
+        <p className="text-sm text-gray-500 max-w-sm text-center">{error}</p>
+        <button
+          onClick={() => { setError(null); setLoading(true) }}
+          className="px-5 py-2 bg-teal-700 text-white rounded-lg text-sm font-medium hover:bg-teal-800 transition"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -206,10 +240,10 @@ export default function AdminDashboardPage() {
           </div>
           <div className="flex items-end gap-3 h-32">
             {stats.monthlyData.map((m, i) => {
-              const total = m.collected + m.waived
+              const total        = m.collected + m.waived
               const collectedPct = total > 0 ? (m.collected / maxMonthly) * 100 : 0
               const waivedPct    = total > 0 ? (m.waived    / maxMonthly) * 100 : 0
-              const isLast = i === stats.monthlyData.length - 1
+              const isLast       = i === stats.monthlyData.length - 1
               return (
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-1 group">
                   <div className="opacity-0 group-hover:opacity-100 transition text-[10px] text-center bg-gray-800 text-white rounded px-2 py-1 whitespace-nowrap mb-1">
@@ -245,7 +279,7 @@ export default function AdminDashboardPage() {
 
       <div>
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           {QUICK_ACTIONS.map(action => (
             <Link key={action.href} href={action.href}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-center text-sm font-medium transition hover:shadow-sm hover:-translate-y-0.5 ${action.color}`}>
@@ -263,7 +297,7 @@ export default function AdminDashboardPage() {
             <Link href="/dashboard/admin/students" className="text-xs text-blue-600 hover:underline">View all →</Link>
           </div>
           <div className="divide-y divide-gray-50">
-            {stats?.recentStudents?.length === 0 && (
+            {(stats?.recentStudents?.length ?? 0) === 0 && (
               <p className="px-5 py-8 text-sm text-gray-400 text-center">No students yet</p>
             )}
             {stats?.recentStudents?.map(s => (
@@ -291,7 +325,7 @@ export default function AdminDashboardPage() {
             <Link href="/dashboard/admin/exams" className="text-xs text-blue-600 hover:underline">View all →</Link>
           </div>
           <div className="divide-y divide-gray-50">
-            {stats?.upcomingExams?.length === 0 && (
+            {(stats?.upcomingExams?.length ?? 0) === 0 && (
               <p className="px-5 py-8 text-sm text-gray-400 text-center">No upcoming exams</p>
             )}
             {stats?.upcomingExams?.map(e => (
@@ -301,7 +335,7 @@ export default function AdminDashboardPage() {
                   <p className="text-xs text-gray-400">{e.batch_name}</p>
                 </div>
                 <span className="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded-full">
-                  {new Date(e.date).toLocaleDateString('en-96')}
+                  {new Date(e.date).toLocaleDateString('en-IN')}
                 </span>
               </div>
             ))}
