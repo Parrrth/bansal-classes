@@ -49,18 +49,28 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // 3. Fetch tenant settings (public-readable, but use service client for consistency)
+    // 3. Fetch tenant settings — use .limit(1) + order to safely handle
+    //    edge cases where duplicate rows exist (avoids 406 from .single())
     const { data, error } = await serviceClient
       .from('tenant_settings')
       .select('*')
-      .single()
+      .order('created_at', { ascending: true })
+      .limit(1)
 
     if (error) {
       console.error('[get-settings] DB error:', error)
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
-    return NextResponse.json(data)
+    if (!data || data.length === 0) {
+      console.error('[get-settings] No tenant_settings row found — table is empty')
+      return NextResponse.json(
+        { error: 'Settings not initialised. Please contact your system administrator.' },
+        { status: 404 }
+      )
+    }
+
+    return NextResponse.json(data[0])
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[get-settings] unexpected:', msg)
