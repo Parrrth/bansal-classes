@@ -7,6 +7,7 @@
 //   - Social media links in footer (instagram, youtube, facebook, whatsapp)
 //   - "Book a Demo" / contact CTA section
 //   - Sticky mobile bottom bar with primary CTA
+//   - "Request a Demo" navbar CTA for prospective institute buyers
 // Every visible string comes from tenant_settings via GlobalConfigContext.
 // No hardcoded institute name.
 //
@@ -41,6 +42,7 @@ import {
   BadgeCheck,
   Star,
   ChevronRight,
+  CalendarCheck,
 } from 'lucide-react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
@@ -93,6 +95,11 @@ export default function LandingPage() {
   const whatsappHref = whatsappNum
     ? `https://wa.me/${whatsappNum.replace(/[^0-9]/g, '')}`
     : null
+
+  // Demo CTA href — prefer mailto, fall back to tel
+  const demoHref = email
+    ? `mailto:${email}?subject=${encodeURIComponent('Demo Request — ' + name)}&body=${encodeURIComponent('Hi,\n\nI would like to request a demo of your institute management platform.\n\nName:\nInstitute Name:\nPhone:\n')}`
+    : phone ? `tel:${phone}` : null
 
   // Testimonials from DB — testimonials_json: [{name, role?, text, rating?}]
   const testimonials: Testimonial[] = Array.isArray(config?.testimonials_json)
@@ -161,9 +168,22 @@ export default function LandingPage() {
                 Admissions Open
               </span>
             )}
+
+            {/* Request a Demo — visible to prospective institute buyers */}
+            {demoHref && (
+              <a
+                href={demoHref}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg border-2 transition hover:-translate-y-0.5"
+                style={{ borderColor: color, color }}
+              >
+                <CalendarCheck size={14} strokeWidth={2.5} />
+                Request a Demo
+              </a>
+            )}
+
             <Link
               href="/portal?tab=student"
-              className="px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition"
+              className="hidden sm:inline-flex px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition"
             >
               Student Login
             </Link>
