@@ -11,9 +11,9 @@ const sb = () => createClient(
 // PATCH — update an existing concession
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params
+  const { id } = await params
   const body = await req.json()
   const { label, concession_type, amount, percentage, applies_to, notes, is_active } = body
 
@@ -43,9 +43,9 @@ export async function PATCH(
 // DELETE — remove a concession
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params
+  const { id } = await params
   const supabase = sb()
   const { error } = await supabase
     .from('fee_concessions')
