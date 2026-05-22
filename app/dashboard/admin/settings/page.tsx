@@ -31,7 +31,7 @@ interface Settings {
   admission_open_batches: string[]
   admission_deadline: string
   admission_note: string
-  admission_closed_message: string   // NEW — shown on landing when admissions are closed
+  admission_closed_message: string
   results_visibility: string
   landing_page_enabled: boolean
   landing_hero_title: string
@@ -231,7 +231,7 @@ export default function SettingsPage() {
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'identity',   label: 'Institute Identity', icon: '🏫' },
     { id: 'branding',   label: 'Branding',           icon: '🎨' },
-    { id: 'portal',     label: 'Student Portal',     icon: '📣' },
+    { id: 'portal',     label: 'Landing Page',       icon: '🏠' },
     { id: 'admissions', label: 'Admissions',         icon: '📋' },
     { id: 'contact',    label: 'Contact & Social',   icon: '🌐' },
     { id: 'academic',   label: 'Academic',           icon: '📅' },
@@ -323,7 +323,7 @@ export default function SettingsPage() {
             <Field label="Tagline" hint="Short description shown below the institute name">
               <input className={inputCls} value={settings.tagline || ''} onChange={e => update('tagline', e.target.value)} placeholder="Excellence in Education" />
             </Field>
-            <Field label="About Text" hint="Shown on landing page 'About Us' section">
+            <Field label="About Text" hint="Shown on landing page ‘About Us’ section">
               <textarea className={inputCls + ' h-28 resize-none'} value={settings.about_text || ''} onChange={e => update('about_text', e.target.value)} placeholder="Tell students about your institute…" />
             </Field>
             <Field label="Institute Logo" hint="Recommended: 200×60px PNG or SVG">
@@ -405,25 +405,24 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB: STUDENT PORTAL ── */}
+        {/* ── TAB: LANDING PAGE (was ‘portal’) ── */}
         {activeTab === 'portal' && (
           <>
-            <SectionTitle>Student Portal</SectionTitle>
-            <Field label="Student Login Screen Message" hint="Shown below the login form on the student login page">
-              <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_login_message || ''} onChange={e => update('student_login_message', e.target.value)} placeholder="Welcome back! Login to access your portal." />
-            </Field>
-            <Field label="Student Portal Notice" hint="Persistent banner shown inside the student dashboard">
-              <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_portal_notice || ''} onChange={e => update('student_portal_notice', e.target.value)} placeholder="e.g. Exams starting from 15th June — stay prepared!" />
-            </Field>
-            <Field label="Marquee / Ticker Text" hint="Scrolling announcement text shown at top of student portal">
-              <div className="flex gap-3 items-start">
-                <textarea className={inputCls + ' h-16 resize-none flex-1'} value={settings.marquee_text || ''} onChange={e => update('marquee_text', e.target.value)} placeholder="Important notice: Fee due date is 30th May" />
-                <Toggle label="Enable" checked={settings.marquee_enabled} onChange={v => update('marquee_enabled', v)} />
+            {/* Ownership banner */}
+            <div className="flex items-start gap-3 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+              <span className="text-xl mt-0.5">🏠</span>
+              <div>
+                <p className="text-sm font-semibold text-blue-900">This tab controls your public landing page (/)</p>
+                <p className="text-xs text-blue-700 mt-0.5">
+                  Hero text, features, testimonials, and admission banner are all managed here.
+                  The <strong>Website CMS</strong> is used for separate pages like About, FAQ, and Contact.
+                </p>
               </div>
-            </Field>
-            <hr className="border-gray-100" />
-            <SectionTitle>Landing Page Content</SectionTitle>
+            </div>
+
+            <SectionTitle>Landing Page</SectionTitle>
             <Toggle label="Show Public Landing Page" checked={settings.landing_page_enabled} onChange={v => update('landing_page_enabled', v)} />
+
             <Field label="Hero Title" hint="Main headline on the landing page">
               <input className={inputCls} value={settings.landing_hero_title || ''} onChange={e => update('landing_hero_title', e.target.value)} placeholder="Welcome to Your Institute" />
             </Field>
@@ -433,9 +432,12 @@ export default function SettingsPage() {
             <Field label="Hero CTA Button Text">
               <input className={inputCls} value={settings.landing_hero_cta_text || ''} onChange={e => update('landing_hero_cta_text', e.target.value)} placeholder="Student Login" />
             </Field>
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Feature Cards</SectionTitle>
             <Field
-              label="Landing Page Features (JSON)"
-              hint='Array of feature cards. Each: { "icon": "📚", "title": "Exams", "description": "Track your results" }'
+              label="Features (JSON)"
+              hint='Array of cards shown in the features section. Each: { "icon": "📚", "title": "Exams", "description": "Track your results" }'
             >
               <textarea
                 className={`${inputCls} h-36 resize-y font-mono text-xs ${
@@ -448,9 +450,12 @@ export default function SettingsPage() {
                 <p className="text-xs text-red-500 mt-1">{jsonErrors.landing_features_json}</p>
               )}
             </Field>
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Testimonials</SectionTitle>
             <Field
               label="Testimonials (JSON)"
-              hint='Array of testimonials. Each: { "name": "Ravi K.", "text": "Great coaching!", "rating": 5 }'
+              hint='Each: { "name": "Ravi K.", "text": "Great coaching!", "rating": 5 }'
             >
               <textarea
                 className={`${inputCls} h-36 resize-y font-mono text-xs ${
@@ -463,6 +468,24 @@ export default function SettingsPage() {
                 <p className="text-xs text-red-500 mt-1">{jsonErrors.testimonials_json}</p>
               )}
             </Field>
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Student Portal Notices</SectionTitle>
+            <Field label="Student Login Screen Message" hint="Shown below the login form on the student login page">
+              <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_login_message || ''} onChange={e => update('student_login_message', e.target.value)} placeholder="Welcome back! Login to access your portal." />
+            </Field>
+            <Field label="Student Portal Notice" hint="Persistent banner shown inside the student dashboard">
+              <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_portal_notice || ''} onChange={e => update('student_portal_notice', e.target.value)} placeholder="e.g. Exams starting from 15th June — stay prepared!" />
+            </Field>
+            <Field label="Marquee / Ticker Text" hint="Scrolling announcement shown at top of student portal">
+              <div className="flex gap-3 items-start">
+                <textarea className={inputCls + ' h-16 resize-none flex-1'} value={settings.marquee_text || ''} onChange={e => update('marquee_text', e.target.value)} placeholder="Important notice: Fee due date is 30th May" />
+                <Toggle label="Enable" checked={settings.marquee_enabled} onChange={v => update('marquee_enabled', v)} />
+              </div>
+            </Field>
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Results Visibility</SectionTitle>
             <Field label="Results Visibility">
               <select className={inputCls} value={settings.results_visibility || 'students-only'} onChange={e => update('results_visibility', e.target.value)}>
                 <option value="students-only">Students Only (logged in)</option>
@@ -478,7 +501,6 @@ export default function SettingsPage() {
           <>
             <SectionTitle>Admission Control</SectionTitle>
 
-            {/* Master toggle */}
             <div className={`rounded-xl border-2 p-5 flex items-center justify-between transition-colors ${
               settings.admission_open && !deadlinePassed
                 ? 'border-emerald-400 bg-emerald-50'
@@ -497,24 +519,19 @@ export default function SettingsPage() {
                 </div>
                 <p className="text-sm text-gray-500">
                   {settings.admission_open && !deadlinePassed
-                    ? 'The "Apply Now" button and enquiry form are visible on your landing page.'
+                    ? 'The “Apply Now” button and enquiry form are visible on your landing page.'
                     : 'The admission form is hidden. The closed message below will appear instead.'}
                 </p>
                 {deadlinePassed && settings.admission_open && (
                   <p className="text-xs text-amber-600 mt-1 font-medium">⏰ Deadline has passed — form is auto-hidden even though toggle is on.</p>
                 )}
               </div>
-              <Toggle
-                label=""
-                checked={settings.admission_open}
-                onChange={v => update('admission_open', v)}
-              />
+              <Toggle label="" checked={settings.admission_open} onChange={v => update('admission_open', v)} />
             </div>
 
-            {/* Admission Closed Message — always visible so admin can pre-fill */}
             <Field
               label="Admission Closed Message"
-              hint="Shown on the landing page in place of the Apply Now button when admissions are closed. Leave blank to show nothing."
+              hint="Shown on the landing page in place of the Apply Now button when admissions are closed."
             >
               <textarea
                 className={inputCls + ' h-20 resize-none'}
@@ -543,11 +560,7 @@ export default function SettingsPage() {
                       onChange={e => update('admission_deadline', e.target.value)}
                     />
                     {settings.admission_deadline && (
-                      <button
-                        type="button"
-                        onClick={() => update('admission_deadline', '')}
-                        className="text-sm text-red-500 hover:text-red-700 transition"
-                      >
+                      <button type="button" onClick={() => update('admission_deadline', '')} className="text-sm text-red-500 hover:text-red-700 transition">
                         Clear
                       </button>
                     )}
@@ -558,17 +571,15 @@ export default function SettingsPage() {
                     </p>
                   )}
                   {deadlinePassed && (
-                    <p className="text-xs text-red-500 mt-1">
-                      ⏰ This date has already passed — admissions are effectively closed.
-                    </p>
+                    <p className="text-xs text-red-500 mt-1">⏰ This date has already passed — admissions are effectively closed.</p>
                   )}
                 </Field>
 
                 <hr className="border-gray-100" />
                 <SectionTitle>Open Batches</SectionTitle>
                 <div className="text-sm text-gray-500 space-y-1">
-                  <p>Choose which batches are currently accepting admissions. Enquiry form will show <strong>only</strong> selected batches.</p>
-                  <p className="text-xs">Leave all <em>unselected</em> to show every batch (useful when all batches are open).</p>
+                  <p>Choose which batches are currently accepting admissions.</p>
+                  <p className="text-xs">Leave all <em>unselected</em> to show every batch.</p>
                 </div>
 
                 {allBatches.length === 0 ? (
@@ -584,42 +595,18 @@ export default function SettingsPage() {
                           : `${openBatchIds.length} of ${allBatches.length} selected`}
                       </span>
                       <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => update('admission_open_batches', [])}
-                          className="text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition"
-                        >
-                          Show All
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => update('admission_open_batches', allBatches.map(b => b.id))}
-                          className="text-xs px-2.5 py-1 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50 transition"
-                        >
-                          Select All
-                        </button>
+                        <button type="button" onClick={() => update('admission_open_batches', [])} className="text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition">Show All</button>
+                        <button type="button" onClick={() => update('admission_open_batches', allBatches.map(b => b.id))} className="text-xs px-2.5 py-1 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50 transition">Select All</button>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {allBatches.map(batch => {
                         const isChecked = openBatchIds.includes(batch.id)
                         return (
-                          <label
-                            key={batch.id}
-                            className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 cursor-pointer transition-colors ${
-                              isChecked
-                                ? 'border-blue-500 bg-blue-50'
-                                : openBatchIds.length === 0
-                                  ? 'border-emerald-300 bg-emerald-50'
-                                  : 'border-gray-200 bg-white hover:border-gray-300'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => toggleOpenBatch(batch.id)}
-                              className="h-4 w-4 rounded text-blue-600"
-                            />
+                          <label key={batch.id} className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 cursor-pointer transition-colors ${
+                            isChecked ? 'border-blue-500 bg-blue-50' : openBatchIds.length === 0 ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 bg-white hover:border-gray-300'
+                          }`}>
+                            <input type="checkbox" checked={isChecked} onChange={() => toggleOpenBatch(batch.id)} className="h-4 w-4 rounded text-blue-600" />
                             <span className="text-sm font-medium text-gray-800">{batch.name}</span>
                             {openBatchIds.length === 0 && (
                               <span className="ml-auto text-[10px] px-1.5 py-0.5 bg-emerald-200 text-emerald-700 rounded-full font-semibold">open</span>
@@ -633,16 +620,8 @@ export default function SettingsPage() {
 
                 <hr className="border-gray-100" />
                 <SectionTitle>Form Note</SectionTitle>
-                <Field
-                  label="Custom Note (shown inside the form)"
-                  hint="E.g. seat availability, last date reminder, contact info. Shown as a highlighted banner inside the enquiry form."
-                >
-                  <textarea
-                    className={inputCls + ' h-20 resize-none'}
-                    value={settings.admission_note || ''}
-                    onChange={e => update('admission_note', e.target.value)}
-                    placeholder="e.g. Only 5 seats left in 11th NEET batch! Last date to apply: 30th May."
-                  />
+                <Field label="Custom Note (shown inside the form)" hint="E.g. seat availability, last date reminder. Shown as a highlighted banner inside the enquiry form.">
+                  <textarea className={inputCls + ' h-20 resize-none'} value={settings.admission_note || ''} onChange={e => update('admission_note', e.target.value)} placeholder="e.g. Only 5 seats left in 11th NEET batch! Last date to apply: 30th May." />
                 </Field>
               </>
             )}
@@ -687,18 +666,10 @@ export default function SettingsPage() {
             <hr className="border-gray-100" />
             <SectionTitle>Social Links</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="Instagram">
-                <input className={inputCls} value={settings.instagram_url || ''} onChange={e => update('instagram_url', e.target.value)} placeholder="https://instagram.com/…" />
-              </Field>
-              <Field label="YouTube">
-                <input className={inputCls} value={settings.youtube_url || ''} onChange={e => update('youtube_url', e.target.value)} placeholder="https://youtube.com/…" />
-              </Field>
-              <Field label="Facebook">
-                <input className={inputCls} value={settings.facebook_url || ''} onChange={e => update('facebook_url', e.target.value)} placeholder="https://facebook.com/…" />
-              </Field>
-              <Field label="WhatsApp Number" hint="With country code — used for WhatsApp chat widget">
-                <input className={inputCls} value={settings.whatsapp_number || ''} onChange={e => update('whatsapp_number', e.target.value)} placeholder="+919876543210" />
-              </Field>
+              <Field label="Instagram"><input className={inputCls} value={settings.instagram_url || ''} onChange={e => update('instagram_url', e.target.value)} placeholder="https://instagram.com/…" /></Field>
+              <Field label="YouTube"><input className={inputCls} value={settings.youtube_url || ''} onChange={e => update('youtube_url', e.target.value)} placeholder="https://youtube.com/…" /></Field>
+              <Field label="Facebook"><input className={inputCls} value={settings.facebook_url || ''} onChange={e => update('facebook_url', e.target.value)} placeholder="https://facebook.com/…" /></Field>
+              <Field label="WhatsApp Number" hint="With country code — used for WhatsApp chat widget"><input className={inputCls} value={settings.whatsapp_number || ''} onChange={e => update('whatsapp_number', e.target.value)} placeholder="+919876543210" /></Field>
             </div>
           </>
         )}
@@ -708,9 +679,7 @@ export default function SettingsPage() {
           <>
             <SectionTitle>Academic Configuration</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Academic Year">
-                <input className={inputCls} value={settings.academic_year || ''} onChange={e => update('academic_year', e.target.value)} placeholder="2025-26" />
-              </Field>
+              <Field label="Academic Year"><input className={inputCls} value={settings.academic_year || ''} onChange={e => update('academic_year', e.target.value)} placeholder="2025-26" /></Field>
               <Field label="Timezone">
                 <select className={inputCls} value={settings.timezone || 'Asia/Kolkata'} onChange={e => update('timezone', e.target.value)}>
                   <option value="Asia/Kolkata">IST — Asia/Kolkata (UTC+5:30)</option>
@@ -750,9 +719,7 @@ export default function SettingsPage() {
                 {DAYS.map(day => (
                   <button key={day} type="button" onClick={() => toggleDay(day)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                      (settings.working_days || []).includes(day)
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      (settings.working_days || []).includes(day) ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}>
                     {day.slice(0, 3)}
                   </button>
@@ -829,7 +796,7 @@ export default function SettingsPage() {
             <Toggle label="Enable Maintenance Mode" checked={settings.maintenance_mode} onChange={v => update('maintenance_mode', v)} />
             {settings.maintenance_mode && (
               <Field label="Maintenance Message">
-                <textarea className={inputCls + ' h-20 resize-none'} value={settings.maintenance_message || ''} onChange={e => update('maintenance_message', e.target.value)} placeholder="We are currently under maintenance. We'll be back shortly!" />
+                <textarea className={inputCls + ' h-20 resize-none'} value={settings.maintenance_message || ''} onChange={e => update('maintenance_message', e.target.value)} placeholder="We are currently under maintenance. We’ll be back shortly!" />
               </Field>
             )}
             <hr className="border-gray-100" />
@@ -867,8 +834,6 @@ export default function SettingsPage() {
     </div>
   )
 }
-
-// ─── Helper components ───────────────────────────────────────────
 
 const inputCls = 'w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white'
 
