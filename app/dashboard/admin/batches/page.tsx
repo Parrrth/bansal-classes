@@ -14,8 +14,8 @@ type Batch = {
   capacity: number | null
   is_active: boolean
   created_at: string
-  // Admission fields
-  admission_open: boolean
+  // Admission fields — DB column is 'admissions_open' (with s)
+  admissions_open: boolean
   admission_start_date: string | null
   admission_end_date: string | null
   allow_waitlist: boolean
@@ -36,7 +36,7 @@ type FormState = {
   capacity: string
   is_active: boolean
   // Admission
-  admission_open: boolean
+  admissions_open: boolean
   admission_start_date: string
   admission_end_date: string
   allow_waitlist: boolean
@@ -49,7 +49,7 @@ const EMPTY_FORM: FormState = {
   description: '',
   capacity: '',
   is_active: true,
-  admission_open: false,
+  admissions_open: false,
   admission_start_date: '',
   admission_end_date: '',
   allow_waitlist: false,
@@ -92,7 +92,7 @@ export default function BatchesPage() {
     const [{ data: b, error: be }, { data: s, error: se }] = await Promise.all([
       supabase
         .from('batches')
-        .select('id, name, academic_year, description, capacity, is_active, created_at, admission_open, admission_start_date, admission_end_date, allow_waitlist, admission_notes')
+        .select('id, name, academic_year, description, capacity, is_active, created_at, admissions_open, admission_start_date, admission_end_date, allow_waitlist, admission_notes')
         .order('name'),
       supabase
         .from('students')
@@ -128,7 +128,7 @@ export default function BatchesPage() {
       description: b.description ?? '',
       capacity: b.capacity?.toString() ?? '',
       is_active: b.is_active,
-      admission_open: b.admission_open ?? false,
+      admissions_open: b.admissions_open ?? false,
       admission_start_date: b.admission_start_date ?? '',
       admission_end_date: b.admission_end_date ?? '',
       allow_waitlist: b.allow_waitlist ?? false,
@@ -170,7 +170,7 @@ export default function BatchesPage() {
       description: currentForm.description.trim() || null,
       capacity: currentForm.capacity ? parseInt(currentForm.capacity) : null,
       is_active: currentForm.is_active,
-      admission_open: currentForm.admission_open,
+      admissions_open: currentForm.admissions_open,
       admission_start_date: currentForm.admission_start_date || null,
       admission_end_date: currentForm.admission_end_date || null,
       allow_waitlist: currentForm.allow_waitlist,
@@ -380,13 +380,13 @@ export default function BatchesPage() {
 
             {/* Admission open toggle */}
             <div className={`rounded-xl border-2 p-4 flex items-center justify-between transition-colors ${
-              form.admission_open ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50'
+              form.admissions_open ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50'
             }`}>
               <div>
                 <p className={`text-sm font-semibold ${
-                  form.admission_open ? 'text-emerald-800' : 'text-gray-700'
+                  form.admissions_open ? 'text-emerald-800' : 'text-gray-700'
                 }`}>
-                  {form.admission_open ? '🟢 Admissions Open for this Batch' : '🔴 Admissions Closed for this Batch'}
+                  {form.admissions_open ? '🟢 Admissions Open for this Batch' : '🔴 Admissions Closed for this Batch'}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
                   Students can see this batch on the enquiry form when open.
@@ -394,19 +394,19 @@ export default function BatchesPage() {
               </div>
               <label className="flex items-center cursor-pointer">
                 <div
-                  onClick={() => !saving && setF('admission_open', !form.admission_open)}
+                  onClick={() => !saving && setF('admissions_open', !form.admissions_open)}
                   className={`relative w-11 h-6 rounded-full transition-colors ${
-                    form.admission_open ? 'bg-emerald-500' : 'bg-gray-300'
+                    form.admissions_open ? 'bg-emerald-500' : 'bg-gray-300'
                   }`}
                 >
                   <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                    form.admission_open ? 'translate-x-5' : 'translate-x-0'
+                    form.admissions_open ? 'translate-x-5' : 'translate-x-0'
                   }`} />
                 </div>
               </label>
             </div>
 
-            {form.admission_open && (
+            {form.admissions_open && (
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Admission Start Date</label>
@@ -557,7 +557,7 @@ export default function BatchesPage() {
                           }`}>
                             {b.is_active ? 'Active' : 'Inactive'}
                           </span>
-                          {b.admission_open && (
+                          {b.admissions_open && (
                             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-100 text-emerald-700 flex-shrink-0">
                               Admissions Open
                             </span>
