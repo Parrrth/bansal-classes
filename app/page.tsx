@@ -10,6 +10,11 @@
 //   Stats bar, How It Works, Testimonials, Demo CTA, Social footer,
 //   Sticky mobile bar, Request-a-Demo navbar CTA
 //
+// Option B: Built-in admission enquiry form (no Google Form)
+//   - "Apply Now" button opens AdmissionEnquiryForm modal
+//   - Submissions stored in Supabase `enquiries` table
+//   - Admin reviews submissions at /dashboard/admin/enquiries
+//
 // Every visible string comes from tenant_settings via GlobalConfigContext.
 'use client'
 
@@ -24,6 +29,7 @@ import {
 } from 'lucide-react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
+import AdmissionEnquiryForm from '@/components/AdmissionEnquiryForm'
 
 function str(v: string | null | undefined): string | null {
   if (!v || v.trim() === '') return null
@@ -218,6 +224,7 @@ function DashboardMock({
 export default function LandingPage() {
   const { config, featureFlags } = useGlobalConfig()
   const [mounted, setMounted] = useState(false)
+  const [showEnquiryForm, setShowEnquiryForm] = useState(false)
   useEffect(() => setMounted(true), [])
 
   const name        = str(config?.name)              ?? 'Institute'
@@ -236,8 +243,8 @@ export default function LandingPage() {
   const heroSubtitle = str(config?.landing_hero_subtitle) ?? 'From attendance and exams to fees and resources — fully digital, fully in your control.'
   const heroCta      = str(config?.landing_hero_cta_text) ?? 'Student Portal'
 
-  const admissionOpen    = config?.admission_open     ?? false
-  const admissionFormUrl = str(config?.admission_form_url)
+  const admissionOpen    = config?.admission_open ?? false
+  // admission_form_url is no longer used (Option B: built-in form)
 
   const instagramUrl = str(config?.instagram_url)
   const youtubeUrl   = str(config?.youtube_url)
@@ -285,6 +292,11 @@ export default function LandingPage() {
       style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.4s ease' }}
     >
 
+      {/* Built-in enquiry form modal */}
+      {showEnquiryForm && (
+        <AdmissionEnquiryForm onClose={() => setShowEnquiryForm(false)} />
+      )}
+
       {/* ─── NAVBAR ─────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -307,13 +319,22 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2">
             {admissionOpen && (
-              <span
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                style={{ background: `${secondary}20`, color: secondary }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full inline-block" style={{ background: secondary }} />
-                Admissions Open
-              </span>
+              <>
+                <span
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+                  style={{ background: `${secondary}20`, color: secondary }}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full inline-block" style={{ background: secondary }} />
+                  Admissions Open
+                </span>
+                <button
+                  onClick={() => setShowEnquiryForm(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white transition hover:opacity-90 hover:-translate-y-0.5"
+                  style={{ background: secondary }}
+                >
+                  Apply Now
+                </button>
+              </>
             )}
             {demoHref && (
               <a
@@ -380,15 +401,15 @@ export default function LandingPage() {
             </p>
 
             {admissionOpen && (
-              <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
+              <div className="mt-5 inline-flex items-center gap-3 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
-                Admissions Open
-                {admissionFormUrl && (
-                  <a href={admissionFormUrl} target="_blank" rel="noopener noreferrer"
-                    className="underline font-semibold hover:text-white/70 transition">
-                    Apply Now →
-                  </a>
-                )}
+                Admissions Open —{' '}
+                <button
+                  onClick={() => setShowEnquiryForm(true)}
+                  className="underline font-semibold hover:text-white/70 transition bg-transparent border-0 p-0 cursor-pointer"
+                >
+                  Apply Now →
+                </button>
               </div>
             )}
 
@@ -545,9 +566,38 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ─── ADMISSIONS OPEN CTA BLOCK ───────────────────── */}
+      {admissionOpen && (
+        <section className="py-14 sm:py-20 bg-white">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold mb-5"
+              style={{ background: `${secondary}18`, color: secondary }}
+            >
+              <span className="h-2 w-2 rounded-full inline-block" style={{ background: secondary }} />
+              Admissions Open
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
+              Secure your seat today
+            </h2>
+            <p className="text-gray-500 text-base mb-8 max-w-md mx-auto">
+              Fill in a quick form and our team will get back to you within 24 hours.
+            </p>
+            <button
+              onClick={() => setShowEnquiryForm(true)}
+              className="inline-flex items-center gap-2.5 px-8 py-4 text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition text-base"
+              style={{ background: `linear-gradient(135deg, ${color}, ${secondary})` }}
+            >
+              📋 Apply for Admission →
+            </button>
+            <p className="mt-4 text-xs text-gray-400">Takes 30 seconds. No documents needed at this stage.</p>
+          </div>
+        </section>
+      )}
+
       {/* ─── TESTIMONIALS ─────────────────────────────────── */}
       {testimonials.length > 0 && (
-        <section className="py-16 sm:py-20 bg-white">
+        <section className="py-16 sm:py-20 bg-gray-50">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-12">
               <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">What people say</h2>
@@ -555,7 +605,7 @@ export default function LandingPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {testimonials.map((t, i) => (
-                <div key={i} className="bg-gray-50 rounded-2xl border border-gray-100 p-6 flex flex-col gap-3">
+                <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col gap-3">
                   <div className="flex gap-0.5">
                     {Array.from({ length: 5 }).map((_, s) => (
                       <Star key={s} size={14} fill={s < (t.rating ?? 5) ? color : 'transparent'} style={{ color }} strokeWidth={1.5} />
@@ -691,15 +741,26 @@ export default function LandingPage() {
 
       {/* ─── STICKY MOBILE CTA ───────────────────────────── */}
       <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-safe pb-4 pt-3 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-        <Link
-          href="/portal?tab=student"
-          className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-semibold text-sm text-white shadow-md hover:opacity-90 active:scale-[0.98] transition"
-          style={{ background: color }}
-        >
-          <GraduationCap size={17} strokeWidth={2} />
-          Student Login
-          <ChevronRight size={15} strokeWidth={2.5} />
-        </Link>
+        {admissionOpen ? (
+          <button
+            onClick={() => setShowEnquiryForm(true)}
+            className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-semibold text-sm text-white shadow-md hover:opacity-90 active:scale-[0.98] transition"
+            style={{ background: `linear-gradient(135deg, ${color}, ${secondary})` }}
+          >
+            📋 Apply for Admission
+            <ChevronRight size={15} strokeWidth={2.5} />
+          </button>
+        ) : (
+          <Link
+            href="/portal?tab=student"
+            className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-semibold text-sm text-white shadow-md hover:opacity-90 active:scale-[0.98] transition"
+            style={{ background: color }}
+          >
+            <GraduationCap size={17} strokeWidth={2} />
+            Student Login
+            <ChevronRight size={15} strokeWidth={2.5} />
+          </Link>
+        )}
       </div>
       <div className="sm:hidden h-20" />
 
