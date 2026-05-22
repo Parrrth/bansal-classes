@@ -20,9 +20,12 @@
 // FIX: Removed mounted/opacity:0 pattern — caused permanent black screen
 //      when JS bundle loaded slowly or failed (Safari, slow connections).
 //      Page now renders immediately with CSS fade-in animation.
+//
+// NAV FIX: Added PublicNav server component that dynamically shows
+//      About / FAQ / Contact links only when those CMS pages are published.
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import Link from 'next/link'
 import {
   ClipboardList, FileText, IndianRupee, CalendarDays, FolderOpen,
@@ -222,17 +225,60 @@ function DashboardMock({
   )
 }
 
+// ─── CMS Nav Links ─────────────────────────────────────────────────────────────
+// Client-side CMS nav: fetches published slugs via API so the landing page
+// (which is 'use client') can show About/FAQ/Contact links dynamically.
+
+const KNOWN_NAV_PAGES = [
+  { slug: '/about',   label: 'About'   },
+  { slug: '/faq',     label: 'FAQ'     },
+  { slug: '/contact', label: 'Contact' },
+]
+
+function CmsNavLinks({ color }: { color: string }) {
+  const [visibleLinks, setVisibleLinks] = useState<{ slug: string; label: string }[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const res = await fetch('/api/public/cms-nav-slugs', { cache: 'no-store' })
+        if (!res.ok) return
+        const { slugs } = await res.json() as { slugs: string[] }
+        const slugSet = new Set(slugs)
+        if (!cancelled) {
+          setVisibleLinks(KNOWN_NAV_PAGES.filter(p => slugSet.has(p.slug)))
+        }
+      } catch {
+        // silently fail — nav links are optional
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  if (visibleLinks.length === 0) return null
+
+  return (
+    <>
+      {visibleLinks.map(({ slug, label }) => (
+        <Link
+          key={slug}
+          href={slug}
+          className="hidden md:inline-flex px-3 py-1.5 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900 transition"
+        >
+          {label}
+        </Link>
+      ))}
+    </>
+  )
+}
+
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
   const { config, featureFlags } = useGlobalConfig()
   const [showEnquiryForm, setShowEnquiryForm] = useState(false)
-
-  // NOTE: No more `mounted` state + opacity:0 trick.
-  // That caused a permanent black/blank screen when:
-  //   - JS bundle was slow to load (Vercel cold start, slow mobile)
-  //   - Safari pre-renders with opacity:0 and JS never flips it
-  // The page now renders immediately (visible) and fades in via CSS.
 
   const name        = str(config?.name)              ?? 'Institute'
   const tagline     = str(config?.tagline)
@@ -293,8 +339,6 @@ export default function LandingPage() {
   const hasContact      = phone || email || whatsappHref
 
   return (
-    // page-fade-in: CSS animation so the page is always visible immediately,
-    // never stuck at opacity:0 waiting for JS to run.
     <div className="min-h-screen flex flex-col bg-white page-fade-in">
 
       {/* Built-in enquiry form modal */}
@@ -321,6 +365,9 @@ export default function LandingPage() {
               {tagline && <span className="text-xs text-gray-400 block">{tagline}</span>}
             </div>
           </div>
+
+          {/* ── CMS page nav links (About / FAQ / Contact) ── */}
+          <CmsNavLinks color={color} />
 
           <div className="flex items-center gap-2">
             {admissionOpen && (
@@ -767,57 +814,31 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center gap-4 text-xs">
               {email && (
                 <a href={`mailto:${email}`} className="flex items-center gap-1.5 hover:text-white transition">
-                  <Mail size={13} strokeWidth={2} />{email}
+                  <Mail size={13} strokeWidth={1.75} />
+                  {email}
                 </a>
               )}
               {phone && (
                 <a href={`tel:${phone}`} className="flex items-center gap-1.5 hover:text-white transition">
-                  <Phone size={13} strokeWidth={2} />{phone}
+                  <Phone size={13} strokeWidth={1.75} />
+                  {phone}
                 </a>
               )}
               {website && (
                 <a href={website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white transition">
-                  <Globe size={13} strokeWidth={2} />{website}
+                  <Globe size={13} strokeWidth={1.75} />
+                  {website}
                 </a>
               )}
             </div>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-            <p>{footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}</p>
-            <p className="text-gray-600">Powered by EduManager</p>
+          <div className="mt-8 pt-6 border-t border-gray-800 text-center text-xs text-gray-600">
+            {footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
           </div>
         </div>
       </footer>
 
-      {/* ─── STICKY MOBILE BAR ────────────────────────────── */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 flex border-t border-gray-200 bg-white shadow-lg">
-        <Link
-          href="/portal?tab=student"
-          className="flex-1 flex flex-col items-center justify-center gap-1 py-3 text-gray-600 hover:bg-gray-50 transition"
-        >
-          <GraduationCap size={20} strokeWidth={1.75} />
-          <span className="text-[10px] font-medium">Student</span>
-        </Link>
-        {admissionOpen && (
-          <button
-            onClick={() => setShowEnquiryForm(true)}
-            className="flex-1 flex flex-col items-center justify-center gap-1 py-3 text-white transition"
-            style={{ background: secondary }}
-          >
-            <ChevronRight size={20} strokeWidth={2} />
-            <span className="text-[10px] font-medium">Apply Now</span>
-          </button>
-        )}
-        <Link
-          href="/portal?tab=admin"
-          className="flex-1 flex flex-col items-center justify-center gap-1 py-3 text-white transition"
-          style={{ background: color }}
-        >
-          <School size={20} strokeWidth={1.75} />
-          <span className="text-[10px] font-medium">Admin</span>
-        </Link>
-      </div>
     </div>
   )
 }
