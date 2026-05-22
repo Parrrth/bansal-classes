@@ -16,6 +16,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [signingOut,     setSigningOut]     = useState(false)
   const [sessionReady,   setSessionReady]   = useState(false)
   const [openGrievances, setOpenGrievances] = useState(0)
+  const [newEnquiries,   setNewEnquiries]   = useState(0)
 
   const instituteName = config?.name     ?? 'Institute'
   const logoUrl       = config?.logo_url ?? null
@@ -34,8 +35,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => clearInterval(interval)
   }, [])
 
+  // Poll new enquiry count every 2 min for sidebar badge
+  useEffect(() => {
+    async function fetchEnquiryCount() {
+      const { count } = await supabase
+        .from('enquiries')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'new')
+      setNewEnquiries(count ?? 0)
+    }
+    fetchEnquiryCount()
+    const interval = setInterval(fetchEnquiryCount, 120_000)
+    return () => clearInterval(interval)
+  }, [])
+
   // Build nav dynamically from feature flags.
-  // app/admin/* pages (cms, team, superadmin) each self-guard via useAdminPermissions.
   const ADMIN_NAV: NavItem[] = useMemo(() => [
     { href: '/dashboard/admin',                   label: 'Dashboard',       icon: 'dashboard'   },
     { href: '/dashboard/admin/students',          label: 'Students',        icon: 'students'    },
@@ -45,6 +59,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     ...(config?.feature_fees !== false          ? [{ href: '/dashboard/admin/fees',          label: 'Fees',            icon: 'fees'         }] : []),
     ...(config?.feature_timetable !== false     ? [{ href: '/dashboard/admin/timetable',     label: 'Timetable',       icon: 'timetable'    }] : []),
     ...(config?.feature_announcements !== false ? [{ href: '/dashboard/admin/announcements', label: 'Announcements',   icon: 'announcements', badge: 'urgent' }] : []),
+    { href: '/dashboard/admin/enquiries',         label: 'Enquiries',       icon: 'enquiries',   count: newEnquiries },
     { href: '/dashboard/admin/grievances',        label: 'Grievances',      icon: 'grievances',  count: openGrievances },
     ...(config?.feature_resources !== false     ? [{ href: '/dashboard/admin/resources',     label: 'Resources',       icon: 'resources'    }] : []),
     { href: '/dashboard/admin/student-accounts', label: 'Accounts',         icon: 'accounts'    },
@@ -53,7 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin/team',                        label: 'Admin Team',       icon: 'team'        },
     { href: '/admin/superadmin',                  label: 'Superadmin',       icon: 'superadmin'  },
     { href: '/dashboard/admin/settings',          label: 'Settings',         icon: 'settings'    },
-  ], [config, openGrievances])
+  ], [config, openGrievances, newEnquiries])
 
   useEffect(() => {
     async function boot() {
