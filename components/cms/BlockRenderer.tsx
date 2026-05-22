@@ -14,6 +14,14 @@
 // each `case`, we assign `block.data` to the concrete typed const.
 // e.g.  `const d: HeroBlockData = block.data`  — all fields are now typed
 // strings/numbers/arrays, never `unknown`, so JSX renders without errors.
+//
+// NORMALIZE FIX (hidden → visible):
+//   Seeded blocks are stored in the DB as { ..., hidden: false } with no
+//   `visible` key. The editor normalises on load, but the public renderer
+//   and preview receive raw DB blocks. Without normalisation every block
+//   has `b.visible === undefined` (falsy) so the filter drops all of them
+//   and every page renders blank. normalizeBlock() coerces the legacy
+//   `hidden` field to `visible` so both conventions work transparently.
 
 import type {
   CmsBlock,
@@ -29,6 +37,15 @@ import type {
   RichTextBlockData,
 } from '@/lib/cms/blockTypes'
 
+// ── Normalize a raw block from DB so it always has `visible` ─────────────────
+// DB blocks may store `hidden: true/false` instead of `visible: true/false`.
+// The renderer exclusively uses `visible`, so we coerce here on every render.
+function normalizeBlock(raw: CmsBlock): CmsBlock {
+  if ('visible' in raw) return raw
+  const hidden = (raw as unknown as Record<string, unknown>).hidden
+  return { ...raw, visible: hidden !== true }
+}
+
 interface BlockRendererProps {
   blocks: CmsBlock[]
   primaryColor?: string
@@ -43,7 +60,9 @@ export default function BlockRenderer({
   secondaryColor = '#059669',
   showHidden = false,
 }: BlockRendererProps) {
-  const toRender = showHidden ? blocks : blocks.filter(b => b.visible)
+  // Normalise ALL blocks first so hidden→visible coercion is always applied
+  const normalizedBlocks = blocks.map(normalizeBlock)
+  const toRender = showHidden ? normalizedBlocks : normalizedBlocks.filter(b => b.visible)
 
   if (toRender.length === 0) {
     return (
