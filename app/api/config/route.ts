@@ -22,7 +22,9 @@ const SAFE_FIELDS = [
   // Student Portal
   'student_login_message', 'student_portal_notice',
   'marquee_text', 'marquee_enabled',
-  'admission_open', 'admission_form_url', 'results_visibility',
+  'admission_open', 'admission_form_url',
+  'show_admission_form', 'admission_closed_message',
+  'results_visibility',
   // Landing Page
   'landing_page_enabled', 'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
   'landing_features_json', 'testimonials_json',
@@ -52,7 +54,6 @@ export async function GET() {
     if (error) throw error
 
     if (!data) {
-      // Return safe defaults if no settings row exists yet
       return NextResponse.json({
         id: null,
         name: 'Institute',
@@ -88,6 +89,8 @@ export async function GET() {
         marquee_enabled: false,
         admission_open: false,
         admission_form_url: null,
+        show_admission_form: true,
+        admission_closed_message: null,
         results_visibility: 'students-only',
         landing_page_enabled: true,
         landing_hero_title: null,

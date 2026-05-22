@@ -16,7 +16,6 @@ const svc = createClient(
 )
 
 // ─── Fields the admin is allowed to PATCH ────────────────────────────────────
-// Excludes id, slug, created_at, updated_at — those are system-managed.
 const EDITABLE_FIELDS = new Set([
   'name', 'tagline', 'logo_url', 'favicon_url',
   'primary_color', 'secondary_color',
@@ -32,6 +31,7 @@ const EDITABLE_FIELDS = new Set([
   'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
   'landing_page_enabled', 'landing_features_json', 'testimonials_json',
   'admission_open', 'admission_form_url',
+  'show_admission_form', 'admission_closed_message',   // ← NEW
   'results_visibility',
   'maintenance_mode', 'maintenance_message',
   'allow_student_self_register',
@@ -47,7 +47,6 @@ export async function GET() {
     return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
   }
 
-  // Superadmins may have no tenant_id — protect against that.
   if (!admin.tenant_id) {
     return NextResponse.json({ error: 'No tenant associated with this account.' }, { status: 400 })
   }
@@ -89,7 +88,6 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 })
   }
 
-  // Filter to only editable keys
   const updates: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(body)) {
     if (EDITABLE_FIELDS.has(key)) {
@@ -104,7 +102,6 @@ export async function PATCH(req: NextRequest) {
     )
   }
 
-  // updated_at is handled by a DB trigger — don't set it manually.
   const { data: updated, error: updateErr } = await svc
     .from('tenant_settings')
     .update(updates)

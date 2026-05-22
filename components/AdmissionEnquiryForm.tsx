@@ -1,21 +1,38 @@
 'use client'
 // components/AdmissionEnquiryForm.tsx
-// Shown on the landing page when admission_open = true.
-// Fetches real open batches from /api/public/open-batches — live, no hardcoding.
-// Submits to /api/public/enquiry — no auth needed.
+// Fully dynamic admission enquiry form:
+//  - Fetches live batches from /api/public/open-batches (uses admission_open_batches VIEW)
+//  - Shows seats left, full badge, waitlist mode per batch
+//  - Respects global show_admission_form + admission_open gates
+//  - Sends batch_id + batch_name to /api/public/enquiry
+//  - No hardcoded class names — all driven by actual DB batches
 
 import { useState, useEffect } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-type Batch = { id: string; name: string; description?: string }
+interface BatchOption {
+  id: string
+  name: string
+  academic_year: string | null
+  capacity: number | null
+  seats_left: number | null
+  admission_notes: string | null
+  allow_waitlist: boolean
+}
+
+interface OpenBatchesResponse {
+  admissionOpen: boolean
+  showForm: boolean
+  closedMessage: string | null
+  batches: BatchOption[]
+}
 
 export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void }) {
   const { config } = useGlobalConfig()
   const color     = config?.primary_color   ?? '#01696f'
   const secondary = config?.secondary_color ?? '#059669'
 
-  const [batches, setBatches]   = useState<Batch[]>([])
-  const [note, setNote]         = useState<string | null>(null)
+  const [gateData, setGateData]   = useState<OpenBatchesResponse | null>(null)
   const [batchLoading, setBatchLoading] = useState(true)
 
   const [form, setForm] = useState({
@@ -28,31 +45,45 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
   useEffect(() => {
     fetch('/api/public/open-batches')
       .then(r => r.json())
-      .then(data => {
-        setBatches(data.batches ?? [])
-        setNote(data.note ?? null)
+      .then((data: OpenBatchesResponse) => {
+        setGateData(data)
       })
-      .catch(() => {})
+      .catch(() => setGateData({ admissionOpen: false, showForm: false, closedMessage: null, batches: [] }))
       .finally(() => setBatchLoading(false))
   }, [])
 
   const set = (k: keyof typeof form, v: string) => setForm(p => ({ ...p, [k]: v }))
+
+  const selectedBatch = gateData?.batches.find(b => b.id === form.batch_id) ?? null
+
+  function getBatchLabel(b: BatchOption): string {
+    const year = b.academic_year ? ` (${b.academic_year})` : ''
+    if (b.seats_left === null) return `${b.name}${year}`
+    if (b.seats_left <= 0 && b.allow_waitlist) return `${b.name}${year} — Waitlist only`
+    if (b.seats_left <= 0) return `${b.name}${year} — Full`
+    if (b.seats_left <= 5) return `${b.name}${year} — ${b.seats_left} seat${b.seats_left !== 1 ? 's' : ''} left!`
+    return `${b.name}${year} — ${b.seats_left} seats left`
+  }
+
+  function isBatchDisabled(b: BatchOption): boolean {
+    return b.seats_left !== null && b.seats_left <= 0 && !b.allow_waitlist
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
     try {
-      const selectedBatch = batches.find(b => b.id === form.batch_id)
       const res = await fetch('/api/public/enquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name:             form.name,
-          phone:            form.phone,
-          email:            form.email,
-          class_interested: selectedBatch?.name ?? form.batch_id,
-          message:          form.message,
+          name:       form.name,
+          phone:      form.phone,
+          email:      form.email,
+          batch_id:   form.batch_id || null,
+          batch_name: selectedBatch?.name ?? null,
+          message:    form.message,
         }),
       })
       const data = await res.json()
@@ -68,14 +99,49 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
     }
   }
 
+  // Loading state
+  if (batchLoading) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 text-center">
+          <div className="animate-spin h-8 w-8 border-4 border-gray-200 rounded-full mx-auto mb-3" style={{ borderTopColor: color }} />
+          <p className="text-sm text-gray-500">Loading admission details…</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Admissions closed / form hidden
+  if (gateData && (!gateData.admissionOpen || !gateData.showForm)) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden">
+          <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${color}, ${secondary})` }} />
+          <div className="px-6 py-8 text-center space-y-4">
+            <div className="text-4xl">🚫</div>
+            <h2 className="text-xl font-bold text-gray-900">Admissions Closed</h2>
+            <p className="text-sm text-gray-500">
+              {gateData.closedMessage || 'Admissions are currently closed. Please check back later.'}
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 text-white rounded-xl font-medium transition"
+              style={{ background: color }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden max-h-[90vh] flex flex-col">
 
-        {/* Top colour bar — uses institute primary colour */}
         <div className="h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${color}, ${secondary})` }} />
 
-        {/* Header */}
         <div className="px-6 pt-5 pb-3 flex items-start justify-between shrink-0">
           <div>
             <h2 className="text-xl font-bold text-gray-900">Apply for Admission</h2>
@@ -86,16 +152,6 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
             className="text-gray-400 hover:text-gray-600 transition text-xl leading-none mt-0.5 ml-4 shrink-0"
           >✕</button>
         </div>
-
-        {/* Admin note — shown if set in Settings > Admissions */}
-        {note && (
-          <div
-            className="mx-6 mb-3 px-4 py-2.5 rounded-xl text-sm font-medium shrink-0"
-            style={{ background: `${color}15`, color, border: `1px solid ${color}30` }}
-          >
-            📌 {note}
-          </div>
-        )}
 
         <div className="overflow-y-auto flex-1">
           {success ? (
@@ -120,7 +176,6 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                {/* Name */}
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-gray-600 mb-1">
                     Full Name <span className="text-red-500">*</span>
@@ -135,7 +190,6 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
                   />
                 </div>
 
-                {/* Phone */}
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">
                     Phone <span className="text-red-500">*</span>
@@ -149,7 +203,6 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
                   />
                 </div>
 
-                {/* Email */}
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>
                   <input
@@ -161,34 +214,47 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
                   />
                 </div>
 
-                {/* Batch dropdown — live from DB */}
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Batch / Course Interested In</label>
-                  {batchLoading ? (
-                    <div className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-400 animate-pulse">
-                      Loading available batches…
-                    </div>
-                  ) : batches.length === 0 ? (
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Batch / Course Interested In
+                  </label>
+                  {gateData?.batches.length === 0 ? (
                     <div className="w-full px-3 py-2.5 text-sm border border-amber-200 rounded-xl bg-amber-50 text-amber-700">
                       ℹ️ No specific batches open right now — mention your preference in the message below.
                     </div>
                   ) : (
-                    <select
-                      value={form.batch_id}
-                      onChange={e => set('batch_id', e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 bg-white"
-                    >
-                      <option value="">Select a batch…</option>
-                      {batches.map(b => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}{b.description ? ` — ${b.description}` : ''}
-                        </option>
-                      ))}
-                    </select>
+                    <>
+                      <select
+                        value={form.batch_id}
+                        onChange={e => set('batch_id', e.target.value)}
+                        className="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 bg-white"
+                      >
+                        <option value="">Select a batch…</option>
+                        {gateData?.batches.map(b => (
+                          <option key={b.id} value={b.id} disabled={isBatchDisabled(b)}>
+                            {getBatchLabel(b)}
+                          </option>
+                        ))}
+                      </select>
+                      {/* Admission note for selected batch */}
+                      {selectedBatch?.admission_notes && (
+                        <p
+                          className="mt-1.5 text-xs px-3 py-2 rounded-lg"
+                          style={{ background: `${color}12`, color }}
+                        >
+                          📌 {selectedBatch.admission_notes}
+                        </p>
+                      )}
+                      {/* Waitlist notice */}
+                      {selectedBatch && selectedBatch.seats_left !== null && selectedBatch.seats_left <= 0 && selectedBatch.allow_waitlist && (
+                        <p className="mt-1.5 text-xs px-3 py-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+                          ⚠️ This batch is full. You can still apply — you'll be added to the waitlist.
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
 
-                {/* Message */}
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-gray-600 mb-1">Message / Query</label>
                   <textarea
