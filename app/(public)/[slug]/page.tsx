@@ -1,6 +1,5 @@
 // app/(public)/[slug]/page.tsx
-// Step 4: Public CMS page renderer.
-// Any slug that has a published CMS page in the DB is served here.
+// Public CMS page renderer.
 //
 // ✅ React Server Component — no 'use client' directive.
 // ✅ ISR: revalidate = 60  (edits go live within ~1 min, no full rebuild)
@@ -8,10 +7,13 @@
 //    time so ISR works correctly without a cold-start 404 flash.
 //
 // NEXT.JS 15 NOTE:
-//   In Next.js 15 the `params` prop is a Promise and MUST be awaited before
-//   accessing its properties. Using `params.slug` directly (without await)
-//   throws: "params should be awaited before using its properties".
-//   Both generateMetadata() and the page component await params below.
+//   params is a Promise and MUST be awaited before accessing its properties.
+//
+// SLUG FORMAT FIX:
+//   The DB stores slugs with a leading slash: '/about', '/faq', '/contact'.
+//   Next.js [slug] param strips the leading slash → params gives 'about'.
+//   Fix: normalise the incoming slug by prepending '/' before the DB query.
+//   generateStaticParams strips the leading slash so Next.js route gen works.
 
 import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
@@ -21,8 +23,6 @@ import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
 import type { Metadata } from 'next'
 
 // ── Anon Supabase client ──────────────────────────────────────────────────────
-// Safe for public reads. RLS on cms_pages restricts anon SELECTs to
-// rows where status = 'published', so drafts are never exposed.
 function anonClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -31,15 +31,12 @@ function anonClient() {
 }
 
 // ── Tenant resolver ───────────────────────────────────────────────────────────
-// Single-tenant: always picks the earliest-created tenant row.
-// Extend here for multi-tenant (resolve via hostname / subdomain).
 async function getFirstTenant(): Promise<{
   id: string
   primary_color: string
   secondary_color: string
 } | null> {
   const sb = anonClient()
-  // ascending: true (default) = oldest first = the original tenant row
   const { data } = await sb
     .from('tenant_settings')
     .select('id, primary_color, secondary_color')
@@ -47,6 +44,13 @@ async function getFirstTenant(): Promise<{
     .limit(1)
     .single()
   return data ?? null
+}
+
+// ── Slug normaliser ───────────────────────────────────────────────────────────
+// DB stores slugs as '/about'. Next.js [slug] param gives 'about'.
+// Always query with a leading slash so the pattern matches.
+function normaliseSlug(raw: string): string {
+  return raw.startsWith('/') ? raw : `/${raw}`
 }
 
 // ── Page data fetcher ─────────────────────────────────────────────────────────
@@ -58,11 +62,14 @@ interface PageData {
   secondaryColor: string
 }
 
-async function getPublicPage(slug: string): Promise<PageData | null> {
+async function getPublicPage(rawSlug: string): Promise<PageData | null> {
   const tenant = await getFirstTenant()
   if (!tenant) return null
 
   const sb = anonClient()
+  // Normalise: '/about' so it matches DB regardless of whether caller
+  // passed 'about' (from Next.js params) or '/about' (from static gen).
+  const slug = normaliseSlug(rawSlug)
 
   const { data: row, error } = await sb
     .from('cms_pages')
@@ -75,8 +82,6 @@ async function getPublicPage(slug: string): Promise<PageData | null> {
     .eq('status', 'published')
     .maybeSingle()
 
-  // Distinguish a Supabase/RLS error from a simple "not found" so we can
-  // debug production issues without silently swallowing errors.
   if (error) {
     console.error('[CMS] getPublicPage error for slug:', slug, error.message)
     return null
@@ -86,26 +91,22 @@ async function getPublicPage(slug: string): Promise<PageData | null> {
   const version = (row as CmsPage & { current_version: CmsPageVersion | null }).current_version
   if (!version) return null
 
-  // content_json is stored as JSONB in Postgres and arrives as a parsed JS
-  // value. The Array.isArray guard makes the cast to CmsBlock[] safe at
-  // runtime even if the DB somehow contains a non-array value.
   const blocks: CmsBlock[] = Array.isArray(version.content_json)
     ? (version.content_json as CmsBlock[])
     : []
 
   return {
-    page:          row as CmsPage,
+    page:           row as CmsPage,
     version,
     blocks,
-    primaryColor:  tenant.primary_color   ?? '#01696f',
+    primaryColor:   tenant.primary_color  ?? '#01696f',
     secondaryColor: tenant.secondary_color ?? '#059669',
   }
 }
 
 // ── generateStaticParams ──────────────────────────────────────────────────────
-// Pre-generates all currently-published slugs at build time.
-// ISR (revalidate = 60) keeps them fresh after deployment.
-// New slugs published after build are served on-demand and then cached.
+// Return slugs WITHOUT leading slash so Next.js maps them correctly to
+// the [slug] segment (i.e. 'about' → /about, NOT '//about').
 export async function generateStaticParams() {
   const tenant = await getFirstTenant()
   if (!tenant) return []
@@ -118,11 +119,13 @@ export async function generateStaticParams() {
     .eq('status', 'published')
     .order('sort_order')
 
-  return (pages ?? []).map(p => ({ slug: p.slug }))
+  return (pages ?? []).map(p => ({
+    // Strip leading '/' so Next.js gets 'about', 'faq', 'contact' etc.
+    slug: p.slug.replace(/^\//, ''),
+  }))
 }
 
-// ── Metadata (per-page SSR SEO) ───────────────────────────────────────────────
-// NEXT.JS 15: params is a Promise — must be awaited.
+// ── Metadata ──────────────────────────────────────────────────────────────────
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
@@ -140,7 +143,6 @@ export async function generateMetadata(
 }
 
 // ── Page Component ────────────────────────────────────────────────────────────
-// NEXT.JS 15: params is a Promise — must be awaited.
 export default async function PublicCmsPage(
   { params }: { params: Promise<{ slug: string }> }
 ) {
@@ -153,9 +155,7 @@ export default async function PublicCmsPage(
 
   return (
     <main className="min-h-screen bg-white">
-      {/* Accessible hidden h1 for screen readers and pages without a Hero block */}
       <h1 className="sr-only">{page.seo_title ?? page.title}</h1>
-
       <BlockRenderer
         blocks={blocks}
         primaryColor={primaryColor}
@@ -167,5 +167,4 @@ export default async function PublicCmsPage(
 }
 
 // ISR: revalidate every 60 seconds.
-// Published edits propagate to visitors within ~1 minute without a full redeploy.
 export const revalidate = 60
