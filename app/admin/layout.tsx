@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type AdminRole = 'superadmin' | 'owner_admin' | 'content_admin' | 'ops_admin' | 'read_only'
@@ -47,6 +46,12 @@ const BOTTOM_TABS = [
   { href: '/dashboard/admin/exams',      icon: '📝', label: 'Exams' },
 ]
 
+// Pages that need full-viewport height and must NOT be wrapped in the
+// padded <main> container (e.g. the CMS split-pane editor).
+const FULL_HEIGHT_PATHS = [
+  '/admin/cms/',   // matches /admin/cms/[pageId] editor
+]
+
 function getInitials(name: string) {
   return name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()
 }
@@ -60,21 +65,31 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [admin, setAdmin] = useState<{ name: string; email: string; role: AdminRole } | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // FIX: Use /api/admin/me which internally calls requireAdmin() with the
+  // service-role client for the admins table lookup. The old approach used
+  // the anon-key Supabase client directly against the admins table, which
+  // is subject to RLS — if the policy returned no rows (e.g. tenant_id
+  // mismatch, or policy gap) the layout redirected to /portal, producing
+  // the black screen on the CMS editor and other /admin/* pages.
   useEffect(() => {
-    const supabase = createClient()
-    // Always use getUser() not getSession() for server-validated auth
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) { router.replace('/portal'); return }
-      const { data } = await supabase
-        .from('admins')
-        .select('name, email, role')
-        .eq('auth_user_id', user.id)
-        .eq('is_active', true)
-        .maybeSingle()
-      if (!data) { router.replace('/portal?error=access_denied'); return }
-      setAdmin(data as { name: string; email: string; role: AdminRole })
-      setLoading(false)
-    })
+    fetch('/api/admin/me', { credentials: 'include' })
+      .then(r => {
+        if (r.status === 403) {
+          router.replace('/portal?error=access_denied')
+          return null
+        }
+        if (!r.ok) {
+          router.replace('/portal')
+          return null
+        }
+        return r.json()
+      })
+      .then(data => {
+        if (!data) return
+        setAdmin(data as { name: string; email: string; role: AdminRole })
+        setLoading(false)
+      })
+      .catch(() => router.replace('/portal'))
   }, [router])
 
   function isActive(href: string) {
@@ -84,6 +99,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   async function handleSignOut() {
+    const { createClient } = await import('@/lib/supabase/client')
     await createClient().auth.signOut()
     router.replace('/portal')
   }
@@ -94,6 +110,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   })
   const breadcrumb = crumbItem?.label ?? 'Admin'
   const role = admin?.role ?? ''
+
+  // FIX: Detect whether the current page needs a full-viewport layout.
+  // The CMS editor uses h-[calc(100vh-4rem)] and must not be wrapped in
+  // the padded <main> container — that padding breaks the split-pane layout
+  // and causes the preview/editor panels to overflow off-screen.
+  const isFullHeight = FULL_HEIGHT_PATHS.some(p => pathname.startsWith(p))
+    && pathname !== '/admin/cms' // the CMS index list page IS padded normally
 
   if (loading) {
     return (
@@ -166,7 +189,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="flex items-center gap-3 p-2 rounded-xl">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
                  style={{ backgroundColor: accent }}>
-              {admin ? getInitials(admin.name) : '…'}
+              {admin ? getInitials(admin.name ?? '') : '…'}
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{admin?.name ?? 'Admin'}</p>
@@ -181,7 +204,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Desktop topbar */}
         <header className="hidden lg:flex sticky top-0 z-20 bg-white border-b border-gray-200 px-6 py-3 items-center justify-between">
           <div className="flex items-center gap-2 text-sm">
@@ -199,7 +222,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </span>
             <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
                  style={{ backgroundColor: accent }}>
-              {admin ? getInitials(admin.name) : '…'}
+              {admin ? getInitials(admin.name ?? '') : '…'}
             </div>
           </div>
         </header>
@@ -214,13 +237,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <p className="text-sm font-semibold text-gray-900">{breadcrumb}</p>
           <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
                style={{ backgroundColor: accent }}>
-            {admin ? getInitials(admin.name) : '…'}
+            {admin ? getInitials(admin.name ?? '') : '…'}
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
-          {children}
-        </main>
+        {/* FIX: Full-height pages (CMS editor) render without padding wrapper.
+              Normal pages keep the padded <main> container as before. */}
+        {isFullHeight ? (
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {children}
+          </div>
+        ) : (
+          <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
+            {children}
+          </main>
+        )}
       </div>
 
       {/* Mobile bottom tabs */}
