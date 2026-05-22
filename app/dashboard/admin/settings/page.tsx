@@ -28,9 +28,10 @@ interface Settings {
   marquee_text: string
   marquee_enabled: boolean
   admission_open: boolean
-  admission_open_batches: string[]   // batch IDs
-  admission_deadline: string         // ISO date string or ''
+  admission_open_batches: string[]
+  admission_deadline: string
   admission_note: string
+  admission_closed_message: string   // NEW — shown on landing when admissions are closed
   results_visibility: string
   landing_page_enabled: boolean
   landing_hero_title: string
@@ -134,9 +135,9 @@ export default function SettingsPage() {
         if (!Array.isArray(data.admission_open_batches)) data.admission_open_batches = []
         if (!data.admission_note) data.admission_note = ''
         if (!data.admission_deadline) data.admission_deadline = ''
+        if (!data.admission_closed_message) data.admission_closed_message = ''
         setSettings(data)
       }
-      // batches — try both response shapes
       const bArr: BatchOption[] = Array.isArray(bData)
         ? bData
         : Array.isArray(bData?.batches)
@@ -259,13 +260,11 @@ export default function SettingsPage() {
     </div>
   )
 
-  // Deadline status
   const deadlinePassed = settings.admission_deadline
     ? new Date() > new Date(settings.admission_deadline + 'T23:59:59')
     : false
 
   const openBatchIds = settings.admission_open_batches || []
-  const allSelected  = allBatches.length > 0 && openBatchIds.length === 0
 
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
@@ -284,7 +283,6 @@ export default function SettingsPage() {
         </button>
       </div>
 
-      {/* Save message */}
       {saveMsg && (
         <div className={`p-4 rounded-lg text-sm font-medium ${
           saveMsg.type === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 'bg-red-50 text-red-800 border border-red-200'
@@ -475,12 +473,12 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB: ADMISSIONS (new dedicated tab) ── */}
+        {/* ── TAB: ADMISSIONS ── */}
         {activeTab === 'admissions' && (
           <>
             <SectionTitle>Admission Control</SectionTitle>
 
-            {/* Master toggle — big prominent card */}
+            {/* Master toggle */}
             <div className={`rounded-xl border-2 p-5 flex items-center justify-between transition-colors ${
               settings.admission_open && !deadlinePassed
                 ? 'border-emerald-400 bg-emerald-50'
@@ -500,7 +498,7 @@ export default function SettingsPage() {
                 <p className="text-sm text-gray-500">
                   {settings.admission_open && !deadlinePassed
                     ? 'The "Apply Now" button and enquiry form are visible on your landing page.'
-                    : 'The admission form is hidden from your landing page.'}
+                    : 'The admission form is hidden. The closed message below will appear instead.'}
                 </p>
                 {deadlinePassed && settings.admission_open && (
                   <p className="text-xs text-amber-600 mt-1 font-medium">⏰ Deadline has passed — form is auto-hidden even though toggle is on.</p>
@@ -512,6 +510,25 @@ export default function SettingsPage() {
                 onChange={v => update('admission_open', v)}
               />
             </div>
+
+            {/* Admission Closed Message — always visible so admin can pre-fill */}
+            <Field
+              label="Admission Closed Message"
+              hint="Shown on the landing page in place of the Apply Now button when admissions are closed. Leave blank to show nothing."
+            >
+              <textarea
+                className={inputCls + ' h-20 resize-none'}
+                value={settings.admission_closed_message || ''}
+                onChange={e => update('admission_closed_message', e.target.value)}
+                placeholder="Admissions for the current batch are closed. Check back in July 2026 for the next intake."
+              />
+              {settings.admission_closed_message && !settings.admission_open && (
+                <p className="text-xs text-blue-600 mt-1">ℹ️ This message is currently visible to visitors on your landing page.</p>
+              )}
+              {settings.admission_closed_message && settings.admission_open && !deadlinePassed && (
+                <p className="text-xs text-gray-400 mt-1">Message saved — will show when you close admissions.</p>
+              )}
+            </Field>
 
             {settings.admission_open && (
               <>
@@ -585,8 +602,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {allBatches.map(batch => {
-                        const isSelected = openBatchIds.includes(batch.id) || openBatchIds.length === 0
-                        const isChecked  = openBatchIds.includes(batch.id)
+                        const isChecked = openBatchIds.includes(batch.id)
                         return (
                           <label
                             key={batch.id}

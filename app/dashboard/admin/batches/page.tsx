@@ -14,6 +14,12 @@ type Batch = {
   capacity: number | null
   is_active: boolean
   created_at: string
+  // Admission fields
+  admission_open: boolean
+  admission_start_date: string | null
+  admission_end_date: string | null
+  allow_waitlist: boolean
+  admission_notes: string | null
 }
 
 type Student = {
@@ -29,6 +35,12 @@ type FormState = {
   description: string
   capacity: string
   is_active: boolean
+  // Admission
+  admission_open: boolean
+  admission_start_date: string
+  admission_end_date: string
+  allow_waitlist: boolean
+  admission_notes: string
 }
 
 const EMPTY_FORM: FormState = {
@@ -37,6 +49,11 @@ const EMPTY_FORM: FormState = {
   description: '',
   capacity: '',
   is_active: true,
+  admission_open: false,
+  admission_start_date: '',
+  admission_end_date: '',
+  allow_waitlist: false,
+  admission_notes: '',
 }
 
 const INPUT = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
@@ -75,7 +92,7 @@ export default function BatchesPage() {
     const [{ data: b, error: be }, { data: s, error: se }] = await Promise.all([
       supabase
         .from('batches')
-        .select('id, name, academic_year, description, capacity, is_active, created_at')
+        .select('id, name, academic_year, description, capacity, is_active, created_at, admission_open, admission_start_date, admission_end_date, allow_waitlist, admission_notes')
         .order('name'),
       supabase
         .from('students')
@@ -93,7 +110,7 @@ export default function BatchesPage() {
   }, [load])
 
   function startCreate() {
-    if (saving) return // block if mid-save
+    if (saving) return
     setEditId(null)
     editIdRef.current = null
     setForm(EMPTY_FORM)
@@ -104,13 +121,18 @@ export default function BatchesPage() {
 
   function startEdit(b: Batch, e: React.MouseEvent) {
     e.stopPropagation()
-    if (saving) return // block switching batch while mid-save
+    if (saving) return
     const f: FormState = {
       name: b.name,
       academic_year: b.academic_year ?? '',
       description: b.description ?? '',
       capacity: b.capacity?.toString() ?? '',
       is_active: b.is_active,
+      admission_open: b.admission_open ?? false,
+      admission_start_date: b.admission_start_date ?? '',
+      admission_end_date: b.admission_end_date ?? '',
+      allow_waitlist: b.allow_waitlist ?? false,
+      admission_notes: b.admission_notes ?? '',
     }
     setEditId(b.id)
     editIdRef.current = b.id
@@ -127,8 +149,11 @@ export default function BatchesPage() {
     editIdRef.current = null
   }
 
+  const setF = <K extends keyof FormState>(key: K, val: FormState[K]) => {
+    setForm(p => { const n = { ...p, [key]: val }; formRef.current = n; return n })
+  }
+
   async function handleSave() {
-    // Read from refs — always fresh, no stale closure
     const currentEditId = editIdRef.current
     const currentForm = formRef.current
 
@@ -145,6 +170,11 @@ export default function BatchesPage() {
       description: currentForm.description.trim() || null,
       capacity: currentForm.capacity ? parseInt(currentForm.capacity) : null,
       is_active: currentForm.is_active,
+      admission_open: currentForm.admission_open,
+      admission_start_date: currentForm.admission_start_date || null,
+      admission_end_date: currentForm.admission_end_date || null,
+      allow_waitlist: currentForm.allow_waitlist,
+      admission_notes: currentForm.admission_notes.trim() || null,
     }
 
     let error
@@ -160,13 +190,11 @@ export default function BatchesPage() {
       return
     }
 
-    // Close form first so UI feels snappy
     setShowForm(false)
     setEditId(null)
     editIdRef.current = null
     showMsg('success', currentEditId ? 'Batch updated.' : 'Batch created.')
 
-    // Reload in background
     await load()
     setSaving(false)
   }
@@ -281,19 +309,18 @@ export default function BatchesPage() {
 
       {/* Create / Edit form */}
       {showForm && (
-        <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-5">
           <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
             {editId ? 'Edit Batch' : 'New Batch'}
           </h2>
+
+          {/* ── Basic Info ── */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Batch Name *</label>
               <input
                 value={form.name}
-                onChange={e => {
-                  const v = e.target.value
-                  setForm(p => { const n = { ...p, name: v }; formRef.current = n; return n })
-                }}
+                onChange={e => setF('name', e.target.value)}
                 placeholder="e.g. 11th NEET Batch A"
                 className={INPUT}
                 disabled={saving}
@@ -303,10 +330,7 @@ export default function BatchesPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Academic Year</label>
               <input
                 value={form.academic_year}
-                onChange={e => {
-                  const v = e.target.value
-                  setForm(p => { const n = { ...p, academic_year: v }; formRef.current = n; return n })
-                }}
+                onChange={e => setF('academic_year', e.target.value)}
                 placeholder="e.g. 2025-26"
                 className={INPUT}
                 disabled={saving}
@@ -317,10 +341,7 @@ export default function BatchesPage() {
               <input
                 type="number"
                 value={form.capacity}
-                onChange={e => {
-                  const v = e.target.value
-                  setForm(p => { const n = { ...p, capacity: v }; formRef.current = n; return n })
-                }}
+                onChange={e => setF('capacity', e.target.value)}
                 placeholder="Max students"
                 className={INPUT}
                 min={1}
@@ -331,10 +352,7 @@ export default function BatchesPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
               <select
                 value={form.is_active ? 'active' : 'inactive'}
-                onChange={e => {
-                  const v = e.target.value === 'active'
-                  setForm(p => { const n = { ...p, is_active: v }; formRef.current = n; return n })
-                }}
+                onChange={e => setF('is_active', e.target.value === 'active')}
                 className={INPUT}
                 disabled={saving}
               >
@@ -343,20 +361,110 @@ export default function BatchesPage() {
               </select>
             </div>
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea
               value={form.description}
-              onChange={e => {
-                const v = e.target.value
-                setForm(p => { const n = { ...p, description: v }; formRef.current = n; return n })
-              }}
+              onChange={e => setF('description', e.target.value)}
               rows={2}
               className={INPUT + ' resize-none'}
               placeholder="Optional notes about this batch"
               disabled={saving}
             />
           </div>
+
+          {/* ── Admission Controls ── */}
+          <div className="border-t border-gray-100 pt-4 space-y-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Admission Controls</p>
+
+            {/* Admission open toggle */}
+            <div className={`rounded-xl border-2 p-4 flex items-center justify-between transition-colors ${
+              form.admission_open ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50'
+            }`}>
+              <div>
+                <p className={`text-sm font-semibold ${
+                  form.admission_open ? 'text-emerald-800' : 'text-gray-700'
+                }`}>
+                  {form.admission_open ? '🟢 Admissions Open for this Batch' : '🔴 Admissions Closed for this Batch'}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Students can see this batch on the enquiry form when open.
+                </p>
+              </div>
+              <label className="flex items-center cursor-pointer">
+                <div
+                  onClick={() => !saving && setF('admission_open', !form.admission_open)}
+                  className={`relative w-11 h-6 rounded-full transition-colors ${
+                    form.admission_open ? 'bg-emerald-500' : 'bg-gray-300'
+                  }`}
+                >
+                  <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                    form.admission_open ? 'translate-x-5' : 'translate-x-0'
+                  }`} />
+                </div>
+              </label>
+            </div>
+
+            {form.admission_open && (
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Admission Start Date</label>
+                  <input
+                    type="date"
+                    value={form.admission_start_date}
+                    onChange={e => setF('admission_start_date', e.target.value)}
+                    className={INPUT}
+                    disabled={saving}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Admission End / Deadline</label>
+                  <input
+                    type="date"
+                    value={form.admission_end_date}
+                    onChange={e => setF('admission_end_date', e.target.value)}
+                    className={INPUT}
+                    disabled={saving}
+                  />
+                  {form.admission_end_date && new Date() > new Date(form.admission_end_date + 'T23:59:59') && (
+                    <p className="text-xs text-amber-600 mt-1">⏰ Deadline already passed</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Allow waitlist */}
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <div
+                onClick={() => !saving && setF('allow_waitlist', !form.allow_waitlist)}
+                className={`relative w-10 h-5 rounded-full transition-colors ${
+                  form.allow_waitlist ? 'bg-blue-600' : 'bg-gray-300'
+                }`}
+              >
+                <div className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                  form.allow_waitlist ? 'translate-x-5' : 'translate-x-0'
+                }`} />
+              </div>
+              <span className="text-sm text-gray-700">
+                Allow waitlist <span className="text-xs text-gray-400">(accept enquiries even when batch is full)</span>
+              </span>
+            </label>
+
+            {/* Admission notes */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Admission Notes</label>
+              <textarea
+                value={form.admission_notes}
+                onChange={e => setF('admission_notes', e.target.value)}
+                rows={2}
+                className={INPUT + ' resize-none'}
+                placeholder="e.g. Only 3 seats left! Contact office to confirm."
+                disabled={saving}
+              />
+            </div>
+          </div>
+
           <div className="flex gap-3 pt-2">
             <button
               onClick={handleSave}
@@ -449,9 +557,14 @@ export default function BatchesPage() {
                           }`}>
                             {b.is_active ? 'Active' : 'Inactive'}
                           </span>
+                          {b.admission_open && (
+                            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-100 text-emerald-700 flex-shrink-0">
+                              Admissions Open
+                            </span>
+                          )}
                           {isFull && (
                             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-orange-100 text-orange-600 flex-shrink-0">
-                              Full
+                              {b.allow_waitlist ? 'Full (Waitlist)' : 'Full'}
                             </span>
                           )}
                         </div>
@@ -460,6 +573,9 @@ export default function BatchesPage() {
                           <span className={isFull ? 'text-orange-500 font-medium' : 'text-gray-500'}>
                             👥 {count}{b.capacity ? ` / ${b.capacity}` : ''} students
                           </span>
+                          {b.admission_end_date && (
+                            <span className="text-gray-400">Deadline: {new Date(b.admission_end_date).toLocaleDateString('en-IN')}</span>
+                          )}
                         </div>
                         {b.description && (
                           <p className="text-xs text-gray-400 mt-1 truncate">{b.description}</p>
