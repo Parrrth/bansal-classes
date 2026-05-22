@@ -2,7 +2,8 @@
 // No middleware.ts must exist alongside this file.
 //
 // Route matrix:
-//   Public      : /, /portal, /login, /login/student, /auth/**, /reset-password, /maintenance
+//   Public      : /, /about, /faq, /contact (CMS pages), /portal, /login,
+//                 /login/student, /auth/**, /reset-password, /maintenance
 //   Superadmin  : /admin/superadmin/** (superadmin role only) + full /dashboard/admin/** access
 //   Admin       : /dashboard/admin/** (any active admin including superadmin)
 //   Student     : /dashboard/student/** (active students only)
@@ -12,6 +13,30 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 function redirectTo(request: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, request.url))
+}
+
+// ── Known protected route prefixes ──────────────────────────────────────────
+// Any pathname that does NOT start with one of these is treated as a
+// public CMS page and allowed through without authentication.
+const PROTECTED_PREFIXES = [
+  '/dashboard/',
+  '/admin/',
+  '/login',
+  '/portal',
+  '/register',
+  '/reset-password',
+]
+
+// ── Always-public pathnames (exact or prefix) ────────────────────────────────
+function isAlwaysPublic(pathname: string): boolean {
+  return (
+    pathname === '/' ||
+    pathname.startsWith('/auth/') ||
+    pathname === '/maintenance' ||
+    // CMS public pages: any path that is NOT a known protected route is public.
+    // This covers /about, /faq, /contact and any future CMS page slug.
+    !PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  )
 }
 
 export async function proxy(request: NextRequest) {
@@ -27,13 +52,8 @@ export async function proxy(request: NextRequest) {
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$/.test(pathname)
   ) return NextResponse.next()
 
-  // ── Always-public routes ─────────────────────────────────────────────────
-  if (
-    pathname === '/' ||
-    pathname.startsWith('/auth/') ||
-    pathname === '/reset-password' ||
-    pathname === '/maintenance'
-  ) return NextResponse.next()
+  // ── Always-public routes (includes CMS pages) ────────────────────────────
+  if (isAlwaysPublic(pathname)) return NextResponse.next()
 
   // ── Build Supabase client with correct cookie refresh ────────────────────
   let supabaseResponse = NextResponse.next({ request })
