@@ -25,6 +25,21 @@ import type {
 import { BLOCK_TYPE_META } from '@/lib/cms/blockTypes'
 import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
 
+// ─── Normalize a raw block from DB so it always has `visible` ─────────────────
+// DB blocks may store `hidden: true/false` instead of `visible: true/false`.
+// The editor exclusively uses `visible`, so we coerce here on load.
+function normalizeBlock(raw: Record<string, unknown>): CmsBlock {
+  const hasVisible = 'visible' in raw
+  const hasHidden  = 'hidden'  in raw
+  let visible = true
+  if (hasVisible) {
+    visible = Boolean(raw.visible)
+  } else if (hasHidden) {
+    visible = !raw.hidden
+  }
+  return { ...raw, visible } as unknown as CmsBlock
+}
+
 // ─── Tiny reusable field components ───────────────────────────────────────────
 
 function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string }) {
@@ -820,7 +835,11 @@ export default function CmsEditorPage() {
       .then(d => {
         if (!mounted.current) return
         setPage(d.page)
-        const loadedBlocks: CmsBlock[] = d.version?.content_json ?? []
+        // FIX: Normalize blocks on load — DB blocks may use `hidden: false` instead
+        //      of `visible: true`. The editor exclusively uses `visible`, so we
+        //      coerce here to prevent all blocks showing as hidden in the preview.
+        const rawBlocks: Record<string, unknown>[] = d.version?.content_json ?? []
+        const loadedBlocks: CmsBlock[] = rawBlocks.map(normalizeBlock)
         setBlocks(loadedBlocks)
         setOrigBlocks(JSON.stringify(loadedBlocks))
         setLoading(false)
