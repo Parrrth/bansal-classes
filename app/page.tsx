@@ -150,15 +150,17 @@ function DashboardMock({
           {/* Stat cards */}
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: 'Students',  value: '47',    icon: '🎓', bg: '#e0f2fe', val: '#0369a1' },
-              { label: 'Batches',   value: '5',     icon: '🗂️', bg: '#f0fdf4', val: '#15803d' },
-              { label: 'Exams',     value: '13',    icon: '📝', bg: '#fef9c3', val: '#a16207' },
-              { label: 'Fees Paid', value: '₹2.4L', icon: '💳', bg: '#fdf4ff', val: '#7e22ce' },
-            ].map(s => (
-              <div key={s.label} className="bg-white rounded-xl p-2.5 shadow-sm text-center">
-                <p className="text-base mb-0.5">{s.icon}</p>
-                <p className="text-[13px] font-extrabold" style={{ color: s.val }}>{s.value}</p>
-                <p className="text-[8px] text-gray-400 font-medium">{s.label}</p>
+              { label: 'Students',  value: '47',    Icon: GraduationCap, val: '#0369a1' },
+              { label: 'Batches',   value: '5',     Icon: School,        val: '#15803d' },
+              { label: 'Exams',     value: '13',    Icon: FileText,      val: '#a16207' },
+              { label: 'Fees Paid', value: '₹2.4L', Icon: IndianRupee,   val: '#7e22ce' },
+            ].map(({ label, value, Icon, val }) => (
+              <div key={label} className="bg-white rounded-xl p-2.5 shadow-sm text-center">
+                <div className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gray-100 mb-1.5">
+                  <Icon size={14} style={{ color: val }} strokeWidth={2} />
+                </div>
+                <p className="text-[13px] font-extrabold" style={{ color: val }}>{value}</p>
+                <p className="text-[8px] text-gray-400 font-medium">{label}</p>
               </div>
             ))}
           </div>
@@ -168,7 +170,10 @@ function DashboardMock({
 
             {/* Attendance bars */}
             <div className="col-span-3 bg-white rounded-xl p-2.5 shadow-sm">
-              <p className="text-[9px] font-bold text-gray-700 mb-2">📅 Attendance This Week</p>
+              <p className="text-[9px] font-bold text-gray-700 mb-2 flex items-center gap-1.5">
+                <CalendarDays size={10} className="text-gray-500" strokeWidth={2} />
+                <span>Attendance This Week</span>
+              </p>
               <div className="space-y-1.5">
                 {MOCK_BATCHES.map(b => (
                   <div key={b.name} className="flex items-center gap-2">
@@ -187,7 +192,7 @@ function DashboardMock({
 
             {/* Recent activity */}
             <div className="col-span-2 bg-white rounded-xl p-2.5 shadow-sm">
-              <p className="text-[9px] font-bold text-gray-700 mb-2">⚡ Recent Activity</p>
+              <p className="text-[9px] font-bold text-gray-700 mb-2">Recent Activity</p>
               <div className="space-y-2">
                 {MOCK_ACTIVITY.map(a => (
                   <div key={a.name} className="flex items-start gap-1.5">
@@ -575,270 +580,4 @@ export default function LandingPage() {
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Up and running in minutes</h2>
-            <p className="mt-2 text-gray-500">No technical knowledge needed. No lengthy onboarding.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 relative">
-            <div className="hidden sm:block absolute top-8 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gray-200" />
-            {[
-              { step: '01', Icon: Settings,       title: 'Configure your institute', desc: 'Add your name, logo, batches, and subjects. Takes under 5 minutes.' },
-              { step: '02', Icon: UserCheck,       title: 'Add students & staff',     desc: 'Import via CSV or add one by one. Accounts are created automatically.' },
-              { step: '03', Icon: LayoutDashboard, title: 'Go live instantly',        desc: 'Students log in to their portal. Admins manage everything from the dashboard.' },
-            ].map(({ step, Icon, title, desc }) => (
-              <div key={step} className="flex flex-col items-center text-center relative">
-                <div className="h-16 w-16 rounded-2xl flex items-center justify-center mb-4 shadow-sm z-10 bg-white border-2" style={{ borderColor: color }}>
-                  <Icon size={26} style={{ color }} strokeWidth={1.75} />
-                </div>
-                <span className="text-xs font-bold tracking-widest uppercase mb-2" style={{ color }}>Step {step}</span>
-                <h3 className="font-bold text-gray-900 text-base mb-1">{title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed max-w-xs">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── ABOUT ────────────────────────────────────────── */}
-      <section className="py-14 sm:py-20 bg-gray-50">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">About Us</h2>
-          {aboutText ? (
-            <p className="text-gray-600 leading-relaxed text-base whitespace-pre-line">{aboutText}</p>
-          ) : (
-            <div className="flex flex-col items-center gap-3 py-8 px-6 rounded-2xl border-2 border-dashed border-gray-200">
-              <div className="h-12 w-12 rounded-xl bg-gray-100 flex items-center justify-center">
-                <Settings size={22} className="text-gray-400" strokeWidth={1.5} />
-              </div>
-              <p className="text-gray-500 text-sm max-w-sm">
-                Tell students and parents about your institute — add your About section in{' '}
-                <a href="/dashboard/admin/settings" className="text-teal-700 font-medium hover:underline">Settings</a>.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ─── ADMISSIONS OPEN CTA BLOCK ───────────────────── */}
-      {admissionOpen && (
-        <section className="py-14 sm:py-20 bg-white">
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold mb-5"
-              style={{ background: `${secondary}18`, color: secondary }}
-            >
-              <span className="h-2 w-2 rounded-full inline-block" style={{ background: secondary }} />
-              Admissions Open
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
-              Secure your seat today
-            </h2>
-            <p className="text-gray-500 text-base mb-8 max-w-md mx-auto">
-              Fill in a quick form and our team will get back to you within 24 hours.
-            </p>
-            <button
-              onClick={() => setShowEnquiryForm(true)}
-              className="inline-flex items-center gap-2.5 px-8 py-4 text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition text-base"
-              style={{ background: `linear-gradient(135deg, ${color}, ${secondary})` }}
-            >
-              📋 Apply for Admission →
-            </button>
-            <p className="mt-4 text-xs text-gray-400">Takes 30 seconds. No documents needed at this stage.</p>
-          </div>
-        </section>
-      )}
-
-      {/* ─── TESTIMONIALS ─────────────────────────────────── */}
-      {testimonials.length > 0 && (
-        <section className="py-16 sm:py-20 bg-gray-50">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="text-center mb-12">
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">What people say</h2>
-              <p className="mt-2 text-gray-500">From students, parents, and institute owners.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {testimonials.map((t, i) => (
-                <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col gap-3">
-                  <div className="flex gap-0.5">
-                    {Array.from({ length: 5 }).map((_, s) => (
-                      <Star key={s} size={14} fill={s < (t.rating ?? 5) ? color : 'transparent'} style={{ color }} strokeWidth={1.5} />
-                    ))}
-                  </div>
-                  <p className="text-gray-700 text-sm leading-relaxed flex-1">&ldquo;{t.text}&rdquo;</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="h-8 w-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: color }}>
-                      {t.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">{t.name}</p>
-                      {t.role && <p className="text-xs text-gray-400">{t.role}</p>}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ─── PORTAL CTA CARDS ─────────────────────────────── */}
-      <section className="py-16 sm:py-20 bg-gray-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Access your portal</h2>
-            <p className="mt-2 text-gray-500">Choose your role to sign in.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Link href="/portal?tab=student" className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50 transition text-center">
-              <div className="h-16 w-16 rounded-2xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center transition">
-                <GraduationCap size={32} className="text-emerald-700" strokeWidth={1.5} />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Student Portal</h3>
-                <p className="text-sm text-gray-500 mt-1">View attendance, results, fees, timetable and more.</p>
-              </div>
-              <span className="text-sm font-semibold text-emerald-700 group-hover:underline">Sign in as Student →</span>
-            </Link>
-            <Link href="/portal?tab=admin" className="group flex flex-col items-center gap-4 p-8 rounded-2xl border-2 border-gray-200 hover:border-blue-400 bg-white hover:bg-blue-50 transition text-center">
-              <div className="h-16 w-16 rounded-2xl flex items-center justify-center" style={{ background: `${color}20` }}>
-                <School size={32} style={{ color }} strokeWidth={1.5} />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Admin Portal</h3>
-                <p className="text-sm text-gray-500 mt-1">Manage students, batches, fees, exams and institute settings.</p>
-              </div>
-              <span className="text-sm font-semibold group-hover:underline" style={{ color }}>Sign in as Admin →</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── CONTACT / DEMO CTA ───────────────────────────── */}
-      {hasContact && (
-        <section className="py-16 sm:py-20" style={{ background: `linear-gradient(135deg, ${color}f0 0%, ${color}cc 100%)` }}>
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center text-white">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/20 rounded-full text-xs font-semibold mb-4">
-              <BadgeCheck size={13} strokeWidth={2} />
-              Get in touch
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-3">Want to see it in action?</h2>
-            <p className="text-white/80 text-base mb-8 max-w-md mx-auto">
-              Book a free demo or reach out to get started.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center flex-wrap">
-              {demoHref && (
-                <a
-                  href={demoHref}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-white font-semibold rounded-xl text-sm shadow hover:shadow-md hover:-translate-y-0.5 transition"
-                  style={{ color }}
-                >
-                  <CalendarCheck size={16} strokeWidth={2} />
-                  Book a Free Demo
-                </a>
-              )}
-              {phone && (
-                <a
-                  href={`tel:${phone}`}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
-                >
-                  <Phone size={16} strokeWidth={2} />
-                  {phone}
-                </a>
-              )}
-              {whatsappHref && (
-                <a
-                  href={whatsappHref}
-                  target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
-                >
-                  <MessageCircle size={16} strokeWidth={2} />
-                  WhatsApp
-                </a>
-              )}
-            </div>
-            {address && (
-              <p className="mt-6 text-sm text-white/70 flex items-center justify-center gap-1.5">
-                <Globe size={13} strokeWidth={2} />
-                {address}
-              </p>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* ─── FOOTER ───────────────────────────────────────── */}
-      <footer className="bg-gray-900 text-gray-400">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-            {/* Brand */}
-            <div className="flex items-center gap-3">
-              {logoUrl ? (
-                <img src={logoUrl} alt={name} className="h-8 w-auto object-contain opacity-80" />
-              ) : (
-                <div
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-white font-bold text-sm"
-                  style={{ background: color }}
-                >
-                  {name.charAt(0)}
-                </div>
-              )}
-              <span className="text-white font-semibold">{name}</span>
-            </div>
-
-            {/* Social links */}
-            {hasSocials && (
-              <div className="flex items-center gap-4">
-                {instagramUrl && (
-                  <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="Instagram">
-                    <Instagram size={18} strokeWidth={1.75} />
-                  </a>
-                )}
-                {youtubeUrl && (
-                  <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="YouTube">
-                    <Youtube size={18} strokeWidth={1.75} />
-                  </a>
-                )}
-                {facebookUrl && (
-                  <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="Facebook">
-                    <Facebook size={18} strokeWidth={1.75} />
-                  </a>
-                )}
-                {whatsappHref && (
-                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="WhatsApp">
-                    <MessageCircle size={18} strokeWidth={1.75} />
-                  </a>
-                )}
-              </div>
-            )}
-
-            {/* Contact snippets */}
-            <div className="flex flex-wrap items-center gap-4 text-xs">
-              {email && (
-                <a href={`mailto:${email}`} className="flex items-center gap-1.5 hover:text-white transition">
-                  <Mail size={13} strokeWidth={1.75} />
-                  {email}
-                </a>
-              )}
-              {phone && (
-                <a href={`tel:${phone}`} className="flex items-center gap-1.5 hover:text-white transition">
-                  <Phone size={13} strokeWidth={1.75} />
-                  {phone}
-                </a>
-              )}
-              {website && (
-                <a href={website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white transition">
-                  <Globe size={13} strokeWidth={1.75} />
-                  {website}
-                </a>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-gray-800 text-center text-xs text-gray-600">
-            {footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
-          </div>
-        </div>
-      </footer>
-
-    </div>
-  )
-}
+            <h2 className="text-2xl sm:te...
