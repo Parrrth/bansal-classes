@@ -14,20 +14,15 @@ type NavItem = {
   section: string
 }
 
-// ── Management pages live under /dashboard/admin/*
-// ── Superadmin-specific pages live under /admin/*
 const NAV_ITEMS: NavItem[] = [
-  // Management (all point to /dashboard/admin/*)
   { href: '/dashboard/admin',              label: 'Dashboard',     icon: '🏠', section: 'core' },
   { href: '/dashboard/admin/students',     label: 'Students',      icon: '🎓', section: 'core' },
   { href: '/dashboard/admin/batches',      label: 'Batches',       icon: '🗂️', section: 'core' },
   { href: '/dashboard/admin/attendance',   label: 'Attendance',    icon: '📅', section: 'core' },
   { href: '/dashboard/admin/exams',        label: 'Exams',         icon: '📝', section: 'core' },
   { href: '/dashboard/admin/fees',         label: 'Fees',          icon: '💳', section: 'core' },
-  // Content & Comms
   { href: '/admin/announcements',          label: 'Announcements', icon: '📢', section: 'comms' },
   { href: '/admin/cms',                    label: 'Website CMS',   icon: '🌐', section: 'comms' },
-  // Administration (superadmin section — /admin/*)
   { href: '/admin/team',                   label: 'Team',          icon: '👥', section: 'mgmt' },
   { href: '/admin/superadmin',             label: 'Admin Accounts',icon: '🔐', section: 'mgmt' },
   { href: '/dashboard/admin/settings',     label: 'Settings',      icon: '⚙️', section: 'mgmt' },
@@ -46,11 +41,8 @@ const BOTTOM_TABS = [
   { href: '/dashboard/admin/exams',      icon: '📝', label: 'Exams' },
 ]
 
-// Pages that need full-viewport height and must NOT be wrapped in the
-// padded <main> container (e.g. the CMS split-pane editor).
-const FULL_HEIGHT_PATHS = [
-  '/admin/cms/',   // matches /admin/cms/[pageId] editor
-]
+// Pages that need full-viewport height (CMS split-pane editor).
+const FULL_HEIGHT_PATHS = ['/admin/cms/']
 
 function getInitials(name: string) {
   return name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -65,20 +57,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [admin, setAdmin] = useState<{ name: string; email: string; role: AdminRole } | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // FIX: Use /api/admin/me which internally calls requireAdmin() with the
-  // service-role client for the admins table lookup. The old approach used
-  // the anon-key Supabase client directly against the admins table, which
-  // is subject to RLS — if the policy returned no rows (e.g. tenant_id
-  // mismatch, or policy gap) the layout redirected to /portal, producing
-  // the black screen on the CMS editor and other /admin/* pages.
   useEffect(() => {
     fetch('/api/admin/me', { credentials: 'include' })
-      .then(r => {
+      .then(async r => {
         if (r.status === 403) {
+          // FIX: Always call setLoading(false) before redirecting so the
+          // component never stays frozen on the spinner screen.
+          setLoading(false)
           router.replace('/portal?error=access_denied')
           return null
         }
         if (!r.ok) {
+          setLoading(false)
           router.replace('/portal')
           return null
         }
@@ -89,7 +79,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         setAdmin(data as { name: string; email: string; role: AdminRole })
         setLoading(false)
       })
-      .catch(() => router.replace('/portal'))
+      .catch(() => {
+        setLoading(false)
+        router.replace('/portal')
+      })
   }, [router])
 
   function isActive(href: string) {
@@ -111,12 +104,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const breadcrumb = crumbItem?.label ?? 'Admin'
   const role = admin?.role ?? ''
 
-  // FIX: Detect whether the current page needs a full-viewport layout.
-  // The CMS editor uses h-[calc(100vh-4rem)] and must not be wrapped in
-  // the padded <main> container — that padding breaks the split-pane layout
-  // and causes the preview/editor panels to overflow off-screen.
+  // CMS editor pages use h-[calc(100vh-4rem)] split-pane — must NOT be
+  // wrapped in the padded <main> or the panels overflow off-screen.
   const isFullHeight = FULL_HEIGHT_PATHS.some(p => pathname.startsWith(p))
-    && pathname !== '/admin/cms' // the CMS index list page IS padded normally
+    && pathname !== '/admin/cms'
 
   if (loading) {
     return (
@@ -241,8 +232,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        {/* FIX: Full-height pages (CMS editor) render without padding wrapper.
-              Normal pages keep the padded <main> container as before. */}
         {isFullHeight ? (
           <div className="flex-1 flex flex-col overflow-hidden">
             {children}
