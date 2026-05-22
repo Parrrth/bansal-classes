@@ -1,0 +1,41 @@
+// app/api/public/enquiry/route.ts
+// Public endpoint — no auth required. Accepts admission enquiry form submissions.
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json()
+    const { name, phone, email, class_interested, message } = body
+
+    if (!name?.trim() || !phone?.trim()) {
+      return NextResponse.json({ error: 'Name and phone are required.' }, { status: 400 })
+    }
+    if (!/^[\d\s\+\-\(\)]{7,15}$/.test(phone.trim())) {
+      return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
+    }
+
+    const { error } = await supabase.from('enquiries').insert({
+      name: name.trim(),
+      phone: phone.trim(),
+      email: email?.trim() || null,
+      class_interested: class_interested?.trim() || null,
+      message: message?.trim() || null,
+    })
+
+    if (error) {
+      console.error('[enquiry] insert error:', error)
+      return NextResponse.json({ error: 'Failed to submit enquiry. Please try again.' }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (err) {
+    console.error('[enquiry] unexpected error:', err)
+    return NextResponse.json({ error: 'Something went wrong.' }, { status: 500 })
+  }
+}
