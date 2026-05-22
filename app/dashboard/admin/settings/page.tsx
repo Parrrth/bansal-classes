@@ -3,7 +3,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-type Tab = 'identity' | 'branding' | 'portal' | 'contact' | 'academic' | 'features' | 'seo' | 'system'
+type Tab = 'identity' | 'branding' | 'portal' | 'admissions' | 'contact' | 'academic' | 'features' | 'seo' | 'system'
+
+type BatchOption = { id: string; name: string }
 
 interface Settings {
   id: string
@@ -26,7 +28,9 @@ interface Settings {
   marquee_text: string
   marquee_enabled: boolean
   admission_open: boolean
-  admission_form_url: string
+  admission_open_batches: string[]   // batch IDs
+  admission_deadline: string         // ISO date string or ''
+  admission_note: string
   results_visibility: string
   landing_page_enabled: boolean
   landing_hero_title: string
@@ -97,6 +101,7 @@ export default function SettingsPage() {
   const { refreshConfig } = useGlobalConfig()
   const [activeTab, setActiveTab] = useState<Tab>('identity')
   const [settings, setSettings] = useState<Settings | null>(null)
+  const [allBatches, setAllBatches] = useState<BatchOption[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -106,29 +111,40 @@ export default function SettingsPage() {
   const [jsonErrors, setJsonErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    fetch('/api/admin/get-settings')
-      .then(r => r.json())
-      .then(data => {
-        if (data && !data.error) {
-          if (typeof data.working_days === 'string') {
-            try { data.working_days = JSON.parse(data.working_days) } catch { data.working_days = [] }
-          }
-          if (!Array.isArray(data.working_days)) data.working_days = []
-          if (typeof data.landing_features_json === 'string') {
-            try { data.landing_features_json = JSON.parse(data.landing_features_json) } catch { data.landing_features_json = [] }
-          }
-          if (!Array.isArray(data.landing_features_json)) data.landing_features_json = []
-          if (typeof data.testimonials_json === 'string') {
-            try { data.testimonials_json = JSON.parse(data.testimonials_json) } catch { data.testimonials_json = [] }
-          }
-          if (!Array.isArray(data.testimonials_json)) data.testimonials_json = []
-          setSettings(data)
-        } else {
-          console.error('[Settings] load error:', data?.error)
+    Promise.all([
+      fetch('/api/admin/get-settings').then(r => r.json()),
+      fetch('/api/admin/batches').then(r => r.json()).catch(() => ({ batches: [] })),
+    ]).then(([data, bData]) => {
+      if (data && !data.error) {
+        if (typeof data.working_days === 'string') {
+          try { data.working_days = JSON.parse(data.working_days) } catch { data.working_days = [] }
         }
-      })
-      .catch(err => console.error('[Settings] fetch failed:', err))
-      .finally(() => setLoading(false))
+        if (!Array.isArray(data.working_days)) data.working_days = []
+        if (typeof data.landing_features_json === 'string') {
+          try { data.landing_features_json = JSON.parse(data.landing_features_json) } catch { data.landing_features_json = [] }
+        }
+        if (!Array.isArray(data.landing_features_json)) data.landing_features_json = []
+        if (typeof data.testimonials_json === 'string') {
+          try { data.testimonials_json = JSON.parse(data.testimonials_json) } catch { data.testimonials_json = [] }
+        }
+        if (!Array.isArray(data.testimonials_json)) data.testimonials_json = []
+        if (typeof data.admission_open_batches === 'string') {
+          try { data.admission_open_batches = JSON.parse(data.admission_open_batches) } catch { data.admission_open_batches = [] }
+        }
+        if (!Array.isArray(data.admission_open_batches)) data.admission_open_batches = []
+        if (!data.admission_note) data.admission_note = ''
+        if (!data.admission_deadline) data.admission_deadline = ''
+        setSettings(data)
+      }
+      // batches — try both response shapes
+      const bArr: BatchOption[] = Array.isArray(bData)
+        ? bData
+        : Array.isArray(bData?.batches)
+          ? bData.batches
+          : []
+      setAllBatches(bArr)
+    }).catch(err => console.error('[Settings] load error:', err))
+    .finally(() => setLoading(false))
   }, [])
 
   const update = useCallback(<K extends keyof Settings>(key: K, value: Settings[K]) => {
@@ -140,6 +156,13 @@ export default function SettingsPage() {
     const current = settings.working_days || []
     const next = current.includes(day) ? current.filter(d => d !== day) : [...current, day]
     update('working_days', next)
+  }
+
+  const toggleOpenBatch = (id: string) => {
+    if (!settings) return
+    const current = settings.admission_open_batches || []
+    const next = current.includes(id) ? current.filter(b => b !== id) : [...current, id]
+    update('admission_open_batches', next)
   }
 
   const updateJson = (key: 'landing_features_json' | 'testimonials_json', raw: string) => {
@@ -170,7 +193,7 @@ export default function SettingsPage() {
       if (!res.ok || data.error) {
         setSaveMsg({ type: 'error', text: data.error || 'Save failed' })
       } else {
-        setSettings(data)
+        setSettings(prev => prev ? { ...prev, ...data } : data)
         setSaveMsg({ type: 'success', text: 'Settings saved successfully!' })
         refreshConfig?.()
         setTimeout(() => setSaveMsg(null), 3000)
@@ -205,14 +228,15 @@ export default function SettingsPage() {
   }
 
   const tabs: { id: Tab; label: string; icon: string }[] = [
-    { id: 'identity', label: 'Institute Identity', icon: '🏫' },
-    { id: 'branding', label: 'Branding', icon: '🎨' },
-    { id: 'portal', label: 'Student Portal', icon: '📣' },
-    { id: 'contact', label: 'Contact & Social', icon: '🌐' },
-    { id: 'academic', label: 'Academic', icon: '📅' },
-    { id: 'features', label: 'Features', icon: '🔧' },
-    { id: 'seo', label: 'SEO', icon: '🔍' },
-    { id: 'system', label: 'System', icon: '⚠️' },
+    { id: 'identity',   label: 'Institute Identity', icon: '🏫' },
+    { id: 'branding',   label: 'Branding',           icon: '🎨' },
+    { id: 'portal',     label: 'Student Portal',     icon: '📣' },
+    { id: 'admissions', label: 'Admissions',         icon: '📋' },
+    { id: 'contact',    label: 'Contact & Social',   icon: '🌐' },
+    { id: 'academic',   label: 'Academic',           icon: '📅' },
+    { id: 'features',   label: 'Features',           icon: '🔧' },
+    { id: 'seo',        label: 'SEO',                icon: '🔍' },
+    { id: 'system',     label: 'System',             icon: '⚠️' },
   ]
 
   if (loading) return (
@@ -234,6 +258,14 @@ export default function SettingsPage() {
       >Try Again</button>
     </div>
   )
+
+  // Deadline status
+  const deadlinePassed = settings.admission_deadline
+    ? new Date() > new Date(settings.admission_deadline + 'T23:59:59')
+    : false
+
+  const openBatchIds = settings.admission_open_batches || []
+  const allSelected  = allBatches.length > 0 && openBatchIds.length === 0
 
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
@@ -283,7 +315,7 @@ export default function SettingsPage() {
       {/* Tab Content */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
 
-        {/* ── TAB 1: IDENTITY ── */}
+        {/* ── TAB: IDENTITY ── */}
         {activeTab === 'identity' && (
           <>
             <SectionTitle>Institute Identity</SectionTitle>
@@ -296,8 +328,6 @@ export default function SettingsPage() {
             <Field label="About Text" hint="Shown on landing page 'About Us' section">
               <textarea className={inputCls + ' h-28 resize-none'} value={settings.about_text || ''} onChange={e => update('about_text', e.target.value)} placeholder="Tell students about your institute…" />
             </Field>
-
-            {/* Logo Upload */}
             <Field label="Institute Logo" hint="Recommended: 200×60px PNG or SVG">
               <div className="flex items-center gap-4">
                 {settings.logo_url && (
@@ -313,8 +343,6 @@ export default function SettingsPage() {
               </div>
               {uploadError && <p className="text-xs text-red-500 mt-1">{uploadError}</p>}
             </Field>
-
-            {/* Favicon Upload */}
             <Field label="Favicon" hint="32×32px ICO or PNG — shown in browser tab">
               <div className="flex items-center gap-4">
                 {settings.favicon_url && (
@@ -332,7 +360,7 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB 2: BRANDING ── */}
+        {/* ── TAB: BRANDING ── */}
         {activeTab === 'branding' && (
           <>
             <SectionTitle>Branding &amp; Appearance</SectionTitle>
@@ -379,7 +407,7 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB 3: STUDENT PORTAL ── */}
+        {/* ── TAB: STUDENT PORTAL ── */}
         {activeTab === 'portal' && (
           <>
             <SectionTitle>Student Portal</SectionTitle>
@@ -395,7 +423,6 @@ export default function SettingsPage() {
                 <Toggle label="Enable" checked={settings.marquee_enabled} onChange={v => update('marquee_enabled', v)} />
               </div>
             </Field>
-
             <hr className="border-gray-100" />
             <SectionTitle>Landing Page Content</SectionTitle>
             <Toggle label="Show Public Landing Page" checked={settings.landing_page_enabled} onChange={v => update('landing_page_enabled', v)} />
@@ -408,10 +435,9 @@ export default function SettingsPage() {
             <Field label="Hero CTA Button Text">
               <input className={inputCls} value={settings.landing_hero_cta_text || ''} onChange={e => update('landing_hero_cta_text', e.target.value)} placeholder="Student Login" />
             </Field>
-
             <Field
               label="Landing Page Features (JSON)"
-              hint='Array of feature cards shown on the landing page. Each item: { "icon": "📚", "title": "Exams", "description": "Track your results" }'
+              hint='Array of feature cards. Each: { "icon": "📚", "title": "Exams", "description": "Track your results" }'
             >
               <textarea
                 className={`${inputCls} h-36 resize-y font-mono text-xs ${
@@ -424,10 +450,9 @@ export default function SettingsPage() {
                 <p className="text-xs text-red-500 mt-1">{jsonErrors.landing_features_json}</p>
               )}
             </Field>
-
             <Field
               label="Testimonials (JSON)"
-              hint='Array of student testimonials. Each item: { "name": "Ravi K.", "text": "Great coaching!", "batch": "JEE 2025" }'
+              hint='Array of testimonials. Each: { "name": "Ravi K.", "text": "Great coaching!", "rating": 5 }'
             >
               <textarea
                 className={`${inputCls} h-36 resize-y font-mono text-xs ${
@@ -440,13 +465,6 @@ export default function SettingsPage() {
                 <p className="text-xs text-red-500 mt-1">{jsonErrors.testimonials_json}</p>
               )}
             </Field>
-
-            <hr className="border-gray-100" />
-            <SectionTitle>Admissions</SectionTitle>
-            <Toggle label="Admissions Open" checked={settings.admission_open} onChange={v => update('admission_open', v)} />
-            <Field label="Admission Form URL" hint="External link to your admission form (Google Form, etc.)">
-              <input className={inputCls} value={settings.admission_form_url || ''} onChange={e => update('admission_form_url', e.target.value)} placeholder="https://forms.google.com/…" />
-            </Field>
             <Field label="Results Visibility">
               <select className={inputCls} value={settings.results_visibility || 'students-only'} onChange={e => update('results_visibility', e.target.value)}>
                 <option value="students-only">Students Only (logged in)</option>
@@ -457,7 +475,165 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB 4: CONTACT & SOCIAL ── */}
+        {/* ── TAB: ADMISSIONS (new dedicated tab) ── */}
+        {activeTab === 'admissions' && (
+          <>
+            <SectionTitle>Admission Control</SectionTitle>
+
+            {/* Master toggle — big prominent card */}
+            <div className={`rounded-xl border-2 p-5 flex items-center justify-between transition-colors ${
+              settings.admission_open && !deadlinePassed
+                ? 'border-emerald-400 bg-emerald-50'
+                : 'border-gray-200 bg-gray-50'
+            }`}>
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className={`h-2.5 w-2.5 rounded-full ${
+                    settings.admission_open && !deadlinePassed ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'
+                  }`} />
+                  <p className={`font-semibold text-base ${
+                    settings.admission_open && !deadlinePassed ? 'text-emerald-800' : 'text-gray-700'
+                  }`}>
+                    {settings.admission_open && !deadlinePassed ? 'Admissions are OPEN' : 'Admissions are CLOSED'}
+                  </p>
+                </div>
+                <p className="text-sm text-gray-500">
+                  {settings.admission_open && !deadlinePassed
+                    ? 'The "Apply Now" button and enquiry form are visible on your landing page.'
+                    : 'The admission form is hidden from your landing page.'}
+                </p>
+                {deadlinePassed && settings.admission_open && (
+                  <p className="text-xs text-amber-600 mt-1 font-medium">⏰ Deadline has passed — form is auto-hidden even though toggle is on.</p>
+                )}
+              </div>
+              <Toggle
+                label=""
+                checked={settings.admission_open}
+                onChange={v => update('admission_open', v)}
+              />
+            </div>
+
+            {settings.admission_open && (
+              <>
+                <hr className="border-gray-100" />
+                <SectionTitle>Admission Deadline</SectionTitle>
+                <Field label="Auto-close Date" hint="After this date the form hides automatically — even if the toggle above is ON. Leave blank for no deadline.">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="date"
+                      className={inputCls + ' max-w-xs'}
+                      value={settings.admission_deadline || ''}
+                      onChange={e => update('admission_deadline', e.target.value)}
+                    />
+                    {settings.admission_deadline && (
+                      <button
+                        type="button"
+                        onClick={() => update('admission_deadline', '')}
+                        className="text-sm text-red-500 hover:text-red-700 transition"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {settings.admission_deadline && !deadlinePassed && (
+                    <p className="text-xs text-emerald-600 mt-1">
+                      ✅ Admissions will auto-close after {new Date(settings.admission_deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.
+                    </p>
+                  )}
+                  {deadlinePassed && (
+                    <p className="text-xs text-red-500 mt-1">
+                      ⏰ This date has already passed — admissions are effectively closed.
+                    </p>
+                  )}
+                </Field>
+
+                <hr className="border-gray-100" />
+                <SectionTitle>Open Batches</SectionTitle>
+                <div className="text-sm text-gray-500 space-y-1">
+                  <p>Choose which batches are currently accepting admissions. Enquiry form will show <strong>only</strong> selected batches.</p>
+                  <p className="text-xs">Leave all <em>unselected</em> to show every batch (useful when all batches are open).</p>
+                </div>
+
+                {allBatches.length === 0 ? (
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
+                    ⚠️ No batches found. <a href="/dashboard/admin/batches" className="underline font-medium">Create batches first →</a>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs text-gray-400">
+                        {openBatchIds.length === 0
+                          ? `All ${allBatches.length} batches will be shown`
+                          : `${openBatchIds.length} of ${allBatches.length} selected`}
+                      </span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => update('admission_open_batches', [])}
+                          className="text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition"
+                        >
+                          Show All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => update('admission_open_batches', allBatches.map(b => b.id))}
+                          className="text-xs px-2.5 py-1 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50 transition"
+                        >
+                          Select All
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {allBatches.map(batch => {
+                        const isSelected = openBatchIds.includes(batch.id) || openBatchIds.length === 0
+                        const isChecked  = openBatchIds.includes(batch.id)
+                        return (
+                          <label
+                            key={batch.id}
+                            className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 cursor-pointer transition-colors ${
+                              isChecked
+                                ? 'border-blue-500 bg-blue-50'
+                                : openBatchIds.length === 0
+                                  ? 'border-emerald-300 bg-emerald-50'
+                                  : 'border-gray-200 bg-white hover:border-gray-300'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleOpenBatch(batch.id)}
+                              className="h-4 w-4 rounded text-blue-600"
+                            />
+                            <span className="text-sm font-medium text-gray-800">{batch.name}</span>
+                            {openBatchIds.length === 0 && (
+                              <span className="ml-auto text-[10px] px-1.5 py-0.5 bg-emerald-200 text-emerald-700 rounded-full font-semibold">open</span>
+                            )}
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </>
+                )}
+
+                <hr className="border-gray-100" />
+                <SectionTitle>Form Note</SectionTitle>
+                <Field
+                  label="Custom Note (shown inside the form)"
+                  hint="E.g. seat availability, last date reminder, contact info. Shown as a highlighted banner inside the enquiry form."
+                >
+                  <textarea
+                    className={inputCls + ' h-20 resize-none'}
+                    value={settings.admission_note || ''}
+                    onChange={e => update('admission_note', e.target.value)}
+                    placeholder="e.g. Only 5 seats left in 11th NEET batch! Last date to apply: 30th May."
+                  />
+                </Field>
+              </>
+            )}
+          </>
+        )}
+
+        {/* ── TAB: CONTACT & SOCIAL ── */}
         {activeTab === 'contact' && (
           <>
             <SectionTitle>Primary Contact Information</SectionTitle>
@@ -481,10 +657,9 @@ export default function SettingsPage() {
             <Field label="Footer Text" hint="Copyright or custom note shown in the app footer">
               <input className={inputCls} value={settings.footer_text || ''} onChange={e => update('footer_text', e.target.value)} placeholder="© 2026 Your Institute. All rights reserved." />
             </Field>
-
             <hr className="border-gray-100" />
             <SectionTitle>Public / Landing Page Contact</SectionTitle>
-            <p className="text-xs text-gray-400">Shown on the public landing page contact section. Leave blank to use primary contact above.</p>
+            <p className="text-xs text-gray-400">Shown on the public landing page. Leave blank to use primary contact above.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Public Contact Phone">
                 <input className={inputCls} value={settings.contact_phone || ''} onChange={e => update('contact_phone', e.target.value)} placeholder="+91 98765 43210" />
@@ -493,7 +668,6 @@ export default function SettingsPage() {
                 <input className={inputCls} type="email" value={settings.contact_email || ''} onChange={e => update('contact_email', e.target.value)} placeholder="admissions@yourinstitute.com" />
               </Field>
             </div>
-
             <hr className="border-gray-100" />
             <SectionTitle>Social Links</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -513,7 +687,7 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB 5: ACADEMIC ── */}
+        {/* ── TAB: ACADEMIC ── */}
         {activeTab === 'academic' && (
           <>
             <SectionTitle>Academic Configuration</SectionTitle>
@@ -533,16 +707,12 @@ export default function SettingsPage() {
               </Field>
               <Field label="Date Format" hint="How dates are displayed across the app">
                 <select className={inputCls} value={settings.date_format || 'DD/MM/YYYY'} onChange={e => update('date_format', e.target.value)}>
-                  {DATE_FORMATS.map(f => (
-                    <option key={f.value} value={f.value}>{f.label}</option>
-                  ))}
+                  {DATE_FORMATS.map(f => (<option key={f.value} value={f.value}>{f.label}</option>))}
                 </select>
               </Field>
-              <Field label="Language" hint="Interface language (used for future localisation)">
+              <Field label="Language">
                 <select className={inputCls} value={settings.language || 'en'} onChange={e => update('language', e.target.value)}>
-                  {LANGUAGES.map(l => (
-                    <option key={l.value} value={l.value}>{l.label}</option>
-                  ))}
+                  {LANGUAGES.map(l => (<option key={l.value} value={l.value}>{l.label}</option>))}
                 </select>
               </Field>
               <Field label="Fee Currency">
@@ -559,97 +729,69 @@ export default function SettingsPage() {
                 </select>
               </Field>
             </div>
-            <Field label="Working Days" hint="Days shown as active in attendance calendar and timetable">
+            <Field label="Working Days">
               <div className="flex flex-wrap gap-2 mt-1">
                 {DAYS.map(day => (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => toggleDay(day)}
+                  <button key={day} type="button" onClick={() => toggleDay(day)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                       (settings.working_days || []).includes(day)
                         ? 'bg-blue-600 text-white'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
-                  >
+                    }`}>
                     {day.slice(0, 3)}
                   </button>
                 ))}
               </div>
             </Field>
-            <Field label="Allow Student Self-Registration" hint="Students can sign themselves up without admin creating their account">
+            <Field label="Allow Student Self-Registration">
               <Toggle label="Enable self-registration" checked={settings.allow_student_self_register} onChange={v => update('allow_student_self_register', v)} />
             </Field>
           </>
         )}
 
-        {/* ── TAB 6: FEATURES ── */}
+        {/* ── TAB: FEATURES ── */}
         {activeTab === 'features' && (
           <>
             <SectionTitle>Feature Flags</SectionTitle>
             <p className="text-sm text-gray-500">Toggle entire sections on/off for both admin and student portals.</p>
             <div className="space-y-1 divide-y divide-gray-100">
               {([
-                ['feature_timetable', 'Timetable', 'Weekly schedule view for students and admins'],
-                ['feature_exams', 'Exams & Results', 'Exam management, marks entry, and result viewing'],
-                ['feature_resources', 'Study Resources', 'File uploads and study materials section'],
-                ['feature_announcements', 'Announcements', 'Broadcast messages to all students'],
-                ['feature_attendance', 'Attendance Tracking', 'Daily attendance marking and reports'],
-                ['feature_fees', 'Fee Management', 'Fee records, installments, and payment tracking'],
+                ['feature_timetable',    'Timetable',          'Weekly schedule view for students and admins'],
+                ['feature_exams',        'Exams & Results',    'Exam management, marks entry, and result viewing'],
+                ['feature_resources',    'Study Resources',    'File uploads and study materials section'],
+                ['feature_announcements','Announcements',      'Broadcast messages to all students'],
+                ['feature_attendance',   'Attendance Tracking','Daily attendance marking and reports'],
+                ['feature_fees',         'Fee Management',     'Fee records, installments, and payment tracking'],
               ] as [keyof Settings, string, string][]).map(([key, label, desc]) => (
                 <div key={key} className="flex items-center justify-between py-4">
                   <div>
                     <p className="text-sm font-medium text-gray-800">{label}</p>
                     <p className="text-xs text-gray-500">{desc}</p>
                   </div>
-                  <Toggle
-                    label=""
-                    checked={settings[key] as boolean}
-                    onChange={v => update(key, v)}
-                  />
+                  <Toggle label="" checked={settings[key] as boolean} onChange={v => update(key, v)} />
                 </div>
               ))}
             </div>
           </>
         )}
 
-        {/* ── TAB 7: SEO ── */}
+        {/* ── TAB: SEO ── */}
         {activeTab === 'seo' && (
           <>
             <SectionTitle>Search Engine Optimisation</SectionTitle>
-            <p className="text-sm text-gray-500">These values control how your landing page appears in Google search results and social media link previews.</p>
-            <Field label="SEO Title" hint="Appears in browser tab and Google results. Recommended: 50–60 chars">
-              <input
-                className={inputCls}
-                value={settings.seo_title || ''}
-                onChange={e => update('seo_title', e.target.value)}
-                placeholder="Your Institute — Premier Coaching for JEE & NEET"
-                maxLength={70}
-              />
+            <p className="text-sm text-gray-500">Controls how your landing page appears in Google and social link previews.</p>
+            <Field label="SEO Title" hint="Recommended: 50–60 chars">
+              <input className={inputCls} value={settings.seo_title || ''} onChange={e => update('seo_title', e.target.value)} placeholder="Your Institute — Premier Coaching for JEE & NEET" maxLength={70} />
               <p className="text-xs text-gray-400 mt-1">{(settings.seo_title || '').length}/70 characters</p>
             </Field>
-            <Field label="SEO Description" hint="Shown below the title in Google results. Recommended: 150–160 chars">
-              <textarea
-                className={inputCls + ' h-24 resize-none'}
-                value={settings.seo_description || ''}
-                onChange={e => update('seo_description', e.target.value)}
-                placeholder="Join thousands of students achieving their goals at Your Institute. Expert faculty, proven results."
-                maxLength={200}
-              />
+            <Field label="SEO Description" hint="Recommended: 150–160 chars">
+              <textarea className={inputCls + ' h-24 resize-none'} value={settings.seo_description || ''} onChange={e => update('seo_description', e.target.value)} placeholder="Join thousands of students achieving their goals at Your Institute." maxLength={200} />
               <p className="text-xs text-gray-400 mt-1">{(settings.seo_description || '').length}/200 characters</p>
             </Field>
-            <Field label="OG Image URL" hint="Image shown when the landing page is shared on WhatsApp, Twitter, Facebook. Recommended: 1200×630px">
-              <input
-                className={inputCls}
-                value={settings.og_image_url || ''}
-                onChange={e => update('og_image_url', e.target.value)}
-                placeholder="https://yourinstitute.com/og-image.png"
-              />
-              {settings.og_image_url && (
-                <img src={settings.og_image_url} alt="OG preview" className="mt-2 h-24 w-auto rounded border border-gray-200 object-cover" />
-              )}
+            <Field label="OG Image URL" hint="1200×630px — shown when page is shared on WhatsApp, Twitter, Facebook">
+              <input className={inputCls} value={settings.og_image_url || ''} onChange={e => update('og_image_url', e.target.value)} placeholder="https://yourinstitute.com/og-image.png" />
+              {settings.og_image_url && (<img src={settings.og_image_url} alt="OG preview" className="mt-2 h-24 w-auto rounded border border-gray-200 object-cover" />)}
             </Field>
-
             <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
               <p className="font-medium">💡 SEO Preview</p>
               <div className="mt-2 p-3 bg-white rounded border border-gray-200 space-y-0.5">
@@ -661,46 +803,33 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB 8: SYSTEM ── */}
+        {/* ── TAB: SYSTEM ── */}
         {activeTab === 'system' && (
           <>
             <SectionTitle>Maintenance Mode</SectionTitle>
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
               ⚠️ When maintenance mode is ON, all non-admin users see a maintenance screen instead of the portal.
             </div>
-            <Toggle
-              label="Enable Maintenance Mode"
-              checked={settings.maintenance_mode}
-              onChange={v => update('maintenance_mode', v)}
-            />
+            <Toggle label="Enable Maintenance Mode" checked={settings.maintenance_mode} onChange={v => update('maintenance_mode', v)} />
             {settings.maintenance_mode && (
-              <Field label="Maintenance Message" hint="Message shown to students during maintenance">
+              <Field label="Maintenance Message">
                 <textarea className={inputCls + ' h-20 resize-none'} value={settings.maintenance_message || ''} onChange={e => update('maintenance_message', e.target.value)} placeholder="We are currently under maintenance. We'll be back shortly!" />
               </Field>
             )}
-
             <hr className="border-gray-100" />
             <SectionTitle>Onboarding Status</SectionTitle>
             <p className="text-sm text-gray-500">Read-only — tracks initial setup wizard progress.</p>
             <div className="flex items-center gap-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                  settings.onboarding_completed ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                }`}>
-                  {settings.onboarding_completed ? '✅ Completed' : '⏳ In Progress'}
-                </span>
-              </div>
-              <p className="text-sm text-gray-600">
-                Step <span className="font-semibold">{settings.onboarding_step ?? 0}</span> completed
-              </p>
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                settings.onboarding_completed ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+              }`}>{settings.onboarding_completed ? '✅ Completed' : '⏳ In Progress'}</span>
+              <p className="text-sm text-gray-600">Step <span className="font-semibold">{settings.onboarding_step ?? 0}</span> completed</p>
               {!settings.onboarding_completed && (
                 <button
                   type="button"
                   onClick={() => { update('onboarding_completed', true); update('onboarding_step', 5) }}
                   className="ml-auto text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  Mark as Complete
-                </button>
+                >Mark as Complete</button>
               )}
             </div>
           </>
@@ -714,11 +843,8 @@ export default function SettingsPage() {
             {saveMsg.type === 'success' ? '✅' : '❌'} {saveMsg.text}
           </span>
         ) : <span />}
-        <button
-          onClick={save}
-          disabled={saving}
-          className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
-        >
+        <button onClick={save} disabled={saving}
+          className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors">
           {saving ? 'Saving…' : 'Save Changes'}
         </button>
       </div>
