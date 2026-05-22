@@ -16,6 +16,10 @@
 //   - Admin reviews submissions at /dashboard/admin/enquiries
 //
 // Every visible string comes from tenant_settings via GlobalConfigContext.
+//
+// FIX: Removed mounted/opacity:0 pattern — caused permanent black screen
+//      when JS bundle loaded slowly or failed (Safari, slow connections).
+//      Page now renders immediately with CSS fade-in animation.
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -44,11 +48,6 @@ type Testimonial = {
 }
 
 // ─── Dashboard Mock ────────────────────────────────────────────────────────────
-// A pure-HTML/CSS pixel-accurate replica of the admin dashboard.
-// Rendered inside a floating browser-chrome frame with a 3D perspective tilt.
-// Zero images, zero new dependencies — just Tailwind + inline styles.
-// instName / instInitial are passed from tenant_settings so the mock is
-// always white-label correct for any client deployment.
 
 const MOCK_BATCHES = [
   { name: '10th Foundation',   pct: 91 },
@@ -76,10 +75,7 @@ function DashboardMock({
   return (
     <div
       className="relative w-full max-w-[520px] mx-auto select-none"
-      style={{
-        perspective: '900px',
-        // Entrance animation via CSS keyframes defined in globals via style tag
-      }}
+      style={{ perspective: '900px' }}
     >
       <style>{`
         @keyframes floatIn {
@@ -94,6 +90,13 @@ function DashboardMock({
           animation: floatIn 0.9s ease-out forwards, floatBob 5s ease-in-out 0.9s infinite;
           transform-style: preserve-3d;
         }
+        @keyframes pageFadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .page-fade-in {
+          animation: pageFadeIn 0.4s ease-out forwards;
+        }
       `}</style>
 
       {/* Glow behind the card */}
@@ -107,7 +110,7 @@ function DashboardMock({
         className="dash-mock relative rounded-2xl overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.35)]"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        {/* Browser chrome bar — M-2: generic URL, no tenant-specific domain */}
+        {/* Browser chrome bar */}
         <div className="bg-[#1e2330] px-4 py-2.5 flex items-center gap-2.5">
           <span className="w-3 h-3 rounded-full bg-[#ff5f57]" />
           <span className="w-3 h-3 rounded-full bg-[#febc2e]" />
@@ -120,7 +123,7 @@ function DashboardMock({
         {/* Dashboard body */}
         <div className="bg-[#f8fafc] p-3 space-y-3">
 
-          {/* Topbar — M-1: instInitial and instName come from tenant_settings */}
+          {/* Topbar */}
           <div className="flex items-center justify-between bg-white rounded-xl px-3 py-2 shadow-sm">
             <div className="flex items-center gap-2">
               <div
@@ -144,9 +147,9 @@ function DashboardMock({
           {/* Stat cards */}
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: 'Students',  value: '47',  icon: '🎓', bg: '#e0f2fe', val: '#0369a1' },
-              { label: 'Batches',   value: '5',   icon: '🗂️', bg: '#f0fdf4', val: '#15803d' },
-              { label: 'Exams',     value: '13',  icon: '📝', bg: '#fef9c3', val: '#a16207' },
+              { label: 'Students',  value: '47',    icon: '🎓', bg: '#e0f2fe', val: '#0369a1' },
+              { label: 'Batches',   value: '5',     icon: '🗂️', bg: '#f0fdf4', val: '#15803d' },
+              { label: 'Exams',     value: '13',    icon: '📝', bg: '#fef9c3', val: '#a16207' },
               { label: 'Fees Paid', value: '₹2.4L', icon: '💳', bg: '#fdf4ff', val: '#7e22ce' },
             ].map(s => (
               <div key={s.label} className="bg-white rounded-xl p-2.5 shadow-sm text-center">
@@ -223,9 +226,13 @@ function DashboardMock({
 
 export default function LandingPage() {
   const { config, featureFlags } = useGlobalConfig()
-  const [mounted, setMounted] = useState(false)
   const [showEnquiryForm, setShowEnquiryForm] = useState(false)
-  useEffect(() => setMounted(true), [])
+
+  // NOTE: No more `mounted` state + opacity:0 trick.
+  // That caused a permanent black/blank screen when:
+  //   - JS bundle was slow to load (Vercel cold start, slow mobile)
+  //   - Safari pre-renders with opacity:0 and JS never flips it
+  // The page now renders immediately (visible) and fades in via CSS.
 
   const name        = str(config?.name)              ?? 'Institute'
   const tagline     = str(config?.tagline)
@@ -244,7 +251,6 @@ export default function LandingPage() {
   const heroCta      = str(config?.landing_hero_cta_text) ?? 'Student Portal'
 
   const admissionOpen    = config?.admission_open ?? false
-  // admission_form_url is no longer used (Option B: built-in form)
 
   const instagramUrl = str(config?.instagram_url)
   const youtubeUrl   = str(config?.youtube_url)
@@ -287,10 +293,9 @@ export default function LandingPage() {
   const hasContact      = phone || email || whatsappHref
 
   return (
-    <div
-      className="min-h-screen flex flex-col bg-white"
-      style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.4s ease' }}
-    >
+    // page-fade-in: CSS animation so the page is always visible immediately,
+    // never stuck at opacity:0 waiting for JS to run.
+    <div className="min-h-screen flex flex-col bg-white page-fade-in">
 
       {/* Built-in enquiry form modal */}
       {showEnquiryForm && (
@@ -669,101 +674,150 @@ export default function LandingPage() {
               Get in touch
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold mb-3">Want to see it in action?</h2>
-            <p className="text-white/80 text-base mb-8 max-w-xl mx-auto">
-              Reach out and we&apos;ll walk you through the platform — no commitment needed.
+            <p className="text-white/80 text-base mb-8 max-w-md mx-auto">
+              Book a free demo or reach out to get started.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
-              {whatsappHref && (
-                <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white font-semibold rounded-xl text-sm shadow hover:shadow-md hover:-translate-y-0.5 transition"
-                  style={{ color }}>
-                  <MessageCircle size={16} strokeWidth={2} />Chat on WhatsApp
+            <div className="flex flex-col sm:flex-row gap-3 justify-center flex-wrap">
+              {demoHref && (
+                <a
+                  href={demoHref}
+                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-white font-semibold rounded-xl text-sm shadow hover:shadow-md hover:-translate-y-0.5 transition"
+                  style={{ color }}
+                >
+                  <CalendarCheck size={16} strokeWidth={2} />
+                  Book a Free Demo
                 </a>
               )}
               {phone && (
-                <a href={`tel:${phone}`}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition">
-                  <Phone size={16} strokeWidth={2} />{phone}
+                <a
+                  href={`tel:${phone}`}
+                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
+                >
+                  <Phone size={16} strokeWidth={2} />
+                  {phone}
                 </a>
               )}
-              {email && !whatsappHref && (
-                <a href={`mailto:${email}`}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition">
-                  <Mail size={16} strokeWidth={2} />{email}
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
+                >
+                  <MessageCircle size={16} strokeWidth={2} />
+                  WhatsApp
                 </a>
               )}
             </div>
+            {address && (
+              <p className="mt-6 text-sm text-white/70 flex items-center justify-center gap-1.5">
+                <Globe size={13} strokeWidth={2} />
+                {address}
+              </p>
+            )}
           </div>
         </section>
       )}
 
-      {/* ─── FOOTER ──────────────────────────────────────── */}
-      <footer className="mt-auto border-t border-gray-100 bg-gray-50">
+      {/* ─── FOOTER ───────────────────────────────────────── */}
+      <footer className="bg-gray-900 text-gray-400">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-          <div className="flex flex-col sm:flex-row justify-between gap-8">
-            <div className="flex items-start gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+            {/* Brand */}
+            <div className="flex items-center gap-3">
               {logoUrl ? (
-                <img src={logoUrl} alt={name} className="h-8 w-auto object-contain mt-0.5" />
+                <img src={logoUrl} alt={name} className="h-8 w-auto object-contain opacity-80" />
               ) : (
-                <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white font-bold text-xs flex-shrink-0" style={{ background: color }}>
+                <div
+                  className="h-8 w-8 rounded-lg flex items-center justify-center text-white font-bold text-sm"
+                  style={{ background: color }}
+                >
                   {name.charAt(0)}
                 </div>
               )}
-              <div>
-                <p className="font-semibold text-gray-900">{name}</p>
-                {tagline && <p className="text-xs text-gray-400 mt-0.5">{tagline}</p>}
-                {address && <p className="text-xs text-gray-500 mt-0.5 max-w-xs">{address}</p>}
-              </div>
+              <span className="text-white font-semibold">{name}</span>
             </div>
-            <div className="flex flex-col gap-3">
-              {(phone || email || website) && (
-                <div className="flex flex-col gap-2 text-sm text-gray-500">
-                  {phone && (<a href={`tel:${phone}`} className="flex items-center gap-2 hover:text-gray-800 transition"><Phone size={14} />{phone}</a>)}
-                  {email && (<a href={`mailto:${email}`} className="flex items-center gap-2 hover:text-gray-800 transition"><Mail size={14} />{email}</a>)}
-                  {website && (<a href={website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-gray-800 transition"><Globe size={14} />{website}</a>)}
-                </div>
+
+            {/* Social links */}
+            {hasSocials && (
+              <div className="flex items-center gap-4">
+                {instagramUrl && (
+                  <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="Instagram">
+                    <Instagram size={18} strokeWidth={1.75} />
+                  </a>
+                )}
+                {youtubeUrl && (
+                  <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="YouTube">
+                    <Youtube size={18} strokeWidth={1.75} />
+                  </a>
+                )}
+                {facebookUrl && (
+                  <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="Facebook">
+                    <Facebook size={18} strokeWidth={1.75} />
+                  </a>
+                )}
+                {whatsappHref && (
+                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label="WhatsApp">
+                    <MessageCircle size={18} strokeWidth={1.75} />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Contact snippets */}
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              {email && (
+                <a href={`mailto:${email}`} className="flex items-center gap-1.5 hover:text-white transition">
+                  <Mail size={13} strokeWidth={2} />{email}
+                </a>
               )}
-              {hasSocials && (
-                <div className="flex items-center gap-3 mt-1">
-                  {instagramUrl && (<a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-pink-100 hover:text-pink-600 text-gray-500 transition"><Instagram size={15} strokeWidth={1.75} /></a>)}
-                  {youtubeUrl   && (<a href={youtubeUrl}   target="_blank" rel="noopener noreferrer" aria-label="YouTube"   className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-red-100  hover:text-red-600  text-gray-500 transition"><Youtube   size={15} strokeWidth={1.75} /></a>)}
-                  {facebookUrl  && (<a href={facebookUrl}  target="_blank" rel="noopener noreferrer" aria-label="Facebook"  className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-blue-100 hover:text-blue-600 text-gray-500 transition"><Facebook  size={15} strokeWidth={1.75} /></a>)}
-                  {whatsappHref && (<a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"  className="h-8 w-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-green-100 hover:text-green-600 text-gray-500 transition"><MessageCircle size={15} strokeWidth={1.75} /></a>)}
-                </div>
+              {phone && (
+                <a href={`tel:${phone}`} className="flex items-center gap-1.5 hover:text-white transition">
+                  <Phone size={13} strokeWidth={2} />{phone}
+                </a>
+              )}
+              {website && (
+                <a href={website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-white transition">
+                  <Globe size={13} strokeWidth={2} />{website}
+                </a>
               )}
             </div>
           </div>
-          <div className="mt-8 pt-6 border-t border-gray-200 text-xs text-gray-400 text-center">
-            {footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}
+
+          <div className="mt-8 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <p>{footerText ?? `© ${new Date().getFullYear()} ${name}. All rights reserved.`}</p>
+            <p className="text-gray-600">Powered by EduManager</p>
           </div>
         </div>
       </footer>
 
-      {/* ─── STICKY MOBILE CTA ───────────────────────────── */}
-      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 px-4 pb-safe pb-4 pt-3 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-        {admissionOpen ? (
+      {/* ─── STICKY MOBILE BAR ────────────────────────────── */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 flex border-t border-gray-200 bg-white shadow-lg">
+        <Link
+          href="/portal?tab=student"
+          className="flex-1 flex flex-col items-center justify-center gap-1 py-3 text-gray-600 hover:bg-gray-50 transition"
+        >
+          <GraduationCap size={20} strokeWidth={1.75} />
+          <span className="text-[10px] font-medium">Student</span>
+        </Link>
+        {admissionOpen && (
           <button
             onClick={() => setShowEnquiryForm(true)}
-            className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-semibold text-sm text-white shadow-md hover:opacity-90 active:scale-[0.98] transition"
-            style={{ background: `linear-gradient(135deg, ${color}, ${secondary})` }}
+            className="flex-1 flex flex-col items-center justify-center gap-1 py-3 text-white transition"
+            style={{ background: secondary }}
           >
-            📋 Apply for Admission
-            <ChevronRight size={15} strokeWidth={2.5} />
+            <ChevronRight size={20} strokeWidth={2} />
+            <span className="text-[10px] font-medium">Apply Now</span>
           </button>
-        ) : (
-          <Link
-            href="/portal?tab=student"
-            className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-semibold text-sm text-white shadow-md hover:opacity-90 active:scale-[0.98] transition"
-            style={{ background: color }}
-          >
-            <GraduationCap size={17} strokeWidth={2} />
-            Student Login
-            <ChevronRight size={15} strokeWidth={2.5} />
-          </Link>
         )}
+        <Link
+          href="/portal?tab=admin"
+          className="flex-1 flex flex-col items-center justify-center gap-1 py-3 text-white transition"
+          style={{ background: color }}
+        >
+          <School size={20} strokeWidth={1.75} />
+          <span className="text-[10px] font-medium">Admin</span>
+        </Link>
       </div>
-      <div className="sm:hidden h-20" />
-
     </div>
   )
 }
