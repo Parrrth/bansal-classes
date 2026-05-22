@@ -22,6 +22,12 @@
 //   has `b.visible === undefined` (falsy) so the filter drops all of them
 //   and every page renders blank. normalizeBlock() coerces the legacy
 //   `hidden` field to `visible` so both conventions work transparently.
+//
+//   TS NOTE: CmsBlock is a discriminated union — TypeScript does not allow
+//   spreading a union type directly ("Spread types may only be created from
+//   object types"). We cast through `Record<string, unknown>` first, which
+//   is always safe here because we are only adding the `visible` key and
+//   immediately casting the result back to CmsBlock.
 
 import type {
   CmsBlock,
@@ -41,9 +47,11 @@ import type {
 // DB blocks may store `hidden: true/false` instead of `visible: true/false`.
 // The renderer exclusively uses `visible`, so we coerce here on every render.
 function normalizeBlock(raw: CmsBlock): CmsBlock {
-  if ('visible' in raw) return raw
-  const hidden = (raw as unknown as Record<string, unknown>).hidden
-  return { ...raw, visible: hidden !== true }
+  // Cast to a plain record so TS allows the spread (discriminated unions
+  // cannot be spread directly). The cast is safe — we only inject `visible`.
+  const asRecord = raw as unknown as Record<string, unknown>
+  if ('visible' in asRecord) return raw
+  return { ...asRecord, visible: asRecord.hidden !== true } as unknown as CmsBlock
 }
 
 interface BlockRendererProps {
