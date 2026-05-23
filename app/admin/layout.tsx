@@ -4,28 +4,33 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import {
+  LayoutDashboard, Users, BookOpen, CalendarCheck, FileText,
+  CreditCard, Bell, Globe, UserCog, ShieldCheck, Settings,
+  Menu, LogOut, ChevronRight,
+} from 'lucide-react'
 
 type AdminRole = 'superadmin' | 'owner_admin' | 'content_admin' | 'ops_admin' | 'read_only'
 
 type NavItem = {
   href: string
   label: string
-  icon: string
+  Icon: React.FC<{ size?: number; strokeWidth?: number; className?: string }>
   section: string
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: '/dashboard/admin',              label: 'Dashboard',     icon: '🏠', section: 'core' },
-  { href: '/dashboard/admin/students',     label: 'Students',      icon: '🎓', section: 'core' },
-  { href: '/dashboard/admin/batches',      label: 'Batches',       icon: '🗂️', section: 'core' },
-  { href: '/dashboard/admin/attendance',   label: 'Attendance',    icon: '📅', section: 'core' },
-  { href: '/dashboard/admin/exams',        label: 'Exams',         icon: '📝', section: 'core' },
-  { href: '/dashboard/admin/fees',         label: 'Fees',          icon: '💳', section: 'core' },
-  { href: '/admin/announcements',          label: 'Announcements', icon: '📢', section: 'comms' },
-  { href: '/admin/cms',                    label: 'Website CMS',   icon: '🌐', section: 'comms' },
-  { href: '/admin/team',                   label: 'Team',          icon: '👥', section: 'mgmt' },
-  { href: '/admin/superadmin',             label: 'Admin Accounts',icon: '🔐', section: 'mgmt' },
-  { href: '/dashboard/admin/settings',     label: 'Settings',      icon: '⚙️', section: 'mgmt' },
+  { href: '/dashboard/admin',              label: 'Dashboard',      Icon: LayoutDashboard, section: 'core' },
+  { href: '/dashboard/admin/students',     label: 'Students',       Icon: Users,           section: 'core' },
+  { href: '/dashboard/admin/batches',      label: 'Batches',        Icon: BookOpen,        section: 'core' },
+  { href: '/dashboard/admin/attendance',   label: 'Attendance',     Icon: CalendarCheck,   section: 'core' },
+  { href: '/dashboard/admin/exams',        label: 'Exams',          Icon: FileText,        section: 'core' },
+  { href: '/dashboard/admin/fees',         label: 'Fees',           Icon: CreditCard,      section: 'core' },
+  { href: '/admin/announcements',          label: 'Announcements',  Icon: Bell,            section: 'comms' },
+  { href: '/admin/cms',                    label: 'Website CMS',    Icon: Globe,           section: 'comms' },
+  { href: '/admin/team',                   label: 'Team',           Icon: UserCog,         section: 'mgmt' },
+  { href: '/admin/superadmin',             label: 'Admin Accounts', Icon: ShieldCheck,     section: 'mgmt' },
+  { href: '/dashboard/admin/settings',     label: 'Settings',       Icon: Settings,        section: 'mgmt' },
 ]
 
 const SECTIONS = [
@@ -35,13 +40,12 @@ const SECTIONS = [
 ]
 
 const BOTTOM_TABS = [
-  { href: '/dashboard/admin',            icon: '🏠', label: 'Home' },
-  { href: '/dashboard/admin/students',   icon: '🎓', label: 'Students' },
-  { href: '/dashboard/admin/attendance', icon: '📅', label: 'Attend.' },
-  { href: '/dashboard/admin/exams',      icon: '📝', label: 'Exams' },
+  { href: '/dashboard/admin',            Icon: LayoutDashboard, label: 'Home' },
+  { href: '/dashboard/admin/students',   Icon: Users,           label: 'Students' },
+  { href: '/dashboard/admin/attendance', Icon: CalendarCheck,   label: 'Attend.' },
+  { href: '/dashboard/admin/exams',      Icon: FileText,        label: 'Exams' },
 ]
 
-// Pages that need full-viewport height (CMS split-pane editor).
 const FULL_HEIGHT_PATHS = ['/admin/cms/']
 
 function getInitials(name: string) {
@@ -61,8 +65,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     fetch('/api/admin/me', { credentials: 'include' })
       .then(async r => {
         if (r.status === 403) {
-          // FIX: Always call setLoading(false) before redirecting so the
-          // component never stays frozen on the spinner screen.
           setLoading(false)
           router.replace('/portal?error=access_denied')
           return null
@@ -104,8 +106,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const breadcrumb = crumbItem?.label ?? 'Admin'
   const role = admin?.role ?? ''
 
-  // CMS editor pages use h-[calc(100vh-4rem)] split-pane — must NOT be
-  // wrapped in the padded <main> or the panels overflow off-screen.
   const isFullHeight = FULL_HEIGHT_PATHS.some(p => pathname.startsWith(p))
     && pathname !== '/admin/cms'
 
@@ -113,59 +113,70 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-10 h-10 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-3"
+          <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-3"
                style={{ borderColor: accent, borderTopColor: 'transparent' }} />
-          <p className="text-sm text-gray-500">Loading admin panel…</p>
+          <p className="text-xs text-gray-400 font-medium">Loading admin panel…</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {open && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setOpen(false)} />}
+    <div className="min-h-screen bg-[#f8fafc] flex">
+      {open && <div className="fixed inset-0 bg-black/30 z-30 lg:hidden backdrop-blur-sm" onClick={() => setOpen(false)} />}
 
-      {/* Sidebar */}
-      <aside className={`fixed top-0 left-0 h-full w-64 bg-white border-r border-gray-200 z-40 flex flex-col transition-transform duration-200 ${
+      {/* ── Sidebar ─────────────────────────────────────── */}
+      <aside className={`fixed top-0 left-0 h-full w-60 bg-white border-r border-gray-200/80 z-40 flex flex-col transition-transform duration-200 ${
         open ? 'translate-x-0' : '-translate-x-full'
       } lg:translate-x-0 lg:static lg:h-auto`}>
 
-        {/* Logo */}
-        <div className="px-5 py-5 border-b border-gray-100 flex items-center gap-3">
-          {config?.logo_url
-            ? <img src={config.logo_url} alt="" className="h-8 w-auto object-contain" />
-            : <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold" style={{ backgroundColor: accent }}>
-                {(config?.name ?? 'A')[0]}
-              </div>
-          }
+        {/* Logo row */}
+        <div className="px-5 h-14 border-b border-gray-100 flex items-center gap-3 flex-shrink-0">
+          {config?.logo_url ? (
+            <img src={config.logo_url} alt="" className="h-7 w-auto object-contain" />
+          ) : (
+            <div
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+              style={{ backgroundColor: accent }}
+            >
+              {(config?.name ?? 'A')[0]}
+            </div>
+          )}
           <div className="min-w-0">
-            <p className="text-sm font-bold text-gray-900 truncate">{config?.name ?? 'Admin Panel'}</p>
-            <p className="text-xs text-gray-400 capitalize">{role.replace('_', ' ')} Portal</p>
+            <p className="text-sm font-semibold text-gray-900 truncate leading-tight">{config?.name ?? 'Admin Panel'}</p>
+            <p className="text-[10px] text-gray-400 capitalize leading-tight">{role.replace(/_/g, ' ')}</p>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        <nav className="flex-1 px-3 py-3 overflow-y-auto">
           {SECTIONS.map(section => {
             const sectionItems = NAV_ITEMS.filter(i => i.section === section.key)
             if (sectionItems.length === 0) return null
             return (
-              <div key={section.key} className="mb-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 px-3 mb-1">
+              <div key={section.key} className="mb-5">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 px-2 mb-1.5">
                   {section.label}
                 </p>
                 <div className="space-y-0.5">
                   {sectionItems.map(item => {
                     const active = isActive(item.href)
+                    const { Icon } = item
                     return (
-                      <Link key={item.href} href={item.href}
+                      <Link
+                        key={item.href}
+                        href={item.href}
                         onClick={() => setOpen(false)}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition font-medium ${
-                          active ? 'text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
+                        className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                          active
+                            ? 'text-white'
+                            : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                         }`}
-                        style={active ? { backgroundColor: accent } : {}}>
-                        <span className="text-base">{item.icon}</span>
-                        {item.label}
+                        style={active ? { backgroundColor: accent } : {}}
+                      >
+                        <Icon size={15} strokeWidth={active ? 2.25 : 1.75} />
+                        <span className="truncate">{item.label}</span>
+                        {active && <ChevronRight size={12} className="ml-auto opacity-70" />}
                       </Link>
                     )
                   })}
@@ -175,60 +186,68 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        {/* Admin Footer */}
-        <div className="px-4 py-4 border-t border-gray-100">
-          <div className="flex items-center gap-3 p-2 rounded-xl">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                 style={{ backgroundColor: accent }}>
-              {admin ? getInitials(admin.name ?? '') : '…'}
+        {/* User footer */}
+        <div className="px-3 py-3 border-t border-gray-100 flex-shrink-0">
+          <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0"
+              style={{ backgroundColor: accent }}
+            >
+              {admin ? getInitials(admin.name ?? '') : '—'}
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate">{admin?.name ?? 'Admin'}</p>
-              <p className="text-xs text-gray-400 truncate capitalize">{role.replace('_', ' ')}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-gray-900 truncate leading-tight">{admin?.name ?? 'Admin'}</p>
+              <p className="text-[10px] text-gray-400 truncate capitalize">{role.replace(/_/g, ' ')}</p>
             </div>
           </div>
-          <button onClick={handleSignOut}
-            className="w-full mt-2 text-xs text-gray-500 hover:text-red-500 py-1.5 rounded-lg hover:bg-red-50 transition font-medium">
-            Sign Out
+          <button
+            onClick={handleSignOut}
+            className="w-full mt-1 flex items-center justify-center gap-1.5 text-xs text-gray-500 hover:text-red-600 py-1.5 rounded-lg hover:bg-red-50 transition font-medium"
+          >
+            <LogOut size={12} strokeWidth={1.75} />
+            Sign out
           </button>
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* ── Main ─────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+
         {/* Desktop topbar */}
-        <header className="hidden lg:flex sticky top-0 z-20 bg-white border-b border-gray-200 px-6 py-3 items-center justify-between">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-gray-400">Admin</span>
+        <header className="hidden lg:flex sticky top-0 z-20 bg-white border-b border-gray-200/80 px-6 h-14 items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-1.5 text-sm">
+            <span className="text-gray-400 font-medium">Admin</span>
             {pathname !== '/dashboard/admin' && pathname !== '/admin' && (
               <>
-                <span className="text-gray-300">/</span>
+                <ChevronRight size={14} className="text-gray-300" />
                 <span className="font-semibold text-gray-800">{breadcrumb}</span>
               </>
             )}
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs text-gray-400 capitalize px-2.5 py-1 bg-gray-100 rounded-full font-medium">
-              {role.replace('_', ' ')}
+            <span className="text-[11px] text-gray-500 capitalize px-2.5 py-1 bg-gray-100 rounded-full font-medium">
+              {role.replace(/_/g, ' ')}
             </span>
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
-                 style={{ backgroundColor: accent }}>
-              {admin ? getInitials(admin.name ?? '') : '…'}
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold"
+              style={{ backgroundColor: accent }}
+            >
+              {admin ? getInitials(admin.name ?? '') : '—'}
             </div>
           </div>
         </header>
 
         {/* Mobile topbar */}
-        <header className="lg:hidden sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
-          <button onClick={() => setOpen(true)} className="p-1.5 rounded-lg hover:bg-gray-100 transition">
-            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+        <header className="lg:hidden sticky top-0 z-20 bg-white border-b border-gray-200/80 px-4 h-14 flex items-center justify-between flex-shrink-0">
+          <button onClick={() => setOpen(true)} className="p-1.5 rounded-lg hover:bg-gray-100 transition" aria-label="Open menu">
+            <Menu size={20} className="text-gray-600" strokeWidth={1.75} />
           </button>
           <p className="text-sm font-semibold text-gray-900">{breadcrumb}</p>
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
-               style={{ backgroundColor: accent }}>
-            {admin ? getInitials(admin.name ?? '') : '…'}
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold"
+            style={{ backgroundColor: accent }}
+          >
+            {admin ? getInitials(admin.name ?? '') : '—'}
           </div>
         </header>
 
@@ -244,16 +263,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* Mobile bottom tabs */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 flex">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 flex safe-area-inset-bottom">
         {BOTTOM_TABS.map(tab => {
           const active = isActive(tab.href)
+          const { Icon } = tab
           return (
-            <Link key={tab.href} href={tab.href}
-              className={`flex-1 flex flex-col items-center justify-center py-2 text-xs font-medium transition ${
-                active ? 'text-white' : 'text-gray-500'
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`flex-1 flex flex-col items-center justify-center py-2.5 text-xs font-medium transition-colors ${
+                active ? 'text-white' : 'text-gray-400 hover:text-gray-700'
               }`}
-              style={active ? { backgroundColor: accent } : {}}>
-              <span className="text-lg">{tab.icon}</span>
+              style={active ? { backgroundColor: accent } : {}}
+            >
+              <Icon size={18} strokeWidth={active ? 2.25 : 1.75} />
               <span className="text-[10px] mt-0.5">{tab.label}</span>
             </Link>
           )

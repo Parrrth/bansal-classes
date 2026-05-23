@@ -1,12 +1,14 @@
 'use client'
 // app/portal/_client.tsx
-// Moved from page.tsx so we can add server-side metadata (noindex) on the parent
-// while keeping the interactive login form in a client component.
+// Premium split-screen login — brand panel left, form right (desktop)
+// Mobile: centered card with logo
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { Eye, EyeOff, AlertCircle, Loader2, GraduationCap, ShieldCheck } from 'lucide-react'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type Tab = 'student' | 'admin'
 
@@ -26,6 +28,12 @@ const API_ERROR_MESSAGES: Record<string, string> = {
 function PortalForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { config } = useGlobalConfig()
+
+  const accent = config?.primary_color ?? '#0f766e'
+  const instituteName = config?.name ?? 'Bansal Classes'
+  const tagline = config?.tagline ?? 'Complete Institute Management'
+  const logoUrl = config?.logo_url ?? null
 
   const initialTab = (searchParams.get('tab') as Tab) ?? 'student'
   const [tab, setTab] = useState<Tab>(initialTab)
@@ -47,7 +55,6 @@ function PortalForm() {
     setPassword('')
   }, [tab])
 
-  // Check if self-registration is open (for showing Register link on student tab)
   useEffect(() => {
     fetch('/api/public/register-status')
       .then(r => r.json())
@@ -59,21 +66,17 @@ function PortalForm() {
     e.preventDefault()
     setError('')
     setLoading(true)
-
     const supabase = createClient()
-
     try {
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
       })
-
       if (signInError || !data.user || !data.session) {
         setError('Invalid email or password. Please check and try again.')
         setLoading(false)
         return
       }
-
       const res = await fetch('/api/auth/verify-role', {
         method: 'POST',
         headers: {
@@ -82,166 +85,219 @@ function PortalForm() {
         },
         body: JSON.stringify({ tab }),
       })
-
       const result = await res.json()
-
       if (!res.ok) {
         await supabase.auth.signOut()
-        const msg = API_ERROR_MESSAGES[result.error]
-          ?? 'Could not verify your account. Please try again.'
+        const msg = API_ERROR_MESSAGES[result.error] ?? 'Could not verify your account. Please try again.'
         setError(msg)
         setLoading(false)
         return
       }
-
       router.replace(result.redirectTo)
-
     } catch (err) {
-      console.error('Login error:', err)
       setError('Something went wrong. Please try again.')
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4 py-12">
-      <div className="mb-8 text-center">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-teal-700 mb-4">
-          <svg viewBox="0 0 24 24" fill="none" className="w-7 h-7 text-white" stroke="currentColor" strokeWidth={2}>
-            <path d="M12 2L2 7l10 5 10-5-10-5z" />
-            <path d="M2 17l10 5 10-5" />
-            <path d="M2 12l10 5 10-5" />
-          </svg>
-        </div>
-        <h1 className="text-xl font-semibold text-gray-900">Bansal Classes</h1>
-        <p className="text-sm text-gray-500 mt-1">Student &amp; Admin Portal</p>
-      </div>
+    <div className="min-h-screen flex bg-white">
 
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="flex border-b border-gray-200">
-          {(['student', 'admin'] as Tab[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={`flex-1 py-3.5 text-sm font-medium transition-colors focus:outline-none ${
-                tab === t
-                  ? 'text-teal-700 border-b-2 border-teal-700 bg-white'
-                  : 'text-gray-500 hover:text-gray-700 bg-gray-50'
-              }`}
+      {/* ── Left brand panel (desktop only) ──────────────── */}
+      <div
+        className="hidden lg:flex lg:w-[44%] xl:w-[40%] flex-col justify-between p-12 relative overflow-hidden"
+        style={{ background: `linear-gradient(160deg, ${accent}f5 0%, ${accent}cc 100%)` }}
+      >
+        {/* Subtle dot grid */}
+        <div
+          className="absolute inset-0 opacity-[0.12] pointer-events-none"
+          style={{
+            backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.6) 1px, transparent 1px)`,
+            backgroundSize: '28px 28px',
+          }}
+        />
+
+        {/* Top: logo + name */}
+        <div className="relative z-10">
+          {logoUrl ? (
+            <img src={logoUrl} alt={instituteName} className="h-12 w-auto object-contain" />
+          ) : (
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg"
+              style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(4px)' }}
             >
-              {t === 'student' ? 'Student Login' : 'Admin Login'}
-            </button>
+              {instituteName.charAt(0)}
+            </div>
+          )}
+          <h1 className="mt-6 text-3xl font-bold text-white leading-tight tracking-tight">
+            {instituteName}
+          </h1>
+          <p className="mt-2 text-white/70 text-base leading-relaxed">
+            {tagline}
+          </p>
+        </div>
+
+        {/* Middle: feature list */}
+        <div className="relative z-10 space-y-3">
+          {[
+            'Attendance & exam tracking',
+            'Fee management & receipts',
+            'Timetable & study resources',
+            'Student & admin portals',
+          ].map(feat => (
+            <div key={feat} className="flex items-center gap-3">
+              <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+                <svg className="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <span className="text-sm text-white/80 font-medium">{feat}</span>
+            </div>
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        {/* Bottom: copyright */}
+        <p className="relative z-10 text-white/40 text-xs">
+          © {new Date().getFullYear()} {instituteName}
+        </p>
+      </div>
+
+      {/* ── Right form panel ──────────────────────────────── */}
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 lg:py-0">
+
+        {/* Mobile logo */}
+        <div className="lg:hidden mb-8 text-center">
+          {logoUrl ? (
+            <img src={logoUrl} alt={instituteName} className="h-12 w-auto object-contain mx-auto mb-3" />
+          ) : (
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-bold text-xl mx-auto mb-3"
+              style={{ background: accent }}
+            >
+              {instituteName.charAt(0)}
+            </div>
+          )}
+          <h1 className="text-lg font-bold text-gray-900">{instituteName}</h1>
+          <p className="text-sm text-gray-400 mt-0.5">{tagline}</p>
+        </div>
+
+        <div className="w-full max-w-[360px]">
+
+          {/* Tab selector */}
+          <div className="flex gap-1 p-1 bg-gray-100 rounded-xl mb-7">
+            {(['student', 'admin'] as Tab[]).map(t => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+                  tab === t
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {t === 'student'
+                  ? <GraduationCap size={14} strokeWidth={2} />
+                  : <ShieldCheck size={14} strokeWidth={2} />
+                }
+                {t === 'student' ? 'Student' : 'Admin'}
+              </button>
+            ))}
+          </div>
+
+          <h2 className="text-xl font-bold text-gray-900 mb-1">
+            {tab === 'student' ? 'Student login' : 'Admin login'}
+          </h2>
+          <p className="text-sm text-gray-400 mb-6">
+            {tab === 'student'
+              ? 'Access your portal to view attendance, exams and fees.'
+              : 'Sign in to manage your institute.'}
+          </p>
+
           {error && (
-            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3.5 py-3">
-              <svg className="w-4 h-4 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-.75-9.25a.75.75 0 011.5 0v3.5a.75.75 0 01-1.5 0v-3.5zm.75 6a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" />
-              </svg>
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 mb-5">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" strokeWidth={2} />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              {tab === 'admin' ? 'Admin Email' : 'Student Email'}
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={tab === 'admin' ? 'admin@bansalclasses.com' : 'you@student.bansalclasses.com'}
-              className="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 placeholder:text-gray-400 transition"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                {tab === 'admin' ? 'Admin email' : 'Student email'}
               </label>
-              {/* Forgot password — only shown on student tab */}
-              {tab === 'student' && (
-                <a
-                  href="/reset-password/request"
-                  className="text-xs text-teal-600 hover:text-teal-800 hover:underline font-medium transition"
-                  tabIndex={0}
-                >
-                  Forgot password?
-                </a>
-              )}
-            </div>
-            <div className="relative">
               <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
+                id="email"
+                type="email"
+                autoComplete="email"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 pr-10 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 placeholder:text-gray-400 transition"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder={tab === 'admin' ? 'admin@institute.com' : 'student@institute.com'}
+                className="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:border-transparent placeholder:text-gray-300 transition bg-white"
+                style={{ '--tw-ring-color': accent } as React.CSSProperties}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white text-sm font-medium rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
-          >
-            {loading ? (
-              <>
-                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                </svg>
-                Signing in…
-              </>
-            ) : (
-              `Sign in as ${tab === 'student' ? 'Student' : 'Admin'}`
-            )}
-          </button>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+                {tab === 'student' && (
+                  <a href="/reset-password/request" className="text-xs font-medium hover:underline transition" style={{ color: accent }}>
+                    Forgot password?
+                  </a>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full px-3.5 py-2.5 pr-10 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:border-transparent placeholder:text-gray-400 transition bg-white"
+                  style={{ '--tw-ring-color': accent } as React.CSSProperties}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword
+                    ? <EyeOff size={16} strokeWidth={1.75} />
+                    : <Eye size={16} strokeWidth={1.75} />
+                  }
+                </button>
+              </div>
+            </div>
 
-          {/* Self-registration link — only visible on student tab when feature is enabled */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 px-4 text-white text-sm font-semibold rounded-xl transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-1"
+              style={{ background: accent }}
+            >
+              {loading ? (
+                <><Loader2 size={16} className="animate-spin" /> Signing in…</>
+              ) : (
+                `Sign in as ${tab === 'student' ? 'Student' : 'Admin'}`
+              )}
+            </button>
+          </form>
+
           {tab === 'student' && selfRegisterEnabled && (
-            <p className="text-center text-sm text-gray-500 pt-1">
+            <p className="text-center text-sm text-gray-500 mt-5">
               New student?{' '}
-              <Link href="/register" className="text-teal-600 hover:text-teal-800 font-medium hover:underline transition">
+              <Link href="/register" className="font-semibold hover:underline transition" style={{ color: accent }}>
                 Register here
               </Link>
             </p>
           )}
-        </form>
+        </div>
       </div>
-
-      <p className="mt-8 text-xs text-gray-400 text-center">
-        © {new Date().getFullYear()} Bansal Classes. All rights reserved.
-      </p>
     </div>
   )
 }
@@ -250,7 +306,7 @@ export default function PortalPageClient() {
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#0f766e' }} />
       </div>
     }>
       <PortalForm />

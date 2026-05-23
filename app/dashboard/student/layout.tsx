@@ -7,25 +7,30 @@ import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { StudentProvider, useStudent } from '@/context/StudentContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
+import {
+  LayoutDashboard, CalendarCheck, FileText, CreditCard,
+  CalendarDays, BookOpen, Bell, MessageSquare, User, Lock,
+  Menu, LogOut, Pin, ChevronRight,
+} from 'lucide-react'
 
 const ALL_NAV_ITEMS = [
-  { href: '/dashboard/student',               label: 'Home',            icon: '🏠',  key: 'home',          featureKey: null },
-  { href: '/dashboard/student/attendance',    label: 'Attendance',      icon: '📅',  key: 'attendance',    featureKey: 'feature_attendance' },
-  { href: '/dashboard/student/exams',         label: 'Exams',           icon: '📝',  key: 'exams',         featureKey: 'feature_exams' },
-  { href: '/dashboard/student/fees',          label: 'Fees',            icon: '💳',  key: 'fees',          featureKey: 'feature_fees' },
-  { href: '/dashboard/student/timetable',     label: 'Timetable',       icon: '🗓️', key: 'timetable',     featureKey: 'feature_timetable' },
-  { href: '/dashboard/student/resources',     label: 'Resources',       icon: '📚',  key: 'resources',     featureKey: 'feature_resources' },
-  { href: '/dashboard/student/announcements', label: 'Announcements',   icon: '📢',  key: 'announcements', featureKey: 'feature_announcements' },
-  { href: '/dashboard/student/grievances',    label: 'Grievances',      icon: '📩',  key: 'grievances',    featureKey: null },
-  { href: '/dashboard/student/profile',       label: 'My Profile',      icon: '👤',  key: 'profile',       featureKey: null },
-  { href: '/dashboard/student/change-password', label: 'Change Password', icon: '🔒', key: 'password',    featureKey: null },
+  { href: '/dashboard/student',               label: 'Home',            Icon: LayoutDashboard, key: 'home',          featureKey: null },
+  { href: '/dashboard/student/attendance',    label: 'Attendance',      Icon: CalendarCheck,   key: 'attendance',    featureKey: 'feature_attendance' },
+  { href: '/dashboard/student/exams',         label: 'Exams',           Icon: FileText,        key: 'exams',         featureKey: 'feature_exams' },
+  { href: '/dashboard/student/fees',          label: 'Fees',            Icon: CreditCard,      key: 'fees',          featureKey: 'feature_fees' },
+  { href: '/dashboard/student/timetable',     label: 'Timetable',       Icon: CalendarDays,    key: 'timetable',     featureKey: 'feature_timetable' },
+  { href: '/dashboard/student/resources',     label: 'Resources',       Icon: BookOpen,        key: 'resources',     featureKey: 'feature_resources' },
+  { href: '/dashboard/student/announcements', label: 'Announcements',   Icon: Bell,            key: 'announcements', featureKey: 'feature_announcements' },
+  { href: '/dashboard/student/grievances',    label: 'Grievances',      Icon: MessageSquare,   key: 'grievances',    featureKey: null },
+  { href: '/dashboard/student/profile',       label: 'My Profile',      Icon: User,            key: 'profile',       featureKey: null },
+  { href: '/dashboard/student/change-password', label: 'Change Password', Icon: Lock,           key: 'password',      featureKey: null },
 ]
 
 const BOTTOM_TABS = [
-  { href: '/dashboard/student',            icon: '🏠', label: 'Home' },
-  { href: '/dashboard/student/attendance', icon: '📅', label: 'Attend.' },
-  { href: '/dashboard/student/exams',      icon: '📝', label: 'Exams' },
-  { href: '/dashboard/student/fees',       icon: '💳', label: 'Fees' },
+  { href: '/dashboard/student',            Icon: LayoutDashboard, label: 'Home' },
+  { href: '/dashboard/student/attendance', Icon: CalendarCheck,   label: 'Attend.' },
+  { href: '/dashboard/student/exams',      Icon: FileText,        label: 'Exams' },
+  { href: '/dashboard/student/fees',       Icon: CreditCard,      label: 'Fees' },
 ]
 
 function getInitials(name: string) {
@@ -41,8 +46,6 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
 
-  // Auth guard — redirect unauthenticated users to the portal student tab
-  // (never to /login/student which is a permanentRedirect shell)
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -50,14 +53,12 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  // Force change password
   useEffect(() => {
     if (student?.must_change_password && pathname !== '/dashboard/student/change-password') {
       router.replace('/dashboard/student/change-password')
     }
   }, [student, pathname])
 
-  // Suspended — force logout immediately on any page load
   useEffect(() => {
     if (student?.account_status === 'SUSPENDED') {
       createClient().auth.signOut().then(() =>
@@ -66,7 +67,6 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
     }
   }, [student])
 
-  // Filter nav items based on feature flags
   const navItems = ALL_NAV_ITEMS.filter(item => {
     if (!item.featureKey) return true
     const flag = config?.[item.featureKey as keyof typeof config]
@@ -85,100 +85,118 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const portalNotice = config?.student_portal_notice as string | null | undefined
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-[#f8fafc] flex">
 
-      {/* Mobile overlay */}
-      {open && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 bg-black/30 z-30 lg:hidden backdrop-blur-sm" onClick={() => setOpen(false)} />}
 
       {/* Sidebar */}
-      <aside className={`fixed top-0 left-0 h-full w-64 bg-white border-r border-gray-200 z-40 flex flex-col transition-transform duration-200 ${
+      <aside className={`fixed top-0 left-0 h-full w-60 bg-white border-r border-gray-200/80 z-40 flex flex-col transition-transform duration-200 ${
         open ? 'translate-x-0' : '-translate-x-full'
       } lg:translate-x-0 lg:static lg:h-auto`}>
 
         {/* Logo */}
-        <div className="px-5 py-5 border-b border-gray-100 flex items-center gap-3">
-          {config?.logo_url
-            ? <img src={config.logo_url} alt="" className="h-8 w-auto object-contain" />
-            : <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold" style={{ backgroundColor: accent }}>
-                {(config?.name ?? 'B')[0]}
-              </div>
-          }
+        <div className="px-5 h-14 border-b border-gray-100 flex items-center gap-3 flex-shrink-0">
+          {config?.logo_url ? (
+            <img src={config.logo_url} alt="" className="h-7 w-auto object-contain" />
+          ) : (
+            <div
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+              style={{ backgroundColor: accent }}
+            >
+              {(config?.name ?? 'B')[0]}
+            </div>
+          )}
           <div className="min-w-0">
-            <p className="text-sm font-bold text-gray-900 truncate">{config?.name ?? 'Student Portal'}</p>
-            <p className="text-xs text-gray-400">Student Portal</p>
+            <p className="text-sm font-semibold text-gray-900 truncate leading-tight">{config?.name ?? 'Student Portal'}</p>
+            <p className="text-[10px] text-gray-400 leading-tight">Student Portal</p>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-0.5">
+        <nav className="flex-1 px-3 py-3 overflow-y-auto space-y-0.5">
           {navItems.map(item => {
             const active = isActive(item.href)
+            const { Icon } = item
             return (
-              <Link key={item.href} href={item.href}
+              <Link
+                key={item.href}
+                href={item.href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition font-medium ${
-                  active ? 'text-white' : 'text-gray-600 hover:bg-gray-100'
+                className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                  active
+                    ? 'text-white'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
-                style={active ? { backgroundColor: accent } : {}}>
-                <span className="text-base">{item.icon}</span>
-                {item.label}
+                style={active ? { backgroundColor: accent } : {}}
+              >
+                <Icon size={15} strokeWidth={active ? 2.25 : 1.75} />
+                <span className="truncate">{item.label}</span>
+                {active && <ChevronRight size={12} className="ml-auto opacity-70" />}
               </Link>
             )
           })}
         </nav>
 
-        {/* Student Footer */}
-        <div className="px-4 py-4 border-t border-gray-100">
-          <Link href="/dashboard/student/profile" onClick={() => setOpen(false)}
-            className="flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 transition">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0 overflow-hidden"
-                 style={{ backgroundColor: accent }}>
-              {student?.profile_image_url
-                ? <img src={student.profile_image_url} alt="" className="w-full h-full object-cover" />
-                : student ? getInitials(student.name) : '…'
-              }
+        {/* Student footer */}
+        <div className="px-3 py-3 border-t border-gray-100 flex-shrink-0">
+          <Link
+            href="/dashboard/student/profile"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-gray-50 transition"
+          >
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0 overflow-hidden"
+              style={{ backgroundColor: accent }}
+            >
+              {student?.profile_image_url ? (
+                <img src={student.profile_image_url} alt="" className="w-full h-full object-cover" />
+              ) : student ? getInitials(student.name) : '…'}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate">{student?.name ?? 'Loading…'}</p>
-              <p className="text-xs text-gray-400 truncate">{student?.batch_name ?? ''}</p>
+              <p className="text-sm font-semibold text-gray-900 truncate leading-tight">{student?.name ?? 'Loading…'}</p>
+              <p className="text-[10px] text-gray-400 truncate">{student?.batch_name ?? ''}</p>
             </div>
           </Link>
-          <button onClick={handleSignOut}
-            className="w-full mt-2 text-xs text-gray-500 hover:text-red-500 py-1.5 rounded-lg hover:bg-red-50 transition font-medium">
-            Sign Out
+          <button
+            onClick={handleSignOut}
+            className="w-full mt-1 flex items-center justify-center gap-1.5 text-xs text-gray-500 hover:text-red-600 py-1.5 rounded-lg hover:bg-red-50 transition font-medium"
+          >
+            <LogOut size={12} strokeWidth={1.75} />
+            Sign out
           </button>
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile topbar */}
-        <header className="lg:hidden sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
-          <button onClick={() => setOpen(true)} className="p-1.5 rounded-lg hover:bg-gray-100 transition">
-            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+        <header className="lg:hidden sticky top-0 z-20 bg-white border-b border-gray-200/80 px-4 h-14 flex items-center justify-between flex-shrink-0">
+          <button onClick={() => setOpen(true)} className="p-1.5 rounded-lg hover:bg-gray-100 transition" aria-label="Open menu">
+            <Menu size={20} className="text-gray-600" strokeWidth={1.75} />
           </button>
           <p className="text-sm font-semibold text-gray-900">{config?.name ?? 'Student Portal'}</p>
-          <Link href="/dashboard/student/profile" className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold overflow-hidden"
-            style={{ backgroundColor: accent }}>
+          <Link
+            href="/dashboard/student/profile"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold overflow-hidden"
+            style={{ backgroundColor: accent }}
+          >
             {student ? getInitials(student.name) : '…'}
           </Link>
         </header>
 
-        {/* Admin portal notice banner */}
+        {/* Portal notice */}
         {portalNotice && !noticeDismissed && (
           <div className="mx-4 mt-4 lg:mx-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-            <span className="text-lg flex-shrink-0">📌</span>
+            <Pin size={15} className="text-amber-500 flex-shrink-0 mt-0.5" strokeWidth={1.75} />
             <p className="text-sm text-amber-800 flex-1 font-medium">{portalNotice}</p>
-            <button onClick={() => setNoticeDismissed(true)}
-              className="text-amber-600 hover:text-amber-800 flex-shrink-0 text-lg leading-none">
-              ×
-            </button>
+            <button
+              onClick={() => setNoticeDismissed(true)}
+              className="text-amber-500 hover:text-amber-700 flex-shrink-0 leading-none font-medium text-lg"
+              aria-label="Dismiss"
+            >×</button>
           </div>
         )}
 
-        {/* ─── URGENT ANNOUNCEMENT BANNER (students context) ──── */}
         <AnnouncementBanner context="students" className="mx-4 mt-4 lg:mx-6" />
 
         <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
@@ -186,17 +204,21 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tabs */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 flex">
         {BOTTOM_TABS.map(tab => {
           const active = isActive(tab.href)
+          const { Icon } = tab
           return (
-            <Link key={tab.href} href={tab.href}
-              className={`flex-1 flex flex-col items-center justify-center py-2 text-xs font-medium transition ${
-                active ? 'text-white' : 'text-gray-500'
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`flex-1 flex flex-col items-center justify-center py-2.5 text-xs font-medium transition-colors ${
+                active ? 'text-white' : 'text-gray-400 hover:text-gray-700'
               }`}
-              style={active ? { backgroundColor: accent } : {}}>
-              <span className="text-lg">{tab.icon}</span>
+              style={active ? { backgroundColor: accent } : {}}
+            >
+              <Icon size={18} strokeWidth={active ? 2.25 : 1.75} />
               <span className="text-[10px] mt-0.5">{tab.label}</span>
             </Link>
           )
