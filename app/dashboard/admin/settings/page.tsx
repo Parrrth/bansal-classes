@@ -110,6 +110,7 @@ export default function SettingsPage() {
   const [saveMsg, setSaveMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [uploadingFavicon, setUploadingFavicon] = useState(false)
+  const [uploadingOgImage, setUploadingOgImage] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [jsonErrors, setJsonErrors] = useState<Record<string, string>>({})
 
@@ -210,25 +211,35 @@ export default function SettingsPage() {
     }
   }
 
-  const uploadFile = async (file: File, type: 'logo' | 'favicon') => {
+  // ─── Upload helper ──────────────────────────────────────────────────────────
+  // type        — asset type sent to the route ('logo' | 'favicon' | 'og_image')
+  // settingsKey — which settings field holds the current URL (to pass as old_url)
+  // setUploading — local loading-state setter
+  const uploadFile = async (
+    file: File,
+    type: 'logo' | 'favicon' | 'og_image',
+    settingsKey: 'logo_url' | 'favicon_url' | 'og_image_url',
+    setUploading: (v: boolean) => void,
+  ) => {
     setUploadError(null)
-    const setter = type === 'logo' ? setUploadingLogo : setUploadingFavicon
-    setter(true)
+    setUploading(true)
     try {
       const formData = new FormData()
       formData.append('file', file)
       formData.append('type', type)
+      // Pass current URL so the route can delete the old file from storage
+      formData.append('old_url', settings?.[settingsKey] ?? '')
       const res = await fetch('/api/admin/upload-asset', { method: 'POST', body: formData })
       const data = await res.json()
       if (!res.ok || data.error) {
         setUploadError(data.error || 'Upload failed')
       } else {
-        update(type === 'logo' ? 'logo_url' : 'favicon_url', data.url)
+        update(settingsKey, data.url)
       }
     } catch {
       setUploadError('Upload failed — network error')
     } finally {
-      setter(false)
+      setUploading(false)
     }
   }
 
@@ -337,7 +348,16 @@ export default function SettingsPage() {
                 )}
                 <label className={`cursor-pointer px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors ${uploadingLogo ? 'opacity-50 pointer-events-none' : ''}`}>
                   {uploadingLogo ? 'Uploading…' : settings.logo_url ? 'Replace Logo' : 'Upload Logo'}
-                  <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f, 'logo'); e.target.value = '' }} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={e => {
+                      const f = e.target.files?.[0]
+                      if (f) uploadFile(f, 'logo', 'logo_url', setUploadingLogo)
+                      e.target.value = ''
+                    }}
+                  />
                 </label>
                 {settings.logo_url && (
                   <button onClick={() => update('logo_url', '')} className="text-sm text-red-500 hover:text-red-700">Remove</button>
@@ -352,7 +372,16 @@ export default function SettingsPage() {
                 )}
                 <label className={`cursor-pointer px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors ${uploadingFavicon ? 'opacity-50 pointer-events-none' : ''}`}>
                   {uploadingFavicon ? 'Uploading…' : settings.favicon_url ? 'Replace Favicon' : 'Upload Favicon'}
-                  <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f, 'favicon'); e.target.value = '' }} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={e => {
+                      const f = e.target.files?.[0]
+                      if (f) uploadFile(f, 'favicon', 'favicon_url', setUploadingFavicon)
+                      e.target.value = ''
+                    }}
+                  />
                 </label>
                 {settings.favicon_url && (
                   <button onClick={() => update('favicon_url', '')} className="text-sm text-red-500 hover:text-red-700">Remove</button>
@@ -858,11 +887,37 @@ export default function SettingsPage() {
               <textarea className={inputCls + ' h-24 resize-none'} value={settings.seo_description || ''} onChange={e => update('seo_description', e.target.value)} placeholder="Your Institute is a premier coaching centre for NEET, JEE, and Board Exams…" />
               <p className="text-xs text-gray-400 mt-1">{(settings.seo_description || '').length} / 160 characters</p>
             </Field>
-            <Field label="OG Image URL" hint="Image shown when your link is shared on WhatsApp, Twitter, Facebook (1200×630px recommended)">
-              <input className={inputCls} value={settings.og_image_url || ''} onChange={e => update('og_image_url', e.target.value)} placeholder="https://yourinstitute.com/og-image.png" />
-              {settings.og_image_url && (
-                <img src={settings.og_image_url} alt="OG preview" className="mt-2 rounded-lg border border-gray-200 max-h-40 object-cover" />
-              )}
+            <Field label="OG Image" hint="Image shown when your link is shared on WhatsApp, Twitter, Facebook (1200×630px recommended)">
+              <div className="flex items-center gap-4 mb-2">
+                {settings.og_image_url && (
+                  <img src={settings.og_image_url} alt="OG preview" className="rounded-lg border border-gray-200 max-h-24 object-cover" />
+                )}
+                <div className="flex flex-col gap-2">
+                  <label className={`cursor-pointer px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors ${uploadingOgImage ? 'opacity-50 pointer-events-none' : ''}`}>
+                    {uploadingOgImage ? 'Uploading…' : settings.og_image_url ? 'Replace OG Image' : 'Upload OG Image'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={e => {
+                        const f = e.target.files?.[0]
+                        if (f) uploadFile(f, 'og_image', 'og_image_url', setUploadingOgImage)
+                        e.target.value = ''
+                      }}
+                    />
+                  </label>
+                  {settings.og_image_url && (
+                    <button onClick={() => update('og_image_url', '')} className="text-sm text-red-500 hover:text-red-700 text-left">Remove</button>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-gray-400">Or paste an external URL directly:</p>
+              <input
+                className={inputCls + ' mt-1'}
+                value={settings.og_image_url || ''}
+                onChange={e => update('og_image_url', e.target.value)}
+                placeholder="https://yourinstitute.com/og-image.png"
+              />
             </Field>
 
             <hr className="border-gray-100" />
