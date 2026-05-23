@@ -32,6 +32,8 @@ interface Settings {
   admission_deadline: string
   admission_note: string
   admission_closed_message: string
+  admission_form_url: string
+  show_admission_form: boolean
   results_visibility: string
   landing_page_enabled: boolean
   landing_hero_title: string
@@ -136,6 +138,8 @@ export default function SettingsPage() {
         if (!data.admission_note) data.admission_note = ''
         if (!data.admission_deadline) data.admission_deadline = ''
         if (!data.admission_closed_message) data.admission_closed_message = ''
+        if (!data.admission_form_url) data.admission_form_url = ''
+        if (data.show_admission_form === undefined || data.show_admission_form === null) data.show_admission_form = true
         setSettings(data)
       }
       const bArr: BatchOption[] = Array.isArray(bData)
@@ -323,7 +327,7 @@ export default function SettingsPage() {
             <Field label="Tagline" hint="Short description shown below the institute name">
               <input className={inputCls} value={settings.tagline || ''} onChange={e => update('tagline', e.target.value)} placeholder="Excellence in Education" />
             </Field>
-            <Field label="About Text" hint="Shown on landing page ‘About Us’ section">
+            <Field label="About Text" hint="Shown on landing page 'About Us' section">
               <textarea className={inputCls + ' h-28 resize-none'} value={settings.about_text || ''} onChange={e => update('about_text', e.target.value)} placeholder="Tell students about your institute…" />
             </Field>
             <Field label="Institute Logo" hint="Recommended: 200×60px PNG or SVG">
@@ -405,7 +409,7 @@ export default function SettingsPage() {
           </>
         )}
 
-        {/* ── TAB: LANDING PAGE (was ‘portal’) ── */}
+        {/* ── TAB: LANDING PAGE (was 'portal') ── */}
         {activeTab === 'portal' && (
           <>
             {/* Ownership banner */}
@@ -519,7 +523,7 @@ export default function SettingsPage() {
                 </div>
                 <p className="text-sm text-gray-500">
                   {settings.admission_open && !deadlinePassed
-                    ? 'The “Apply Now” button and enquiry form are visible on your landing page.'
+                    ? 'The "Apply Now" button and enquiry form are visible on your landing page.'
                     : 'The admission form is hidden. The closed message below will appear instead.'}
                 </p>
                 {deadlinePassed && settings.admission_open && (
@@ -572,6 +576,43 @@ export default function SettingsPage() {
                   )}
                   {deadlinePassed && (
                     <p className="text-xs text-red-500 mt-1">⏰ This date has already passed — admissions are effectively closed.</p>
+                  )}
+                </Field>
+
+                <hr className="border-gray-100" />
+                <SectionTitle>Admission Form</SectionTitle>
+                <div className="space-y-4">
+                  <Toggle
+                    label="Show Admission / Enquiry Form"
+                    checked={settings.show_admission_form ?? true}
+                    onChange={v => update('show_admission_form', v)}
+                  />
+                  <p className="text-xs text-gray-400 -mt-2">
+                    When enabled, the "Apply Now" button on your landing page will open an admission/enquiry form.
+                    Disable this if you want admissions open but don't want to collect enquiries yet.
+                  </p>
+                </div>
+
+                <Field
+                  label="External Admission Form URL"
+                  hint='Optional. If you use Typeform, Google Form, or a custom URL — paste it here. If blank, the built-in enquiry form is used.'
+                >
+                  <input
+                    className={inputCls}
+                    type="url"
+                    value={settings.admission_form_url || ''}
+                    onChange={e => update('admission_form_url', e.target.value)}
+                    placeholder="https://forms.gle/yourformlink  or  https://yourinstitute.com/apply"
+                  />
+                  {settings.admission_form_url && (
+                    <p className="text-xs text-emerald-600 mt-1">
+                      ✅ "Apply Now" links will open this URL in a new tab instead of the built-in form.
+                    </p>
+                  )}
+                  {!settings.admission_form_url && (
+                    <p className="text-xs text-gray-400 mt-1">
+                      Leave blank to use the built-in enquiry form (submissions stored in Admin → Enquiries).
+                    </p>
                   )}
                 </Field>
 
@@ -649,27 +690,37 @@ export default function SettingsPage() {
             <Field label="Website URL">
               <input className={inputCls} value={settings.website || ''} onChange={e => update('website', e.target.value)} placeholder="https://yourinstitute.com" />
             </Field>
-            <Field label="Footer Text" hint="Copyright or custom note shown in the app footer">
+            <Field label="Footer Text" hint="Shown in the website footer">
               <input className={inputCls} value={settings.footer_text || ''} onChange={e => update('footer_text', e.target.value)} placeholder="© 2026 Your Institute. All rights reserved." />
             </Field>
+
             <hr className="border-gray-100" />
             <SectionTitle>Public / Landing Page Contact</SectionTitle>
-            <p className="text-xs text-gray-400">Shown on the public landing page. Leave blank to use primary contact above.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="Public Contact Phone">
+            <p className="text-xs text-gray-400 mb-4">These are shown on your public landing page contact section — can differ from internal admin contact above.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Field label="Public Phone" hint="Displayed to prospective students on the landing page">
                 <input className={inputCls} value={settings.contact_phone || ''} onChange={e => update('contact_phone', e.target.value)} placeholder="+91 98765 43210" />
               </Field>
-              <Field label="Public Contact Email">
+              <Field label="Public Email" hint="Displayed to prospective students on the landing page">
                 <input className={inputCls} type="email" value={settings.contact_email || ''} onChange={e => update('contact_email', e.target.value)} placeholder="admissions@yourinstitute.com" />
               </Field>
             </div>
+
             <hr className="border-gray-100" />
             <SectionTitle>Social Links</SectionTitle>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="Instagram"><input className={inputCls} value={settings.instagram_url || ''} onChange={e => update('instagram_url', e.target.value)} placeholder="https://instagram.com/…" /></Field>
-              <Field label="YouTube"><input className={inputCls} value={settings.youtube_url || ''} onChange={e => update('youtube_url', e.target.value)} placeholder="https://youtube.com/…" /></Field>
-              <Field label="Facebook"><input className={inputCls} value={settings.facebook_url || ''} onChange={e => update('facebook_url', e.target.value)} placeholder="https://facebook.com/…" /></Field>
-              <Field label="WhatsApp Number" hint="With country code — used for WhatsApp chat widget"><input className={inputCls} value={settings.whatsapp_number || ''} onChange={e => update('whatsapp_number', e.target.value)} placeholder="+919876543210" /></Field>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Field label="Instagram URL">
+                <input className={inputCls} value={settings.instagram_url || ''} onChange={e => update('instagram_url', e.target.value)} placeholder="https://instagram.com/yourinstitute" />
+              </Field>
+              <Field label="YouTube URL">
+                <input className={inputCls} value={settings.youtube_url || ''} onChange={e => update('youtube_url', e.target.value)} placeholder="https://youtube.com/@yourinstitute" />
+              </Field>
+              <Field label="Facebook URL">
+                <input className={inputCls} value={settings.facebook_url || ''} onChange={e => update('facebook_url', e.target.value)} placeholder="https://facebook.com/yourinstitute" />
+              </Field>
+              <Field label="WhatsApp Number" hint="Include country code, digits only — e.g. 919876543210">
+                <input className={inputCls} value={settings.whatsapp_number || ''} onChange={e => update('whatsapp_number', e.target.value)} placeholder="919876543210" />
+              </Field>
             </div>
           </>
         )}
@@ -677,58 +728,94 @@ export default function SettingsPage() {
         {/* ── TAB: ACADEMIC ── */}
         {activeTab === 'academic' && (
           <>
-            <SectionTitle>Academic Configuration</SectionTitle>
+            <SectionTitle>Academic Settings</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Academic Year"><input className={inputCls} value={settings.academic_year || ''} onChange={e => update('academic_year', e.target.value)} placeholder="2025-26" /></Field>
+              <Field label="Academic Year" hint="e.g. 2025-26">
+                <input className={inputCls} value={settings.academic_year || ''} onChange={e => update('academic_year', e.target.value)} placeholder="2025-26" />
+              </Field>
               <Field label="Timezone">
-                <select className={inputCls} value={settings.timezone || 'Asia/Kolkata'} onChange={e => update('timezone', e.target.value)}>
-                  <option value="Asia/Kolkata">IST — Asia/Kolkata (UTC+5:30)</option>
-                  <option value="UTC">UTC</option>
-                  <option value="America/New_York">Eastern Time</option>
-                  <option value="America/Los_Angeles">Pacific Time</option>
-                  <option value="Europe/London">GMT London</option>
-                  <option value="Asia/Dubai">Gulf Standard Time</option>
-                </select>
+                <input className={inputCls} value={settings.timezone || ''} onChange={e => update('timezone', e.target.value)} placeholder="Asia/Kolkata" />
               </Field>
-              <Field label="Date Format" hint="How dates are displayed across the app">
+              <Field label="Date Format">
                 <select className={inputCls} value={settings.date_format || 'DD/MM/YYYY'} onChange={e => update('date_format', e.target.value)}>
-                  {DATE_FORMATS.map(f => (<option key={f.value} value={f.value}>{f.label}</option>))}
+                  {DATE_FORMATS.map(f => (
+                    <option key={f.value} value={f.value}>{f.label}</option>
+                  ))}
                 </select>
               </Field>
-              <Field label="Language">
+              <Field label="Language" hint="UI language — foundation for future i18n">
                 <select className={inputCls} value={settings.language || 'en'} onChange={e => update('language', e.target.value)}>
-                  {LANGUAGES.map(l => (<option key={l.value} value={l.value}>{l.label}</option>))}
+                  {LANGUAGES.map(l => (
+                    <option key={l.value} value={l.value}>{l.label}</option>
+                  ))}
                 </select>
               </Field>
-              <Field label="Fee Currency">
-                <select className={inputCls} value={settings.fee_currency || 'INR'} onChange={e => {
-                  const map: Record<string, string> = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED' }
-                  update('fee_currency', e.target.value)
-                  update('fee_currency_symbol', map[e.target.value] || e.target.value)
-                }}>
+            </div>
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Working Days</SectionTitle>
+            <p className="text-sm text-gray-500 mb-3">Select the days your institute operates. Used for timetable generation and attendance tracking.</p>
+            <div className="flex flex-wrap gap-2">
+              {DAYS.map(day => {
+                const active = (settings.working_days || []).includes(day)
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleDay(day)}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium border-2 transition-colors ${
+                      active
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    {day.slice(0, 3)}
+                  </button>
+                )
+              })}
+            </div>
+            {(settings.working_days || []).length > 0 && (
+              <p className="text-xs text-gray-400">
+                Selected: {settings.working_days.join(', ')}
+              </p>
+            )}
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Fee Settings</SectionTitle>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Field label="Currency" hint="Used across all fee displays">
+                <select
+                  className={inputCls}
+                  value={settings.fee_currency || 'INR'}
+                  onChange={e => {
+                    const map: Record<string, string> = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'د.إ' }
+                    update('fee_currency', e.target.value)
+                    update('fee_currency_symbol', map[e.target.value] || e.target.value)
+                  }}
+                >
                   <option value="INR">INR — Indian Rupee (₹)</option>
                   <option value="USD">USD — US Dollar ($)</option>
                   <option value="EUR">EUR — Euro (€)</option>
                   <option value="GBP">GBP — British Pound (£)</option>
-                  <option value="AED">AED — UAE Dirham</option>
+                  <option value="AED">AED — UAE Dirham (د.إ)</option>
                 </select>
               </Field>
+              <Field label="Currency Symbol" hint="Auto-filled when you choose a currency above">
+                <input className={inputCls + ' font-mono'} value={settings.fee_currency_symbol || '₹'} onChange={e => update('fee_currency_symbol', e.target.value)} placeholder="₹" />
+              </Field>
             </div>
-            <Field label="Working Days">
-              <div className="flex flex-wrap gap-2 mt-1">
-                {DAYS.map(day => (
-                  <button key={day} type="button" onClick={() => toggleDay(day)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                      (settings.working_days || []).includes(day) ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}>
-                    {day.slice(0, 3)}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label="Allow Student Self-Registration">
-              <Toggle label="Enable self-registration" checked={settings.allow_student_self_register} onChange={v => update('allow_student_self_register', v)} />
-            </Field>
+
+            <hr className="border-gray-100" />
+            <SectionTitle>Student Self-Registration</SectionTitle>
+            <Toggle
+              label="Allow Students to Self-Register"
+              checked={settings.allow_student_self_register}
+              onChange={v => update('allow_student_self_register', v)}
+            />
+            <p className="text-xs text-gray-400">
+              When enabled, a self-registration form will be available for students to create their own account.
+              Admin must approve/activate each registration before the student can log in.
+            </p>
           </>
         )}
 
@@ -736,22 +823,24 @@ export default function SettingsPage() {
         {activeTab === 'features' && (
           <>
             <SectionTitle>Feature Flags</SectionTitle>
-            <p className="text-sm text-gray-500">Toggle entire sections on/off for both admin and student portals.</p>
-            <div className="space-y-1 divide-y divide-gray-100">
-              {([
-                ['feature_timetable',    'Timetable',          'Weekly schedule view for students and admins'],
-                ['feature_exams',        'Exams & Results',    'Exam management, marks entry, and result viewing'],
-                ['feature_resources',    'Study Resources',    'File uploads and study materials section'],
-                ['feature_announcements','Announcements',      'Broadcast messages to all students'],
-                ['feature_attendance',   'Attendance Tracking','Daily attendance marking and reports'],
-                ['feature_fees',         'Fee Management',     'Fee records, installments, and payment tracking'],
-              ] as [keyof Settings, string, string][]).map(([key, label, desc]) => (
-                <div key={key} className="flex items-center justify-between py-4">
+            <p className="text-sm text-gray-500 mb-4">Toggle modules on or off. Disabled modules are completely hidden from students and staff.</p>
+            <div className="space-y-4">
+              {[
+                { key: 'feature_attendance'    as const, label: 'Attendance Tracking',   desc: 'Daily batch-wise attendance marking and history' },
+                { key: 'feature_exams'         as const, label: 'Exams & Results',        desc: 'Exam creation, mark entry, CSV import, student result view' },
+                { key: 'feature_fees'          as const, label: 'Fee Management',         desc: 'Installment tracking, payment status, due date alerts' },
+                { key: 'feature_timetable'     as const, label: 'Timetable',              desc: 'Weekly schedule publishing per batch' },
+                { key: 'feature_resources'     as const, label: 'Study Resources',        desc: 'PDF uploads, notes, and study material for students' },
+                { key: 'feature_announcements' as const, label: 'Announcements',          desc: 'Institute-wide notices and updates on student dashboard' },
+              ].map(({ key, label, desc }) => (
+                <div key={key} className={`flex items-center justify-between p-4 rounded-xl border-2 transition-colors ${
+                  settings[key] ? 'border-blue-200 bg-blue-50' : 'border-gray-100 bg-gray-50'
+                }`}>
                   <div>
-                    <p className="text-sm font-medium text-gray-800">{label}</p>
-                    <p className="text-xs text-gray-500">{desc}</p>
+                    <p className={`font-medium text-sm ${settings[key] ? 'text-blue-900' : 'text-gray-600'}`}>{label}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{desc}</p>
                   </div>
-                  <Toggle label="" checked={settings[key] as boolean} onChange={v => update(key, v)} />
+                  <Toggle label="" checked={settings[key]} onChange={v => update(key, v)} />
                 </div>
               ))}
             </div>
@@ -761,27 +850,33 @@ export default function SettingsPage() {
         {/* ── TAB: SEO ── */}
         {activeTab === 'seo' && (
           <>
-            <SectionTitle>Search Engine Optimisation</SectionTitle>
-            <p className="text-sm text-gray-500">Controls how your landing page appears in Google and social link previews.</p>
-            <Field label="SEO Title" hint="Recommended: 50–60 chars">
-              <input className={inputCls} value={settings.seo_title || ''} onChange={e => update('seo_title', e.target.value)} placeholder="Your Institute — Premier Coaching for JEE & NEET" maxLength={70} />
-              <p className="text-xs text-gray-400 mt-1">{(settings.seo_title || '').length}/70 characters</p>
+            <SectionTitle>SEO Settings</SectionTitle>
+            <Field label="Page Title" hint="Shown in browser tab and Google search results">
+              <input className={inputCls} value={settings.seo_title || ''} onChange={e => update('seo_title', e.target.value)} placeholder="Your Institute — Premier Coaching Centre" />
             </Field>
-            <Field label="SEO Description" hint="Recommended: 150–160 chars">
-              <textarea className={inputCls + ' h-24 resize-none'} value={settings.seo_description || ''} onChange={e => update('seo_description', e.target.value)} placeholder="Join thousands of students achieving their goals at Your Institute." maxLength={200} />
-              <p className="text-xs text-gray-400 mt-1">{(settings.seo_description || '').length}/200 characters</p>
+            <Field label="Meta Description" hint="Shown in Google search results — aim for 150–160 characters">
+              <textarea className={inputCls + ' h-24 resize-none'} value={settings.seo_description || ''} onChange={e => update('seo_description', e.target.value)} placeholder="Your Institute is a premier coaching centre for NEET, JEE, and Board Exams…" />
+              <p className="text-xs text-gray-400 mt-1">{(settings.seo_description || '').length} / 160 characters</p>
             </Field>
-            <Field label="OG Image URL" hint="1200×630px — shown when page is shared on WhatsApp, Twitter, Facebook">
+            <Field label="OG Image URL" hint="Image shown when your link is shared on WhatsApp, Twitter, Facebook (1200×630px recommended)">
               <input className={inputCls} value={settings.og_image_url || ''} onChange={e => update('og_image_url', e.target.value)} placeholder="https://yourinstitute.com/og-image.png" />
-              {settings.og_image_url && (<img src={settings.og_image_url} alt="OG preview" className="mt-2 h-24 w-auto rounded border border-gray-200 object-cover" />)}
+              {settings.og_image_url && (
+                <img src={settings.og_image_url} alt="OG preview" className="mt-2 rounded-lg border border-gray-200 max-h-40 object-cover" />
+              )}
             </Field>
-            <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
-              <p className="font-medium">💡 SEO Preview</p>
-              <div className="mt-2 p-3 bg-white rounded border border-gray-200 space-y-0.5">
-                <p className="text-blue-700 text-sm font-medium truncate">{settings.seo_title || settings.name || 'Your Institute'}</p>
-                <p className="text-green-700 text-xs">{settings.website || 'https://yourinstitute.com'}</p>
-                <p className="text-gray-600 text-xs line-clamp-2">{settings.seo_description || 'No description set yet.'}</p>
-              </div>
+
+            <hr className="border-gray-100" />
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl">
+              <p className="text-xs font-semibold text-gray-600 mb-2">Google Search Preview</p>
+              <p className="text-base text-blue-700 font-medium leading-tight">
+                {settings.seo_title || settings.name || 'Your Institute'}
+              </p>
+              <p className="text-xs text-green-700 mt-0.5">{settings.website || 'https://yourinstitute.com'}</p>
+              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                {settings.seo_description
+                  ? settings.seo_description.slice(0, 160)
+                  : 'No meta description set. Add one above for better SEO.'}
+              </p>
             </div>
           </>
         )}
@@ -790,58 +885,92 @@ export default function SettingsPage() {
         {activeTab === 'system' && (
           <>
             <SectionTitle>Maintenance Mode</SectionTitle>
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
-              ⚠️ When maintenance mode is ON, all non-admin users see a maintenance screen instead of the portal.
+            <div className={`rounded-xl border-2 p-5 transition-colors ${
+              settings.maintenance_mode ? 'border-red-300 bg-red-50' : 'border-gray-200 bg-gray-50'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`font-semibold ${settings.maintenance_mode ? 'text-red-800' : 'text-gray-700'}`}>
+                    {settings.maintenance_mode ? '🔴 Maintenance Mode is ON' : 'Maintenance Mode'}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-0.5">
+                    {settings.maintenance_mode
+                      ? 'Your public landing page is showing a maintenance notice. Only admins can access the dashboard.'
+                      : 'Site is live. Toggle on to show a maintenance page to visitors.'}
+                  </p>
+                </div>
+                <Toggle label="" checked={settings.maintenance_mode} onChange={v => update('maintenance_mode', v)} />
+              </div>
             </div>
-            <Toggle label="Enable Maintenance Mode" checked={settings.maintenance_mode} onChange={v => update('maintenance_mode', v)} />
             {settings.maintenance_mode && (
               <Field label="Maintenance Message">
-                <textarea className={inputCls + ' h-20 resize-none'} value={settings.maintenance_message || ''} onChange={e => update('maintenance_message', e.target.value)} placeholder="We are currently under maintenance. We’ll be back shortly!" />
+                <textarea
+                  className={inputCls + ' h-20 resize-none'}
+                  value={settings.maintenance_message || ''}
+                  onChange={e => update('maintenance_message', e.target.value)}
+                  placeholder="We're making some improvements. Back shortly!"
+                />
               </Field>
             )}
+
             <hr className="border-gray-100" />
             <SectionTitle>Onboarding Status</SectionTitle>
-            <p className="text-sm text-gray-500">Read-only — tracks initial setup wizard progress.</p>
-            <div className="flex items-center gap-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                settings.onboarding_completed ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-              }`}>{settings.onboarding_completed ? '✅ Completed' : '⏳ In Progress'}</span>
-              <p className="text-sm text-gray-600">Step <span className="font-semibold">{settings.onboarding_step ?? 0}</span> completed</p>
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-700">Onboarding Completed</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {settings.onboarding_completed
+                      ? 'Setup wizard has been completed.'
+                      : `In progress — step ${settings.onboarding_step ?? 0} reached.`}
+                  </p>
+                </div>
+                <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                  settings.onboarding_completed
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}>
+                  {settings.onboarding_completed ? '✅ Complete' : '⏳ Pending'}
+                </span>
+              </div>
               {!settings.onboarding_completed && (
                 <button
                   type="button"
-                  onClick={() => { update('onboarding_completed', true); update('onboarding_step', 5) }}
-                  className="ml-auto text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >Mark as Complete</button>
+                  onClick={() => {
+                    update('onboarding_completed', true)
+                    update('onboarding_step', 99)
+                  }}
+                  className="text-sm px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition"
+                >
+                  Mark as Complete
+                </button>
               )}
             </div>
           </>
         )}
-      </div>
 
-      {/* Bottom save bar */}
-      <div className="flex items-center justify-between pt-2">
-        {saveMsg ? (
-          <span className={`text-sm font-medium ${saveMsg.type === 'success' ? 'text-green-600' : 'text-red-600'}`}>
-            {saveMsg.type === 'success' ? '✅' : '❌'} {saveMsg.text}
-          </span>
-        ) : <span />}
-        <button onClick={save} disabled={saving}
-          className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors">
-          {saving ? 'Saving…' : 'Save Changes'}
-        </button>
       </div>
     </div>
   )
 }
 
-const inputCls = 'w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white'
+// ─── Shared sub-components ────────────────────────────────────────────────────
+
+const inputCls = 'w-full px-3 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow'
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="text-base font-semibold text-gray-900 border-b border-gray-100 pb-2">{children}</h2>
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string
+  hint?: string
+  children: React.ReactNode
+}) {
   return (
     <div className="space-y-1.5">
       <label className="block text-sm font-medium text-gray-700">{label}</label>
@@ -851,16 +980,33 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (v: boolean) => void
+}) {
   return (
     <label className="flex items-center gap-3 cursor-pointer select-none">
-      <div
+      {label && <span className="text-sm font-medium text-gray-700">{label}</span>}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative w-11 h-6 rounded-full transition-colors ${checked ? 'bg-blue-600' : 'bg-gray-300'}`}
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+          checked ? 'bg-blue-600' : 'bg-gray-200'
+        }`}
       >
-        <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
-      </div>
-      {label && <span className="text-sm text-gray-700">{label}</span>}
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </button>
     </label>
   )
 }
