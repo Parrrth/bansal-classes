@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
   void appendAuditLog({
     tenant_id:      adminRow.tenant_id,
     actor_admin_id: adminRow.id,
-    action_type:    'students_bulk_imported',
+    action_type:    'student_csv_imported',
     target_type:    'students',
     target_id:      null,
     target_label:   `Bulk import: ${inserted} inserted, ${updated} updated, ${skipped} skipped`,
