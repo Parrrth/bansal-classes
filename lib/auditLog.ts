@@ -78,7 +78,8 @@ export interface AppendAuditLogInput {
   actor_type?:    AuditActorType
   action_type:    AuditActionType
   target_type?:   string
-  target_id?:     string
+  // null is valid for bulk/non-entity actions (e.g. CSV import, batch ops)
+  target_id?:     string | null
   target_label?:  string
   metadata?:      Record<string, unknown>
   ip_address?:    string
