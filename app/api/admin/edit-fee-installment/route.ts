@@ -9,7 +9,9 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { data: adminRow } = await supabase
+    const service = createServiceClient()
+
+    const { data: adminRow } = await service
       .from('admins')
       .select('id, tenant_id')
       .eq('auth_user_id', user.id)
@@ -35,7 +37,6 @@ export async function POST(req: NextRequest) {
     if (status    !== undefined) { updatePayload.status = resolvedStatus; updatePayload.paid_at = paid_at }
     if (notes     !== undefined) updatePayload.notes    = notes ? String(notes).trim() : null
 
-    const service = createServiceClient()
     const { error } = await service
       .from('fee_installments')
       .update(updatePayload)
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest) {
       .from('fee_payment_logs')
       .insert({
         fee_installment_id:   installmentId,
+        tenant_id:            adminRow.tenant_id,
         action:               feeAction,
         performed_by_admin:   adminRow.id,
         performed_by_student: null,

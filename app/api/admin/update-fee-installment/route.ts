@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     // Fetch current installment to compare status for log
     const { data: existing } = await service
       .from('fee_installments')
-      .select('status, payment_request_status, amount, student_id, label')
+      .select('status, payment_request_status, amount, student_id, label, tenant_id')
       .eq('id', id)
       .maybeSingle()
 
@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
       .from('fee_payment_logs')
       .insert({
         fee_installment_id:    id,
+        tenant_id:             adminRow.tenant_id ?? existing?.tenant_id,
         action:                feeAction,
         performed_by_admin:    adminRow.id,
         performed_by_student:  null,
