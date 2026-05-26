@@ -1,4 +1,6 @@
 // app/api/admin/fees/receipt/[installmentId]/route.ts
+// Generates and streams a professional fee receipt PDF for a paid installment.
+// Accessible by: any admin OR the student who owns the installment.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { renderReceiptPdf } from '@/lib/pdf/renderReceiptPdf'
@@ -8,11 +10,24 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 type StudentRow = {
-  id: string
-  name: string                // DB column is `name`, not `full_name`
-  student_code: string | null
-  auth_user_id: string | null
-  batches: { name: string } | null  // batches has no `classes` FK — removed
+  id:             string
+  name:           string
+  student_code:   string | null
+  auth_user_id:   string | null
+  batches:        { name: string } | null
+}
+
+// Fetch a remote image as a Buffer so @react-pdf/renderer never makes HTTP calls
+// (which hang in the Vercel edge environment for Supabase storage URLs).
+async function fetchImageBuffer(url: string): Promise<Buffer | null> {
+  try {
+    const resp = await fetch(url, { signal: AbortSignal.timeout(5_000) })
+    if (!resp.ok) return null
+    const ab = await resp.arrayBuffer()
+    return Buffer.from(ab)
+  } catch {
+    return null
+  }
 }
 
 export async function GET(
@@ -24,10 +39,11 @@ export async function GET(
 
     const supabase = await createClient()
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
-    if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (authErr || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
 
-    // Fetch installment + student + batch in one query
-    // Note: students.name (not full_name), batches has no classes relation
+    // ── 1. Fetch installment + student + batch ──────────────────────────────
     const { data: inst, error: instErr } = await supabase
       .from('fee_installments')
       .select(`
@@ -51,21 +67,21 @@ export async function GET(
       )
     }
 
-    const student = (inst.students as unknown) as StudentRow
+    const student = inst.students as unknown as StudentRow
 
-    // Auth: allow admin OR the student who owns this installment
+    // ── 2. Auth check ────────────────────────────────────────────────────────
     const { data: adminCheck } = await supabase
       .from('admins')
       .select('id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
-    const isAdmin  = !!adminCheck
-    const isOwner  = student?.auth_user_id === user.id
+    const isAdmin = !!adminCheck
+    const isOwner = student?.auth_user_id === user.id
     if (!isAdmin && !isOwner) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    // Totals across all installments for this student
+    // ── 3. Totals for this student ───────────────────────────────────────────
     const { data: allInst } = await supabase
       .from('fee_installments')
       .select('amount, status')
@@ -77,32 +93,56 @@ export async function GET(
       .reduce((s, i) => s + Number(i.amount), 0)
     const balanceDue = totalFees - totalPaid
 
-    // Tenant branding
-    const { data: settings } = await supabase
+    // ── 4. Tenant branding ────────────────────────────────────────────────────
+    // null-coalesce to {} so no spread crash when no settings row exists yet
+    const { data: rawSettings } = await supabase
       .from('tenant_settings')
-      .select('institute_name, address, phone, email, logo_url, fee_currency_symbol')
+      .select('institute_name, address, phone, email, logo_url, fee_currency_symbol, fee_currency, primary_color')
       .maybeSingle()
+    const settings = rawSettings ?? {}
 
-    const studentCodeShort = student.student_code
-      ?? installmentId.slice(0, 6).toUpperCase()
-    const receiptNumber = `RCP-${inst.installment_no.toString().padStart(3, '0')}-${studentCodeShort}-${new Date().getFullYear()}`
+    // Fetch logo as buffer to avoid CORS / renderer hang on Supabase storage URLs
+    const logoBuffer = settings.logo_url
+      ? await fetchImageBuffer(settings.logo_url)
+      : null
 
+    // Currency name from code (for amount-in-words)
+    const currencyNames: Record<string, string> = {
+      INR: 'Rupees', USD: 'Dollars', EUR: 'Euros', GBP: 'Pounds', AED: 'Dirhams',
+    }
+    const currencyName = currencyNames[settings.fee_currency ?? 'INR'] ?? 'Rupees'
+
+    // ── 5. Build receipt number ───────────────────────────────────────────────
+    const year = new Date().getFullYear()
+    const code = student.student_code ?? installmentId.slice(0, 6).toUpperCase()
+    const receiptNumber = `RCP-${year}-${code}-${inst.installment_no.toString().padStart(3, '0')}`
+
+    // ── 6. Assemble receipt data ──────────────────────────────────────────────
     const receiptData: FeeReceiptData = {
       receiptNumber,
       generatedAt: new Date().toLocaleDateString('en-IN', {
         day: 'numeric', month: 'long', year: 'numeric',
         hour: '2-digit', minute: '2-digit',
       }),
-      instituteName:    settings?.institute_name    ?? 'Bansal Classes',
-      instituteAddress: settings?.address           ?? undefined,
-      institutePhone:   settings?.phone             ?? undefined,
-      instituteEmail:   settings?.email             ?? undefined,
-      logoUrl:          settings?.logo_url          ?? undefined,
-      studentName:  student.name,                    // fixed: was full_name
+
+      // Branding — all from settings, nothing hardcoded
+      instituteName:    settings.institute_name    ?? 'Bansal Classes',
+      instituteAddress: settings.address           ?? undefined,
+      institutePhone:   settings.phone             ?? undefined,
+      instituteEmail:   settings.email             ?? undefined,
+      logoBuffer:       logoBuffer,
+      primaryColor:     settings.primary_color     ?? '#1d4ed8',
+      currencySymbol:   settings.fee_currency_symbol ?? '₹',
+      currencyName,
+
+      // Student
+      studentName:  student.name,
       studentCode:  student.student_code ?? undefined,
       batchName:    student.batches?.name ?? undefined,
-      className:    undefined,                       // no classes table on batches
-      feeLabel:     inst.label ?? `Installment ${inst.installment_no}`,
+      className:    undefined,
+
+      // Installment
+      feeLabel:      inst.label ?? `Installment ${inst.installment_no}`,
       installmentNo: inst.installment_no,
       dueDate: new Date(inst.due_date).toLocaleDateString('en-IN', {
         day: 'numeric', month: 'short', year: 'numeric',
@@ -115,12 +155,14 @@ export async function GET(
       amount:        Number(inst.amount),
       paymentMethod: (inst as unknown as { payment_method?: string }).payment_method ?? undefined,
       notes:         inst.notes ?? undefined,
+
+      // Totals
       totalFees,
       totalPaid,
       balanceDue,
-      currencySymbol: settings?.fee_currency_symbol ?? '₹',
     }
 
+    // ── 7. Render PDF ─────────────────────────────────────────────────────────
     const pdfBuffer = await renderReceiptPdf(receiptData)
     const fileName  = `fee-receipt-${receiptNumber}.pdf`
 
@@ -128,12 +170,12 @@ export async function GET(
       status: 200,
       headers: {
         'Content-Type':        'application/pdf',
-        'Content-Disposition': `attachment; filename="${fileName}"`,
+        'Content-Disposition': `inline; filename="${fileName}"`,
         'Cache-Control':       'no-store',
       },
     })
   } catch (e) {
-    console.error('[fee-receipt] error:', e)
+    console.error('[fee-receipt] fatal error:', e)
     return NextResponse.json({ error: 'Failed to generate receipt' }, { status: 500 })
   }
 }

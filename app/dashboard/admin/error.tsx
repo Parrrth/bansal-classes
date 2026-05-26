@@ -1,10 +1,9 @@
 'use client'
 // app/dashboard/admin/error.tsx
-// Error boundary for the admin dashboard subtree.
-// Catches errors in any admin page without crashing the whole app.
-// Shows a recovery UI inside the existing admin layout.
+// Next.js error boundary for the entire admin dashboard subtree.
+// Rendered instead of crashing the whole shell when any admin page throws.
 import { useEffect } from 'react'
-import { AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react'
+import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import Link from 'next/link'
 
 export default function AdminDashboardError({
@@ -15,35 +14,44 @@ export default function AdminDashboardError({
   reset: () => void
 }) {
   useEffect(() => {
-    console.error('[AdminDashboardError]', error)
+    // Log to Vercel / Sentry / console — digest is the server-side error ID
+    console.error('[AdminDashboardError]', error.message, error.digest)
   }, [error])
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center">
-      <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mb-5">
-        <AlertTriangle size={28} className="text-red-500" strokeWidth={1.75} />
+      <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-5">
+        <AlertTriangle size={30} className="text-red-500" strokeWidth={1.5} />
       </div>
-      <h2 className="text-xl font-bold text-gray-900 mb-2">Page failed to load</h2>
-      <p className="text-gray-500 text-sm max-w-sm mb-6">
-        Something went wrong loading this page. Your data is safe — this is a display error.
+
+      <h2 className="text-xl font-bold text-gray-900 mb-2">This page failed to load</h2>
+      <p className="text-gray-500 text-sm max-w-xs mb-2">
+        Something went wrong displaying this admin page. Your data is safe — this is a display error only.
       </p>
+      <p className="text-gray-400 text-xs max-w-xs mb-6">
+        If the problem persists, try refreshing the whole page or contact your system administrator.
+      </p>
+
       {error?.digest && (
-        <p className="text-xs text-gray-400 font-mono mb-5">Error ID: {error.digest}</p>
+        <p className="text-[11px] text-gray-300 font-mono bg-gray-50 px-3 py-1.5 rounded-lg mb-6 select-all">
+          Error ID: {error.digest}
+        </p>
       )}
-      <div className="flex gap-3">
+
+      <div className="flex flex-wrap gap-3 justify-center">
         <button
           onClick={reset}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg hover:bg-gray-700 transition"
+          className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-700 transition"
         >
           <RefreshCw size={14} strokeWidth={2} />
           Try again
         </button>
         <Link
           href="/dashboard/admin"
-          className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition"
+          className="flex items-center gap-2 px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-50 transition"
         >
-          <ArrowLeft size={14} strokeWidth={2} />
-          Back to dashboard
+          <Home size={14} strokeWidth={2} />
+          Admin home
         </Link>
       </div>
     </div>
