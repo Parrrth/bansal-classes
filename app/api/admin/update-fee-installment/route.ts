@@ -50,6 +50,14 @@ export async function POST(req: NextRequest) {
       const rawReqStatus = String(body.payment_request_status).toUpperCase()
       if (VALID_REQUEST_STATUSES.includes(rawReqStatus)) {
         update.payment_request_status = rawReqStatus
+        // Persist rejection reason when admin rejects
+        if (rawReqStatus === 'REJECTED') {
+          update.rejection_reason = body?.approval_note || body?.rejection_reason || null
+        }
+        // Clear rejection reason when re-approved or reset
+        if (rawReqStatus === 'APPROVED' || rawReqStatus === 'NONE') {
+          update.rejection_reason = null
+        }
       }
     }
 

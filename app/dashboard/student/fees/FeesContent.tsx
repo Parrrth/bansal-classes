@@ -17,6 +17,7 @@ type Installment = {
   paid_at: string | null
   payment_request_status: string
   payment_request_note: string | null
+  rejection_reason: string | null
   notes: string | null
 }
 
@@ -28,6 +29,7 @@ export default function FeesContent() {
   const [loading,    setLoading]        = useState(true)
   const [error,      setError]          = useState<string | null>(null)
   const [requesting, setRequesting]     = useState<string | null>(null)
+  const [cancelling, setCancelling]     = useState<string | null>(null)
   const [noteModal,  setNoteModal]      = useState<string | null>(null)
   const [noteText,   setNoteText]       = useState('')
   const [message,    setMessage]        = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -50,7 +52,7 @@ export default function FeesContent() {
       if (sErr || !s) { setLoading(false); return }
       const { data, error: fErr } = await supabase
         .from('fee_installments')
-        .select('id, installment_no, label, due_date, amount, status, paid_at, payment_request_status, payment_request_note, notes')
+        .select('id, installment_no, label, due_date, amount, status, paid_at, payment_request_status, payment_request_note, rejection_reason, notes')
         .eq('student_id', s.id)
         .order('installment_no')
       if (fErr) { setError('Could not load fee details. Please refresh.'); setLoading(false); return }
@@ -74,6 +76,21 @@ export default function FeesContent() {
     setTimeout(() => setMessage(null), 5000)
   }
 
+  async function cancelRequest(installmentId: string) {
+    setCancelling(installmentId); setMessage(null)
+    try {
+      const res = await fetch('/api/student/cancel-payment-request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ installment_id: installmentId }),
+      })
+      const json = await res.json()
+      if (!res.ok) setMessage({ type: 'error', text: json?.error ?? 'Could not cancel request.' })
+      else { setMessage({ type: 'success', text: 'Payment request cancelled.' }); load() }
+    } catch { setMessage({ type: 'error', text: 'Network error.' }) }
+    setCancelling(null)
+    setTimeout(() => setMessage(null), 5000)
+  }
+
   async function downloadReceipt(installmentId: string) {
     setDownloading(installmentId)
     try {
@@ -89,7 +106,7 @@ export default function FeesContent() {
       const a = document.createElement('a')
       a.href = url
       const cd = res.headers.get('content-disposition')
-      const nameMatch = cd?.match(/filename="(.+)"/);
+      const nameMatch = cd?.match(/filename="(.+)"/)
       a.download = nameMatch?.[1] ?? `fee-receipt-${installmentId}.pdf`
       document.body.appendChild(a)
       a.click()
@@ -161,7 +178,13 @@ export default function FeesContent() {
                   const effectiveStatus = inst.status === 'pending' && inst.due_date < today ? 'overdue' : inst.status
                   const sc = statusConfig[effectiveStatus] ?? { label: effectiveStatus, cls: 'bg-gray-100 text-gray-600 border-gray-200' }
                   const rc = requestConfig[inst.payment_request_status] ?? requestConfig['NONE']
-                  const canRequest = inst.status === 'pending' && ['NONE', 'REJECTED'].includes(inst.payment_request_status)
+                  // Can request if unpaid/unwaived AND no active/approved request
+                  const canRequest = (
+                    inst.status !== 'paid' &&
+                    inst.status !== 'waived' &&
+                    ['NONE', 'REJECTED'].includes(inst.payment_request_status)
+                  )
+                  const canCancel = inst.payment_request_status === 'REQUESTED'
                   const isPaid = inst.status === 'paid'
                   return (
                     <div key={inst.id} className={`flex items-start gap-4 px-5 py-4 ${effectiveStatus === 'overdue' ? 'bg-red-50/30' : ''}`}>
@@ -176,11 +199,11 @@ export default function FeesContent() {
                           <span>Due: {new Date(inst.due_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                           {inst.paid_at && <span className="text-green-600">✓ Paid: {new Date(inst.paid_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
                         </div>
-                        {inst.payment_request_status === 'REJECTED' && inst.payment_request_note && (
-                          <p className="text-xs text-red-600 mt-1">Rejection note: {inst.payment_request_note}</p>
+                        {inst.payment_request_status === 'REJECTED' && (inst.rejection_reason || inst.payment_request_note) && (
+                          <p className="text-xs text-red-600 mt-1">Reason: {inst.rejection_reason || inst.payment_request_note}</p>
                         )}
-                        {inst.payment_request_status === 'APPROVED' && (
-                          <p className="text-xs text-green-600 mt-1">Admin has confirmed receipt of your payment.</p>
+                        {inst.payment_request_status === 'APPROVED' && !isPaid && (
+                          <p className="text-xs text-amber-600 mt-1">Payment approved — admin will mark it paid shortly.</p>
                         )}
                         {inst.notes && <p className="text-xs text-gray-400 mt-1">{inst.notes}</p>}
                       </div>
@@ -206,8 +229,13 @@ export default function FeesContent() {
                             {requesting === inst.id ? '…' : 'Notify Admin'}
                           </button>
                         )}
-                        {inst.payment_request_status === 'REQUESTED' && (
-                          <span className="text-xs text-amber-600 font-medium">Awaiting admin</span>
+                        {canCancel && (
+                          <button
+                            onClick={() => cancelRequest(inst.id)}
+                            disabled={cancelling === inst.id}
+                            className="text-xs px-3 py-1.5 bg-gray-100 text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-200 transition disabled:opacity-50 font-medium">
+                            {cancelling === inst.id ? '…' : 'Cancel Request'}
+                          </button>
                         )}
                       </div>
                     </div>
