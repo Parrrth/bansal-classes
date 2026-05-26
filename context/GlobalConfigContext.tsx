@@ -264,7 +264,7 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
       }
       if (event === 'SIGNED_OUT') {
         setUser(null)
-        window.location.href = '/login'
+        window.location.href = '/portal'
       }
     })
 

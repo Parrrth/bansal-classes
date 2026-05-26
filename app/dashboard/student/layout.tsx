@@ -78,8 +78,10 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   async function handleSignOut() {
-    await createClient().auth.signOut()
-    router.replace('/portal?tab=student')
+    try {
+      await fetch('/api/auth/signout?type=student', { method: 'POST' })
+    } catch (_) {}
+    window.location.href = '/portal?tab=student'
   }
 
   const portalNotice = config?.student_portal_notice as string | null | undefined
