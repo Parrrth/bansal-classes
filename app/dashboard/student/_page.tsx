@@ -3,7 +3,7 @@
 // Rich student dashboard: live stat cards with empty states per feature flag.
 
 import { useEffect, useState } from 'react'
-import { useStudent } from '@/context/StudentContext'
+import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import Link from 'next/link'
 import {
@@ -54,7 +54,7 @@ function EmptyState({
 }
 
 export default function StudentDashboardHome() {
-  const student = useStudent()
+  const { student, loaded } = useStudentContext()
   const { config, featureFlags } = useGlobalConfig()
   const accent = config?.secondary_color ?? '#059669'
   const [stats, setStats] = useState<LiveStats | null>(null)
@@ -62,7 +62,8 @@ export default function StudentDashboardHome() {
   const todayISO = new Date().toISOString().split('T')[0]
 
   useEffect(() => {
-    if (!student?.id) return
+    if (!loaded) return
+    if (!student?.id) { setLoading(false); return }
     async function load() {
       const sid = student!.id
       const [
@@ -86,7 +87,6 @@ export default function StudentDashboardHome() {
       const total = attRows?.length ?? 0
       const attendancePct = total > 0 ? Math.round((present / total) * 100) : null
 
-      // unread announcements
       let unread = 0
       if (annoRows && annoRows.length > 0) {
         const annoIds = annoRows.map((a: any) => a.id)
@@ -115,12 +115,23 @@ export default function StudentDashboardHome() {
       setLoading(false)
     }
     load()
-  }, [student?.id])
+  }, [loaded, student?.id])
 
+  // Wait for context to finish loading
+  if (!loaded) {
+    return (
+      <div className="flex items-center justify-center h-48">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  // Context loaded but no student record found
   if (!student) {
     return (
-      <div className="flex items-center justify-center h-48 text-gray-400 text-sm">
-        Loading…
+      <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
+        <p className="text-sm font-medium text-red-600">Student profile not found.</p>
+        <p className="text-xs text-gray-500">Please contact your administrator.</p>
       </div>
     )
   }

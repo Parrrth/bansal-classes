@@ -28,22 +28,21 @@ export default function ProfilePage() {
   }
 
   const fields = [
-    { label: 'Full Name',     value: student.name },
-    { label: 'Roll Number',   value: student.roll_number },
-    { label: 'Email',         value: student.email ?? '—' },
-    { label: 'Phone',         value: student.phone ?? '—' },
-    { label: 'Batch',         value: student.batch_name ?? '—' },
-    { label: 'Date of Birth', value: student.dob
+    { label: 'Full Name',      value: student.name },
+    { label: 'Roll Number',    value: student.roll_number },
+    { label: 'Email',          value: student.email ?? '—' },
+    { label: 'Phone',          value: student.phone ?? '—' },
+    { label: 'Batch',          value: student.batch_name ?? '—' },
+    { label: 'Date of Birth',  value: student.dob
         ? new Date(student.dob).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
         : '—' },
-    { label: 'Address',       value: student.address ?? '—' },
-    { label: 'Guardian Name', value: student.guardian_name ?? '—' },
-    { label: 'Guardian Phone',value: student.guardian_phone ?? '—' },
+    { label: 'Address',        value: student.address ?? '—' },
+    { label: 'Guardian Name',  value: student.guardian_name ?? '—' },
+    { label: 'Guardian Phone', value: student.guardian_phone ?? '—' },
   ]
 
   return (
     <div className="max-w-xl mx-auto">
-      {/* Avatar + name header */}
       <div className="flex items-center gap-4 mb-6">
         <div
           className="w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
@@ -57,7 +56,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Details card */}
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
         <div className="px-5 py-3 border-b border-gray-100">
           <h2 className="text-sm font-semibold text-gray-700">Personal Details</h2>

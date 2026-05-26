@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useStudent } from '@/context/StudentContext'
+import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
@@ -37,7 +37,7 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; dot: string }>
 }
 
 export default function GrievancesPage() {
-  const student = useStudent()
+  const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
   const accent = config?.secondary_color ?? '#059669'
 
@@ -48,14 +48,17 @@ export default function GrievancesPage() {
   const [expanded, setExpanded]     = useState<string | null>(null)
   const [filterStatus, setFilterStatus] = useState<string>('all')
 
-  // Form state
-  const [category, setCategory]     = useState('other')
-  const [subject, setSubject]       = useState('')
+  const [category, setCategory]       = useState('other')
+  const [subject, setSubject]         = useState('')
   const [description, setDescription] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [formMsg, setFormMsg]       = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [submitting, setSubmitting]   = useState(false)
+  const [formMsg, setFormMsg]         = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  useEffect(() => { if (student) load() }, [student])
+  useEffect(() => {
+    if (!loaded) return
+    if (!student) { setLoading(false); return }
+    load()
+  }, [loaded, student?.id])
 
   async function load() {
     setLoading(true)
@@ -102,9 +105,28 @@ export default function GrievancesPage() {
     ? grievances
     : grievances.filter(g => g.status === filterStatus)
 
+  // Wait for context
+  if (!loaded) {
+    return (
+      <div className="space-y-3 max-w-3xl mx-auto">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="h-20 bg-white border border-gray-100 rounded-2xl animate-pulse" />
+        ))}
+      </div>
+    )
+  }
+
+  if (!student) {
+    return (
+      <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
+        <p className="text-sm font-medium text-red-600">Student profile not found.</p>
+        <p className="text-xs text-gray-500">Please contact your administrator.</p>
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Grievances</h1>
@@ -120,7 +142,6 @@ export default function GrievancesPage() {
         </button>
       </div>
 
-      {/* Form message (outside form so it shows after close) */}
       {formMsg && (
         <div className={`px-4 py-3 rounded-xl text-sm border ${
           formMsg.type === 'success'
@@ -131,7 +152,6 @@ export default function GrievancesPage() {
         </div>
       )}
 
-      {/* New Grievance Form */}
       {showForm && (
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100">
@@ -139,7 +159,6 @@ export default function GrievancesPage() {
             <p className="text-xs text-gray-400 mt-0.5">Be specific — this helps admin resolve it faster</p>
           </div>
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
-            {/* Category */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-2">Category</label>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -161,8 +180,6 @@ export default function GrievancesPage() {
                 ))}
               </div>
             </div>
-
-            {/* Subject */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Subject <span className="text-red-400">*</span>
@@ -174,13 +191,10 @@ export default function GrievancesPage() {
                 maxLength={100}
                 placeholder="Short summary of your issue…"
                 className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:border-transparent"
-                style={{ ['--tw-ring-color' as string]: accent }}
                 required
               />
               <p className="text-xs text-gray-400 mt-1 text-right">{subject.length}/100</p>
             </div>
-
-            {/* Description */}
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Description <span className="text-red-400">*</span>
@@ -190,13 +204,12 @@ export default function GrievancesPage() {
                 onChange={e => setDescription(e.target.value)}
                 rows={4}
                 maxLength={1000}
-                placeholder="Describe your issue in detail. Include dates, amounts, or any relevant information…"
+                placeholder="Describe your issue in detail…"
                 className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none"
                 required
               />
               <p className="text-xs text-gray-400 mt-1 text-right">{description.length}/1000</p>
             </div>
-
             <div className="flex gap-3 justify-end pt-1">
               <button type="button" onClick={() => setShowForm(false)}
                 className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition font-medium">
@@ -212,7 +225,6 @@ export default function GrievancesPage() {
         </div>
       )}
 
-      {/* Filter tabs */}
       {!loading && grievances.length > 0 && (
         <div className="flex gap-2 flex-wrap">
           {['all', 'open', 'in_review', 'resolved', 'closed'].map(s => (
@@ -234,7 +246,6 @@ export default function GrievancesPage() {
         </div>
       )}
 
-      {/* List */}
       {loading ? (
         <div className="space-y-3">
           {[...Array(3)].map((_, i) => (
@@ -289,16 +300,12 @@ export default function GrievancesPage() {
                   </div>
                   <span className={`text-gray-400 flex-shrink-0 mt-1 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
                 </button>
-
                 {isExpanded && (
                   <div className="px-5 pb-5 border-t border-gray-50 space-y-4">
-                    {/* Student description */}
                     <div className="pt-4">
                       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Your Message</p>
                       <p className="text-sm text-gray-700 whitespace-pre-wrap bg-gray-50 rounded-xl px-4 py-3">{g.description}</p>
                     </div>
-
-                    {/* Admin reply */}
                     {g.admin_reply ? (
                       <div>
                         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Admin Reply</p>

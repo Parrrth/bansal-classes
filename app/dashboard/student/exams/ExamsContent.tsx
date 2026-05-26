@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useStudent } from '@/context/StudentContext'
+import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type Subject = { id: string; name: string }
@@ -20,9 +20,9 @@ const TYPE_COLORS: Record<string, string> = {
 }
 
 export default function ExamsContent() {
-  const student = useStudent()
+  const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent  = config?.secondary_color ?? '#059669'
+  const accent = config?.secondary_color ?? '#059669'
 
   const [exams, setExams]       = useState<Exam[]>([])
   const [upcoming, setUpcoming] = useState<UpcomingExam[]>([])
@@ -31,7 +31,8 @@ export default function ExamsContent() {
   const [expanded, setExpanded] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!student) return
+    if (!loaded) return
+    if (!student) { setLoading(false); return }
     const supabase = createClient()
     Promise.all([
       supabase
@@ -43,14 +44,11 @@ export default function ExamsContent() {
       fetch('/api/student/upcoming-exams').then(r => r.json()),
     ]).then(([{ data, error: e }, upcomingData]) => {
       if (e) { setError('Could not load exam results.'); setLoading(false); return }
-      // Supabase's inferred type for nested joins (exam_subjects → subjects) doesn't
-      // perfectly match our hand-written Exam type, so we use `unknown` as an
-      // intermediate step. The runtime shape is correct per the DB schema.
       setExams((data as unknown as Exam[]) ?? [])
       setUpcoming(Array.isArray(upcomingData) ? upcomingData : [])
       setLoading(false)
     })
-  }, [student])
+  }, [loaded, student?.id])
 
   function getScore(exam: Exam) {
     const totalMax = exam.exam_subjects.reduce((s, es) => s + es.max_marks, 0)
@@ -64,6 +62,24 @@ export default function ExamsContent() {
     const best = Math.max(...scored)
     return { best, latest: scored[0], avg: Math.round(scored.reduce((a, b) => a + b, 0) / scored.length), count: scored.length }
   }, [exams])
+
+  // Wait for context
+  if (!loaded) {
+    return (
+      <div className="space-y-4 max-w-3xl mx-auto">
+        {[...Array(3)].map((_, i) => <div key={i} className="h-24 bg-gray-200 rounded-xl animate-pulse" />)}
+      </div>
+    )
+  }
+
+  if (!student) {
+    return (
+      <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
+        <p className="text-sm font-medium text-red-600">Student profile not found.</p>
+        <p className="text-xs text-gray-500">Please contact your administrator.</p>
+      </div>
+    )
+  }
 
   if (loading) return (
     <div className="space-y-4 max-w-3xl mx-auto">

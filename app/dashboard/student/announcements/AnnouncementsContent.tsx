@@ -2,7 +2,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useStudent } from '@/context/StudentContext'
+import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type Announcement = {
@@ -22,16 +22,17 @@ const AUDIENCE_LABELS: Record<string, { label: string; cls: string }> = {
 }
 
 export default function AnnouncementsContent() {
-  const student          = useStudent()
-  const { config }       = useGlobalConfig()
-  const accent           = config?.secondary_color ?? '#059669'
+  const { student, loaded } = useStudentContext()
+  const { config }          = useGlobalConfig()
+  const accent              = config?.secondary_color ?? '#059669'
 
   const [items, setItems]     = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState<string | null>(null)
 
   useEffect(() => {
-    if (!student) return
+    if (!loaded) return
+    if (!student) { setLoading(false); return }
     fetch('/api/student/announcements')
       .then(r => r.json())
       .then(data => {
@@ -40,18 +41,27 @@ export default function AnnouncementsContent() {
       })
       .catch(() => setError('Network error — please refresh.'))
       .finally(() => setLoading(false))
-  }, [student])
+  }, [loaded, student?.id])
 
   const pinned  = items.filter(a => a.is_pinned)
   const regular = items.filter(a => !a.is_pinned)
 
-  if (loading) return (
+  if (!loaded || loading) return (
     <div className="space-y-3 max-w-3xl mx-auto">
       {[...Array(4)].map((_, i) => (
         <div key={i} className="h-20 bg-gray-200 rounded-xl animate-pulse" />
       ))}
     </div>
   )
+
+  if (!student) {
+    return (
+      <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
+        <p className="text-sm font-medium text-red-600">Student profile not found.</p>
+        <p className="text-xs text-gray-500">Please contact your administrator.</p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
@@ -66,29 +76,22 @@ export default function AnnouncementsContent() {
         </div>
       )}
 
-      {/* Pinned announcements */}
       {pinned.length > 0 && (
         <div className="space-y-3">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">📌 Pinned</p>
-          {pinned.map(a => (
-            <AnnouncementCard key={a.id} announcement={a} pinned />
-          ))}
+          {pinned.map(a => <AnnouncementCard key={a.id} announcement={a} pinned />)}
         </div>
       )}
 
-      {/* Regular announcements */}
       {regular.length > 0 && (
         <div className="space-y-3">
           {pinned.length > 0 && (
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Recent</p>
           )}
-          {regular.map(a => (
-            <AnnouncementCard key={a.id} announcement={a} />
-          ))}
+          {regular.map(a => <AnnouncementCard key={a.id} announcement={a} />)}
         </div>
       )}
 
-      {/* Empty state */}
       {items.length === 0 && !error && (
         <div className="flex flex-col items-center py-20 text-center">
           <span className="text-5xl mb-4">📢</span>
@@ -114,7 +117,6 @@ function AnnouncementCard({
   const date = new Date(a.created_at).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric',
   })
-
   const bodyPreview = a.body.length > 160 && !expanded
     ? a.body.slice(0, 160) + '…'
     : a.body
@@ -142,9 +144,7 @@ function AnnouncementCard({
           </div>
           <p className="text-xs text-gray-400 whitespace-nowrap flex-shrink-0">{date}</p>
         </div>
-
         <p className="text-sm text-gray-600 mt-2 leading-relaxed whitespace-pre-line">{bodyPreview}</p>
-
         {a.body.length > 160 && (
           <button
             onClick={() => setExpanded(v => !v)}
@@ -154,7 +154,6 @@ function AnnouncementCard({
             {expanded ? 'Show less' : 'Read more'}
           </button>
         )}
-
         {a.admin?.name && (
           <p className="text-xs text-gray-400 mt-3 border-t border-gray-50 pt-2">
             Posted by {a.admin.name}

@@ -1,10 +1,9 @@
 // app/dashboard/student/attendance/AttendanceContent.tsx
-// The real attendance page content (imported by page.tsx after feature flag check)
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useStudent } from '@/context/StudentContext'
+import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
@@ -28,31 +27,31 @@ function daysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate()
 }
 function firstDayOfMonth(year: number, month: number) {
-  // 0=Sun..6=Sat → convert to Mon=0..Sun=6
   const d = new Date(year, month, 1).getDay()
   return d === 0 ? 6 : d - 1
 }
 
 export default function AttendanceContent() {
-  const student = useStudent()
+  const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
   const accent = config?.secondary_color ?? '#059669'
 
-  const [rows, setRows]     = useState<AttRow[]>([])
+  const [rows, setRows]       = useState<AttRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError]   = useState<string | null>(null)
-  const [view, setView]     = useState<'calendar' | 'list'>('calendar')
+  const [error, setError]     = useState<string | null>(null)
+  const [view, setView]       = useState<'calendar' | 'list'>('calendar')
   const [popover, setPopover] = useState<AttRow[] | null>(null)
   const [popDate, setPopDate] = useState<string>('')
 
   const now = new Date()
   const [calYear, setCalYear]   = useState(now.getFullYear())
   const [calMonth, setCalMonth] = useState(now.getMonth())
-  const [monthFilter, setMonthFilter] = useState<string>('all')
+  const [monthFilter, setMonthFilter]     = useState<string>('all')
   const [subjectFilter, setSubjectFilter] = useState<string>('all')
 
   useEffect(() => {
-    if (!student) return
+    if (!loaded) return
+    if (!student) { setLoading(false); return }
     supabase
       .from('attendance')
       .select('id, date, status, lecture_slot, subject')
@@ -63,7 +62,7 @@ export default function AttendanceContent() {
         setRows(data ?? [])
         setLoading(false)
       })
-  }, [student])
+  }, [loaded, student?.id])
 
   const stats = useMemo(() => {
     const total   = rows.length
@@ -94,17 +93,15 @@ export default function AttendanceContent() {
 
   const filteredRows = useMemo(() => {
     return rows.filter(r => {
-      const monthOk = monthFilter === 'all' || r.date.startsWith(monthFilter)
+      const monthOk   = monthFilter === 'all' || r.date.startsWith(monthFilter)
       const subjectOk = subjectFilter === 'all' || r.subject === subjectFilter
       return monthOk && subjectOk
     })
   }, [rows, monthFilter, subjectFilter])
 
-  // Calendar helpers
   const totalDays   = daysInMonth(calYear, calMonth)
   const startOffset = firstDayOfMonth(calYear, calMonth)
   const todayStr    = now.toISOString().split('T')[0]
-  const calMonthStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`
 
   function prevMonth() {
     if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1) }
@@ -123,6 +120,25 @@ export default function AttendanceContent() {
     if (recs.some(r => r.status === 'leave'))   return 'leave'
     if (recs.some(r => r.status === 'present')) return 'present'
     return null
+  }
+
+  // Wait for context
+  if (!loaded) {
+    return (
+      <div className="space-y-4 max-w-3xl mx-auto">
+        {[...Array(3)].map((_, i) => <div key={i} className="h-24 bg-gray-200 rounded-xl animate-pulse" />)}
+      </div>
+    )
+  }
+
+  // Context loaded but no student
+  if (!student) {
+    return (
+      <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
+        <p className="text-sm font-medium text-red-600">Student profile not found.</p>
+        <p className="text-xs text-gray-500">Please contact your administrator.</p>
+      </div>
+    )
   }
 
   if (loading) return (
@@ -166,7 +182,6 @@ export default function AttendanceContent() {
           </div>
           <div className="h-2 bg-gray-100 rounded-full overflow-hidden relative">
             <div className="h-full rounded-full transition-all" style={{ width: `${stats.pct}%`, backgroundColor: accent }} />
-            {/* 75% marker */}
             <div className="absolute top-0 bottom-0 w-px bg-gray-400" style={{ left: '75%' }} />
           </div>
           <p className="text-xs text-gray-400 mt-1">75% threshold marker shown</p>
@@ -197,7 +212,6 @@ export default function AttendanceContent() {
           {/* Calendar view */}
           {view === 'calendar' && (
             <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-              {/* Month nav */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
                 <button onClick={prevMonth} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition">←</button>
                 <p className="text-sm font-semibold text-gray-900">
@@ -205,15 +219,11 @@ export default function AttendanceContent() {
                 </p>
                 <button onClick={nextMonth} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition">→</button>
               </div>
-
-              {/* Day headers */}
               <div className="grid grid-cols-7 border-b border-gray-100">
                 {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => (
                   <div key={d} className="text-center py-2 text-xs font-semibold text-gray-400">{d}</div>
                 ))}
               </div>
-
-              {/* Calendar grid */}
               <div className="grid grid-cols-7">
                 {Array.from({ length: startOffset }).map((_, i) => <div key={`e${i}`} />)}
                 {Array.from({ length: totalDays }).map((_, i) => {
@@ -223,7 +233,6 @@ export default function AttendanceContent() {
                   const sc = cellStatus ? STATUS_COLORS[cellStatus] : null
                   const isToday = dateStr === todayStr
                   const records = byDate[dateStr] ?? []
-
                   return (
                     <div
                       key={day}
@@ -238,8 +247,6 @@ export default function AttendanceContent() {
                   )
                 })}
               </div>
-
-              {/* Legend */}
               <div className="flex flex-wrap gap-3 px-5 py-3 border-t border-gray-100">
                 {Object.entries(STATUS_COLORS).map(([k, v]) => (
                   <div key={k} className="flex items-center gap-1.5">
@@ -281,7 +288,6 @@ export default function AttendanceContent() {
           {/* List view */}
           {view === 'list' && (
             <div className="space-y-3">
-              {/* Filters */}
               <div className="flex gap-2 flex-wrap">
                 <select value={monthFilter} onChange={e => setMonthFilter(e.target.value)}
                   className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 bg-white focus:outline-none">
@@ -300,7 +306,6 @@ export default function AttendanceContent() {
                   </select>
                 )}
               </div>
-
               <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
                 {filteredRows.length === 0 ? (
                   <p className="text-sm text-gray-400 text-center py-10">No records match the filter</p>
