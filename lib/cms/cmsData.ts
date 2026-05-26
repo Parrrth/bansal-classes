@@ -26,11 +26,6 @@ const anonClient = () =>
 /**
  * Get the published content_json for a slug.
  * Used by the public page renderer (SSG/ISR).
- * Returns null if the page doesn't exist or isn't published.
- *
- * FIX: was using !cms_pages_current_version_id_fkey embed hint which
- * doesn't exist in the DB → PostgREST returned 400.
- * Now uses a two-step query: fetch page, then fetch version by ID.
  */
 export async function getPublishedContent(
   tenantId: string,
@@ -38,7 +33,6 @@ export async function getPublishedContent(
 ): Promise<{ page: CmsPage; blocks: CmsBlock[] } | null> {
   const sb = anonClient()
 
-  // Step 1: Fetch the page row
   const { data: page, error: pageError } = await sb
     .from('cms_pages')
     .select('id, tenant_id, slug, title, status, current_version_id, seo_title, seo_description, og_image_url, is_system_page, sort_order, created_at, updated_at')
@@ -49,7 +43,6 @@ export async function getPublishedContent(
 
   if (pageError || !page) return null
 
-  // Step 2: Fetch the current version if we have a pointer
   let version: CmsPageVersion | null = null
   if (page.current_version_id) {
     const { data: ver } = await sb
@@ -83,11 +76,45 @@ export async function listCmsPages(tenantId: string): Promise<CmsPage[]> {
 }
 
 /**
+ * Create a new custom CMS page for a tenant.
+ * Throws if the slug already exists for that tenant.
+ */
+export async function createCmsPage(input: {
+  tenantId: string
+  title: string
+  slug: string
+}): Promise<CmsPage> {
+  const sb = serviceClient()
+
+  // Slug collision check
+  const { data: existing } = await sb
+    .from('cms_pages')
+    .select('id')
+    .eq('tenant_id', input.tenantId)
+    .eq('slug', input.slug)
+    .maybeSingle()
+
+  if (existing) throw new Error(`A page with slug "${input.slug}" already exists.`)
+
+  const { data, error } = await sb
+    .from('cms_pages')
+    .insert({
+      tenant_id:      input.tenantId,
+      title:          input.title,
+      slug:           input.slug,
+      status:         'draft',
+      is_system_page: false,
+      sort_order:     999,
+    })
+    .select()
+    .single()
+
+  if (error) throw new Error(`createCmsPage: ${error.message}`)
+  return data as CmsPage
+}
+
+/**
  * Get a single page with its current version joined.
- *
- * FIX: was using !cms_pages_current_version_id_fkey embed hint which
- * doesn't exist in the DB → PostgREST returned 400.
- * Now uses a two-step query: fetch page, then fetch version by ID.
  */
 export async function getCmsPage(
   tenantId: string,
@@ -95,7 +122,6 @@ export async function getCmsPage(
 ): Promise<CmsPageWithContent | null> {
   const sb = serviceClient()
 
-  // Step 1: Fetch the page row
   const { data: page, error: pageError } = await sb
     .from('cms_pages')
     .select('*')
@@ -106,7 +132,6 @@ export async function getCmsPage(
   if (pageError) throw new Error(`getCmsPage: ${pageError.message}`)
   if (!page) return null
 
-  // Step 2: Fetch the current version if we have a pointer
   let current_version: CmsPageVersion | null = null
   if (page.current_version_id) {
     const { data: ver, error: verError } = await sb
@@ -142,10 +167,6 @@ export async function getPageVersions(
 
 // ── Write helpers (service role, server-only) ────────────────────────
 
-/**
- * Save a draft version.
- * Creates a new version row; does NOT change current_version_id.
- */
 export async function saveDraft(input: {
   pageId: string
   tenantId: string
@@ -157,12 +178,12 @@ export async function saveDraft(input: {
   const { data, error } = await sb
     .from('cms_page_versions')
     .insert({
-      page_id:             input.pageId,
-      tenant_id:           input.tenantId,
-      content_json:        input.blocks,
-      change_summary:      input.changeSummary ?? 'Draft saved',
+      page_id:               input.pageId,
+      tenant_id:             input.tenantId,
+      content_json:          input.blocks,
+      change_summary:        input.changeSummary ?? 'Draft saved',
       is_published_snapshot: false,
-      created_by_admin_id: input.adminId,
+      created_by_admin_id:   input.adminId,
     })
     .select()
     .single()
@@ -171,11 +192,6 @@ export async function saveDraft(input: {
   return data as CmsPageVersion
 }
 
-/**
- * Publish a version.
- * 1. Creates a new version row marked is_published_snapshot = true.
- * 2. Updates the page's current_version_id and status = 'published'.
- */
 export async function publishPage(input: {
   pageId: string
   tenantId: string
@@ -216,15 +232,9 @@ export async function publishPage(input: {
     .eq('tenant_id', input.tenantId)
 
   if (pErr) throw new Error(`publishPage (page update): ${pErr.message}`)
-
   return version as CmsPageVersion
 }
 
-/**
- * Rollback: point current_version_id to a previous version.
- * Creates a NEW version row (copy of the old snapshot) so the
- * history remains linear and append-only.
- */
 export async function rollbackToVersion(input: {
   pageId: string
   tenantId: string
@@ -251,9 +261,6 @@ export async function rollbackToVersion(input: {
   })
 }
 
-/**
- * Prune old versions, keeping the most recent N per page.
- */
 export async function pruneOldVersions(
   pageId: string,
   keepCount = 10
