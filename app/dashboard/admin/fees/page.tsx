@@ -894,4 +894,284 @@ export default function AdminFeesPage() {
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1">Payment Method</label>
                 <select value={bulkMethod} onChange={e=>setBulkMethod(e.target.value)}
-                  cla
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {PAYMENT_METHODS.map(m=>(
+                    <option key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Note (optional)</label>
+              <textarea value={bulkNote} onChange={e=>setBulkNote(e.target.value)} rows={2}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                placeholder="Add a note…" />
+            </div>
+            <div className="flex justify-end gap-3 pt-1">
+              <button onClick={() => { setBulkModal(null); setBulkNote(''); setBulkMethod('cash') }}
+                className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
+              <button
+                onClick={() => executeBulk(bulkModal)}
+                disabled={bulking}
+                className={`px-5 py-2 text-sm font-semibold text-white rounded-lg disabled:opacity-50 transition
+                  ${bulkModal==='reject'?'bg-red-600 hover:bg-red-700':bulkModal==='waive'?'bg-gray-600 hover:bg-gray-700':'bg-emerald-600 hover:bg-emerald-700'}`}>
+                {bulking ? 'Processing…' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Single action modal ── */}
+      {actionModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <h2 className="text-base font-bold text-gray-900">
+              {actionModal.type==='approve'?'✅ Approve Payment':
+               actionModal.type==='mark_paid'?'✅ Mark as Paid':
+               actionModal.type==='reject'?'❌ Reject Request':'🎗 Waive Fee'}
+            </h2>
+            <div className="bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-700 space-y-1">
+              <p><strong>{actionModal.fee.student_name}</strong> {actionModal.fee.student_code && <span className="text-gray-400">· {actionModal.fee.student_code}</span>}</p>
+              <p>Installment #{actionModal.fee.installment_no}{actionModal.fee.label ? ` — ${actionModal.fee.label}` : ''} · ₹{actionModal.fee.amount.toLocaleString('en-IN')}</p>
+            </div>
+            {(actionModal.type==='approve'||actionModal.type==='mark_paid') && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Payment Method</label>
+                <select value={actionMethod} onChange={e=>setActionMethod(e.target.value)}
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {PAYMENT_METHODS.map(m=>(
+                    <option key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Note (optional)</label>
+              <textarea value={actionNote} onChange={e=>setActionNote(e.target.value)} rows={2}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                placeholder="Add a note…" />
+            </div>
+            <div className="flex justify-end gap-3 pt-1">
+              <button onClick={() => { setActionModal(null); setActionNote(''); setActionMethod('cash') }}
+                className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">Cancel</button>
+              <button onClick={handleAction} disabled={actioning}
+                className={`px-5 py-2 text-sm font-semibold text-white rounded-lg disabled:opacity-50 transition
+                  ${actionModal.type==='reject'?'bg-red-600 hover:bg-red-700':actionModal.type==='waive'?'bg-gray-600 hover:bg-gray-700':'bg-emerald-600 hover:bg-emerald-700'}`}>
+                {actioning ? 'Processing…' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Filters ── */}
+      <div className="flex flex-wrap gap-3 items-center">
+        <input
+          type="text" value={search} onChange={e=>setSearch(e.target.value)}
+          placeholder="Search student name or code…"
+          className="flex-1 min-w-[180px] border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="overdue">Overdue</option>
+          <option value="paid">Paid</option>
+          <option value="waived">Waived</option>
+        </select>
+        <select value={filterRequest} onChange={e=>setFilterRequest(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">All Requests</option>
+          <option value="REQUESTED">Requested</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="NONE">None</option>
+        </select>
+        <select value={filterBatch} onChange={e=>setFilterBatch(e.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">All Batches</option>
+          {batches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        {(filterStatus!=='all'||filterRequest!=='all'||filterBatch!=='all'||search) && (
+          <button onClick={() => { setFilterStatus('all'); setFilterRequest('all'); setFilterBatch('all'); setSearch('') }}
+            className="text-xs text-gray-500 hover:text-gray-700 border border-gray-200 px-3 py-2 rounded-lg hover:bg-gray-50 transition">
+            ✕ Clear filters
+          </button>
+        )}
+        <span className="text-xs text-gray-400 ml-auto">{filtered.length} record{filtered.length!==1?'s':''}</span>
+      </div>
+
+      {/* ── Table ── */}
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-4 py-3 text-left">
+                  <input type="checkbox" checked={allSelected} onChange={toggleAll}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Batch</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Installment</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Due Date</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Amount</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Request</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-12 text-center text-gray-400 text-sm">
+                    No fee records match the current filters.
+                  </td>
+                </tr>
+              ) : filtered.map(fee => {
+                const effStatus = fee.status === 'pending' && fee.due_date < today ? 'overdue' : fee.status
+                return (
+                  <tr key={fee.id} className={`hover:bg-gray-50 transition ${selected.has(fee.id)?'bg-blue-50':''}`}>
+                    <td className="px-4 py-3">
+                      <input type="checkbox" checked={selected.has(fee.id)} onChange={() => toggleRow(fee.id)}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <button onClick={() => setDrillStudent(fee.student_id===drillStudent?null:fee.student_id)}
+                        className="text-left hover:text-blue-700 transition">
+                        <p className="font-medium text-gray-900">{fee.student_name}</p>
+                        {fee.student_code && <p className="text-xs text-gray-400">{fee.student_code}</p>}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-gray-500 text-xs">{fee.batch_name ?? '—'}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-gray-800">#{fee.installment_no}</p>
+                      {fee.label && <p className="text-xs text-gray-400 truncate max-w-[120px]">{fee.label}</p>}
+                    </td>
+                    <td className="px-4 py-3 text-gray-600 text-xs tabular-nums">{fee.due_date}</td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-gray-900">
+                      ₹{fee.amount.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${STATUS_COLORS[effStatus] ?? 'bg-gray-100 text-gray-600 border-gray-200'}`}>
+                        {effStatus.charAt(0).toUpperCase()+effStatus.slice(1)}
+                      </span>
+                      {fee.paid_at && (
+                        <p className="text-[10px] text-gray-400 mt-0.5 tabular-nums">
+                          {new Date(fee.paid_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
+                          {fee.payment_method && ` · ${PAYMENT_METHOD_LABELS[fee.payment_method]??fee.payment_method}`}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {fee.payment_request_status !== 'NONE' && (
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${REQ_COLORS[fee.payment_request_status] ?? 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+                          {fee.payment_request_status}
+                        </span>
+                      )}
+                      {fee.payment_request_note && (
+                        <p className="text-[10px] text-gray-400 mt-0.5 truncate max-w-[120px]" title={fee.payment_request_note}>
+                          {fee.payment_request_note}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {fee.payment_request_status === 'REQUESTED' && (
+                          <>
+                            <button onClick={() => { setActionModal({fee,type:'approve'}); setActionNote(''); setActionMethod('cash') }}
+                              className="px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-medium hover:bg-emerald-100 transition">
+                              ✅ Approve
+                            </button>
+                            <button onClick={() => { setActionModal({fee,type:'reject'}); setActionNote('') }}
+                              className="px-2 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition">
+                              ❌ Reject
+                            </button>
+                          </>
+                        )}
+                        {(fee.status==='pending'||effStatus==='overdue') && fee.payment_request_status!=='REQUESTED' && (
+                          <>
+                            <button onClick={() => { setActionModal({fee,type:'mark_paid'}); setActionNote(''); setActionMethod('cash') }}
+                              className="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-medium hover:bg-blue-100 transition">
+                              Mark Paid
+                            </button>
+                            <button onClick={() => { setActionModal({fee,type:'waive'}); setActionNote('') }}
+                              className="px-2 py-1 bg-gray-50 text-gray-600 border border-gray-200 rounded-lg text-xs font-medium hover:bg-gray-100 transition">
+                              Waive
+                            </button>
+                          </>
+                        )}
+                        {(fee.status==='paid'||fee.status==='waived') && (
+                          <button onClick={() => { setUnpaidModal(fee); setUnpaidNote('') }}
+                            className="px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-xs font-medium hover:bg-amber-100 transition">
+                            ↩ Revert
+                          </button>
+                        )}
+                        {(fee.status==='paid'||fee.status==='waived') && (
+                          <button onClick={() => setReceiptData({
+                            student_name:   fee.student_name,
+                            student_code:   fee.student_code,
+                            batch_name:     fee.batch_name,
+                            installment_no: fee.installment_no,
+                            label:          fee.label,
+                            amount:         fee.amount,
+                            paid_at:        fee.paid_at,
+                            payment_method: fee.payment_method,
+                            approval_note:  fee.approval_note,
+                          })}
+                            className="px-2 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg text-xs font-medium hover:bg-purple-100 transition">
+                            🧾 Receipt
+                          </button>
+                        )}
+                        <button onClick={() => openEdit(fee)}
+                          className="px-2 py-1 bg-gray-50 text-gray-600 border border-gray-200 rounded-lg text-xs font-medium hover:bg-gray-100 transition">
+                          ✏️
+                        </button>
+                        <button onClick={() => setDeleteModal(fee)}
+                          className="px-2 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-medium hover:bg-red-100 transition">
+                          🗑
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Sub-components ──────────────────────────────────────────────────────────── */
+function StatCard({
+  label, value, color, bg, alert,
+}: {
+  label: string; value: string | number; color: string; bg: string; alert?: boolean
+}) {
+  return (
+    <div className={`${bg} border border-gray-200 rounded-xl p-4 ${alert?'ring-1 ring-red-300':''}`}>
+      <p className={`text-xl font-bold tabular-nums ${color}`}>{value}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+    </div>
+  )
+}
+
+function FormField({
+  label, value, onChange, type = 'text', placeholder, min,
+}: {
+  label: string; value: string; onChange: (v: string) => void;
+  type?: string; placeholder?: string; min?: string
+}) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-gray-600 mb-1">{label}</label>
+      <input
+        type={type} value={value} onChange={e => onChange(e.target.value)}
+        placeholder={placeholder} min={min}
+        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+    </div>
+  )
+}
