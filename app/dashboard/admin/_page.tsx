@@ -1,10 +1,15 @@
 // app/dashboard/admin/_page.tsx
-// Client component — all the original admin dashboard logic.
-// page.tsx (server) re-exports this so metadata + client hooks can coexist.
+// Client component — admin dashboard with Lucide icons, zero-count CTAs, no emojis.
 'use client'
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import {
+  GraduationCap, Layers, IndianRupee, ClipboardList,
+  AlertTriangle, UserPlus, BookOpen, CheckSquare,
+  Wallet, ShieldAlert, FileText, Bell,
+  TrendingUp, ArrowRight, Users, BarChart2,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -25,13 +30,13 @@ type Stats = {
 }
 
 const QUICK_ACTIONS = [
-  { href: '/dashboard/admin/students/create',  label: 'Add Student',     icon: '➕', color: 'bg-blue-50 text-blue-700 border-blue-100' },
-  { href: '/dashboard/admin/batches',          label: 'Manage Batches',  icon: '📚', color: 'bg-purple-50 text-purple-700 border-purple-100' },
-  { href: '/dashboard/admin/attendance',       label: 'Take Attendance', icon: '✅', color: 'bg-green-50 text-green-700 border-green-100' },
-  { href: '/dashboard/admin/fees',             label: 'Manage Fees',     icon: '💰', color: 'bg-amber-50 text-amber-700 border-amber-100' },
-  { href: '/dashboard/admin/fees/defaulters',  label: 'Fee Defaulters',  icon: '🚨', color: 'bg-red-50 text-red-700 border-red-100' },
-  { href: '/dashboard/admin/exams',            label: 'Add Exam',        icon: '📝', color: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
-  { href: '/dashboard/admin/announcements',    label: 'Post Notice',     icon: '📢', color: 'bg-teal-50 text-teal-700 border-teal-100' },
+  { href: '/dashboard/admin/students/create',  label: 'Add Student',      Icon: UserPlus,     color: 'bg-blue-50   text-blue-700   border-blue-100' },
+  { href: '/dashboard/admin/batches',          label: 'Manage Batches',   Icon: Layers,       color: 'bg-purple-50 text-purple-700 border-purple-100' },
+  { href: '/dashboard/admin/attendance',       label: 'Take Attendance',  Icon: CheckSquare,  color: 'bg-green-50  text-green-700  border-green-100' },
+  { href: '/dashboard/admin/fees',             label: 'Manage Fees',      Icon: Wallet,       color: 'bg-amber-50  text-amber-700  border-amber-100' },
+  { href: '/dashboard/admin/fees/defaulters',  label: 'Fee Defaulters',   Icon: ShieldAlert,  color: 'bg-red-50    text-red-700    border-red-100' },
+  { href: '/dashboard/admin/exams',            label: 'Add Exam',         Icon: FileText,     color: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
+  { href: '/dashboard/admin/announcements',    label: 'Post Notice',      Icon: Bell,         color: 'bg-teal-50   text-teal-700   border-teal-100' },
 ]
 
 export default function AdminDashboardPage() {
@@ -137,7 +142,7 @@ export default function AdminDashboardPage() {
       <div className="space-y-6 animate-pulse">
         <div className="h-8 bg-gray-200 rounded w-48" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <div key={i} className="h-24 bg-gray-200 rounded-xl" />)}
+          {[...Array(4)].map((_, i) => <div key={i} className="h-28 bg-gray-200 rounded-xl" />)}
         </div>
       </div>
     )
@@ -152,10 +157,11 @@ export default function AdminDashboardPage() {
         <p className="text-sm text-gray-500 mt-0.5">{today}</p>
       </div>
 
+      {/* Overdue alert banner */}
       {stats && stats.overdueCount > 0 && (
         <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-xl px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="text-xl">🚨</span>
+            <AlertTriangle size={18} className="text-red-600 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold text-red-800">
                 {stats.overdueCount} overdue fee installment{stats.overdueCount > 1 ? 's' : ''}
@@ -165,7 +171,7 @@ export default function AdminDashboardPage() {
                   </span>
                 )}
               </p>
-              <p className="text-xs text-red-600 mt-0.5">Due dates have passed — action required</p>
+              <p className="text-xs text-red-500 mt-0.5">Due dates have passed — action required</p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -183,19 +189,60 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Active Students"   value={stats?.totalStudents ?? 0}         icon="🎓" color="bg-blue-50 text-blue-700"    href="/dashboard/admin/students" />
-        <StatCard label="Active Batches"    value={stats?.totalBatches ?? 0}          icon="📚" color="bg-purple-50 text-purple-700" href="/dashboard/admin/batches" />
-        <StatCard label="Fees Pending"      value={stats?.feesPendingCount ?? 0}      icon="💰" color="bg-amber-50 text-amber-700"   href="/dashboard/admin/fees" alert={(stats?.feesPendingCount ?? 0) > 0} />
-        <StatCard label="Upcoming Exams"    value={stats?.upcomingExams?.length ?? 0} icon="📝" color="bg-indigo-50 text-indigo-700" href="/dashboard/admin/exams" />
+        <StatCard
+          label="Active Students"
+          value={stats?.totalStudents ?? 0}
+          Icon={GraduationCap}
+          color="bg-blue-50 text-blue-700"
+          href="/dashboard/admin/students"
+          emptyLabel="No students yet"
+          emptyCta="Add your first student →"
+          alert={false}
+        />
+        <StatCard
+          label="Active Batches"
+          value={stats?.totalBatches ?? 0}
+          Icon={Layers}
+          color="bg-purple-50 text-purple-700"
+          href="/dashboard/admin/batches"
+          emptyLabel="No batches yet"
+          emptyCta="Create a batch →"
+          alert={false}
+        />
+        <StatCard
+          label="Fees Pending"
+          value={stats?.feesPendingCount ?? 0}
+          Icon={IndianRupee}
+          color="bg-amber-50 text-amber-700"
+          href="/dashboard/admin/fees"
+          emptyLabel="All fees paid"
+          emptyCta="View fee records →"
+          alert={(stats?.feesPendingCount ?? 0) > 0}
+        />
+        <StatCard
+          label="Upcoming Exams"
+          value={stats?.upcomingExams?.length ?? 0}
+          Icon={ClipboardList}
+          color="bg-indigo-50 text-indigo-700"
+          href="/dashboard/admin/exams"
+          emptyLabel="No upcoming exams"
+          emptyCta="Schedule an exam →"
+          alert={false}
+        />
       </div>
 
+      {/* Monthly fee chart */}
       {stats && stats.monthlyData.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-sm font-semibold text-gray-900">Monthly Fee Collection</h2>
-              <p className="text-xs text-gray-400">Last 6 months · Cash collected only</p>
+            <div className="flex items-center gap-2">
+              <BarChart2 size={16} className="text-emerald-600" />
+              <div>
+                <h2 className="text-sm font-semibold text-gray-900">Monthly Fee Collection</h2>
+                <p className="text-xs text-gray-400">Last 6 months</p>
+              </div>
             </div>
             <div className="text-right">
               <p className="text-lg font-bold text-emerald-700">
@@ -243,76 +290,135 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* Monthly chart empty state */}
+      {stats && stats.monthlyData.length === 0 && (
+        <div className="bg-white border border-gray-200 rounded-xl p-8 flex flex-col items-center gap-3 text-center">
+          <div className="h-12 w-12 rounded-2xl bg-gray-100 flex items-center justify-center">
+            <TrendingUp size={22} className="text-gray-300" strokeWidth={1.5} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-gray-600">No fee collection data yet</p>
+            <p className="text-xs text-gray-400 mt-0.5 max-w-xs">
+              Once fee payments are recorded, your 6-month collection chart will appear here.
+            </p>
+          </div>
+          <Link href="/dashboard/admin/fees"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 border border-indigo-200 px-4 py-2 rounded-lg hover:bg-indigo-50 transition">
+            Set up fee records <ArrowRight size={12} />
+          </Link>
+        </div>
+      )}
+
+      {/* Quick Actions */}
       <div>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Quick Actions</h2>
+        <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Quick Actions</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {QUICK_ACTIONS.map(action => (
-            <Link key={action.href} href={action.href}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-center text-sm font-medium transition hover:shadow-sm hover:-translate-y-0.5 ${action.color}`}>
-              <span className="text-2xl">{action.icon}</span>
-              <span className="text-xs leading-tight">{action.label}</span>
+          {QUICK_ACTIONS.map(({ href, label, Icon, color }) => (
+            <Link key={href} href={href}
+              className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-center font-medium transition hover:shadow-sm hover:-translate-y-0.5 ${color}`}>
+              <Icon size={20} strokeWidth={1.8} />
+              <span className="text-xs leading-tight">{label}</span>
             </Link>
           ))}
         </div>
       </div>
 
+      {/* Bottom tables */}
       <div className="grid lg:grid-cols-2 gap-6">
+        {/* Recent students */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-900">Recently Updated Students</h2>
+            <div className="flex items-center gap-2">
+              <Users size={14} className="text-gray-500" />
+              <h2 className="text-sm font-semibold text-gray-900">Recently Updated Students</h2>
+            </div>
             <Link href="/dashboard/admin/students" className="text-xs text-blue-600 hover:underline">View all →</Link>
           </div>
-          <div className="divide-y divide-gray-50">
-            {stats?.recentStudents?.length === 0 && (
-              <p className="px-5 py-8 text-sm text-gray-400 text-center">No students yet</p>
-            )}
-            {stats?.recentStudents?.map(s => (
-              <div key={s.id} className="flex items-center justify-between px-5 py-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 text-xs font-semibold flex-shrink-0">
-                    {s.name?.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{s.name}</p>
-                    <p className="text-xs text-gray-400">{s.login_email}</p>
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400">
-                  {new Date(s.updated_at).toLocaleDateString('en-IN')}
-                </span>
+          {stats?.recentStudents?.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
+              <div className="h-10 w-10 rounded-xl bg-gray-100 flex items-center justify-center">
+                <GraduationCap size={20} className="text-gray-300" strokeWidth={1.5} />
               </div>
-            ))}
-          </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-600">No students enrolled yet</p>
+                <p className="text-xs text-gray-400 mt-0.5">Your enrolled students will appear here.</p>
+              </div>
+              <Link href="/dashboard/admin/students/create"
+                className="text-xs font-medium text-blue-700 border border-blue-200 px-4 py-2 rounded-lg hover:bg-blue-50 transition">
+                Add first student →
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {stats?.recentStudents?.map(s => (
+                <div key={s.id} className="flex items-center justify-between px-5 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 text-xs font-semibold flex-shrink-0">
+                      {s.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{s.name}</p>
+                      <p className="text-xs text-gray-400">{s.login_email}</p>
+                    </div>
+                  </div>
+                  <span className="text-xs text-gray-400">
+                    {new Date(s.updated_at).toLocaleDateString('en-IN')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
+        {/* Upcoming exams */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-sm font-semibold text-gray-900">Upcoming Exams</h2>
+            <div className="flex items-center gap-2">
+              <ClipboardList size={14} className="text-gray-500" />
+              <h2 className="text-sm font-semibold text-gray-900">Upcoming Exams</h2>
+            </div>
             <Link href="/dashboard/admin/exams" className="text-xs text-blue-600 hover:underline">View all →</Link>
           </div>
-          <div className="divide-y divide-gray-50">
-            {stats?.upcomingExams?.length === 0 && (
-              <p className="px-5 py-8 text-sm text-gray-400 text-center">No upcoming exams</p>
-            )}
-            {stats?.upcomingExams?.map(e => (
-              <div key={e.id} className="flex items-center justify-between px-5 py-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{e.name}</p>
-                  <p className="text-xs text-gray-400">{e.batch_name}</p>
-                </div>
-                <span className="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded-full">
-                  {new Date(e.date).toLocaleDateString('en-IN')}
-                </span>
+          {stats?.upcomingExams?.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
+              <div className="h-10 w-10 rounded-xl bg-gray-100 flex items-center justify-center">
+                <FileText size={20} className="text-gray-300" strokeWidth={1.5} />
               </div>
-            ))}
-          </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-600">No exams scheduled</p>
+                <p className="text-xs text-gray-400 mt-0.5">Upcoming exams will appear here once added.</p>
+              </div>
+              <Link href="/dashboard/admin/exams"
+                className="text-xs font-medium text-indigo-700 border border-indigo-200 px-4 py-2 rounded-lg hover:bg-indigo-50 transition">
+                Schedule an exam →
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {stats?.upcomingExams?.map(e => (
+                <div key={e.id} className="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{e.name}</p>
+                    <p className="text-xs text-gray-400">{e.batch_name}</p>
+                  </div>
+                  <span className="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-1 rounded-full">
+                    {new Date(e.date).toLocaleDateString('en-IN')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Overdue fee list */}
       {stats && stats.overdueFees.length > 0 && (
         <div className="bg-white rounded-xl border border-red-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-red-100 bg-red-50">
-            <h2 className="text-sm font-semibold text-red-800">🚨 Overdue Fee Installments</h2>
+            <div className="flex items-center gap-2">
+              <AlertTriangle size={14} className="text-red-600" />
+              <h2 className="text-sm font-semibold text-red-800">Overdue Fee Installments</h2>
+            </div>
             <div className="flex gap-2">
               <Link href="/dashboard/admin/fees/defaulters" className="text-xs text-red-700 hover:underline">Defaulters →</Link>
               <Link href="/dashboard/admin/fees" className="text-xs text-red-700 hover:underline">Manage →</Link>
@@ -339,18 +445,39 @@ export default function AdminDashboardPage() {
   )
 }
 
-function StatCard({ label, value, icon, color, href, alert = false }: {
-  label: string; value: number; icon: string; color: string; href: string; alert?: boolean
+function StatCard({
+  label, value, Icon, color, href, alert = false, emptyLabel, emptyCta,
+}: {
+  label: string
+  value: number
+  Icon: React.ElementType
+  color: string
+  href: string
+  alert?: boolean
+  emptyLabel: string
+  emptyCta: string
 }) {
+  const isEmpty = value === 0
   return (
     <Link href={href}
-      className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-sm hover:-translate-y-0.5 transition flex flex-col gap-3 relative overflow-hidden">
-      {alert && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-amber-500" />}
-      <div className={`h-10 w-10 rounded-lg flex items-center justify-center text-lg ${color}`}>{icon}</div>
-      <div>
-        <p className="text-2xl font-bold text-gray-900 tabular-nums">{value}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+      className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-sm hover:-translate-y-0.5 transition flex flex-col gap-3 relative overflow-hidden group">
+      {alert && !isEmpty && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-amber-500" />}
+      <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${color}`}>
+        <Icon size={18} strokeWidth={1.8} />
       </div>
+      {isEmpty ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-semibold text-gray-400">{emptyLabel}</p>
+          <p className="text-xs text-gray-400 group-hover:text-blue-600 transition flex items-center gap-0.5">
+            {emptyCta} <ArrowRight size={11} />
+          </p>
+        </div>
+      ) : (
+        <div>
+          <p className="text-2xl font-bold text-gray-900 tabular-nums">{value}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+        </div>
+      )}
     </Link>
   )
 }
