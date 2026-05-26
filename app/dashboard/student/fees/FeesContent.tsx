@@ -1,7 +1,7 @@
 // app/dashboard/student/fees/FeesContent.tsx
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
@@ -36,12 +36,44 @@ export default function FeesContent() {
   const [downloading, setDownloading]   = useState<string | null>(null)
   const today = new Date().toISOString().split('T')[0]
 
+  // Keep studentId in a ref so the Realtime channel filter stays stable
+  const studentIdRef = useRef<string | null>(null)
+
   const totalAmount = installments.reduce((s, i) => s + Number(i.amount), 0)
   const totalPaid   = installments.filter(i => i.status === 'paid' || i.status === 'waived').reduce((s, i) => s + Number(i.amount), 0)
   const totalDue    = installments.filter(i => i.status !== 'paid' && i.status !== 'waived').reduce((s, i) => s + Number(i.amount), 0)
   const overdue     = installments.filter(i => i.status === 'pending' && i.due_date < today).length
 
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null
+
+    async function init() {
+      await load()
+
+      if (!studentIdRef.current) return
+
+      channel = supabase
+        .channel(`fees-student-${studentIdRef.current}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'fee_installments',
+            filter: `student_id=eq.${studentIdRef.current}`,
+          },
+          () => { load() }
+        )
+        .subscribe()
+    }
+
+    init()
+
+    return () => {
+      if (channel) supabase.removeChannel(channel)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function load() {
     setLoading(true); setError(null)
@@ -50,6 +82,7 @@ export default function FeesContent() {
       if (!user) { setLoading(false); return }
       const { data: s, error: sErr } = await supabase.from('students').select('id').eq('auth_user_id', user.id).single()
       if (sErr || !s) { setLoading(false); return }
+      studentIdRef.current = s.id
       const { data, error: fErr } = await supabase
         .from('fee_installments')
         .select('id, installment_no, label, due_date, amount, status, paid_at, payment_request_status, payment_request_note, rejection_reason, notes')
@@ -178,7 +211,6 @@ export default function FeesContent() {
                   const effectiveStatus = inst.status === 'pending' && inst.due_date < today ? 'overdue' : inst.status
                   const sc = statusConfig[effectiveStatus] ?? { label: effectiveStatus, cls: 'bg-gray-100 text-gray-600 border-gray-200' }
                   const rc = requestConfig[inst.payment_request_status] ?? requestConfig['NONE']
-                  // Can request if unpaid/unwaived AND no active/approved request
                   const canRequest = (
                     inst.status !== 'paid' &&
                     inst.status !== 'waived' &&
