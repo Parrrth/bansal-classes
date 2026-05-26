@@ -268,7 +268,24 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
       }
     })
 
-    return () => { authListener.subscription.unsubscribe() }
+    // ── Realtime: sync feature flag + settings changes to all connected clients
+    // When an admin saves settings, students see the change instantly without a refresh.
+    const realtimeChannel = supabase
+      .channel('tenant_settings_changes')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'tenant_settings' },
+        async () => {
+          // Re-fetch via /api/config so we stay behind the safe-fields whitelist
+          await loadConfig()
+        }
+      )
+      .subscribe()
+
+    return () => {
+      authListener.subscription.unsubscribe()
+      supabase.removeChannel(realtimeChannel)
+    }
   }, [loadConfig, loadUser])
 
   return (
