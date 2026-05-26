@@ -17,27 +17,50 @@ const svc = createClient(
 
 // ─── Fields the admin is allowed to PATCH ────────────────────────────────────
 const EDITABLE_FIELDS = new Set([
+  // Identity
   'name', 'tagline', 'logo_url', 'favicon_url',
-  'primary_color', 'secondary_color',
+  // Branding colours
+  'primary_color', 'secondary_color', 'accent_color', 'text_color', 'background_color',
+  // Custom CSS
+  'custom_css',
+  // Contact
   'address', 'phone', 'email', 'website',
+  'contact_phone', 'contact_email',
   'footer_text', 'about_text',
-  'academic_year', 'timezone',
-  'student_login_message', 'student_portal_notice',
-  'marquee_text', 'marquee_enabled',
+  // Social
   'instagram_url', 'youtube_url', 'facebook_url', 'whatsapp_number',
+  // Academic
+  'academic_year', 'timezone', 'working_days', 'date_format', 'language',
+  // Fee
   'fee_currency', 'fee_currency_symbol',
+  // Feature flags
   'feature_attendance', 'feature_fees', 'feature_exams',
   'feature_timetable', 'feature_resources', 'feature_announcements',
+  // Landing page
   'landing_hero_title', 'landing_hero_subtitle', 'landing_hero_cta_text',
   'landing_page_enabled', 'landing_features_json', 'testimonials_json',
-  'admission_open', 'admission_form_url',
-  'show_admission_form', 'admission_closed_message',   // ← NEW
-  'results_visibility',
-  'maintenance_mode', 'maintenance_message',
+  // Admissions
+  'admission_open', 'admission_form_url', 'admission_deadline',
+  'admission_note', 'admission_open_batches',
+  'show_admission_form', 'admission_closed_message',
+  // Student portal
+  'student_login_message', 'student_portal_notice',
+  'marquee_text', 'marquee_enabled',
   'allow_student_self_register',
-  'working_days',
-  'custom_css',
+  'results_visibility',
+  // SEO
+  'seo_title', 'seo_description', 'og_image_url',
+  // System
+  'maintenance_mode', 'maintenance_message',
 ])
+
+// ─── Coerce empty strings and blank dates to null ────────────────────────────
+function coerce(key: string, value: unknown): unknown {
+  if (value === '' || value === undefined) return null
+  // Date fields: empty string must become null not empty string
+  if (key === 'admission_deadline' && value === '') return null
+  return value
+}
 
 // ─── GET ─────────────────────────────────────────────────────────────────────
 
@@ -91,7 +114,7 @@ export async function PATCH(req: NextRequest) {
   const updates: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(body)) {
     if (EDITABLE_FIELDS.has(key)) {
-      updates[key] = value
+      updates[key] = coerce(key, value)
     }
   }
 
