@@ -1,17 +1,28 @@
 'use client'
 
-import { useStudent } from '@/context/StudentContext'
+import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 export default function ProfilePage() {
-  const student = useStudent()
+  const { student, loaded, error } = useStudentContext()
   const { config } = useGlobalConfig()
   const accent = config?.secondary_color ?? '#059669'
 
-  if (!student) {
+  if (!loaded) {
     return (
-      <div className="flex items-center justify-center h-48 text-gray-400 text-sm">
-        Loading profile…
+      <div className="flex items-center justify-center h-48">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (error || !student) {
+    return (
+      <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
+        <p className="text-sm font-medium text-red-600">
+          {error ?? 'Profile not found.'}
+        </p>
+        <p className="text-xs text-gray-500">Please contact your administrator.</p>
       </div>
     )
   }
