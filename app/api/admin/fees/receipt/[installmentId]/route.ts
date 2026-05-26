@@ -17,6 +17,18 @@ type StudentRow = {
   batches:        { name: string } | null
 }
 
+// Explicit type for the settings row so TypeScript doesn't widen {} on null-coalesce.
+type SettingsRow = {
+  institute_name:       string | null
+  address:              string | null
+  phone:                string | null
+  email:                string | null
+  logo_url:             string | null
+  fee_currency_symbol:  string | null
+  fee_currency:         string | null
+  primary_color:        string | null
+}
+
 // Fetch a remote image as a Buffer so @react-pdf/renderer never makes HTTP calls
 // (which hang in the Vercel edge environment for Supabase storage URLs).
 async function fetchImageBuffer(url: string): Promise<Buffer | null> {
@@ -94,12 +106,21 @@ export async function GET(
     const balanceDue = totalFees - totalPaid
 
     // ── 4. Tenant branding ────────────────────────────────────────────────────
-    // null-coalesce to {} so no spread crash when no settings row exists yet
+    // Cast to SettingsRow | null first so TS knows the shape, then null-coalesce.
     const { data: rawSettings } = await supabase
       .from('tenant_settings')
       .select('institute_name, address, phone, email, logo_url, fee_currency_symbol, fee_currency, primary_color')
       .maybeSingle()
-    const settings = rawSettings ?? {}
+    const settings: SettingsRow = (rawSettings as SettingsRow | null) ?? {
+      institute_name:      null,
+      address:             null,
+      phone:               null,
+      email:               null,
+      logo_url:            null,
+      fee_currency_symbol: null,
+      fee_currency:        null,
+      primary_color:       null,
+    }
 
     // Fetch logo as buffer to avoid CORS / renderer hang on Supabase storage URLs
     const logoBuffer = settings.logo_url
