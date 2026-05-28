@@ -25,6 +25,7 @@ export type StudentRow = {
 
   // DB references
   batch_id: string | null
+<<<<<<< HEAD
   tenant_id: string | null
   school_name: string | null
 
@@ -34,6 +35,9 @@ export type StudentRow = {
   guardian_phone: string | null
 
   // Profile / portal fields
+=======
+  batch_name: string | null      // from batches(name) join
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
   profile_image_url: string | null
   address: string | null
   must_change_password: boolean
@@ -45,6 +49,14 @@ export type StudentRow = {
   gender: string | null
   admission_date: string | null
   roll_number: string | null
+<<<<<<< HEAD
+=======
+  school_name: string | null
+  tenant_id: string | null
+  // guardian info via join
+  guardian_name: string | null   // from guardians(full_name)
+  guardian_phone: string | null  // from guardians(phone_whatsapp)
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
 }
 
 type StudentContextValue = {
@@ -62,6 +74,7 @@ const StudentContext = createContext<StudentContextValue>({
   reload: () => {},
 })
 
+<<<<<<< HEAD
 // Minimal, DB-accurate select with joins
 const STUDENT_SELECT = [
   'id',
@@ -119,6 +132,44 @@ function mapRow(raw: any): StudentRow {
     gender: raw.gender ?? null,
     admission_date: raw.admission_date ?? null,
     roll_number: raw.roll_number ?? null,
+=======
+// Exact columns that exist on the students table + joined relations
+const STUDENT_SELECT = [
+  'id', 'name', 'email', 'phone', 'student_code', 'login_email',
+  'batch_id', 'profile_image_url', 'address',
+  'must_change_password', 'account_status', 'is_login_enabled',
+  'class_level', 'stream', 'dob', 'gender',
+  'admission_date', 'roll_number', 'school_name', 'tenant_id',
+  'batches(name)',          // batch_id FK -> batches.name
+  'guardians(full_name,phone_whatsapp)', // guardian_id FK -> guardians
+].join(',')
+
+function mapRow(raw: Record<string, unknown>): StudentRow {
+  return {
+    id:                   raw.id as string,
+    name:                 raw.name as string,
+    email:                (raw.email as string) ?? null,
+    phone:                (raw.phone as string) ?? null,
+    student_code:         raw.student_code as string,
+    login_email:          (raw.login_email as string) ?? null,
+    batch_id:             (raw.batch_id as string) ?? null,
+    batch_name:           (raw.batches as { name?: string } | null)?.name ?? null,
+    profile_image_url:    (raw.profile_image_url as string) ?? null,
+    address:              (raw.address as string) ?? null,
+    must_change_password: (raw.must_change_password as boolean) ?? false,
+    account_status:       (raw.account_status as string) ?? 'ACTIVE',
+    is_login_enabled:     (raw.is_login_enabled as boolean) ?? true,
+    class_level:          (raw.class_level as number) ?? null,
+    stream:               (raw.stream as string) ?? null,
+    dob:                  (raw.dob as string) ?? null,
+    gender:               (raw.gender as string) ?? null,
+    admission_date:       (raw.admission_date as string) ?? null,
+    roll_number:          (raw.roll_number as string) ?? null,
+    school_name:          (raw.school_name as string) ?? null,
+    tenant_id:            (raw.tenant_id as string) ?? null,
+    guardian_name:        (raw.guardians as { full_name?: string } | null)?.full_name ?? null,
+    guardian_phone:       (raw.guardians as { phone_whatsapp?: string } | null)?.phone_whatsapp ?? null,
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
   }
 }
 
@@ -157,8 +208,13 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
           return
         }
 
+<<<<<<< HEAD
         // 2) Primary path: auth_user_id match
         const {  byAuthId, error: byAuthErr } = await supabase
+=======
+        // PRIMARY: match by auth_user_id (fast, indexed)
+        const { data: byAuthId, error: err1 } = await supabase
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
           .from('students')
           .select(STUDENT_SELECT)
           .eq('auth_user_id', user.id)
@@ -166,20 +222,35 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
         if (cancelled) return
 
+<<<<<<< HEAD
         if (byAuthErr) {
           console.error('[StudentContext] auth_user_id lookup error:', byAuthErr)
           setError(byAuthErr.message)
+=======
+        if (err1) {
+          console.error('[StudentContext] auth_user_id lookup error:', err1)
+          setError(err1.message)
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
           setLoaded(true)
           return
         }
 
         if (byAuthId) {
+<<<<<<< HEAD
           setStudent(mapRow(byAuthId))
+=======
+          setStudent(mapRow(byAuthId as Record<string, unknown>))
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
           setLoaded(true)
           return
         }
 
+<<<<<<< HEAD
         // 3) Fallback: legacy / imported students (login_email == auth.email)
+=======
+        // FALLBACK: match by login_email = auth email
+        // Handles CSV-imported students where auth_user_id was never written.
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
         if (user.email) {
           const {  byEmail, error: byEmailErr } = await supabase
             .from('students')
@@ -189,14 +260,21 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
           if (cancelled) return
 
+<<<<<<< HEAD
           if (byEmailErr) {
             console.error('[StudentContext] email fallback error:', byEmailErr)
             setError(byEmailErr.message)
+=======
+          if (err2) {
+            console.error('[StudentContext] email fallback error:', err2)
+            setError(err2.message)
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
             setLoaded(true)
             return
           }
 
           if (byEmail) {
+<<<<<<< HEAD
             // Backfill auth_user_id so next login hits primary path
             supabase
               .from('students')
@@ -209,11 +287,24 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
               })
 
             setStudent(mapRow(byEmail))
+=======
+            // Backfill auth_user_id so next login hits the fast primary path
+            supabase
+              .from('students')
+              .update({ auth_user_id: user.id })
+              .eq('id', (byEmail as Record<string, unknown>).id)
+              .then(({ error: upErr }) => {
+                if (upErr) console.warn('[StudentContext] backfill failed:', upErr)
+              })
+
+            setStudent(mapRow(byEmail as Record<string, unknown>))
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
             setLoaded(true)
             return
           }
         }
 
+<<<<<<< HEAD
         // 4) No student row associated with this auth account
         console.warn(
           '[StudentContext] No student row found for user',
@@ -228,6 +319,18 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         console.error('[StudentContext] Unexpected error:', msg)
         setError(msg)
         setLoaded(true)
+=======
+        // No student record found for this auth account
+        console.warn('[StudentContext] No student row found for user:', user.id, user.email)
+        setLoaded(true)
+      } catch (e: unknown) {
+        if (!cancelled) {
+          const msg = e instanceof Error ? e.message : 'Unknown error'
+          console.error('[StudentContext] Unexpected error:', msg)
+          setError(msg)
+          setLoaded(true)
+        }
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
       }
     }
 
@@ -244,10 +347,18 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
+<<<<<<< HEAD
+=======
+/** Full context — use this when you need loaded/error/reload */
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
 export function useStudentContext() {
   return useContext(StudentContext)
 }
 
+<<<<<<< HEAD
+=======
+/** Convenience — returns student only (backwards-compatible with useStudent() callers) */
+>>>>>>> 56f2e34cd5005a854b14ecddaaa87094f4167a61
 export function useStudent() {
   return useContext(StudentContext).student
 }
