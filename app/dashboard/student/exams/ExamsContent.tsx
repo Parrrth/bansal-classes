@@ -34,23 +34,25 @@ export default function ExamsContent() {
     if (!loaded) return
     if (!student) { setLoading(false); return }
 
+    // Capture into a local const so TypeScript knows it can't become null
+    // inside the nested async function (control-flow narrowing doesn't cross
+    // async function boundaries).
+    const s = student
+
     const supabase = createClient()
 
     async function fetchData() {
       try {
-        // FIX 1: Fetch exams + exam_subjects separately from marks.
-        // PostgREST does NOT support .eq() filters on embedded relations.
-        // Filtering .eq('marks.student_id', id) silently returns ALL students' marks.
         const [examsRes, marksRes] = await Promise.all([
           supabase
             .from('exams')
             .select('id, name, date, type, exam_subjects(id, subject_id, max_marks, subjects(id, name))')
-            .eq('batch_id', student.batch_id)
+            .eq('batch_id', s.batch_id)
             .order('date', { ascending: false }),
           supabase
             .from('marks')
             .select('exam_id, subject_id, marks_obtained')
-            .eq('student_id', student.id),
+            .eq('student_id', s.id),
         ])
 
         if (examsRes.error) {
@@ -77,7 +79,7 @@ export default function ExamsContent() {
         console.error('[ExamsContent] fetch error:', e)
       }
 
-      // FIX 2: Fetch upcoming exams independently — don't let this crash the main exams load
+      // Fetch upcoming exams independently — non-critical
       try {
         const res = await fetch('/api/student/upcoming-exams')
         if (res.ok) {
@@ -85,14 +87,13 @@ export default function ExamsContent() {
           setUpcoming(Array.isArray(data) ? data : [])
         }
       } catch {
-        // Silently ignore — upcoming exams are non-critical
+        // Silently ignore
       }
 
       setLoading(false)
     }
 
     fetchData()
-  // FIX 3: Include student?.batch_id in deps since we use it inside the effect
   }, [loaded, student?.id, student?.batch_id])
 
   function getScore(exam: Exam) {
