@@ -33,22 +33,67 @@ export default function ExamsContent() {
   useEffect(() => {
     if (!loaded) return
     if (!student) { setLoading(false); return }
+
     const supabase = createClient()
-    Promise.all([
-      supabase
-        .from('exams')
-        .select('id, name, date, type, exam_subjects(id, subject_id, max_marks, subjects(id, name)), marks(subject_id, marks_obtained)')
-        .eq('batch_id', student.batch_id)
-        .eq('marks.student_id', student.id)
-        .order('date', { ascending: false }),
-      fetch('/api/student/upcoming-exams').then(r => r.json()),
-    ]).then(([{ data, error: e }, upcomingData]) => {
-      if (e) { setError('Could not load exam results.'); setLoading(false); return }
-      setExams((data as unknown as Exam[]) ?? [])
-      setUpcoming(Array.isArray(upcomingData) ? upcomingData : [])
+
+    async function fetchData() {
+      try {
+        // FIX 1: Fetch exams + exam_subjects separately from marks.
+        // PostgREST does NOT support .eq() filters on embedded relations.
+        // Filtering .eq('marks.student_id', id) silently returns ALL students' marks.
+        const [examsRes, marksRes] = await Promise.all([
+          supabase
+            .from('exams')
+            .select('id, name, date, type, exam_subjects(id, subject_id, max_marks, subjects(id, name))')
+            .eq('batch_id', student.batch_id)
+            .order('date', { ascending: false }),
+          supabase
+            .from('marks')
+            .select('exam_id, subject_id, marks_obtained')
+            .eq('student_id', student.id),
+        ])
+
+        if (examsRes.error) {
+          setError('Could not load exam results.')
+          setLoading(false)
+          return
+        }
+
+        // Merge marks into each exam
+        const marksData = marksRes.data ?? []
+        const merged: Exam[] = ((examsRes.data ?? []) as unknown as (Omit<Exam, 'marks'> & { exam_id?: string })[]).map(exam => ({
+          ...exam,
+          marks: marksData
+            .filter((m: { exam_id: string }) => m.exam_id === exam.id)
+            .map((m: { subject_id: string; marks_obtained: number | null }) => ({
+              subject_id: m.subject_id,
+              marks_obtained: m.marks_obtained,
+            })),
+        }))
+
+        setExams(merged)
+      } catch (e) {
+        setError('Could not load exam results.')
+        console.error('[ExamsContent] fetch error:', e)
+      }
+
+      // FIX 2: Fetch upcoming exams independently — don't let this crash the main exams load
+      try {
+        const res = await fetch('/api/student/upcoming-exams')
+        if (res.ok) {
+          const data = await res.json()
+          setUpcoming(Array.isArray(data) ? data : [])
+        }
+      } catch {
+        // Silently ignore — upcoming exams are non-critical
+      }
+
       setLoading(false)
-    })
-  }, [loaded, student?.id])
+    }
+
+    fetchData()
+  // FIX 3: Include student?.batch_id in deps since we use it inside the effect
+  }, [loaded, student?.id, student?.batch_id])
 
   function getScore(exam: Exam) {
     const totalMax = exam.exam_subjects.reduce((s, es) => s + es.max_marks, 0)

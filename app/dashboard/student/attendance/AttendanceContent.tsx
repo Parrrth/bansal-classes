@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-const supabase = createClient()
+// FIX: client was created at module level (stale auth). Moved inside useEffect.
 
 type AttRow = {
   id: string
@@ -52,6 +52,8 @@ export default function AttendanceContent() {
   useEffect(() => {
     if (!loaded) return
     if (!student) { setLoading(false); return }
+    // FIX: create client inside effect
+    const supabase = createClient()
     supabase
       .from('attendance')
       .select('id, date, status, lecture_slot, subject')

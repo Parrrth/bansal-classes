@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-const supabase = createClient()
+// FIX: supabase client was at module level (stale auth). Moved inside effects.
 
 type Grievance = {
   id: string
@@ -57,20 +57,38 @@ export default function GrievancesPage() {
   useEffect(() => {
     if (!loaded) return
     if (!student) { setLoading(false); return }
-    load()
-  }, [loaded, student?.id])
 
-  async function load() {
-    setLoading(true)
-    setError(null)
-    const { data, error: dbErr } = await supabase
-      .from('grievances')
-      .select('id, category, subject, description, status, admin_reply, admin_replied_at, created_at, updated_at')
-      .order('created_at', { ascending: false })
-    if (dbErr) { setError('Could not load grievances. Please refresh.'); setLoading(false); return }
-    setGrievances(data ?? [])
-    setLoading(false)
-  }
+    const supabase = createClient()
+
+    async function load() {
+      setLoading(true)
+      setError(null)
+      // FIX: filter by student.id — was fetching ALL grievances across all students!
+      const { data, error: dbErr } = await supabase
+        .from('grievances')
+        .select('id, category, subject, description, status, admin_reply, admin_replied_at, created_at, updated_at')
+        .eq('student_id', student!.id)
+        .order('created_at', { ascending: false })
+      if (dbErr) { setError('Could not load grievances. Please refresh.'); setLoading(false); return }
+      setGrievances(data ?? [])
+      setLoading(false)
+    }
+
+    load()
+
+    // Realtime: refresh on any change to this student's grievances
+    const channel = supabase
+      .channel(`grievances-student-${student.id}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'grievances',
+        filter: `student_id=eq.${student.id}`,
+      }, () => { load() })
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [loaded, student?.id])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -81,6 +99,7 @@ export default function GrievancesPage() {
     }
     setSubmitting(true)
     setFormMsg(null)
+    const supabase = createClient()
     const { error: insertErr } = await supabase.from('grievances').insert({
       student_id:  student.id,
       category,
@@ -95,7 +114,6 @@ export default function GrievancesPage() {
       setDescription('')
       setCategory('other')
       setShowForm(false)
-      load()
     }
     setSubmitting(false)
     setTimeout(() => setFormMsg(null), 6000)
@@ -256,7 +274,6 @@ export default function GrievancesPage() {
         <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-8 flex flex-col items-center text-center">
           <span className="text-3xl mb-3">⚠️</span>
           <p className="text-sm text-red-700 font-medium">{error}</p>
-          <button onClick={load} className="mt-4 text-xs font-medium px-4 py-2 bg-white border border-red-200 rounded-lg hover:bg-red-50 text-red-700 transition">Try again</button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white border border-gray-200 rounded-2xl py-16 flex flex-col items-center text-gray-400">
