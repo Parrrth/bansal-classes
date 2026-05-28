@@ -174,7 +174,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (byAuthId) {
-          setStudent(mapRow(byAuthId as Record<string, unknown>))
+          setStudent(mapRow(byAuthId as unknown as Record<string, unknown>))
           setLoaded(true)
           return
         }
@@ -202,14 +202,14 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
             supabase
               .from('students')
               .update({ auth_user_id: user.id })
-              .eq('id', (byEmail as Record<string, unknown>).id as string)
+              .eq('id', (byEmail as unknown as Record<string, unknown>).id as string)
               .then(({ error: upErr }) => {
                 if (upErr) {
                   console.warn('[StudentContext] backfill auth_user_id failed:', upErr)
                 }
               })
 
-            setStudent(mapRow(byEmail as Record<string, unknown>))
+            setStudent(mapRow(byEmail as unknown as Record<string, unknown>))
             setLoaded(true)
             return
           }
