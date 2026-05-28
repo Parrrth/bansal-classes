@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
-import { StudentProvider, useStudent } from '@/context/StudentContext'
+import { StudentProvider, useStudentContext } from '@/context/StudentContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 import {
   LayoutDashboard, CalendarCheck, FileText, CreditCard,
@@ -38,7 +38,7 @@ function getInitials(name: string) {
 }
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
-  const student  = useStudent()
+  const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
   const accent   = config?.secondary_color ?? '#059669'
   const pathname = usePathname()
@@ -46,6 +46,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
 
+  // Redirect to login if no session
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -53,12 +54,14 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  // Force password change
   useEffect(() => {
     if (student?.must_change_password && pathname !== '/dashboard/student/change-password') {
       router.replace('/dashboard/student/change-password')
     }
   }, [student, pathname])
 
+  // Handle suspended account
   useEffect(() => {
     if (student?.account_status === 'SUSPENDED') {
       createClient().auth.signOut().then(() =>
@@ -79,12 +82,62 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
   async function handleSignOut() {
     try {
-      await fetch('/api/auth/signout?type=student', { method: 'POST' })
+      // Sign out client-side first — this clears the local session immediately
+      const supabase = createClient()
+      await supabase.auth.signOut()
+      // Clear server-side session cookies too (fire-and-forget)
+      fetch('/api/auth/signout', { method: 'POST' }).catch(() => {})
     } catch (_) {}
     window.location.href = '/portal?tab=student'
   }
 
   const portalNotice = config?.student_portal_notice as string | null | undefined
+
+  // Still fetching profile — show skeleton sidebar so layout doesn't flash
+  if (!loaded) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: accent, borderTopColor: 'transparent' }} />
+          <p className="text-sm text-gray-400">Loading your profile…</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Profile could not be linked to any student record
+  if (loaded && !student) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] px-4">
+        <div className="bg-white rounded-2xl border border-gray-200 p-8 max-w-sm w-full text-center shadow-sm space-y-4">
+          <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto">
+            <span className="text-2xl">⚠️</span>
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-gray-900 mb-1">Profile Not Found</h2>
+            <p className="text-sm text-gray-500 leading-relaxed">
+              Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 pt-1">
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full px-4 py-2.5 text-sm font-semibold text-white rounded-xl transition-opacity hover:opacity-90"
+              style={{ backgroundColor: accent }}
+            >
+              Try Again
+            </button>
+            <button
+              onClick={handleSignOut}
+              className="w-full px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex">

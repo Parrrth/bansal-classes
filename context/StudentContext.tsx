@@ -16,13 +16,47 @@ export type StudentRow = {
   address: string | null
   must_change_password: boolean
   account_status: string
-  is_login_enabled: boolean  is_login_enabled: boolean  is_login_: s  is_login_enabled: boolean  is_login_enabled: boolean  is_login_: s  is_login_enabled: boolean  is_login_enabled: boolean  is_login_: s  is_login_enabled: boolean  is_login_enabled: b
-ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt bttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt btttxttttttttttttttttttttttttttttttttttttttttttttttttttt ntttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt STUDtttttttttttttttttttttttttttttttttttttttt
-           ode,           ode,           ode,           ode,           ode,         as           ode,           ode,           odclass_level, stream,
+  is_login_enabled: boolean
+  class_level: number | null
+  stream: string | null
+  dob: string | null
+  gender: string | null
+  admission_date: string | null
+  roll_number: string | null
+  guardian_name: string | null
+  guardian_phone: string | null
+}
+
+type StudentContextValue = {
+  student: StudentRow | null
+  loaded: boolean
+  error: string | null
+  reload: () => void
+}
+
+const StudentContext = createContext<StudentContextValue>({
+  student: null,
+  loaded: false,
+  error: null,
+  reload: () => {},
+})
+
+const STUDENT_SELECT = `
+  id, name, email, phone,
+  student_code, login_email,
+  batch_id, profile_image_url, address,
+  must_change_password, account_status,
+  is_login_enabled, class_level, stream,
   dob, gender, admission_date,
   roll_number,
   guardian_name, guardian_phone,
-  batches(na  batches(na  bunction StudentProvider({ children }:  batches(na  batches(ctNo  batches(na  batches(na  se  batches(na  batches(na  ntRow | n  batches(na  batches(nde  batches(na  batches(na  buncse  batches(na  batches(tError]   = useState<string | null>(null)
+  batches(name)
+`
+
+export function StudentProvider({ children }: { children: React.ReactNode }) {
+  const [student, setStudent] = useState<StudentRow | null>(null)
+  const [loaded,  setLoaded]  = useState(false)
+  const [error,   setError]   = useState<string | null>(null)
   const [tick,    setTick]    = useState(0)
 
   function reload() { setTick(t => t + 1) }
@@ -32,33 +66,75 @@ ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt bttttttttttt
     const supabase = createClient()
 
     async function fetchStudent() {
-                                                                                                                                                                                                                                                                                                                           const {  byAuthId, error: err1 } = await supabase
+      setLoaded(false)
+      setError(null)
+      try {
+        const { data: { user }, error: authErr } = await supabase.auth.getUser()
+        if (authErr || !user) {
+          if (!cancelled) setLoaded(true)
+          return
+        }
+
+        // Primary: lookup by auth_user_id (fast, indexed)
+        const { data: byAuthId, error: err1 } = await supabase
           .from('students')
           .select(STUDENT_SELECT)
           .eq('auth_user_id', user.id)
-          .maybeSingle() //          .ma (          .maybeSingle()ound
+          .maybeSingle() // returns null (not PGRST116 error) when no row found
 
-                                                                                                                                                                                                                                                                                   rr                                                                                                              // Fallback: match by login_email == auth user email
-          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported students whos          // Covers CSV-imported studentsth          // Covers CSV-imsu          // Covers CSV-importedud          // Covers CSV-imported stud_u          // Covers CSV-imported students whos          // Covers C      .then(() => {})
+        if (cancelled) return
 
-              setStudent({
-                ...byEmail,
-                batch_name: (byEmail as any).batches?.name ?? null,
-              } as StudentRow)
-              setLoaded(true)
-              return
-            }
+        if (byAuthId) {
+          setStudent({
+            ...byAuthId,
+            batch_name: (byAuthId as any).batches?.name ?? null,
+          } as StudentRow)
+          setLoaded(true)
+          return
+        }
 
-            if (err2) {
-              setError(err2.message)
-              setLoaded(true)
-              return
-            }
+        if (err1) {
+          setError(err1.message)
+          setLoaded(true)
+          return
+        }
+
+        // Fallback: match by login_email == user.email
+        // Handles CSV-imported students whose auth_user_id was never written to DB.
+        if (user.email) {
+          const { data: byEmail, error: err2 } = await supabase
+            .from('students')
+            .select(STUDENT_SELECT)
+            .eq('login_email', user.email)
+            .maybeSingle()
+
+          if (cancelled) return
+
+          if (byEmail && !err2) {
+            // Backfill auth_user_id so future logins skip this fallback path
+            supabase
+              .from('students')
+              .update({ auth_user_id: user.id })
+              .eq('id', byEmail.id)
+              .then(() => {}) // fire-and-forget, non-blocking
+
+            setStudent({
+              ...byEmail,
+              batch_name: (byEmail as any).batches?.name ?? null,
+            } as StudentRow)
+            setLoaded(true)
+            return
           }
 
-          // No student record found for this auth account
-          setLoaded(true)
+          if (err2) {
+            setError(err2.message)
+            setLoaded(true)
+            return
+          }
         }
+
+        // No student record linked to this auth account
+        setLoaded(true)
       } catch (e: unknown) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : 'Unknown error')
@@ -84,16 +160,6 @@ export function useStudentContext() {
 }
 
 /** Convenience hook — returns student only (backwards-compatible) */
-export function usexport function usexport function usexport function usexport funcho "✅ StudentContext done"
-
-# ── FIX 2: Signout route — # ── ON not redirect ────────────────────────────
-cat > app/api/auth/signout/route.ts << 'EOF'
-// app/// app/// ign// app/// app/// ign// app/// app/// ign// app/// app/// ut// app/// app/// ign// anavigation �// app/// app/// ign// ap ser// app/// app///ts
-// whic// whic// whic// whic// whic// whic// whic// whic// whic// whic// wonse } from 'next/server'
-import { creimportent } froimport { creimpor/simport { creimportent } froimporST(reqimport equest) {
-  try {
-    const supabase = await createClient()
-    await supabase.auth.signOut    await su (_)     await supabase.auOut throws, clear cookies client-side via the response
-  }
-  return NextResponse.json({ ok: true })
+export function useStudent() {
+  return useContext(StudentContext).student
 }
