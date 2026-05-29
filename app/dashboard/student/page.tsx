@@ -237,14 +237,23 @@ export default function StudentDashboardHome() {
             .eq('batch_id', student!.batch_id)
             .order('exam_date', { ascending: true })
             .limit(3)
-        : { data: [] as { id: string; title: string; exam_date: string }[] }
+        : Promise.resolve({ data: [] as { id: string; title: string; exam_date: string }[] })
 
       const resourceQuery = student!.tenant_id
         ? supabase
             .from('resources')
             .select('*', { count: 'exact', head: true })
             .eq('tenant_id', student!.tenant_id)
-        : { count: 0 }
+        : Promise.resolve({ count: 0 })
+
+      // ISSUE-004 FIX: wrap in Promise.resolve() so .catch() is available.
+      // Supabase returns PromiseLike (not a full Promise), which lacks .catch().
+      const unreadQuery = Promise.resolve(
+        supabase
+          .from('announcement_reads')
+          .select('*', { count: 'exact', head: true })
+          .eq('student_id', sid)
+      ).catch(() => ({ count: 0 }))
 
       const [
         { data: attRows },
@@ -268,13 +277,7 @@ export default function StudentDashboardHome() {
           .select('id,title,created_at')
           .order('created_at', { ascending: false })
           .limit(1),
-        // ISSUE-004 FIX: graceful fallback — if table doesn't exist, catch the error
-        supabase
-          .from('announcement_reads')
-          .select('*', { count: 'exact', head: true })
-          .eq('student_id', sid)
-          .then((r) => r)
-          .catch(() => ({ count: 0 })),
+        unreadQuery,
         resourceQuery,
       ])
 
@@ -531,7 +534,6 @@ export default function StudentDashboardHome() {
               </div>
             ) : stats?.upcomingExams.length ? (
               <ul className="divide-y divide-gray-50">
-                {/* ISSUE-001/003 FIX: use e.title and e.exam_date (not e.name / e.date) */}
                 {stats.upcomingExams.map((e) => {
                   const days = daysUntil(e.exam_date)
                   const urgency =
