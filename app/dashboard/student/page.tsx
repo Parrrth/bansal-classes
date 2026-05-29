@@ -1,5 +1,5 @@
 'use client'
-// app/dashboard/student/_page.tsx
+// app/dashboard/student/page.tsx
 // Rich student dashboard: live stat cards with empty states per feature flag.
 
 import { useEffect, useState } from 'react'
@@ -13,7 +13,10 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
-const supabase = createClient()
+// NOTE: createClient() is intentionally NOT called at module scope.
+// It must only run in the browser (inside useEffect → load()).
+// Calling it at module scope causes Next.js server pre-render to crash
+// because createBrowserClient() accesses browser-only APIs.
 
 type LiveStats = {
   attendancePct: number | null
@@ -65,6 +68,8 @@ export default function StudentDashboardHome() {
     if (!loaded) return
     if (!student?.id) { setLoading(false); return }
     async function load() {
+      // createClient() called here — runs only in browser, inside useEffect.
+      const supabase = createClient()
       const sid = student!.id
       const [
         { data: attRows },
