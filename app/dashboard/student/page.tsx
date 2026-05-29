@@ -141,10 +141,13 @@ export default function StudentDashboardHome() {
     )
   }
 
+  // FIX: Guard stats against null before computing derived values.
+  // When loaded=true and student exists but stats hasn't resolved yet,
+  // stats=null. The previous stats! non-null assertion caused a render crash.
   const attColor =
-    stats?.attendancePct === null ? 'text-gray-400'
-    : stats!.attendancePct >= 75 ? 'text-emerald-600'
-    : stats!.attendancePct >= 60 ? 'text-amber-600'
+    !stats || stats.attendancePct === null ? 'text-gray-400'
+    : stats.attendancePct >= 75 ? 'text-emerald-600'
+    : stats.attendancePct >= 60 ? 'text-amber-600'
     : 'text-red-600'
 
   const feeUrgent = stats?.feeDueDate
