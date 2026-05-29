@@ -660,7 +660,7 @@ export default function StudentDashboardHome() {
             {featureFlags?.resources && (
               <QuickAction icon={BookOpen} label="Resources" href="/dashboard/student/resources" accent={accent} />
             )}
-            {featureFlags?.results && (
+            {featureFlags?.exams && (
               <QuickAction icon={TrendingUp} label="Results" href="/dashboard/student/results" accent={accent} />
             )}
             {featureFlags?.announcements && (
