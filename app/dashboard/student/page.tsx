@@ -246,13 +246,15 @@ export default function StudentDashboardHome() {
             .eq('tenant_id', student!.tenant_id)
         : Promise.resolve({ count: 0 })
 
-      // ISSUE-004 FIX: wrap in Promise.resolve() so .catch() is available.
-      // Supabase returns PromiseLike (not a full Promise), which lacks .catch().
+      // ISSUE-004 FIX: build the Supabase query first, then wrap the entire
+      // thing in Promise.resolve() so .catch() is available on a real Promise
+      // (Supabase returns PromiseLike which lacks .catch()).
       const unreadQuery = Promise.resolve(
         supabase
           .from('announcement_reads')
           .select('*', { count: 'exact', head: true })
           .eq('student_id', sid)
+          .then((r) => r)
       ).catch(() => ({ count: 0 }))
 
       const [
