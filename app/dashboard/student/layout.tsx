@@ -46,29 +46,35 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(false)
 
-  // Redirect to login if no session
+  // ---------------------------------------------------------------
+  // Auth guard: use getUser() (server-verified) not getSession()
+  // getSession() reads only the local cookie and can return null
+  // during a race on first load, causing a spurious redirect loop.
+  // ---------------------------------------------------------------
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) router.replace('/portal?tab=student')
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) router.replace('/portal?tab=student')
     })
   }, [router])
 
-  // Force password change
+  // Force password change — only after context has resolved
   useEffect(() => {
+    if (!loaded) return
     if (student?.must_change_password && pathname !== '/dashboard/student/change-password') {
       router.replace('/dashboard/student/change-password')
     }
-  }, [student, pathname])
+  }, [loaded, student, pathname, router])
 
-  // Handle suspended account
+  // Handle suspended account — only after context has resolved
   useEffect(() => {
+    if (!loaded) return
     if (student?.account_status === 'SUSPENDED') {
       createClient().auth.signOut().then(() =>
         router.replace('/portal?tab=student&error=suspended')
       )
     }
-  }, [student])
+  }, [loaded, student, router])
 
   const navItems = ALL_NAV_ITEMS.filter(item => {
     if (!item.featureKey) return true
@@ -82,10 +88,8 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
   async function handleSignOut() {
     try {
-      // Sign out client-side first — this clears the local session immediately
       const supabase = createClient()
       await supabase.auth.signOut()
-      // Clear server-side session cookies too (fire-and-forget)
       fetch('/api/auth/signout', { method: 'POST' }).catch(() => {})
     } catch (_) {}
     window.location.href = '/portal?tab=student'
@@ -93,7 +97,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
   const portalNotice = config?.student_portal_notice as string | null | undefined
 
-  // Still fetching profile — show skeleton sidebar so layout doesn't flash
+  // Still fetching profile
   if (!loaded) {
     return (
       <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
