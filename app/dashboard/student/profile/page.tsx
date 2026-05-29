@@ -5,7 +5,7 @@ import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { createClient } from '@/lib/supabase/client'
 
-// ─── helpers ────────────────────────────────────────────────────────────────
+// ─── helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string | null): string {
   if (!iso) return '—'
@@ -25,7 +25,7 @@ function initials(name: string): string {
     .slice(0, 2)
 }
 
-// ─── sub-components ─────────────────────────────────────────────────────────
+// ─── sub-components ────────────────────────────────────────────────────────────
 
 function FieldRow({ label, value }: { label: string; value: string }) {
   return (
@@ -59,7 +59,7 @@ function SectionCard({
   )
 }
 
-// ─── main page ───────────────────────────────────────────────────────────────
+// ─── main page ─────────────────────────────────────────────────────────────────
 
 export default function ProfilePage() {
   const { student, loaded, error, reload } = useStudentContext()
@@ -70,11 +70,10 @@ export default function ProfilePage() {
   const [uploadError, setUploadError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // ── loading ────────────────────────────────────────────────────────────────
+  // ── loading ───────────────────────────────────────────────────────────────
   if (!loaded) {
     return (
       <div className="max-w-2xl mx-auto space-y-4 animate-pulse">
-        {/* avatar skeleton */}
         <div className="flex items-center gap-4 mb-6">
           <div className="w-20 h-20 rounded-full bg-gray-200" />
           <div className="space-y-2">
@@ -88,7 +87,7 @@ export default function ProfilePage() {
     )
   }
 
-  // ── error / not found ──────────────────────────────────────────────────────
+  // ── error / not found ─────────────────────────────────────────────────────
   if (error || !student) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
@@ -102,12 +101,11 @@ export default function ProfilePage() {
     )
   }
 
-  // ── photo upload ───────────────────────────────────────────────────────────
+  // ── photo upload ──────────────────────────────────────────────────────────
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file || !student) return
 
-    // Validate: image only, max 2 MB
     if (!file.type.startsWith('image/')) {
       setUploadError('Please select an image file.')
       return
@@ -123,21 +121,21 @@ export default function ProfilePage() {
     try {
       const supabase = createClient()
       const ext = file.name.split('.').pop() ?? 'jpg'
-      const path = `student-photos/${student.id}.${ext}`
+      // Path is relative to the bucket root — do NOT include bucket name here
+      // Correct:  "094fe7ed-a2c9-4903-85ce-0d1bc7dd747a.png"
+      // Wrong:    "student-photos/094fe7ed-....png"  ← doubles the bucket name in the URL
+      const path = `${student.id}.${ext}`
 
-      // Upload to Supabase Storage bucket "student-photos"
       const { error: storageErr } = await supabase.storage
         .from('student-photos')
         .upload(path, file, { upsert: true, contentType: file.type })
 
       if (storageErr) throw storageErr
 
-      // Get public URL
       const { data: urlData } = supabase.storage
         .from('student-photos')
         .getPublicUrl(path)
 
-      // Save URL back to students row
       const { error: dbErr } = await supabase
         .from('students')
         .update({ profile_image_url: urlData.publicUrl })
@@ -145,7 +143,6 @@ export default function ProfilePage() {
 
       if (dbErr) throw dbErr
 
-      // Refresh context so avatar updates everywhere
       reload()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Upload failed.'
@@ -166,7 +163,6 @@ export default function ProfilePage() {
 
       {/* ── Hero row: avatar + name ── */}
       <div className="flex items-center gap-5">
-        {/* Avatar with upload overlay */}
         <div className="relative flex-shrink-0 group">
           {student.profile_image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -184,7 +180,6 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* Upload button — visible on hover */}
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
@@ -219,15 +214,11 @@ export default function ProfilePage() {
           />
         </div>
 
-        {/* Name + meta */}
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-gray-900 truncate">
-            {student.name}
-          </h1>
+          <h1 className="text-xl font-bold text-gray-900 truncate">{student.name}</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {[student.student_code, student.batch_name].filter(Boolean).join(' · ') || '—'}
           </p>
-          {/* Account status badge */}
           <span
             className={`inline-flex items-center mt-1.5 px-2 py-0.5 rounded-full text-xs font-medium
               ${student.account_status === 'ACTIVE'
@@ -240,28 +231,27 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Upload error */}
       {uploadError && (
-        <p className="text-xs text-red-500 -mt-2 ml-25">{uploadError}</p>
+        <p className="text-xs text-red-500">{uploadError}</p>
       )}
 
       {/* ── Personal Details ── */}
       <SectionCard title="Personal Details">
-        <FieldRow label="Full Name"   value={student.name} />
-        <FieldRow label="Gender"      value={student.gender ?? '—'} />
+        <FieldRow label="Full Name"     value={student.name} />
+        <FieldRow label="Gender"        value={student.gender ?? '—'} />
         <FieldRow label="Date of Birth" value={formatDate(student.dob)} />
-        <FieldRow label="Phone"       value={student.phone ?? '—'} />
-        <FieldRow label="Email"       value={student.email ?? student.login_email ?? '—'} />
-        <FieldRow label="Address"     value={student.address ?? '—'} />
+        <FieldRow label="Phone"         value={student.phone ?? '—'} />
+        <FieldRow label="Email"         value={student.email ?? student.login_email ?? '—'} />
+        <FieldRow label="Address"       value={student.address ?? '—'} />
       </SectionCard>
 
       {/* ── Academic Details ── */}
       <SectionCard title="Academic Details">
-        <FieldRow label="Student Code"  value={student.student_code} />
-        <FieldRow label="Roll Number"   value={student.roll_number ?? '—'} />
-        <FieldRow label="Batch"         value={student.batch_name ?? '—'} />
+        <FieldRow label="Student Code"   value={student.student_code} />
+        <FieldRow label="Roll Number"    value={student.roll_number ?? '—'} />
+        <FieldRow label="Batch"          value={student.batch_name ?? '—'} />
         <FieldRow label="Class / Stream" value={classDisplay} />
-        <FieldRow label="School"        value={student.school_name ?? '—'} />
+        <FieldRow label="School"         value={student.school_name ?? '—'} />
         <FieldRow label="Admission Date" value={formatDate(student.admission_date)} />
       </SectionCard>
 
