@@ -6,13 +6,14 @@ import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-// FIX: client was created at module level (stale auth). Moved inside useEffect.
+// ISSUE-P4-001 FIX: status values in DB are mixed-case (PRESENT / present).
+// Normalise to lowercase on fetch so STATUS_COLORS map always matches.
 
 type AttRow = {
   id: string
   date: string
-  status: string
-  lecture_slot: string | null
+  status: string           // always lowercase after normalisation
+  lecture_slot: string     // NOT NULL in DB
   subject: string | null
 }
 
@@ -34,7 +35,7 @@ function firstDayOfMonth(year: number, month: number) {
 export default function AttendanceContent() {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = config?.secondary_color ?? '#059669'  // R06
 
   const [rows, setRows]       = useState<AttRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,10 +50,11 @@ export default function AttendanceContent() {
   const [monthFilter, setMonthFilter]     = useState<string>('all')
   const [subjectFilter, setSubjectFilter] = useState<string>('all')
 
+  // R08: depend on student?.id not full student object
   useEffect(() => {
     if (!loaded) return
     if (!student) { setLoading(false); return }
-    // FIX: create client inside effect
+    // createClient() inside effect — not at module level
     const supabase = createClient()
     supabase
       .from('attendance')
@@ -60,12 +62,14 @@ export default function AttendanceContent() {
       .eq('student_id', student.id)
       .order('date', { ascending: false })
       .then(({ data, error: e }) => {
-        if (e) { setError('Could not load attendance.'); setLoading(false); return }
-        setRows(data ?? [])
+        if (e) { setError('Could not load attendance. Please try again.'); setLoading(false); return }
+        // ISSUE-P4-001 FIX: normalise status to lowercase
+        setRows((data ?? []).map(r => ({ ...r, status: (r.status as string).toLowerCase() })))
         setLoading(false)
       })
-  }, [loaded, student?.id])
+  }, [loaded, student?.id])  // R08
 
+  // ISSUE-P4-005 FIX: stats now work because status is always lowercase
   const stats = useMemo(() => {
     const total   = rows.length
     const present = rows.filter(r => r.status === 'present' || r.status === 'late').length
@@ -114,6 +118,7 @@ export default function AttendanceContent() {
     else setCalMonth(m => m + 1)
   }
 
+  // Status is already lowercase after normalisation
   function getCellStatus(dateStr: string): string | null {
     const recs = byDate[dateStr]
     if (!recs || recs.length === 0) return null
@@ -124,7 +129,7 @@ export default function AttendanceContent() {
     return null
   }
 
-  // Wait for context
+  // R03 — three required render states
   if (!loaded) {
     return (
       <div className="space-y-4 max-w-3xl mx-auto">
@@ -133,7 +138,6 @@ export default function AttendanceContent() {
     )
   }
 
-  // Context loaded but no student
   if (!student) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2 text-center">
@@ -279,7 +283,9 @@ export default function AttendanceContent() {
                         <span className="text-xs font-semibold text-gray-800">{sc.label}</span>
                       </div>
                       {r.subject && <p className="text-xs text-gray-600 mt-0.5">{r.subject}</p>}
-                      {r.lecture_slot && <p className="text-xs text-gray-400">{r.lecture_slot}</p>}
+                      {r.lecture_slot && r.lecture_slot !== 'default' && (
+                        <p className="text-xs text-gray-400">{r.lecture_slot}</p>
+                      )}
                     </div>
                   )
                 })}
@@ -322,7 +328,11 @@ export default function AttendanceContent() {
                             <p className="text-sm font-medium text-gray-800">
                               {new Date(r.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
                             </p>
-                            {r.subject && <p className="text-xs text-gray-400">{r.subject} {r.lecture_slot ? `· ${r.lecture_slot}` : ''}</p>}
+                            {(r.subject || (r.lecture_slot && r.lecture_slot !== 'default')) && (
+                              <p className="text-xs text-gray-400">
+                                {r.subject ?? ''}{r.subject && r.lecture_slot && r.lecture_slot !== 'default' ? ' · ' : ''}{r.lecture_slot !== 'default' ? r.lecture_slot : ''}
+                              </p>
+                            )}
                           </div>
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${sc.bg} border ${sc.border}`}>{sc.label}</span>
                         </div>

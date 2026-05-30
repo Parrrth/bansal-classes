@@ -8,13 +8,16 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
-const supabase = createClient()
+// ISSUE-P4-ADM-001 FIX: do NOT call createClient() at module level.
+// Moved inside component to avoid stale auth client.
 
 type Batch = { id: string; name: string }
 type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE'
 type AttendanceRow = { studentId: string; name: string; status: AttendanceStatus }
 
 export default function AttendancePage() {
+  const supabase = createClient()  // inside component — fresh each mount
+
   const [batches, setBatches] = useState<Batch[]>([])
   const [selectedBatch, setSelectedBatch] = useState('')
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
@@ -29,7 +32,7 @@ export default function AttendancePage() {
   useEffect(() => {
     supabase.from('batches').select('id, name').eq('is_active', true).order('name')
       .then(({ data }) => setBatches(data ?? []))
-  }, [])
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadStudents = useCallback(async () => {
     if (!selectedBatch || !date) return
@@ -37,7 +40,6 @@ export default function AttendancePage() {
     setError('')
     setSaved(false)
 
-    // Students in this batch
     const { data: students, error: sErr } = await supabase
       .from('students')
       .select('id, name')
@@ -47,7 +49,6 @@ export default function AttendancePage() {
 
     if (sErr) { setError(sErr.message); setLoading(false); return }
 
-    // Existing attendance for this batch+date+subject
     const subjectKey = subject.trim() || 'General'
     const { data: existing } = await supabase
       .from('attendance')
@@ -56,8 +57,9 @@ export default function AttendancePage() {
       .eq('date', date)
       .eq('subject', subjectKey)
 
+    // Normalise existing statuses to uppercase for comparison
     const existingMap = new Map(
-      (existing ?? []).map(r => [r.student_id, r.status as AttendanceStatus])
+      (existing ?? []).map(r => [r.student_id, (r.status as string).toUpperCase() as AttendanceStatus])
     )
     setAlreadySaved((existing ?? []).length > 0)
 
@@ -69,7 +71,7 @@ export default function AttendancePage() {
       }))
     )
     setLoading(false)
-  }, [selectedBatch, date, subject])
+  }, [selectedBatch, date, subject])  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadStudents() }, [loadStudents])
 
@@ -93,7 +95,7 @@ export default function AttendancePage() {
       date,
       subject: subjectKey,
       lecture_slot: 'default',
-      status: r.status,
+      status: r.status,  // saves as UPPERCASE — normalised on student read
     }))
 
     const { error: upsertErr } = await supabase

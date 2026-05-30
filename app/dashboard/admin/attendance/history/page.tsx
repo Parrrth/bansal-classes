@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-const supabase = createClient()
+// ISSUE-P4-ADM-001 FIX: createClient() must NOT be at module level (stale auth).
+// Moved inside component.
 
 type Record_ = {
   id: string
@@ -16,6 +17,8 @@ type Record_ = {
 }
 
 export default function AttendanceHistoryPage() {
+  const supabase = createClient()  // inside component — fresh each mount
+
   const [records, setRecords] = useState<Record_[]>([])
   const [batches, setBatches] = useState<{ id: string; name: string }[]>([])
   const [students, setStudents] = useState<{ id: string; name: string }[]>([])
@@ -31,7 +34,7 @@ export default function AttendanceHistoryPage() {
       supabase.from('batches').select('id, name').eq('is_active', true).order('name'),
       supabase.from('students').select('id, name').eq('is_active', true).order('name'),
     ]).then(([b, s]) => { setBatches(b.data ?? []); setStudents(s.data ?? []) })
-  }, [])
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchRecords = useCallback(async () => {
     setLoading(true)
@@ -52,18 +55,19 @@ export default function AttendanceHistoryPage() {
       student_id: r.student_id,
       student_name: Array.isArray(r.students) ? r.students[0]?.name : r.students?.name ?? '—',
       date: r.date,
-      status: r.status,
+      // ISSUE-P4-ADM-002 FIX: normalise to uppercase so statusBadge always matches
+      status: (r.status as string).toUpperCase(),
       subject: r.subject,
       batch_name: Array.isArray(r.batches) ? r.batches[0]?.name : r.batches?.name ?? '—',
     }))
     setRecords(mapped)
     setHitLimit((data ?? []).length === 200)
     setLoading(false)
-  }, [filterBatch, filterStudent, filterFrom, filterTo])
+  }, [filterBatch, filterStudent, filterFrom, filterTo])  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { fetchRecords() }, [fetchRecords])
 
-  // Per-student summary keyed by student_id (not name) to avoid collision
+  // ISSUE-P4-ADM-003 FIX: status is now always uppercase after mapping above
   const summary: Record<string, { name: string; present: number; absent: number; late: number }> = {}
   records.forEach(r => {
     if (!summary[r.student_id]) summary[r.student_id] = { name: r.student_name, present: 0, absent: 0, late: 0 }
@@ -121,7 +125,6 @@ export default function AttendanceHistoryPage() {
       {/* Summary cards — only show when filtering by a specific student */}
       {filterStudent && summary[filterStudent] && (() => {
         const s = summary[filterStudent]
-        const name = s.name
         const total = s.present + s.absent + s.late
         const pct = total ? ((s.present + s.late) / total * 100).toFixed(1) : '0'
         return (
@@ -149,7 +152,11 @@ export default function AttendanceHistoryPage() {
             {[...Array(6)].map((_, i) => <div key={i} className="h-10 bg-gray-100 rounded" />)}
           </div>
         ) : records.length === 0 ? (
-          <p className="py-16 text-center text-sm text-gray-400">No records found.</p>
+          <div className="py-16 text-center">
+            <p className="text-3xl mb-3">📋</p>
+            <p className="text-sm text-gray-400 font-medium">No records found</p>
+            <p className="text-xs text-gray-400 mt-1">Try adjusting your filters</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
