@@ -31,7 +31,6 @@ export default function FeesContent() {
   const [noteModal,  setNoteModal]      = useState<string | null>(null)
   const [noteText,   setNoteText]       = useState('')
   const [message,    setMessage]        = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [downloading, setDownloading]   = useState<string | null>(null)
   const today = new Date().toISOString().split('T')[0]
 
   // Keep studentId in a ref so the Realtime channel filter stays stable
@@ -43,7 +42,6 @@ export default function FeesContent() {
   const overdue     = installments.filter(i => i.status === 'pending' && i.due_date < today).length
 
   useEffect(() => {
-    // FIX: create supabase client inside the effect, not at module level
     const supabase = createClient()
     let channel: ReturnType<typeof supabase.channel> | null = null
 
@@ -52,7 +50,11 @@ export default function FeesContent() {
       try {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) { setLoading(false); return }
-        const { data: s, error: sErr } = await supabase.from('students').select('id').eq('auth_user_id', user.id).single()
+        const { data: s, error: sErr } = await supabase
+          .from('students')
+          .select('id')
+          .eq('auth_user_id', user.id)
+          .single()
         if (sErr || !s) { setLoading(false); return }
         studentIdRef.current = s.id
         const { data, error: fErr } = await supabase
@@ -68,9 +70,7 @@ export default function FeesContent() {
 
     async function init() {
       await load()
-
       if (!studentIdRef.current) return
-
       channel = supabase
         .channel(`fees-student-${studentIdRef.current}`)
         .on(
@@ -87,10 +87,7 @@ export default function FeesContent() {
     }
 
     init()
-
-    return () => {
-      if (channel) supabase.removeChannel(channel)
-    }
+    return () => { if (channel) supabase.removeChannel(channel) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -131,6 +128,7 @@ export default function FeesContent() {
       case 'paid':    return 'bg-green-50 text-green-700 border-green-200'
       case 'waived':  return 'bg-blue-50 text-blue-700 border-blue-200'
       case 'overdue': return 'bg-red-50 text-red-700 border-red-200'
+      case 'pending': return 'bg-amber-50 text-amber-700 border-amber-200'
       default:        return 'bg-gray-50 text-gray-600 border-gray-200'
     }
   }
@@ -168,10 +166,10 @@ export default function FeesContent() {
       {installments.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Total Fee',  value: fmt(totalAmount), color: 'text-gray-900' },
-            { label: 'Paid',       value: fmt(totalPaid),   color: 'text-green-600' },
-            { label: 'Due',        value: fmt(totalDue),    color: totalDue > 0 ? 'text-red-600' : 'text-gray-400' },
-            { label: 'Overdue',    value: overdue,          color: overdue > 0 ? 'text-red-600' : 'text-gray-400' },
+            { label: 'Total Fee',        value: fmt(totalAmount), color: 'text-gray-900' },
+            { label: 'Paid / Waived',    value: fmt(totalPaid),   color: 'text-green-600' },
+            { label: 'Remaining',        value: fmt(totalDue),    color: totalDue > 0 ? 'text-red-600' : 'text-gray-400' },
+            { label: 'Overdue',          value: String(overdue),  color: overdue > 0 ? 'text-red-600' : 'text-gray-400' },
           ].map(s => (
             <div key={s.label} className="bg-white border border-gray-200 rounded-xl px-4 py-4">
               <p className="text-xs text-gray-500 font-medium">{s.label}</p>
