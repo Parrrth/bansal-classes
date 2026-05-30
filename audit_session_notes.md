@@ -1,7 +1,7 @@
 # Bansal Classes — AI Fix Session Rules & Audit SOP
 
 > Attach this file at the start of any new session to restore full context.
-> Written: May 29 2026 | Repo: github.com/Parrrth/bansal-classes | Supabase: mtlsovrvhftdbdbgctik (ap-south-1)
+> Written: May 29 2026 | Last updated: May 30 2026 | Repo: github.com/Parrrth/bansal-classes | Supabase: mtlsovrvhftdbdbgctik (ap-south-1)
 
 ---
 
@@ -63,7 +63,7 @@
 
 #### `fee_installments` table
 - Student SELECT: `fee_installments_student_select`, `fees_read`, `student_fees_read`, `students_read_own_fees` — all join via student_id ✅
-- Student UPDATE: `student_fees_update_request`, `fees_update` — student can update own fee rows ✅
+- Student UPDATE: `student_fees_update_request` (tightened May 30 2026 — WITH CHECK added), `fees_update` ✅
 
 #### `grievances` table
 - Student SELECT: `student_grievances_select`, `students_read_own_grievances` ✅
@@ -74,7 +74,7 @@
 - Student SELECT: `students_read_own_marks` — requires `results_published = true` on the linked exam ✅
 - Student SELECT: `marks_read`, `marks_student_select`, `student_marks_read` ✅
 
-**RLS CONCLUSION**: All required student-side policies exist and are correctly scoped. No missing policies as of May 29 2026.
+**RLS CONCLUSION**: All required student-side policies exist and are correctly scoped. No missing policies as of May 30 2026.
 
 ---
 
@@ -96,6 +96,15 @@
 - Fix: SQL backfill matching `login_email` to `auth.users.email`
 - **VERIFIED**: All 13 students now have `auth_user_id` populated. `missing_auth_id = 0` ✅
 
+### Session 3 (P3 Fees — Badge Bug + RLS Tightening)
+- `statusBadge()` in `FeesContent.tsx` was missing `case 'overdue'` — overdue installments rendered with gray badge (not red)
+- `case 'pending'` was also missing — showed gray instead of amber
+- Summary card showed raw number for `overdue` without `String()` conversion — potential React key/render type error
+- `downloading` state was declared and never used (dead code)
+- `student_fees_update_request` RLS UPDATE policy had no `WITH CHECK` clause — students could theoretically set `payment_request_status` to any value
+- Fix: added `case 'overdue'` (red) and `case 'pending'` (amber) to `statusBadge()`; removed dead `downloading` state; renamed summary card labels for clarity; applied Supabase migration to add `WITH CHECK (payment_request_status IN ('requested', 'none') AND status NOT IN ('paid', 'waived'))`
+- **VERIFIED**: Migration applied successfully. Code pushed to main (commit 89e529d).
+
 ---
 
 ## SECTION 4 — Execution Steps
@@ -111,10 +120,9 @@
 
 ---
 
-### 🔲 STEP 3 — Full Student Dashboard Audit
+### ✅ STEP 3 — Full Student Dashboard Audit — IN PROGRESS
 
-> **Status**: NOT STARTED — begin here in next session
-> **Last updated**: May 29 2026
+> **Last updated**: May 30 2026
 
 ---
 
@@ -146,7 +154,7 @@ These are confirmed DB column names. Do NOT assume old names — always use thes
 | Table | Key Columns |
 |-------|-------------|
 | `students` | `id`, `auth_user_id`, `login_email`, `name`, `batch_id`, `tenant_id`, `roll_number`, `class`, `section`, `status`, `phone`, `guardian_name`, `guardian_phone` |
-| `fee_installments` | `id`, `student_id`, `tenant_id`, `amount`, `due_date`, `paid_date`, `status`, `installment_number` |
+| `fee_installments` | `id`, `student_id`, `tenant_id`, `installment_no`, `label`, `amount`, `due_date`, `paid_at`, `status`, `payment_request_status`, `payment_request_note`, `rejection_reason`, `notes` |
 | `exams` | `id`, `tenant_id`, `batch_id`, `title`, `subject`, `exam_date`, `results_published` |
 | `marks` | `id`, `exam_id`, `student_id`, `tenant_id`, `marks_obtained`, `max_marks` |
 | `attendance` | `id`, `student_id`, `tenant_id`, `date`, `status` |
@@ -154,6 +162,7 @@ These are confirmed DB column names. Do NOT assume old names — always use thes
 
 **⚠️ WARNING**: The fee table is `fee_installments`, NOT `fees`. Any code using `.from('fees')` is broken.
 **⚠️ WARNING**: Marks are visible to students ONLY when `exams.results_published = true`. RLS enforces this via `students_read_own_marks` policy. Any query bypassing this will return no data.
+**⚠️ WARNING**: fee_installments `paid` column is `paid_at` (timestamp), NOT `paid_date`.
 
 ---
 
@@ -171,7 +180,8 @@ app/dashboard/student/
 ├── profile/
 │   └── page.tsx                      ← P2: Student profile view/edit
 ├── fees/
-│   └── page.tsx                      ← P3: Fee installments list
+│   ├── page.tsx                      ← P3: Fee installments (feature guard wrapper)
+│   └── FeesContent.tsx               ← P3: Fee installments (main logic)
 ├── attendance/
 │   └── page.tsx                      ← P4: Attendance records
 ├── exams/
@@ -192,10 +202,10 @@ Audit order (P1 first — largest, most data-dense, first page seen after login)
 
 | # | Page | Route | Audit Status | Issues Found | Fixes Applied | Verified |
 |---|------|-------|-------------|--------------|---------------|---------|
-| P1 | Dashboard Home | `/dashboard/student` | 🔲 NOT STARTED | — | — | — |
-| P2 | Profile | `/dashboard/student/profile` | 🔲 NOT STARTED | — | — | — |
-| P3 | Fees | `/dashboard/student/fees` | 🔲 NOT STARTED | — | — | — |
-| P4 | Attendance | `/dashboard/student/attendance` | 🔲 NOT STARTED | — | — | — |
+| P1 | Dashboard Home | `/dashboard/student` | ✅ DONE | None critical | — | May 29 2026 |
+| P2 | Profile | `/dashboard/student/profile` | ✅ DONE (photo upload on hold — RLS) | Photo upload: new row violates RLS (HOLD) | — | May 29 2026 |
+| P3 | Fees | `/dashboard/student/fees` | ✅ DONE | ISSUE-001, ISSUE-002, ISSUE-003 | All fixed May 30 2026 | May 30 2026 |
+| P4 | Attendance | `/dashboard/student/attendance` | 🔲 NEXT | — | — | — |
 | P5 | Exams | `/dashboard/student/exams` | 🔲 NOT STARTED | — | — | — |
 | P6 | Grievances | `/dashboard/student/grievances` | 🔲 NOT STARTED | — | — | — |
 | P7 | Announcements | `/dashboard/student/announcements` | 🔲 NOT STARTED | — | — | — |
@@ -251,19 +261,45 @@ For each page, verify every item. Mark ✅ pass, ❌ fail (log in issue tracker)
 
 #### 3.4 — Issue Log
 
-> Add new issues below as they are found. Do not delete resolved issues — update their status.
+### ISSUE-001 — Fees: overdue badge renders gray instead of red
+- **Page**: P3 Fees
+- **File**: `app/dashboard/student/fees/FeesContent.tsx`
+- **Severity**: MEDIUM
+- **Root Cause**: `statusBadge()` switch had no `case 'overdue'` — fell through to `default` returning gray classes
+- **Evidence**: Code review — switch statement cases were `paid`, `waived`, then `default`
+- **Fix Applied**: Added `case 'overdue': return 'bg-red-50 text-red-700 border-red-200'` and `case 'pending': return 'bg-amber-50 text-amber-700 border-amber-200'`
+- **Verification**: Code pushed (commit 89e529d)
+- **Status**: FIXED ✅
 
-```
-### ISSUE-001 — [Title]
-- **Page**: 
-- **File**: 
-- **Severity**: CRITICAL | HIGH | MEDIUM | LOW
-- **Root Cause**: 
-- **Evidence**: 
-- **Fix Applied**: 
-- **Verification**: 
-- **Status**: OPEN | FIXED | VERIFIED ✅
-```
+### ISSUE-002 — Fees: dead `downloading` state variable never used
+- **Page**: P3 Fees
+- **File**: `app/dashboard/student/fees/FeesContent.tsx`
+- **Severity**: LOW
+- **Root Cause**: `const [downloading, setDownloading] = useState<string | null>(null)` declared but no download UI was ever rendered
+- **Evidence**: Code review
+- **Fix Applied**: Removed dead state variable
+- **Verification**: Code pushed (commit 89e529d)
+- **Status**: FIXED ✅
+
+### ISSUE-003 — Fees: student_fees_update_request RLS has no WITH CHECK
+- **Page**: P3 Fees (DB layer)
+- **File**: Supabase RLS — `fee_installments` table
+- **Severity**: HIGH
+- **Root Cause**: `student_fees_update_request` UPDATE policy had a USING clause but no WITH CHECK — a student could technically update `payment_request_status` to any arbitrary string (e.g. 'approved') by bypassing the app UI
+- **Evidence**: `pg_policies` query showed `with_check: null` for this policy
+- **Fix Applied**: Migration `p3_fees_rls_update_with_check` — dropped and recreated policy with `WITH CHECK (payment_request_status IN ('requested', 'none') AND status NOT IN ('paid', 'waived'))`
+- **Verification**: Migration applied successfully in Supabase (mtlsovrvhftdbdbgctik)
+- **Status**: FIXED ✅
+
+### ISSUE-004 — P2 Profile: photo upload violates storage RLS
+- **Page**: P2 Profile
+- **File**: `app/dashboard/student/profile/page.tsx`
+- **Severity**: MEDIUM (on hold)
+- **Root Cause**: Storage bucket RLS policy blocks student INSERT into storage — `new row violates row-level security policy`
+- **Evidence**: Runtime error on photo upload attempt
+- **Fix Applied**: ON HOLD — storage RLS fix deferred
+- **Verification**: Pending
+- **Status**: ON HOLD 🔒
 
 ---
 
@@ -282,28 +318,23 @@ For each page, verify every item. Mark ✅ pass, ❌ fail (log in issue tracker)
 
 ---
 
-#### 3.6 — Recommended First Page: P1 — Dashboard Home
+#### 3.6 — Next Page: P4 — Attendance
 
-**Why start here:**
-- It is the first page a student sees after login — highest impact
-- At 16,116 bytes it is the largest page file — most complex, most likely to have issues
-- It likely aggregates data from multiple tables (fee status, attendance summary, recent exams) making it most vulnerable to wrong table names
-- If `.from('fees')` is used anywhere here instead of `.from('fee_installments')`, it will silently return empty data or throw a 404 from Supabase PostgREST
-
-**Starting action for P1 in a new session:**
+**Starting action for P4 in a new session:**
 ```
-1. Read: app/dashboard/student/page.tsx (full file)
+1. Read: app/dashboard/student/attendance/page.tsx (full file)
 2. Find: all .from('...') calls → cross-reference Section 3.1 table names
-3. Find: useStudent() call location → verify null guards exist below it
-4. Find: all useEffect hooks → verify loading state management
-5. Find: any hardcoded IDs → flag as security issue
+3. Verify: query scoped to .eq('student_id', student.id) or via auth
+4. Verify: loading skeleton and empty state exist
+5. Check: attendance status values match what the DB actually stores (present/absent/late?)
+6. Check: date range filtering (if any) works correctly
 ```
 
 ---
 
 ### 🔲 STEP 4 — RLS Policy Verification — COMPLETE ✅
 
-All policies verified May 29 2026 during Step 2. Full inventory in Section 2.
+All policies verified May 29–30 2026 during Steps 2–3. Full inventory in Section 2.
 
 ---
 
