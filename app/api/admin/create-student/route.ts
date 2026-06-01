@@ -66,23 +66,24 @@ export async function POST(req: NextRequest) {
     const { data: newStudent, error: studentErr } = await service
       .from('students')
       .insert({
-        name: name.trim(),
-        student_code: student_code?.trim() || null,
-        dob: dob || null,
-        gender: gender || null,
-        phone: phone?.trim() || null,
+        tenant_id:             adminRow.tenant_id,   // FIX: was missing → NOT NULL violation
+        name:                  name.trim(),
+        student_code:          student_code?.trim() || null,
+        dob:                   dob || null,
+        gender:                gender || null,
+        phone:                 phone?.trim() || null,
         parent_phone_whatsapp: parent_phone?.trim() || null,
-        address: address?.trim() || null,
-        class_level: classLevelInt,
-        stream: stream || null,
-        batch_id: batch_id || null,
-        school_name: school_name?.trim() || null,
-        admission_date: admission_date || new Date().toISOString().split('T')[0],
-        login_email: create_login ? login_email.trim().toLowerCase() : null,
-        is_login_enabled: create_login ? is_login_enabled : false,
-        must_change_password: create_login ? must_change_password : false,
+        address:               address?.trim() || null,
+        class_level:           classLevelInt,
+        stream:                stream || null,
+        batch_id:              batch_id || null,
+        school_name:           school_name?.trim() || null,
+        admission_date:        admission_date || new Date().toISOString().split('T')[0],
+        login_email:           create_login ? login_email.trim().toLowerCase() : null,
+        is_login_enabled:      create_login ? is_login_enabled : false,
+        must_change_password:  create_login ? must_change_password : false,
         account_status,
-        auth_user_id: authUserId,
+        auth_user_id:          authUserId,
       })
       .select('id')
       .single()

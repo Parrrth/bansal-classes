@@ -101,6 +101,7 @@ export async function POST(req: NextRequest) {
       }
 
       const payload: Record<string, unknown> = {
+        tenant_id:      adminRow.tenant_id,   // FIX: was missing → NOT NULL violation on new inserts
         student_code:   r.student_code,
         name:           r.name,
         login_email:    r.login_email,
