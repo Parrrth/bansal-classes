@@ -10,7 +10,7 @@ export async function GET() {
 
     const { data: student } = await supabase
       .from('students')
-      .select('id, batch_id')
+      .select('id, batch_id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -23,6 +23,7 @@ export async function GET() {
       .from('exams')
       .select('id, name, date, type')
       .eq('batch_id', student.batch_id)
+      .eq('tenant_id', student.tenant_id)
       .gte('date', today)
       .lte('date', twoWeeks)
       .order('date', { ascending: true })

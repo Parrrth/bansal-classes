@@ -19,6 +19,14 @@ const TYPE_COLORS: Record<string, string> = {
   mock:      'bg-orange-50 text-orange-700 border-orange-200',
 }
 
+// Parse a date-only string (YYYY-MM-DD) into a local Date to avoid UTC off-by-one issues.
+function parseLocalDate(dateStr: string) {
+  if (!dateStr) return new Date()
+  const iso = dateStr.length > 10 ? dateStr.slice(0, 10) : dateStr
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
+}
+
 export default function ExamsContent() {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
@@ -149,7 +157,7 @@ export default function ExamsContent() {
             <p className="text-sm font-semibold text-amber-800">Upcoming Exam</p>
             {upcoming.slice(0, 2).map(u => (
               <p key={u.id} className="text-sm text-amber-700">
-                {u.name} — {new Date(u.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {u.name} — {parseLocalDate(u.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
             ))}
           </div>
@@ -179,7 +187,7 @@ export default function ExamsContent() {
               {[...exams].reverse().map(exam => {
                 const score = getScore(exam)
                 if (score === null) return null
-                const color = score >= 75 ? '#059669' : score >= 50 ? '#f59e0b' : '#ef4444'
+                const color = score >= 75 ? accent : score >= 50 ? '#f59e0b' : '#ef4444'
                 return (
                   <div key={exam.id} className="flex-1 flex flex-col items-center gap-1 group relative">
                     <div className="w-full rounded-t-md" style={{ height: `${score}%`, backgroundColor: color, minHeight: 4 }} />
@@ -214,7 +222,11 @@ export default function ExamsContent() {
                       <p className="text-sm font-semibold text-gray-900">{exam.name}</p>
                       {exam.type && <span className={`text-xs px-2 py-0.5 rounded-full border font-medium capitalize ${typeCls}`}>{exam.type.replace('_', ' ')}</span>}
                     </div>
-                    {exam.date && <p className="text-xs text-gray-400 mt-0.5">{new Date(exam.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>}
+                    {exam.date && (
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {parseLocalDate(exam.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
                     {score !== null
@@ -234,9 +246,17 @@ export default function ExamsContent() {
                           <p className="text-sm text-gray-700">{es.subjects.name}</p>
                           <div className="flex items-center gap-3">
                             <div className="w-24 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                              <div className="h-full rounded-full" style={{ width: pct ? `${pct}%` : '0%', backgroundColor: pct && pct >= 75 ? '#059669' : '#f59e0b' }} />
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: pct ? `${pct}%` : '0%',
+                                  backgroundColor: pct && pct >= 75 ? accent : '#f59e0b',
+                                }}
+                              />
                             </div>
-                            <span className="text-sm font-medium text-gray-800 tabular-nums w-16 text-right">{obt !== null ? `${obt} / ${es.max_marks}` : '—'}</span>
+                            <span className="text-sm font-medium text-gray-800 tabular-nums w-16 text-right">
+                              {obt !== null ? `${obt} / ${es.max_marks}` : '—'}
+                            </span>
                           </div>
                         </div>
                       )
