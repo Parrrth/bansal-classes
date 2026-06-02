@@ -1,5 +1,5 @@
 // app/dashboard/admin/attendance/page.tsx
-// Schema: public.attendance (student_id, batch_id, date, subject, status, lecture_slot)
+// Schema: public.attendance (student_id, batch_id, date, subject, status, lecture_slot, tenant_id)
 // Students in batch: public.students (batch_id, name, id, is_active)
 
 'use client'
@@ -18,6 +18,7 @@ type AttendanceRow = { studentId: string; name: string; status: AttendanceStatus
 export default function AttendancePage() {
   const supabase = createClient()  // inside component — fresh each mount
 
+  const [tenantId, setTenantId] = useState<string | null>(null)
   const [batches, setBatches] = useState<Batch[]>([])
   const [selectedBatch, setSelectedBatch] = useState('')
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
@@ -29,9 +30,26 @@ export default function AttendancePage() {
   const [alreadySaved, setAlreadySaved] = useState(false)
   const [error, setError] = useState('')
 
+  // Fetch tenant_id once on mount from the admins table
   useEffect(() => {
-    supabase.from('batches').select('id, name').eq('is_active', true).order('name')
-      .then(({ data }) => setBatches(data ?? []))
+    async function init() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data: admin } = await supabase
+        .from('admins')
+        .select('tenant_id')
+        .eq('auth_user_id', user.id)
+        .single()
+      if (admin?.tenant_id) setTenantId(admin.tenant_id)
+
+      const { data: batchData } = await supabase
+        .from('batches')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('name')
+      setBatches(batchData ?? [])
+    }
+    init()
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadStudents = useCallback(async () => {
@@ -85,11 +103,13 @@ export default function AttendancePage() {
 
   async function handleSave() {
     if (!selectedBatch || rows.length === 0) return
+    if (!tenantId) { setError('Could not determine tenant. Please refresh and try again.'); return }
     setSaving(true)
     setError('')
     const subjectKey = subject.trim() || 'General'
 
     const records = rows.map(r => ({
+      tenant_id: tenantId,
       batch_id: selectedBatch,
       student_id: r.studentId,
       date,
@@ -236,7 +256,7 @@ export default function AttendancePage() {
           {rows.length > 0 && (
             <div className="px-5 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
               <p className="text-xs text-gray-500">{presentCount} present · {absentCount} absent · {lateCount} late</p>
-              <button onClick={handleSave} disabled={saving}
+              <button onClick={handleSave} disabled={saving || !tenantId}
                 className="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed">
                 {saving ? 'Saving…' : alreadySaved ? 'Update Attendance' : 'Save Attendance'}
               </button>
