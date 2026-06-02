@@ -236,7 +236,7 @@ export default function AttendancePage() {
           {rows.length > 0 && (
             <div className="px-5 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
               <p className="text-xs text-gray-500">{presentCount} present · {absentCount} absent · {lateCount} late</p>
-              <button onClick={handleSave} disabled={saving}
+              <button onClick={handleSave}
                 className="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed">
                 {saving ? 'Saving…' : alreadySaved ? 'Update Attendance' : 'Save Attendance'}
               </button>
