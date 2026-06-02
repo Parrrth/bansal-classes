@@ -3,6 +3,19 @@
 > Attach this file at the start of any new session to restore full context.
 > Written: May 29 2026 | Last updated: May 30 2026 | Repo: github.com/Parrrth/bansal-classes | Supabase: mtlsovrvhftdbdbgctik (ap-south-1)
 
+
+## Session Reset Context
+
+This project is now being audited through Claude.
+
+Previous investigations may contain incorrect assumptions.
+
+All future fixes must be verified directly from:
+- Repository code
+- Supabase schema
+- Runtime behavior
+
+Do not rely solely on historical notes.
 ---
 
 ## 🗂️ Table of Contents
