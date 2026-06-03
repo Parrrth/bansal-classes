@@ -48,11 +48,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (absentStudentIds.length > 0) {
+    // Scope to tenant_id to prevent cross-tenant mark deletion via service client
     const { error } = await service
       .from('marks')
       .delete()
       .eq('exam_id', examId)
       .eq('subject_id', subjectId)
+      .eq('tenant_id', adminRow.tenant_id)
       .in('student_id', absentStudentIds)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   }
