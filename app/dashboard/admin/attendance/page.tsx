@@ -1,6 +1,8 @@
 // app/dashboard/admin/attendance/page.tsx
 // Schema: public.attendance (student_id, batch_id, date, subject, status, lecture_slot)
 // Students in batch: public.students (batch_id, name, id, is_active)
+// FIX: Save button now routes through /api/admin/save-attendance which resolves
+//      tenant_id server-side via SSR Supabase client. Direct client upsert removed.
 
 'use client'
 
@@ -8,15 +10,12 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
-// ISSUE-P4-ADM-001 FIX: do NOT call createClient() at module level.
-// Moved inside component to avoid stale auth client.
-
 type Batch = { id: string; name: string }
 type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE'
 type AttendanceRow = { studentId: string; name: string; status: AttendanceStatus }
 
 export default function AttendancePage() {
-  const supabase = createClient()  // inside component — fresh each mount
+  const supabase = createClient()
 
   const [batches, setBatches] = useState<Batch[]>([])
   const [selectedBatch, setSelectedBatch] = useState('')
@@ -28,30 +27,11 @@ export default function AttendancePage() {
   const [saved, setSaved] = useState(false)
   const [alreadySaved, setAlreadySaved] = useState(false)
   const [error, setError] = useState('')
-  // FIX: hold tenant_id resolved once on mount from the admin's row
-  const [tenantId, setTenantId] = useState<string | null>(null)
 
-  // FIX: resolve tenant_id from the current admin's row on mount
   useEffect(() => {
-    async function bootstrap() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const { data: adminRow } = await supabase
-        .from('admins')
-        .select('tenant_id')
-        .eq('auth_user_id', user.id)
-        .single()
-      if (adminRow?.tenant_id) setTenantId(adminRow.tenant_id)
-      // Load batches after we have the tenant
-      const { data: batchData } = await supabase
-        .from('batches')
-        .select('id, name')
-        .eq('is_active', true)
-        .order('name')
-      setBatches(batchData ?? [])
-    }
-    bootstrap()
-  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+    supabase.from('batches').select('id, name').eq('is_active', true).order('name')
+      .then(({ data }) => setBatches(data ?? []))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadStudents = useCallback(async () => {
     if (!selectedBatch || !date) return
@@ -76,7 +56,6 @@ export default function AttendancePage() {
       .eq('date', date)
       .eq('subject', subjectKey)
 
-    // Normalise existing statuses to uppercase for comparison
     const existingMap = new Map(
       (existing ?? []).map(r => [r.student_id, (r.status as string).toUpperCase() as AttendanceStatus])
     )
@@ -90,7 +69,7 @@ export default function AttendancePage() {
       }))
     )
     setLoading(false)
-  }, [selectedBatch, date, subject])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedBatch, date, subject]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadStudents() }, [loadStudents])
 
@@ -104,38 +83,37 @@ export default function AttendancePage() {
 
   async function handleSave() {
     if (!selectedBatch || rows.length === 0) return
-    // FIX: guard — tenant_id must be present before writing
-    if (!tenantId) {
-      setError('Session not ready — please refresh the page and try again.')
-      return
-    }
     setSaving(true)
     setError('')
     const subjectKey = subject.trim() || 'General'
 
-    // FIX: include tenant_id in every record so the NOT NULL constraint is satisfied
-    const records = rows.map(r => ({
-      tenant_id:    tenantId,
-      batch_id:     selectedBatch,
-      student_id:   r.studentId,
-      date,
-      subject:      subjectKey,
-      lecture_slot: 'default',
-      status:       r.status,  // saves as UPPERCASE — normalised on student read
-    }))
+    // FIX: POST to the server API route which resolves tenant_id via the SSR
+    // Supabase client (cookie-based session). The browser client cannot read
+    // the admins table due to RLS, so tenant_id resolution must happen server-side.
+    const res = await fetch('/api/admin/save-attendance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        batch_id:     selectedBatch,
+        date,
+        subject:      subjectKey,
+        lecture_slot: 'default',
+        records:      rows.map(r => ({
+          student_id: r.studentId,
+          status:     r.status.toLowerCase(), // route normalises; keep lowercase for audit log counts
+        })),
+      }),
+    })
 
-    const { error: upsertErr } = await supabase
-      .from('attendance')
-      .upsert(records, { onConflict: 'student_id,date,lecture_slot', ignoreDuplicates: false })
-
-    if (upsertErr) setError(upsertErr.message)
+    const json = await res.json()
+    if (!res.ok) setError(json.error ?? 'Failed to save attendance')
     else { setSaved(true); setAlreadySaved(true) }
     setSaving(false)
   }
 
   const presentCount = rows.filter(r => r.status === 'PRESENT').length
-  const absentCount = rows.filter(r => r.status === 'ABSENT').length
-  const lateCount = rows.filter(r => r.status === 'LATE').length
+  const absentCount  = rows.filter(r => r.status === 'ABSENT').length
+  const lateCount    = rows.filter(r => r.status === 'LATE').length
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
@@ -174,7 +152,7 @@ export default function AttendancePage() {
       </div>
 
       {error && <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</div>}
-      {saved && <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">✅ Attendance saved.</div>}
+      {saved  && <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">✅ Attendance saved.</div>}
 
       {selectedBatch ? (
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -207,7 +185,7 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          {/* Rows */}
+          {/* Student rows */}
           {loading ? (
             <div className="divide-y">
               {[...Array(5)].map((_, i) => (
@@ -262,7 +240,9 @@ export default function AttendancePage() {
           {rows.length > 0 && (
             <div className="px-5 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
               <p className="text-xs text-gray-500">{presentCount} present · {absentCount} absent · {lateCount} late</p>
-              <button onClick={handleSave} 
+              <button
+                onClick={handleSave}
+                disabled={saving}
                 className="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed">
                 {saving ? 'Saving…' : alreadySaved ? 'Update Attendance' : 'Save Attendance'}
               </button>
