@@ -1,6 +1,6 @@
 // app/api/admin/manage-exams/route.ts
-// Schema: exams(id, name, batch_id, subject_id, date, max_marks)
-// Related: exam_subjects(exam_id, subject_id, max_marks), marks(exam_id, subject_id, student_id)
+// Schema: exams(id, name, batch_id, subject_id, date, max_marks, tenant_id)
+// Related: exam_subjects(exam_id, subject_id, max_marks, tenant_id), marks(exam_id, subject_id, student_id, tenant_id)
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
@@ -24,7 +24,14 @@ export async function POST(req: NextRequest) {
   if (action === 'create') {
     if (!exam?.name || !exam?.batch_id || !exam?.date)
       return NextResponse.json({ error: 'name, batch_id, date required' }, { status: 400 })
-    const { data, error } = await service.from('exams').insert(exam).select('id').single()
+
+    // Strip any client-supplied tenant_id; always use server-verified adminRow.tenant_id
+    const { tenant_id: _ignored, ...examFields } = exam
+    const { data, error } = await service
+      .from('exams')
+      .insert({ ...examFields, tenant_id: adminRow.tenant_id })
+      .select('id')
+      .single()
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     void appendAuditLog({
@@ -44,7 +51,14 @@ export async function POST(req: NextRequest) {
 
   if (action === 'update') {
     if (!examId) return NextResponse.json({ error: 'examId required' }, { status: 400 })
-    const { error } = await service.from('exams').update(exam).eq('id', examId)
+
+    // Scope update to admin's tenant — prevents cross-tenant modification
+    const { tenant_id: _ignored, ...examFields } = exam ?? {}
+    const { error } = await service
+      .from('exams')
+      .update({ ...examFields, tenant_id: adminRow.tenant_id })
+      .eq('id', examId)
+      .eq('tenant_id', adminRow.tenant_id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     void appendAuditLog({
@@ -54,7 +68,7 @@ export async function POST(req: NextRequest) {
       target_type:    'exam',
       target_id:      examId,
       target_label:   exam?.name ?? examId,
-      metadata: { changes: exam },
+      metadata: { changes: examFields },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
       user_agent: req.headers.get('user-agent') ?? undefined,
     })
@@ -65,13 +79,25 @@ export async function POST(req: NextRequest) {
   if (action === 'delete') {
     if (!examId) return NextResponse.json({ error: 'examId required' }, { status: 400 })
 
-    // Fetch exam name before deletion for audit label
-    const { data: examRow } = await service.from('exams').select('name').eq('id', examId).maybeSingle()
+    // Fetch exam name scoped to tenant before deletion for audit label
+    const { data: examRow } = await service
+      .from('exams')
+      .select('name')
+      .eq('id', examId)
+      .eq('tenant_id', adminRow.tenant_id)
+      .maybeSingle()
 
-    // marks and exam_subjects both exist and reference exam_id — clean them first
-    await service.from('marks').delete().eq('exam_id', examId)
-    await service.from('exam_subjects').delete().eq('exam_id', examId)
-    const { error } = await service.from('exams').delete().eq('id', examId)
+    // examRow being null means either the exam doesn't exist or belongs to another tenant — abort
+    if (!examRow) return NextResponse.json({ error: 'Exam not found' }, { status: 404 })
+
+    // Cascade deletes scoped to tenant_id to prevent cross-tenant data loss
+    await service.from('marks').delete().eq('exam_id', examId).eq('tenant_id', adminRow.tenant_id)
+    await service.from('exam_subjects').delete().eq('exam_id', examId).eq('tenant_id', adminRow.tenant_id)
+    const { error } = await service
+      .from('exams')
+      .delete()
+      .eq('id', examId)
+      .eq('tenant_id', adminRow.tenant_id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     void appendAuditLog({
@@ -80,7 +106,7 @@ export async function POST(req: NextRequest) {
       action_type:    'exam_deleted',
       target_type:    'exam',
       target_id:      examId,
-      target_label:   examRow?.name ?? examId,
+      target_label:   examRow.name,
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
       user_agent: req.headers.get('user-agent') ?? undefined,
     })
