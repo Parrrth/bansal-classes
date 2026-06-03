@@ -28,10 +28,29 @@ export default function AttendancePage() {
   const [saved, setSaved] = useState(false)
   const [alreadySaved, setAlreadySaved] = useState(false)
   const [error, setError] = useState('')
+  // FIX: hold tenant_id resolved once on mount from the admin's row
+  const [tenantId, setTenantId] = useState<string | null>(null)
 
+  // FIX: resolve tenant_id from the current admin's row on mount
   useEffect(() => {
-    supabase.from('batches').select('id, name').eq('is_active', true).order('name')
-      .then(({ data }) => setBatches(data ?? []))
+    async function bootstrap() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data: adminRow } = await supabase
+        .from('admins')
+        .select('tenant_id')
+        .eq('auth_user_id', user.id)
+        .single()
+      if (adminRow?.tenant_id) setTenantId(adminRow.tenant_id)
+      // Load batches after we have the tenant
+      const { data: batchData } = await supabase
+        .from('batches')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('name')
+      setBatches(batchData ?? [])
+    }
+    bootstrap()
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadStudents = useCallback(async () => {
@@ -85,17 +104,24 @@ export default function AttendancePage() {
 
   async function handleSave() {
     if (!selectedBatch || rows.length === 0) return
+    // FIX: guard — tenant_id must be present before writing
+    if (!tenantId) {
+      setError('Session not ready — please refresh the page and try again.')
+      return
+    }
     setSaving(true)
     setError('')
     const subjectKey = subject.trim() || 'General'
 
+    // FIX: include tenant_id in every record so the NOT NULL constraint is satisfied
     const records = rows.map(r => ({
-      batch_id: selectedBatch,
-      student_id: r.studentId,
+      tenant_id:    tenantId,
+      batch_id:     selectedBatch,
+      student_id:   r.studentId,
       date,
-      subject: subjectKey,
+      subject:      subjectKey,
       lecture_slot: 'default',
-      status: r.status,  // saves as UPPERCASE — normalised on student read
+      status:       r.status,  // saves as UPPERCASE — normalised on student read
     }))
 
     const { error: upsertErr } = await supabase

@@ -31,6 +31,8 @@ export default function AdminMarksUploadPage() {
   const [saving,    setSaving]    = useState(false)
   const [loading,   setLoading]   = useState(true)
   const [saved,     setSaved]     = useState<Set<string>>(new Set())
+  // FIX: resolve tenant_id from the admin row so we can inject it into upserts
+  const [tenantId,  setTenantId]  = useState<string | null>(null)
 
   useEffect(() => {
     if (!examId) return
@@ -39,6 +41,17 @@ export default function AdminMarksUploadPage() {
 
   async function load() {
     setLoading(true)
+
+    // FIX: resolve tenant_id first so it is available before the save button is clicked
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const { data: adminRow } = await supabase
+        .from('admins')
+        .select('tenant_id')
+        .eq('auth_user_id', user.id)
+        .single()
+      if (adminRow?.tenant_id) setTenantId(adminRow.tenant_id)
+    }
 
     // 1. Exam name
     const { data: exam } = await supabase
@@ -110,6 +123,11 @@ export default function AdminMarksUploadPage() {
   }
 
   async function saveAll() {
+    // FIX: guard — tenant_id must be resolved before writing
+    if (!tenantId) {
+      toast.error('Session not ready — please refresh the page and try again.')
+      return
+    }
     setSaving(true)
     try {
       const upsertPayload: any[] = []
@@ -124,7 +142,9 @@ export default function AdminMarksUploadPage() {
             setSaving(false)
             return
           }
+          // FIX: include tenant_id in each record so the NOT NULL constraint is satisfied
           upsertPayload.push({
+            tenant_id:       tenantId,
             exam_id:         examId,
             student_id:      student.id,
             subject_id:      sub.subject_id,
