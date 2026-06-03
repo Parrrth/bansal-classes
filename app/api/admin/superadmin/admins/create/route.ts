@@ -11,7 +11,7 @@ const VALID_ROLES = ['owner_admin', 'content_admin', 'ops_admin', 'read_only'] a
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, email, role = 'read_only' } = body
+    const { name, email, role = 'read_only', tenant_id: bodyTenantId } = body
 
     if (!name?.trim() || !email?.trim()) {
       return NextResponse.json({ error: 'Name and email are required.' }, { status: 400 })
@@ -48,6 +48,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden — superadmin only.' }, { status: 403 })
     }
 
+    // Resolve which tenant_id this new admin will belong to.
+    // - Tenant-scoped superadmin (caller.tenant_id is set): always use caller's tenant.
+    // - Platform Superadmin (caller.tenant_id is NULL): body MUST supply a tenant_id.
+    const resolvedTenantId: string | null = caller.tenant_id ?? bodyTenantId ?? null
+
+    if (!resolvedTenantId) {
+      return NextResponse.json(
+        {
+          error:
+            'Your superadmin account has no tenant assigned. ' +
+            'Provide a tenant_id in the request body to specify which tenant this admin belongs to.',
+        },
+        { status: 400 }
+      )
+    }
+
     const svc = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -70,7 +86,7 @@ export async function POST(request: NextRequest) {
       .from('admins')
       .insert({
         auth_user_id: invited.user.id,
-        tenant_id:    caller.tenant_id,
+        tenant_id:    resolvedTenantId,   // always a real UUID — never NULL
         name:         name.trim(),
         email:        email.trim().toLowerCase(),
         role,
@@ -83,7 +99,7 @@ export async function POST(request: NextRequest) {
     }
 
     await appendAuditLog({
-      tenant_id:      caller.tenant_id,
+      tenant_id:      resolvedTenantId,
       actor_admin_id: caller.id,
       actor_type:     'admin',
       action_type:    'admin_created',
