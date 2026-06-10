@@ -1,4 +1,8 @@
 // app/dashboard/admin/exams/[examId]/marks/page.tsx
+// FIX: saveAll() now calls /api/admin/manage-marks once per subject.
+//      That route resolves tenant_id server-side via SSR Supabase client.
+//      Direct browser-side supabase.from('marks').upsert() removed —
+//      it never sent tenant_id so hit the NOT NULL constraint every time.
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -25,14 +29,12 @@ type StudentRow = {
 export default function AdminMarksUploadPage() {
   const { examId } = useParams<{ examId: string }>()
 
-  const [examName,  setExamName]  = useState('')
-  const [subjects,  setSubjects]  = useState<SubjectOption[]>([])
-  const [students,  setStudents]  = useState<StudentRow[]>([])
-  const [saving,    setSaving]    = useState(false)
-  const [loading,   setLoading]   = useState(true)
-  const [saved,     setSaved]     = useState<Set<string>>(new Set())
-  // FIX: resolve tenant_id from the admin row so we can inject it into upserts
-  const [tenantId,  setTenantId]  = useState<string | null>(null)
+  const [examName, setExamName] = useState('')
+  const [subjects, setSubjects] = useState<SubjectOption[]>([])
+  const [students, setStudents] = useState<StudentRow[]>([])
+  const [saving,   setSaving]   = useState(false)
+  const [loading,  setLoading]  = useState(true)
+  const [saved,    setSaved]    = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (!examId) return
@@ -42,18 +44,6 @@ export default function AdminMarksUploadPage() {
   async function load() {
     setLoading(true)
 
-    // FIX: resolve tenant_id first so it is available before the save button is clicked
-    const { data: { user } } = await supabase.auth.getUser()
-    if (user) {
-      const { data: adminRow } = await supabase
-        .from('admins')
-        .select('tenant_id')
-        .eq('auth_user_id', user.id)
-        .single()
-      if (adminRow?.tenant_id) setTenantId(adminRow.tenant_id)
-    }
-
-    // 1. Exam name
     const { data: exam } = await supabase
       .from('exams')
       .select('id, name, batch_id')
@@ -62,7 +52,6 @@ export default function AdminMarksUploadPage() {
     if (!exam) { setLoading(false); return }
     setExamName(exam.name)
 
-    // 2. Subjects for this exam via exam_subjects
     const { data: esRows } = await supabase
       .from('exam_subjects')
       .select('id, subject_id, max_marks, subjects(name)')
@@ -75,7 +64,6 @@ export default function AdminMarksUploadPage() {
     }))
     setSubjects(subjectList)
 
-    // 3. Students in this exam's batch
     const { data: studentData } = await supabase
       .from('students')
       .select('id, name, student_code')
@@ -84,7 +72,6 @@ export default function AdminMarksUploadPage() {
 
     const studentIds = (studentData ?? []).map((s: any) => s.id)
 
-    // 4. Pre-fill existing marks
     let existingMarksMap: Record<string, Record<string, string>> = {}
     if (studentIds.length > 0 && subjectList.length > 0) {
       const { data: mData } = await supabase
@@ -100,17 +87,12 @@ export default function AdminMarksUploadPage() {
 
     const rows: StudentRow[] = (studentData ?? []).map((s: any) => ({
       id:          s.id,
-      name: s.name ?? '—',
+      name:        s.name ?? '—',
       roll_number: s.student_code ?? null,
       marks:       existingMarksMap[s.id] ?? {},
     }))
     setStudents(rows)
-
-    // Track which students already have marks saved
-    const savedSet = new Set<string>(
-      Object.keys(existingMarksMap)
-    )
-    setSaved(savedSet)
+    setSaved(new Set<string>(Object.keys(existingMarksMap)))
     setLoading(false)
   }
 
@@ -123,14 +105,9 @@ export default function AdminMarksUploadPage() {
   }
 
   async function saveAll() {
-    // FIX: guard — tenant_id must be resolved before writing
-    if (!tenantId) {
-      toast.error('Session not ready — please refresh the page and try again.')
-      return
-    }
     setSaving(true)
     try {
-      const upsertPayload: any[] = []
+      // Validate all entries before any network call
       for (const student of students) {
         for (const sub of subjects) {
           const val = student.marks[sub.subject_id]
@@ -142,29 +119,41 @@ export default function AdminMarksUploadPage() {
             setSaving(false)
             return
           }
-          // FIX: include tenant_id in each record so the NOT NULL constraint is satisfied
-          upsertPayload.push({
-            tenant_id:       tenantId,
-            exam_id:         examId,
-            student_id:      student.id,
-            subject_id:      sub.subject_id,
-            marks_obtained:  num,
-          })
         }
       }
 
-      const { error } = await supabase
-        .from('marks')
-        .upsert(upsertPayload, {
-          onConflict: 'exam_id,student_id,subject_id',
-          ignoreDuplicates: false,
+      // FIX: call /api/admin/manage-marks once per subject.
+      // That route reads the auth session server-side, looks up adminRow.tenant_id
+      // from the admins table using the SSR Supabase client, and injects it into
+      // the upsert. The browser client cannot read admins due to RLS.
+      let totalSaved = 0
+      for (const sub of subjects) {
+        const marksForSubject = students.map(student => ({
+          studentId:      student.id,
+          marksObtained:  student.marks[sub.subject_id] ?? '',
+          isAbsent:       false,
+        })).filter(m => m.marksObtained !== '' && m.marksObtained !== undefined)
+
+        if (marksForSubject.length === 0) continue
+
+        const res = await fetch('/api/admin/manage-marks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            examId,
+            subjectId: sub.subject_id,
+            marks:     marksForSubject,
+          }),
         })
 
-      if (error) throw error
+        const json = await res.json()
+        if (!res.ok) throw new Error(json.error ?? `Failed to save ${sub.subject_name}`)
+        totalSaved += json.saved ?? 0
+      }
 
-      toast.success(`Saved marks for ${upsertPayload.length} entries`)
+      toast.success(`Saved marks for ${totalSaved} entries`)
       const newSaved = new Set(saved)
-      for (const p of upsertPayload) newSaved.add(p.student_id)
+      for (const student of students) newSaved.add(student.id)
       setSaved(newSaved)
     } catch (err: any) {
       toast.error(err.message ?? 'Failed to save marks')
@@ -234,14 +223,12 @@ export default function AdminMarksUploadPage() {
                     return isNaN(v) ? sum : sum + v
                   }, 0)
                   const maxTotal = subjects.reduce((s, sub) => s + sub.max_marks, 0)
-                  const isSaved = saved.has(student.id)
+                  const isSaved  = saved.has(student.id)
                   return (
                     <tr key={student.id} className="hover:bg-gray-50">
                       <td className="sticky left-0 bg-white px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          {isSaved && (
-                            <span className="text-green-500" title="Marks saved">✓</span>
-                          )}
+                          {isSaved && <span className="text-green-500" title="Marks saved">✓</span>}
                           <div>
                             <p className="font-medium text-gray-900">{student.name}</p>
                             {student.roll_number && (
