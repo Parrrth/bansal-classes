@@ -1,0 +1,6 @@
+{
+  "name": "Bansal Classes",
+  "description": "Educational institute management portal and website",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

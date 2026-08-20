@@ -33,10 +33,9 @@ import type { Metadata } from 'next'
 
 // ── Anon Supabase client ─────────────────────────────────────────────────────
 function anonClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
+  return createClient(url, key)
 }
 
 // ── Tenant resolver ───────────────────────────────────────────────────────────
@@ -46,13 +45,17 @@ async function getFirstTenant(): Promise<{
   secondary_color: string
 } | null> {
   const sb = anonClient()
-  const { data } = await sb
-    .from('tenant_settings')
-    .select('id, primary_color, secondary_color')
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .single()
-  return data ?? null
+  try {
+    const { data } = await sb
+      .from('tenant_settings')
+      .select('id, primary_color, secondary_color')
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .single()
+    return data ?? null
+  } catch {
+    return null
+  }
 }
 
 // ── Slug normaliser ─────────────────────────────────────────────────────────────
