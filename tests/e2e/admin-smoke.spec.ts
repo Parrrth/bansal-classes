@@ -1,5 +1,5 @@
-import { test, expect } from '../../fixtures/auth-fixtures';
-import { AdminShellPage } from '../../pages/dashboard/AdminShellPage';
+import { test, expect } from '../fixtures/auth-fixtures';
+import { AdminShellPage } from '../pages/dashboard/AdminShellPage';
 
 test.describe('Admin smoke', () => {
   test('can open attendance and exams without errors', async ({ adminPage }) => {
