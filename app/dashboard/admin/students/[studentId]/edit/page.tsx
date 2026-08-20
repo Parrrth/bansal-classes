@@ -2,7 +2,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
@@ -45,7 +45,6 @@ function Section({ title, children }: SectionProps) {
 }
 
 export default function EditStudentPage() {
-  const router   = useRouter()
   const params   = useParams()
   const studentId = params?.studentId as string
 

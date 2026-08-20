@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from 'react'
 import { useStudentContext } from '@/context/StudentContext'
-import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 type Announcement = {
   id: string
@@ -23,8 +22,6 @@ const AUDIENCE_LABELS: Record<string, { label: string; cls: string }> = {
 
 export default function AnnouncementsContent() {
   const { student, loaded } = useStudentContext()
-  const { config }          = useGlobalConfig()
-  const accent              = config?.secondary_color ?? '#059669'
 
   const [items, setItems]     = useState<Announcement[]>([])
   const [loading, setLoading] = useState(true)
@@ -41,7 +38,7 @@ export default function AnnouncementsContent() {
       })
       .catch(() => setError('Network error — please refresh.'))
       .finally(() => setLoading(false))
-  }, [loaded, student?.id])
+  }, [loaded, student])
 
   const pinned  = items.filter(a => a.is_pinned)
   const regular = items.filter(a => !a.is_pinned)

@@ -308,7 +308,7 @@ export default function StudentDashboardHome() {
     }
 
     load()
-  }, [loaded, student])
+  }, [loaded, student, todayISO])
 
   // ── Context loading ──────────────────────────────────────────────────────────
 

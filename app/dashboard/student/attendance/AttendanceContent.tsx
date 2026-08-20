@@ -127,7 +127,7 @@ export default function AttendanceContent() {
         channelRef.current = null
       }
     }
-  }, [loaded, student?.id])  // R08
+  }, [loaded, student])  // R08
 
   // P4-003 FIX: stats — Late is its own category, not folded into Present.
   // Attendance % (for 75% threshold) still counts Late as attended.

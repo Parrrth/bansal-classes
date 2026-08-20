@@ -102,7 +102,7 @@ export default function ExamsContent() {
     }
 
     fetchData()
-  }, [loaded, student?.id, student?.batch_id])
+  }, [loaded, student])
 
   function getScore(exam: Exam) {
     const totalMax = exam.exam_subjects.reduce((s, es) => s + es.max_marks, 0)

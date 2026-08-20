@@ -229,7 +229,7 @@ export default function AdminFeesPage() {
 
   /* ─── Multi-select helpers ─────────────────────────────────────────────── */
   const allSelected = filtered.length > 0 && selected.size === filtered.length
-  const toggleRow   = (id:string) => setSelected(p => { const n=new Set(p); n.has(id)?n.delete(id):n.add(id); return n })
+  const toggleRow   = (id:string) => setSelected(p => { const n=new Set(p); if (n.has(id)) { n.delete(id) } else { n.add(id) }; return n })
   const toggleAll   = () => allSelected ? setSelected(new Set()) : setSelected(new Set(filtered.map(f=>f.id)))
   const clearSel    = () => setSelected(new Set())
 

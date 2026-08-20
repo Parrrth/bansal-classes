@@ -90,7 +90,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setSigningOut(true)
     try {
       await fetch('/api/auth/signout?type=admin', { method: 'POST' })
-    } catch (_) {}
+    } catch {}
     window.location.href = '/portal'
   }
 

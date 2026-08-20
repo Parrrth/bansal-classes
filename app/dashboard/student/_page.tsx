@@ -7,9 +7,9 @@ import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import Link from 'next/link'
 import {
-  CalendarCheck2, ClipboardList, IndianRupee, Clock, BookOpen,
-  Megaphone, TrendingUp, AlertCircle, ChevronRight, Inbox,
-  CheckCircle2, XCircle, GraduationCap, FileText,
+  CalendarCheck2, ClipboardList, IndianRupee, BookOpen,
+  Megaphone, ChevronRight, Inbox,
+  CheckCircle2, GraduationCap, FileText,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -115,7 +115,7 @@ export default function StudentDashboardHome() {
       setLoading(false)
     }
     load()
-  }, [loaded, student?.id])
+  }, [loaded, student, todayISO])
 
   // Wait for context to finish loading
   if (!loaded) {

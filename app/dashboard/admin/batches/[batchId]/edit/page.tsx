@@ -4,7 +4,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
@@ -30,7 +30,6 @@ type BatchForm = {
 
 export default function BatchEditPage() {
   const { batchId } = useParams<{ batchId: string }>()
-  const router = useRouter()
 
   const [form, setForm] = useState<BatchForm>({
     name: '', description: '', subject: '', capacity: '',

@@ -5,7 +5,7 @@
 //      it never sent tenant_id so hit the NOT NULL constraint every time.
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
@@ -36,12 +36,7 @@ export default function AdminMarksUploadPage() {
   const [loading,  setLoading]  = useState(true)
   const [saved,    setSaved]    = useState<Set<string>>(new Set())
 
-  useEffect(() => {
-    if (!examId) return
-    load()
-  }, [examId])
-
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
 
     const { data: exam } = await supabase
@@ -94,7 +89,12 @@ export default function AdminMarksUploadPage() {
     setStudents(rows)
     setSaved(new Set<string>(Object.keys(existingMarksMap)))
     setLoading(false)
-  }
+  }, [examId])
+
+  useEffect(() => {
+    if (!examId) return
+    load()
+  }, [examId, load])
 
   function handleInput(studentId: string, subjectId: string, value: string) {
     setStudents(prev => prev.map(s =>

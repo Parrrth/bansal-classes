@@ -452,7 +452,11 @@ export default function ExamsPage() {
                       <input type="checkbox" checked={isAbsent}
                         onChange={e => {
                           const next = new Set(absentSet)
-                          e.target.checked ? next.add(s.id) : next.delete(s.id)
+                          if (e.target.checked) {
+                            next.add(s.id)
+                          } else {
+                            next.delete(s.id)
+                          }
                           setAbsentSet(next)
                           if (e.target.checked) setMarksMap(p => { const n = {...p}; delete n[s.id]; return n })
                         }}

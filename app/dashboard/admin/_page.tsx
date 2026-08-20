@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   GraduationCap, Layers, IndianRupee, ClipboardList,
-  AlertTriangle, UserPlus, BookOpen, CheckSquare,
+  AlertTriangle, UserPlus, CheckSquare,
   Wallet, ShieldAlert, FileText, Bell,
   TrendingUp, ArrowRight, Users, BarChart2,
 } from 'lucide-react'
@@ -135,7 +135,7 @@ export default function AdminDashboardPage() {
       setLoading(false)
     }
     loadStats()
-  }, [])
+  }, [todayISO])
 
   if (loading) {
     return (

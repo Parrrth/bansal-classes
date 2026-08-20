@@ -264,7 +264,7 @@ export default function AdminResourcesPage() {
   },[resources, selFolder, typeFilter, search, folders])
 
   function toggleSelect(id:string){
-    setSelected(p=>{ const n=new Set(p); n.has(id)?n.delete(id):n.add(id); return n })
+    setSelected(p=>{ const n=new Set(p); if (n.has(id)) { n.delete(id) } else { n.add(id) }; return n })
   }
 
   /* ════════════════════ RENDER ════════════════════ */

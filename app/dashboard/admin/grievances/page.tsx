@@ -96,7 +96,6 @@ export default function AdminGrievancesPage() {
 
     // ── Notify the student via announcement when a new reply is written ──
     if (hasNewReply) {
-      const studentName = selected.students?.name ?? 'Student'
       const shortSubject = selected.subject.length > 60
         ? selected.subject.slice(0, 57) + '…'
         : selected.subject

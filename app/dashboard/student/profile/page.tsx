@@ -165,7 +165,7 @@ export default function ProfilePage() {
       <div className="flex items-center gap-5">
         <div className="relative flex-shrink-0 group">
           {student.profile_image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
+             
             <img
               src={student.profile_image_url}
               alt={`${student.name} photo`}

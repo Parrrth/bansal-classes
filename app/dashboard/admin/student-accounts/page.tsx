@@ -1,7 +1,7 @@
 // app/dashboard/admin/student-accounts/page.tsx
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
 // createClient() reads env vars internally — no manual args needed
@@ -127,13 +127,13 @@ export default function AdminStudentAccountsPage() {
 
   useEffect(() => { loadData(); }, []);
 
-  const getBatchLabel = (id: string | null) => {
+  const getBatchLabel = useCallback((id: string | null) => {
     if (!id || !batchMap[id]) return '-';
     const batch = batchMap[id];
     return `${batch.name || 'Unnamed Batch'}${
       batch.academic_year ? ` (${batch.academic_year})` : ''
     }`;
-  };
+  }, [batchMap]);
 
   const filteredStudents = useMemo(() => {
     const search = String(searchTerm ?? '').trim().toLowerCase();
@@ -166,7 +166,7 @@ export default function AdminStudentAccountsPage() {
 
       return matchesStatus && matchesSearch;
     });
-  }, [students, searchTerm, filterStatus, batchMap]);
+  }, [students, searchTerm, filterStatus, getBatchLabel]);
 
   const updateFormValue = (studentId: string, field: string, value: unknown) => {
     setFormMap((prev) => ({

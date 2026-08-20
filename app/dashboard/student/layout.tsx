@@ -91,7 +91,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       const supabase = createClient()
       await supabase.auth.signOut()
       fetch('/api/auth/signout', { method: 'POST' }).catch(() => {})
-    } catch (_) {}
+    } catch {}
     window.location.href = '/portal?tab=student'
   }
 

@@ -327,7 +327,7 @@ export default function TimetablePage() {
                           <p className="text-gray-400 text-xs">{bSlots.length} periods</p>
                         </div>
                         <div className="overflow-x-auto">
-                          <WeekGrid slots={bSlots} today={today} subjects={subjects} readonly />
+                          <WeekGrid slots={bSlots} today={today} readonly />
                         </div>
                       </div>
                     )}
@@ -450,7 +450,6 @@ export default function TimetablePage() {
                 <WeekGrid
                   slots={selSlots}
                   today={today}
-                  subjects={subjects}
                   editingId={cellEdit?.slotId??null}
                   onCellClick={openCellEdit}
                   onDeleteRow={handleDeleteRow}
@@ -469,10 +468,10 @@ export default function TimetablePage() {
    WeekGrid
    ══════════════════════════════════════════════════════════════ */
 function WeekGrid({
-  slots, today, subjects, readonly=false,
+  slots, today, readonly=false,
   editingId=null, onCellClick, onDeleteRow, delRow,
 }:{
-  slots:Slot[]; today:string; subjects:Subject[]; readonly?:boolean
+  slots:Slot[]; today:string; readonly?:boolean
   editingId?:string|null
   onCellClick?:(s:Slot)=>void
   onDeleteRow?:(start:string,end:string)=>void

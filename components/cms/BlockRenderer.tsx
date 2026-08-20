@@ -458,7 +458,7 @@ function BlockSwitch({
     // arrive from the DB with a type not yet in the enum (forward-compat).
     default: {
       const _exhaustiveCheck: never = block
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const unknownType = (_exhaustiveCheck as any).type as string
       return (
         <div className="px-6 py-4 bg-amber-50 border-y border-amber-200 text-amber-700 text-xs text-center">

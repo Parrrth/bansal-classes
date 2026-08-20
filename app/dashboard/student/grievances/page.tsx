@@ -88,7 +88,7 @@ export default function GrievancesPage() {
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }
-  }, [loaded, student?.id])
+  }, [loaded, student])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
