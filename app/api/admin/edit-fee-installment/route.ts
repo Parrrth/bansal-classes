@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
       .from('fee_installments')
       .update(updatePayload)
       .eq('id', installmentId)
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })

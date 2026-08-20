@@ -1,39 +1,27 @@
 // app/api/admin/enquiries/route.ts
 // Admin-only: list all enquiries (GET) or update status (PATCH)
+// FIX: added authentication + tenant_id scoping (previously used a service
+//      client with no tenant filter, exposing all tenants' enquiries).
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/ssr'
-
-const serviceSupabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
-async function getAdminSession() {
-  const cookieStore = await cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } }
-  )
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return null
-  const { data: admin } = await serviceSupabase
-    .from('admins')
-    .select('id, role')
-    .eq('auth_user_id', session.user.id)
-    .maybeSingle()
-  return admin ? session : null
-}
+import { createClient } from '@/lib/supabase/server'
 
 export async function GET() {
-  const session = await getAdminSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const supabase = await createClient()
 
-  const { data, error } = await serviceSupabase
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id, tenant_id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const { data, error } = await supabase
     .from('enquiries')
     .select('*')
+    .eq('tenant_id', adminRow.tenant_id)
     .order('created_at', { ascending: false })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -41,32 +29,52 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = await getAdminSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id, tenant_id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id, status } = await req.json()
   if (!id || !status) return NextResponse.json({ error: 'id and status required' }, { status: 400 })
 
-  const { error } = await serviceSupabase
+  const { error } = await supabase
     .from('enquiries')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('id', id)
+    .eq('tenant_id', adminRow.tenant_id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ success: true })
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = await getAdminSession()
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const supabase = await createClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: adminRow } = await supabase
+    .from('admins')
+    .select('id, tenant_id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
+  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id } = await req.json()
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
 
-  const { error } = await serviceSupabase
+  const { error } = await supabase
     .from('enquiries')
     .delete()
     .eq('id', id)
+    .eq('tenant_id', adminRow.tenant_id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ success: true })

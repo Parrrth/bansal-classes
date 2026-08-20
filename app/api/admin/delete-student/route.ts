@@ -24,22 +24,28 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Get student details before deletion for audit record
+    // Get student details before deletion for audit record — scoped to tenant
     const { data: studentRow } = await service
       .from('students')
       .select('auth_user_id, name, student_code')
       .eq('id', studentId)
+      .eq('tenant_id', adminRow.tenant_id)
       .single()
 
-    // Cascade-safe: delete related records first
-    await service.from('attendance').delete().eq('student_id', studentId)
-    await service.from('marks').delete().eq('student_id', studentId)
-    await service.from('fee_installments').delete().eq('student_id', studentId)
+    if (!studentRow)
+      return NextResponse.json({ error: 'Student not found' }, { status: 404 })
+
+    // Cascade-safe: delete related records first — scoped to tenant to prevent
+    // cross-tenant data loss if a student_id collides across tenants
+    await service.from('attendance').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
+    await service.from('marks').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
+    await service.from('fee_installments').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
 
     const { error: deleteStudentError } = await service
       .from('students')
       .delete()
       .eq('id', studentId)
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (deleteStudentError)
       return NextResponse.json({ error: deleteStudentError.message }, { status: 500 })

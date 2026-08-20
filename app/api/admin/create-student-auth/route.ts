@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -31,11 +31,12 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Look up student_code to use as default password
+    // Look up student_code to use as default password — scoped to tenant
     const { data: studentRow } = await service
       .from('students')
       .select('student_code')
       .eq('id', studentId)
+      .eq('tenant_id', adminRow.tenant_id)
       .single()
 
     // Default password = student_code (uppercase). Falls back to any explicitly passed value.
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
         account_status: 'ACTIVE',
       })
       .eq('id', studentId)
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (updateError) {
       // Rollback auth user if students update fails

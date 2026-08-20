@@ -33,7 +33,7 @@ Test timeout of 60000ms exceeded while setting up "adminPage".
       - generic [ref=e20]:
         - generic [ref=e21]:
           - generic [ref=e22]: Student email
-          - textbox "Student email" [ref=e23]:
+          - textbox "Student email" [active] [ref=e23]:
             - /placeholder: student@institute.com
         - generic [ref=e24]:
           - generic [ref=e25]:
@@ -41,7 +41,7 @@ Test timeout of 60000ms exceeded while setting up "adminPage".
             - link "Forgot password?" [ref=e27] [cursor=pointer]:
               - /url: /reset-password/request
           - generic [ref=e28]:
-            - textbox "Password" [active] [ref=e29]:
+            - textbox "Password" [ref=e29]:
               - /placeholder: ••••••••
             - button "Show password" [ref=e30]
         - button "Sign in as Student" [ref=e34]

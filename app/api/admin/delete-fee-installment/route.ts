@@ -23,17 +23,22 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Fetch label for audit before deleting
+    // Fetch label for audit before deleting — scoped to admin's tenant
     const { data: feeRow } = await service
       .from('fee_installments')
       .select('label, amount, student_id')
       .eq('id', installmentId)
+      .eq('tenant_id', adminRow.tenant_id)
       .single()
+
+    if (!feeRow)
+      return NextResponse.json({ error: 'Installment not found' }, { status: 404 })
 
     const { error } = await service
       .from('fee_installments')
       .delete()
       .eq('id', installmentId)
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })

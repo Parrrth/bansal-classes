@@ -66,6 +66,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
     .from('urgent_announcements')
     .update(updates)
     .eq('id', id)
+    .eq('tenant_id', admin.tenant_id ?? '')
     .select('*')
     .single()
 
@@ -100,17 +101,22 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
   const { id } = await ctx.params
   if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
 
-  // Fetch title before deleting for audit log
+  // Fetch title before deleting for audit log — scoped to tenant
   const { data: existing } = await svc
     .from('urgent_announcements')
     .select('title')
     .eq('id', id)
+    .eq('tenant_id', admin.tenant_id ?? '')
     .maybeSingle()
+
+  if (!existing)
+    return NextResponse.json({ error: 'Announcement not found' }, { status: 404 })
 
   const { error: delErr } = await svc
     .from('urgent_announcements')
     .delete()
     .eq('id', id)
+    .eq('tenant_id', admin.tenant_id ?? '')
 
   if (delErr) {
     console.error('[admin/urgent-announcements/[id]] DELETE error:', delErr.message)

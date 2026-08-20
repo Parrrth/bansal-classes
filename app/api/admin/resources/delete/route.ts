@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   if (authErr || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { data: adminRow } = await serverClient
-    .from('admins').select('id').eq('auth_user_id', user.id).single()
+    .from('admins').select('id, tenant_id').eq('auth_user_id', user.id).single()
   if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { ids, file_paths } = await req.json() as { ids: string[]; file_paths: string[] }
@@ -25,7 +25,11 @@ export async function POST(req: NextRequest) {
 
   await adminSupabase.storage.from('resources').remove(file_paths)
 
-  const { error } = await adminSupabase.from('resources').delete().in('id', ids)
+  const { error } = await adminSupabase
+    .from('resources')
+    .delete()
+    .in('id', ids)
+    .eq('tenant_id', adminRow.tenant_id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   return NextResponse.json({ success: true })

@@ -1,6 +1,6 @@
 // app/api/admin/check-duplicate-fee/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,11 +12,25 @@ export async function POST(req: NextRequest) {
 
     const supabase = await createClient()
 
+    // ── Auth: require authenticated admin ─────────────────────────────────────
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    // ── Resolve admin's tenant_id ─────────────────────────────────────────────
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('id, tenant_id')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
+    if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    // ── Defense in depth: use the user-scoped client so RLS also applies ─────
     const { data, error } = await supabase
       .from('fee_installments')
       .select('id')
       .eq('student_id', student_id)
       .eq('installment_no', installment_no)
+      .eq('tenant_id', adminRow.tenant_id)
       .limit(1)
 
     if (error) {

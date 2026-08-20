@@ -28,12 +28,16 @@ export async function POST(req: NextRequest) {
     if (!id)
       return NextResponse.json({ error: 'Installment id is required.' }, { status: 400 })
 
-    // Fetch current installment to compare status for log
+    // Fetch current installment to compare status for log — scoped to admin's tenant
     const { data: existing } = await service
       .from('fee_installments')
       .select('status, payment_request_status, amount, student_id, label, tenant_id')
       .eq('id', id)
+      .eq('tenant_id', adminRow.tenant_id)
       .maybeSingle()
+
+    if (!existing)
+      return NextResponse.json({ error: 'Installment not found' }, { status: 404 })
 
     const update: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
@@ -82,6 +86,7 @@ export async function POST(req: NextRequest) {
       .from('fee_installments')
       .update(update)
       .eq('id', id)
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })

@@ -45,10 +45,14 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const result = await verifyAdmin()
   if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { adminRow } = result
 
   const { id, name } = await req.json()
   const { error } = await adminSupabase
-    .from('resource_folders').update({ name }).eq('id', id)
+    .from('resource_folders')
+    .update({ name })
+    .eq('id', id)
+    .eq('tenant_id', adminRow.tenant_id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ success: true })
@@ -57,10 +61,19 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const result = await verifyAdmin()
   if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { adminRow } = result
 
   const { id } = await req.json()
-  await adminSupabase.from('resources').update({ folder_id: null }).eq('folder_id', id)
-  const { error } = await adminSupabase.from('resource_folders').delete().eq('id', id)
+  await adminSupabase
+    .from('resources')
+    .update({ folder_id: null })
+    .eq('folder_id', id)
+    .eq('tenant_id', adminRow.tenant_id)
+  const { error } = await adminSupabase
+    .from('resource_folders')
+    .delete()
+    .eq('id', id)
+    .eq('tenant_id', adminRow.tenant_id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ success: true })

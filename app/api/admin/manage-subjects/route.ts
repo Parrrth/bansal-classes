@@ -35,13 +35,18 @@ export async function POST(req: NextRequest) {
       .from('subjects')
       .update({ name: subject.name.trim(), code: subject.code?.trim() || null })
       .eq('id', subjectId)
+      .eq('tenant_id', adminRow.tenant_id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true })
   }
 
   if (action === 'delete') {
     if (!subjectId) return NextResponse.json({ error: 'subjectId required' }, { status: 400 })
-    const { error } = await service.from('subjects').delete().eq('id', subjectId)
+    const { error } = await service
+      .from('subjects')
+      .delete()
+      .eq('id', subjectId)
+      .eq('tenant_id', adminRow.tenant_id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true })
   }

@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
     if (!adminRow)
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
         .from('students')
         .select('auth_user_id')
         .eq('id', studentId)
+        .eq('tenant_id', adminRow.tenant_id)
         .single()
       resolvedAuthId = studentRow?.auth_user_id ?? null
     }
@@ -52,12 +53,13 @@ export async function POST(req: NextRequest) {
     if (resetError)
       return NextResponse.json({ error: resetError.message }, { status: 400 })
 
-    // Mark must-change-password on students
+    // Mark must-change-password on students — scoped to tenant
     if (studentId) {
       await service
         .from('students')
         .update({ must_change_password: true })
         .eq('id', studentId)
+        .eq('tenant_id', adminRow.tenant_id)
     }
 
     return NextResponse.json({ success: true })

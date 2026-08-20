@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
       .select('id')
       .eq('batch_id', batch_id)
       .eq('account_status', 'ACTIVE')
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (studentsError)
       return NextResponse.json({ error: studentsError.message }, { status: 500 })
@@ -71,6 +72,7 @@ export async function POST(req: NextRequest) {
           paid_at:                null,
           payment_request_status: 'NONE',
           notes,
+          tenant_id:              adminRow.tenant_id,
         }
       })
 

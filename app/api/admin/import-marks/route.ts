@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
         .delete()
         .eq('exam_id', examId)
         .eq('subject_id', subj.subject_id)
+        .eq('tenant_id', adminRow.tenant_id)
         .in('student_id', absentIds)
       if (error) return NextResponse.json({ error: `delete absent: ${error.message}` }, { status: 500 })
       totalAbsent += absentIds.length

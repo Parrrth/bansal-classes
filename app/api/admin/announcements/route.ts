@@ -110,17 +110,22 @@ export async function DELETE(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Fetch for audit label before deleting
+    // Fetch for audit label before deleting — scoped to tenant
     const { data: annRow } = await service
       .from('announcements')
       .select('title')
       .eq('id', id)
+      .eq('tenant_id', adminRow.tenant_id)
       .single()
+
+    if (!annRow)
+      return NextResponse.json({ error: 'Announcement not found' }, { status: 404 })
 
     const { error } = await service
       .from('announcements')
       .delete()
       .eq('id', id)
+      .eq('tenant_id', adminRow.tenant_id)
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })

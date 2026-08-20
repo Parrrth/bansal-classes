@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
         amount:         inst.amount,
         status:         'pending',
         payment_request_status: 'NONE',
+        tenant_id:      adminRow.tenant_id,
       }))
     )
 

@@ -6,10 +6,10 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createClient>>) 
   if (!user) return null
   const { data } = await supabase
     .from('admins')
-    .select('id,role')
+    .select('id, role, tenant_id')
     .eq('auth_user_id', user.id)
     .eq('is_active', true)
-    .single()
+    .maybeSingle()
   return data ?? null
 }
 
@@ -24,6 +24,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .from('urgent_announcements')
     .update(body)
     .eq('id', id)
+    .eq('tenant_id', admin.tenant_id ?? '')
     .select()
     .single()
 
@@ -41,6 +42,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     .from('urgent_announcements')
     .delete()
     .eq('id', id)
+    .eq('tenant_id', admin.tenant_id ?? '')
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ success: true })

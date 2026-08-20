@@ -9,7 +9,7 @@ export async function GET() {
 
   const { data: adminRow } = await supabase
     .from('admins')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
   if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -18,6 +18,7 @@ export async function GET() {
     .from('batches')
     .select('id, name')
     .eq('is_active', true)
+    .eq('tenant_id', adminRow.tenant_id)
     .order('name')
 
   if (bErr) return NextResponse.json({ error: bErr.message }, { status: 500 })
@@ -26,6 +27,7 @@ export async function GET() {
     .from('timetables')
     .select('*')
     .eq('is_active', true)
+    .eq('tenant_id', adminRow.tenant_id)
     .order('day_of_week')
     .order('start_time')
 

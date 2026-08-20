@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
       .from('batches')
       .select('id, name')
       .in('name', batchNames)
+      .eq('tenant_id', adminRow.tenant_id)
 
     ;(batches ?? []).forEach((b: { id: string; name: string }) => {
       batchMap[b.name] = b.id
@@ -80,12 +81,13 @@ export async function POST(req: NextRequest) {
   let skipped  = 0
   const errors: { row: number; message: string }[] = []
 
-  // Fetch existing student_codes to distinguish insert vs update
+  // Fetch existing student_codes to distinguish insert vs update — scoped to tenant
   const codes = rows.map(r => r.student_code)
   const { data: existing } = await service
     .from('students')
     .select('student_code')
     .in('student_code', codes)
+    .eq('tenant_id', adminRow.tenant_id)
 
   const existingCodes = new Set((existing ?? []).map((s: { student_code: string }) => s.student_code))
 

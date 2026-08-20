@@ -35,14 +35,22 @@ export async function POST(req: NextRequest) {
 
   if (action === 'update') {
     if (!slotId) return NextResponse.json({ error: 'slotId required' }, { status: 400 })
-    const { error } = await service.from('timetables').update(slot).eq('id', slotId)
+    const { error } = await service
+      .from('timetables')
+      .update(slot)
+      .eq('id', slotId)
+      .eq('tenant_id', adminRow.tenant_id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true })
   }
 
   if (action === 'delete') {
     if (!slotId) return NextResponse.json({ error: 'slotId required' }, { status: 400 })
-    const { error } = await service.from('timetables').delete().eq('id', slotId)
+    const { error } = await service
+      .from('timetables')
+      .delete()
+      .eq('id', slotId)
+      .eq('tenant_id', adminRow.tenant_id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true })
   }

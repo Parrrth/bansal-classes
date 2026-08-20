@@ -28,8 +28,11 @@ export async function POST(req: NextRequest) {
   if (!rows || !Array.isArray(rows) || rows.length === 0)
     return NextResponse.json({ error: 'No rows provided' }, { status: 400 })
 
-  // Load all batches for name → id lookup
-  const { data: batches } = await service.from('batches').select('id, name')
+  // Load all batches for name → id lookup — scoped to admin's tenant
+  const { data: batches } = await service
+    .from('batches')
+    .select('id, name')
+    .eq('tenant_id', adminRow.tenant_id)
   const batchMap: Record<string, string> = {}
   ;(batches ?? []).forEach((b: { id: string; name: string }) => {
     batchMap[b.name.trim().toLowerCase()] = b.id
@@ -64,6 +67,7 @@ export async function POST(req: NextRequest) {
     const dob = row.dob?.trim() || null
 
     toUpsert.push({
+      tenant_id:        adminRow.tenant_id,
       name:             row.name.trim(),
       student_code:     row.student_code?.trim() || null,
       batch_id,
@@ -84,9 +88,12 @@ export async function POST(req: NextRequest) {
   if (errors.length > 0)
     return NextResponse.json({ error: 'Validation errors', details: errors }, { status: 422 })
 
-  // Replace mode: delete all existing students first
+  // Replace mode: delete only this tenant's students (never cross-tenant)
   if (mode === 'replace') {
-    const { error: delErr } = await service.from('students').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+    const { error: delErr } = await service
+      .from('students')
+      .delete()
+      .eq('tenant_id', adminRow.tenant_id)
     if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
   }
 
