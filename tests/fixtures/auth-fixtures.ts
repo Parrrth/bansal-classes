@@ -12,7 +12,7 @@ export const test = base.extend<AuthFixtures>({
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(process.env.E2E_ADMIN_EMAIL || '');
-    await page.getByLabel('Password').fill(process.env.E2E_ADMIN_PASSWORD || '');
+    await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || '');
     await page.getByRole('button', { name: /log in/i }).click();
     await page.waitForURL(/\/dashboard\/admin/);
 
