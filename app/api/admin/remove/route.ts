@@ -1,75 +1,71 @@
-// app/api/admin/remove/route.ts
-// Super admin removes an admin's access
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
-import { NextResponse, type NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/requireAdmin';
 
-export async function DELETE(request: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const { adminId } = await request.json() // admins.id (not auth_user_id)
-
-    if (!adminId) {
-      return NextResponse.json({ error: 'adminId is required.' }, { status: 400 })
+    const supabase = await createClient();
+    
+    // Verify admin authentication
+    const auth = await requireAdmin();
+    const admin = (auth as any)?.admin || auth;
+    
+    if (!admin || (auth as any)?.error) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Verify caller is super_admin
-    const cookieStore = await cookies()
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll()              { return cookieStore.getAll() },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
-          },
-        },
-      }
-    )
+    // Role check: Only superadmin can remove other admins
+    if (admin.role !== 'superadmin') {
+      return NextResponse.json(
+        { error: 'Forbidden. Only superadmins can remove admin accounts.' },
+        { status: 403 }
+      );
+    }
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 })
+    const body = await req.json();
+    const { targetAdminId, adminId } = body;
+    const idToDelete = targetAdminId || adminId;
 
-    const { data: callerAdmin } = await supabase
+    if (!idToDelete) {
+      return NextResponse.json({ error: 'Target admin ID is required' }, { status: 400 });
+    }
+
+    // Prevent self-deletion
+    if (admin.id === idToDelete) {
+      return NextResponse.json({ error: 'You cannot remove your own admin account' }, { status: 400 });
+    }
+
+    // Fetch target admin to check tenant boundary
+    const { data: targetAdmin, error: fetchError } = await supabase
       .from('admins')
-      .select('role')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
+      .select('id, tenant_id')
+      .eq('id', idToDelete)
+      .single();
 
-    if (!callerAdmin || callerAdmin.role !== 'super_admin') {
-      return NextResponse.json({ error: 'Only super admins can remove admins.' }, { status: 403 })
+    if (fetchError || !targetAdmin) {
+      return NextResponse.json({ error: 'Target admin not found' }, { status: 404 });
     }
 
-    // 2. Get the admin's auth_user_id before deleting
-    const adminServiceClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    )
+    // Strict multi-tenant isolation check
+    if (targetAdmin.tenant_id !== admin.tenant_id) {
+      return NextResponse.json(
+        { error: 'Forbidden. Cannot delete an admin belonging to another tenant.' },
+        { status: 403 }
+      );
+    }
 
-    const { data: targetAdmin } = await adminServiceClient
+    // Delete admin record
+    const { error: deleteError } = await supabase
       .from('admins')
-      .select('auth_user_id, role')
-      .eq('id', adminId)
-      .maybeSingle()
+      .delete()
+      .eq('id', idToDelete);
 
-    if (!targetAdmin) {
-      return NextResponse.json({ error: 'Admin not found.' }, { status: 404 })
-    }
-    if (targetAdmin.role === 'super_admin') {
-      return NextResponse.json({ error: 'Cannot remove a super admin.' }, { status: 403 })
+    if (deleteError) {
+      throw deleteError;
     }
 
-    // 3. Delete from admins table & disable auth user
-    await adminServiceClient.from('admins').delete().eq('id', adminId)
-    await adminServiceClient.auth.admin.deleteUser(targetAdmin.auth_user_id)
-
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('Remove admin error:', err)
-    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 })
+    return NextResponse.json({ success: true, message: 'Admin deleted successfully' });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
   }
 }

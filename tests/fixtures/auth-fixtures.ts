@@ -6,28 +6,39 @@ type AuthFixtures = {
 
 export const test = base.extend<AuthFixtures>({
   adminPage: async ({ browser }, use) => {
+    const email = process.env.E2E_ADMIN_EMAIL;
+    const password = process.env.E2E_ADMIN_PASSWORD;
+
+    if (!email || !password) {
+      throw new Error(
+        'Missing E2E credentials: Ensure E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD are set in your .env.local file.'
+      );
+    }
+
     const context = await browser.newContext();
     const page = await context.newPage();
-    
-    // 1. Navigate to the login page
+
+    // Navigate to login
     await page.goto('/login');
-    
-    // 2. Fill in the credentials
-    await page.getByLabel('Email').fill(process.env.E2E_ADMIN_EMAIL || '');
-    
-    // Use { exact: true } to prevent confusing the input with the "Show Password" eye icon
-    await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || '');
-    
-    // 3. Click the submit button using a foolproof CSS selector instead of text matching
+
+    // Fill credentials
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+
+    // Submit form
     await page.locator('button[type="submit"]').click();
-    
-    // 4. Wait for the dashboard to load to confirm successful login
-    await page.waitForURL(/\/dashboard\/admin/);
-    
-    // 5. Pass the authenticated page to the test
+
+    // Check for explicit error messages on the screen
+    const errorLocator = page.getByText(/invalid/i);
+    if (await errorLocator.isVisible({ timeout: 2500 }).catch(() => false)) {
+      throw new Error(`Login failed on UI for user: ${email}. Please check test account credentials.`);
+    }
+
+    // Wait for redirection to the admin dashboard
+    await page.waitForURL(/\/dashboard\/admin/, { timeout: 15000 });
+
     await use(page);
-    
-    // Cleanup
+
     await context.close();
   },
 });

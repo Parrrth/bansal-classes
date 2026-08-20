@@ -1,20 +1,28 @@
 import { defineConfig, devices } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
+
+// Automatically load .env.local using Node's built-in loader without needing external dependencies
+const envLocalPath = path.resolve(__dirname, '.env.local');
+if (fs.existsSync(envLocalPath) && typeof process.loadEnvFile === 'function') {
+  try {
+    process.loadEnvFile(envLocalPath);
+  } catch {
+    // Ignore if already loaded in environment
+  }
+}
 
 export default defineConfig({
   testDir: './tests/e2e',
-  timeout: 60000,
-  expect: { timeout: 10000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 4 : undefined,
-  reporter: process.env.CI ? 'github' : [['list'], ['html', { open: 'never' }]],
+  workers: process.env.CI ? 1 : undefined,
+  reporter: 'html',
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
+    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-    viewport: { width: 1280, height: 720 },
   },
   projects: [
     {
