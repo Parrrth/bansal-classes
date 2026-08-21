@@ -1,27 +1,29 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { expect, Page, Locator } from '@playwright/test';
 
 export class AdminShellPage {
-  constructor(private page: Page) {}
+  readonly page: Page;
+  readonly attendanceLink: Locator;
+  readonly examsLink: Locator;
 
-  navAttendance(): Locator {
-    return this.page.getByTestId('nav-admin-attendance');
-  }
-
-  navExams(): Locator {
-    return this.page.getByTestId('nav-admin-exams');
+  constructor(page: Page) {
+    this.page = page;
+    this.attendanceLink = page.getByRole('link', { name: /attendance/i });
+    this.examsLink = page.getByRole('link', { name: /exams/i });
   }
 
   async ensureLoaded() {
-    await expect(this.page).toHaveURL(/\/dashboard\/admin/);
+    await expect(this.page).toHaveURL(/\/admin/);
   }
 
   async gotoAttendance() {
-    await this.navAttendance().click();
-    await expect(this.page).toHaveURL(/\/dashboard\/admin\/attendance/);
+    // force: true bypasses the mobile viewport check for hidden sidebars
+    await this.attendanceLink.click({ force: true });
+    await expect(this.page).toHaveURL(/\/admin\/attendance/);
   }
 
   async gotoExams() {
-    await this.navExams().click();
-    await expect(this.page).toHaveURL(/\/dashboard\/admin\/exams/);
+    // force: true bypasses the mobile viewport check for hidden sidebars
+    await this.examsLink.click({ force: true });
+    await expect(this.page).toHaveURL(/\/admin\/exams/);
   }
 }

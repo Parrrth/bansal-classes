@@ -12,96 +12,114 @@
 # Error details
 
 ```
-TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
-=========================== logs ===========================
-waiting for navigation until "load"
-  navigated to "http://localhost:3000/portal"
-  navigated to "http://localhost:3000/portal"
-============================================================
+Error: locator.click: Element is outside of the viewport
+Call log:
+  - waiting for getByRole('link', { name: /attendance/i })
+    - locator resolved to <a href="/dashboard/admin/attendance" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all text-gray-600 hover:text-gray-900 hover:bg-gray-100">…</a>
+  - attempting click action
+    - scrolling into view if needed
+    - done scrolling
+
 ```
 
 # Page snapshot
 
 ```yaml
-- generic [active] [ref=f1e1]:
-  - generic [ref=f1e3]:
-    - generic [ref=f1e4]:
-      - img "Stellar Academy" [ref=f1e5]
-      - heading "Stellar Academy" [level=1] [ref=f1e6]
-      - paragraph [ref=f1e7]: Excellence in Every Classroom
-    - generic [ref=f1e8]:
-      - generic [ref=f1e9]:
-        - button "Student" [ref=f1e10]
-        - button "Admin" [ref=f1e14]
-      - heading "Student login" [level=2] [ref=f1e18]
-      - paragraph [ref=f1e19]: Access your portal to view attendance, exams and fees.
-      - generic [ref=f1e20]:
-        - generic [ref=f1e21]:
-          - generic [ref=f1e22]: Student email
-          - textbox "Student email" [ref=f1e23]:
-            - /placeholder: student@institute.com
-        - generic [ref=f1e24]:
-          - generic [ref=f1e25]:
-            - generic [ref=f1e26]: Password
-            - link "Forgot password?" [ref=f1e27] [cursor=pointer]:
-              - /url: /reset-password/request
-          - generic [ref=f1e28]:
-            - textbox "Password" [ref=f1e29]:
-              - /placeholder: ••••••••
-            - button "Show password" [ref=f1e30]
-        - button "Sign in as Student" [ref=f1e34]
-  - button "Open Next.js Dev Tools" [ref=f1e40] [cursor=pointer]
-  - alert [ref=f1e44]
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e7] [cursor=pointer]
+  - alert [ref=e11]: Stellar Classes — Excellence in Education
+  - generic [ref=e12]:
+    - complementary [ref=e13]:
+      - generic [ref=e15]:
+        - paragraph [ref=e16]: Stellar Academy
+        - paragraph [ref=e17]: superadmin
+      - navigation [ref=e18]:
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: Management
+          - generic [ref=e21]:
+            - link "Dashboard" [ref=e22] [cursor=pointer]:
+              - /url: /dashboard/admin
+            - link "Students" [ref=e29] [cursor=pointer]:
+              - /url: /dashboard/admin/students
+            - link "Batches" [ref=e36] [cursor=pointer]:
+              - /url: /dashboard/admin/batches
+            - link "Attendance" [ref=e40] [cursor=pointer]:
+              - /url: /dashboard/admin/attendance
+            - link "Exams" [ref=e45] [cursor=pointer]:
+              - /url: /dashboard/admin/exams
+            - link "Fees" [ref=e50] [cursor=pointer]:
+              - /url: /dashboard/admin/fees
+        - generic [ref=e54]:
+          - paragraph [ref=e55]: Content & Comms
+          - generic [ref=e56]:
+            - link "Announcements" [ref=e57] [cursor=pointer]:
+              - /url: /admin/announcements
+            - link "Website CMS" [ref=e62] [cursor=pointer]:
+              - /url: /admin/cms
+        - generic [ref=e67]:
+          - paragraph [ref=e68]: Administration
+          - generic [ref=e69]:
+            - link "Team" [ref=e70] [cursor=pointer]:
+              - /url: /admin/team
+            - link "Admin Accounts" [ref=e84] [cursor=pointer]:
+              - /url: /admin/superadmin
+            - link "Settings" [ref=e91] [cursor=pointer]:
+              - /url: /dashboard/admin/settings
+      - generic [ref=e96]:
+        - generic [ref=e97]:
+          - generic [ref=e98]: PS
+          - generic [ref=e99]:
+            - paragraph [ref=e100]: Platform Superadmin
+            - paragraph [ref=e101]: superadmin
+        - button "Sign out" [ref=e102]
+    - generic [ref=e106]:
+      - banner [ref=e107]:
+        - button "Open menu" [ref=e108]
+        - paragraph [ref=e110]: Admin Accounts
+        - generic [ref=e111]: PS
+      - main [ref=e112]
+    - navigation [ref=e115]:
+      - link "Home" [ref=e116] [cursor=pointer]:
+        - /url: /dashboard/admin
+      - link "Students" [ref=e123] [cursor=pointer]:
+        - /url: /dashboard/admin/students
+      - link "Attend." [ref=e130] [cursor=pointer]:
+        - /url: /dashboard/admin/attendance
+      - link "Exams" [ref=e135] [cursor=pointer]:
+        - /url: /dashboard/admin/exams
 ```
 
 # Test source
 
 ```ts
-  1  | import { test as base, expect, Page } from '@playwright/test';
+  1  | import { expect, Page, Locator } from '@playwright/test';
   2  | 
-  3  | type AuthFixtures = {
-  4  |   adminPage: Page;
-  5  | };
-  6  | 
-  7  | export const test = base.extend<AuthFixtures>({
-  8  |   adminPage: async ({ browser }, use) => {
-  9  |     const email = process.env.E2E_ADMIN_EMAIL;
-  10 |     const password = process.env.E2E_ADMIN_PASSWORD;
-  11 | 
-  12 |     if (!email || !password) {
-  13 |       throw new Error(
-  14 |         'Missing E2E credentials: Ensure E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD are set in your .env.local file.'
-  15 |       );
-  16 |     }
+  3  | export class AdminShellPage {
+  4  |   readonly page: Page;
+  5  |   readonly attendanceLink: Locator;
+  6  |   readonly examsLink: Locator;
+  7  | 
+  8  |   constructor(page: Page) {
+  9  |     this.page = page;
+  10 |     this.attendanceLink = page.getByRole('link', { name: /attendance/i });
+  11 |     this.examsLink = page.getByRole('link', { name: /exams/i });
+  12 |   }
+  13 | 
+  14 |   async ensureLoaded() {
+  15 |     await expect(this.page).toHaveURL(/\/admin/);
+  16 |   }
   17 | 
-  18 |     const context = await browser.newContext();
-  19 |     const page = await context.newPage();
-  20 | 
-  21 |     // Navigate to login
-  22 |     await page.goto('/login');
+  18 |   async gotoAttendance() {
+  19 |     // force: true bypasses the mobile viewport check for hidden sidebars
+> 20 |     await this.attendanceLink.click({ force: true });
+     |                               ^ Error: locator.click: Element is outside of the viewport
+  21 |     await expect(this.page).toHaveURL(/\/admin\/attendance/);
+  22 |   }
   23 | 
-  24 |     // Fill credentials
-  25 |     await page.getByLabel('Email').fill(email);
-  26 |     await page.getByLabel('Password', { exact: true }).fill(password);
-  27 | 
-  28 |     // Submit form
-  29 |     await page.locator('button[type="submit"]').click();
-  30 | 
-  31 |     // Check for explicit error messages on the screen
-  32 |     const errorLocator = page.getByText(/invalid/i);
-  33 |     if (await errorLocator.isVisible({ timeout: 2500 }).catch(() => false)) {
-  34 |       throw new Error(`Login failed on UI for user: ${email}. Please check test account credentials.`);
-  35 |     }
-  36 | 
-  37 |     // Wait for redirection to the admin dashboard
-> 38 |     await page.waitForURL(/\/dashboard\/admin/, { timeout: 15000 });
-     |                ^ TimeoutError: page.waitForURL: Timeout 15000ms exceeded.
-  39 | 
-  40 |     await use(page);
-  41 | 
-  42 |     await context.close();
-  43 |   },
-  44 | });
-  45 | 
-  46 | export { expect };
+  24 |   async gotoExams() {
+  25 |     // force: true bypasses the mobile viewport check for hidden sidebars
+  26 |     await this.examsLink.click({ force: true });
+  27 |     await expect(this.page).toHaveURL(/\/admin\/exams/);
+  28 |   }
+  29 | }
 ```

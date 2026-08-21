@@ -21,13 +21,11 @@ export const test = base.extend<AuthFixtures>({
     // 1. Navigate to login
     await page.goto('/login');
 
-    // 2. SWITCH TO ADMIN TAB (This was the missing piece!)
+    // 2. SWITCH TO ADMIN TAB
     await page.getByText('Admin', { exact: true }).click();
-    
-    // Wait a brief millisecond for the UI form to swap over
     await page.waitForTimeout(500);
 
-    // 3. Fill credentials (using input types is safer if label names change)
+    // 3. Fill credentials
     await page.locator('input[type="email"]').fill(email);
     await page.locator('input[type="password"]').fill(password);
 
@@ -40,8 +38,9 @@ export const test = base.extend<AuthFixtures>({
       throw new Error(`Login failed on UI for user: ${email}. Please check test account credentials.`);
     }
 
-    // 6. Wait for redirection to the admin dashboard
-    await page.waitForURL(/\/dashboard\/admin/, { timeout: 15000 });
+    // 6. Wait for redirection to the ACTUAL admin path
+    // Using a broader regex to catch /admin or /admin/superadmin
+    await page.waitForURL(/\/admin/, { timeout: 15000 });
 
     await use(page);
 

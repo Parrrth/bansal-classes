@@ -109,7 +109,7 @@ export default async function RootLayout({
   const lang = cfg?.language ?? 'en'
 
   return (
-    <html lang={lang}>
+    <html lang="en" data-scroll-behavior="smooth">
       <body className={inter.className}>
         {/* L-5: noscript fallback — required for basic accessibility compliance */}
         <noscript>
