@@ -16,14 +16,15 @@ export class AdminShellPage {
   }
 
   async gotoAttendance() {
-    // force: true bypasses the mobile viewport check for hidden sidebars
-    await this.attendanceLink.click({ force: true });
+    // dispatchEvent bypasses Playwright's strict visibility checks for hidden mobile sidebars
+    // while still triggering the Next.js client-side routing perfectly.
+    await this.attendanceLink.first().dispatchEvent('click');
     await expect(this.page).toHaveURL(/\/admin\/attendance/);
   }
 
   async gotoExams() {
-    // force: true bypasses the mobile viewport check for hidden sidebars
-    await this.examsLink.click({ force: true });
+    // dispatchEvent bypasses the mobile viewport block
+    await this.examsLink.first().dispatchEvent('click');
     await expect(this.page).toHaveURL(/\/admin\/exams/);
   }
 }
