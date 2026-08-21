@@ -11,7 +11,6 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     
-    # Upgraded to Node 24 and removed the strict cache requirement that caused the lockfile error
     - uses: actions/setup-node@v4
       with:
         node-version: 24
@@ -27,3 +26,7 @@ jobs:
       env:
         E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
         E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+        E2E_STUDENT_EMAIL: ${{ secrets.E2E_STUDENT_EMAIL }}
+        E2E_STUDENT_PASSWORD: ${{ secrets.E2E_STUDENT_PASSWORD }}
+        NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
