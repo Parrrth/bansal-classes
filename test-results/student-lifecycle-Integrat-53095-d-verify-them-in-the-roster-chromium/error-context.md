@@ -12,14 +12,7 @@
 # Error details
 
 ```
-Test timeout of 30000ms exceeded.
-```
-
-```
-Error: locator.fill: Target page, context or browser has been closed
-Call log:
-  - waiting for getByLabel(/Full Name/i)
-
+TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
 ```
 
 # Page snapshot
@@ -100,82 +93,37 @@ Call log:
               - text: Login & Access
           - generic [ref=f1e152]:
             - generic [ref=f1e153]:
-              - heading "Personal Information" [level=2] [ref=f1e154]
-              - generic [ref=f1e155]:
-                - generic [ref=f1e156]:
-                  - generic [ref=f1e157]: Full Name *
-                  - textbox "e.g. Rahul Sharma" [ref=f1e158]
-                - generic [ref=f1e159]:
-                  - generic [ref=f1e160]: Student Code
-                  - textbox "e.g. BS2024001" [ref=f1e161]
-                - generic [ref=f1e162]:
-                  - generic [ref=f1e163]: Date of Birth
-                  - textbox [ref=f1e164]
-                - generic [ref=f1e165]:
-                  - generic [ref=f1e166]: Gender
-                  - combobox [ref=f1e167]:
-                    - option "Select" [selected]
-                    - option "Male"
-                    - option "Female"
-                    - option "Other"
+              - heading "Login & Access" [level=2] [ref=f1e154]
+              - generic [ref=f1e155] [cursor=pointer]:
+                - checkbox "Create login account now Creates an auth account linked to this student. You can also do this later from Student Accounts." [checked] [ref=f1e156]
+                - generic [ref=f1e157]:
+                  - paragraph [ref=f1e158]: Create login account now
+                  - paragraph [ref=f1e159]: Creates an auth account linked to this student. You can also do this later from Student Accounts.
+              - generic [ref=f1e160]:
+                - generic [ref=f1e161]:
+                  - generic [ref=f1e162]:
+                    - generic [ref=f1e163]: Login Email *
+                    - textbox "student@example.com" [ref=f1e164]: autotest+35243@bansalclasses.com
+                  - generic [ref=f1e165]:
+                    - generic [ref=f1e166]: Temp Password *
+                    - textbox "Min 6 characters" [ref=f1e167]: SecureTest123!
                 - generic [ref=f1e168]:
-                  - generic [ref=f1e169]: Student Phone
-                  - textbox "10-digit" [ref=f1e170]
-                - generic [ref=f1e171]:
-                  - generic [ref=f1e172]: Parent WhatsApp
-                  - textbox "10-digit" [ref=f1e173]
-                - generic [ref=f1e174]:
-                  - generic [ref=f1e175]: School Name
-                  - textbox [ref=f1e176]
-                - generic [ref=f1e177]:
-                  - generic [ref=f1e178]: Admission Date
-                  - textbox [ref=f1e179]: 2026-08-22
-              - generic [ref=f1e180]:
-                - generic [ref=f1e181]: Address
-                - textbox [ref=f1e182]
-              - heading "Academic Details" [level=2] [ref=f1e183]
-              - generic [ref=f1e184]:
-                - generic [ref=f1e185]:
-                  - generic [ref=f1e186]: Class *
-                  - combobox [ref=f1e187]:
-                    - option "Select class" [selected]
-                    - option "6"
-                    - option "7"
-                    - option "8"
-                    - option "9"
-                    - option "10"
-                    - option "11"
-                    - option "12"
-                    - option "Dropper"
-                - generic [ref=f1e188]:
-                  - generic [ref=f1e189]: Stream
-                  - combobox [ref=f1e190]:
-                    - option "Select" [selected]
-                    - option "PCM"
-                    - option "PCB"
-                    - option "PCMB"
-                    - option "Commerce"
-                    - option "Arts"
-                    - option "Foundation"
-                    - option "Other"
-                - generic [ref=f1e191]:
-                  - generic [ref=f1e192]: Batch
-                  - combobox [ref=f1e193]:
-                    - option "No batch" [selected]
-                    - option "10th Foundation (2026-27)"
-                    - option "11th NEET (2026-28)"
-                    - option "8th Foundation (2026-27)"
-                    - option "Class 11 - Science (2025-26)"
-                    - option "Dropper Special (2025-26)"
-                    - option "Foundation XI (2025-26)"
-                    - option "JEE 2026 Batch A"
-                    - option "JEE-A (Pinnacle) (2025-26)"
-                    - option "JEE-B (Accelerate) (2025-26)"
-                    - option "NEET-1 (Ascent) (2025-26)"
-            - generic [ref=f1e194]:
-              - link "Cancel" [ref=f1e195] [cursor=pointer]:
-                - /url: /dashboard/admin/students
-              - 'button "Next: Login & Access →" [ref=f1e196]'
+                  - generic [ref=f1e169]:
+                    - checkbox "Login enabled" [checked] [ref=f1e170]
+                    - text: Login enabled
+                  - generic [ref=f1e171]:
+                    - checkbox "Force password change on first login" [checked] [ref=f1e172]
+                    - text: Force password change on first login
+              - generic [ref=f1e173]:
+                - generic [ref=f1e174]: Account Status
+                - combobox [ref=f1e175]:
+                  - option "Active" [selected]
+                  - option "Suspended"
+                  - option "Left"
+            - generic [ref=f1e176]: null value in column "tenant_id" of relation "students" violates not-null constraint
+            - generic [ref=f1e177]:
+              - button "← Back" [ref=f1e178]
+              - button "Create Student" [ref=f1e179]
 ```
 
 # Test source
@@ -189,55 +137,87 @@ Call log:
   6  |     // Generate unique data to prevent database collisions
   7  |     const uniqueId = Date.now().toString().slice(-5);
   8  |     const studentName = `AutoTest Student ${uniqueId}`;
-  9  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
-  10 | 
-  11 |     await adminPage.goto('/dashboard/admin/students/create');
-  12 |     await adminPage.waitForLoadState('networkidle');
-  13 | 
-  14 |     // ==========================================
-  15 |     // STEP 1: Personal & Academic
+  9  |     const studentCode = `STU-${uniqueId}`;
+  10 |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11 |     const studentPass = `SecureTest123!`;
+  12 | 
+  13 |     await adminPage.goto('/dashboard/admin/students/create');
+  14 |     await adminPage.waitForLoadState('networkidle');
+  15 | 
   16 |     // ==========================================
-  17 |     
-  18 |     // Use the exact visible labels from the screenshot
-> 19 |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
-     |                                              ^ Error: locator.fill: Target page, context or browser has been closed
-  20 |     
-  21 |     // The screenshot shows email is placed in the Student Code field
-  22 |     await adminPage.getByLabel(/Student Code/i).fill(studentEmail);
+  17 |     // STEP 1: Personal & Academic
+  18 |     // ==========================================
+  19 |     
+  20 |     // Fill text inputs using highly resilient placeholders
+  21 |     await adminPage.getByPlaceholder(/Rahul Sharma/i).fill(studentName);
+  22 |     await adminPage.getByPlaceholder(/BS2024001/i).fill(studentCode);
   23 | 
-  24 |     // Proceed to Step 2
-  25 |     const nextBtn = adminPage.getByRole('button', { name: /next|continue/i }).first();
-  26 |     if (await nextBtn.isVisible()) {
-  27 |         await nextBtn.click();
-  28 |     } else {
-  29 |         await adminPage.getByText('Login & Access').click();
-  30 |     }
-  31 | 
-  32 |     // ==========================================
-  33 |     // STEP 2: Login & Access
-  34 |     // ==========================================
-  35 |     
-  36 |     // Check the "Create login account now" box if it exists
-  37 |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
-  38 |     if (await createLoginCheckbox.isVisible()) {
-  39 |         await createLoginCheckbox.check();
-  40 |     }
-  41 | 
-  42 |     // Submit the wizard
-  43 |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
-  44 | 
-  45 |     // ==========================================
-  46 |     // STEP 3: Verification
-  47 |     // ==========================================
-  48 |     
-  49 |     try {
-  50 |       await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/, { timeout: 10000 });
-  51 |     } catch {
-  52 |       await adminPage.goto('/dashboard/admin/students');
-  53 |     }
-  54 | 
-  55 |     await adminPage.waitForLoadState('networkidle');
-  56 |     await expect(adminPage.getByText(studentEmail).first()).toBeVisible({ timeout: 10000 });
-  57 |   });
-  58 | });
+  24 |     // Dynamically detect and select the mandatory "Class" field
+  25 |     const nativeClassSelect = adminPage.locator('select', { hasText: 'Select class' });
+  26 |     const customClassBtn = adminPage.locator('button', { hasText: 'Select class' });
+  27 | 
+  28 |     if (await nativeClassSelect.isVisible()) {
+  29 |         await nativeClassSelect.selectOption({ index: 1 });
+  30 |     } else if (await customClassBtn.isVisible()) {
+  31 |         await customClassBtn.click();
+  32 |         await adminPage.waitForTimeout(500); 
+  33 |         await adminPage.locator('[role="option"]').nth(1).click();
+  34 |     }
+  35 | 
+  36 |     // Proceed to Step 2
+  37 |     const nextBtn = adminPage.getByRole('button', { name: /next|continue/i }).first();
+  38 |     if (await nextBtn.isVisible()) {
+  39 |         await nextBtn.click();
+  40 |     } else {
+  41 |         await adminPage.getByText('Login & Access').click();
+  42 |     }
+  43 | 
+  44 |     // ==========================================
+  45 |     // STEP 2: Login & Access
+  46 |     // ==========================================
+  47 |     
+  48 |     // Ensure the "Class is required" validation error did NOT pop up
+  49 |     await expect(adminPage.getByText(/Class is required/i)).toBeHidden();
+  50 |     await adminPage.waitForTimeout(500); 
+  51 |     
+  52 |     // Ensure the login creation checkbox is checked
+  53 |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  54 |     if (await createLoginCheckbox.isVisible()) {
+  55 |         const isChecked = await createLoginCheckbox.isChecked();
+  56 |         if (!isChecked) await createLoginCheckbox.check();
+  57 |     }
+  58 | 
+  59 |     // --- THE FIX: Fill the mandatory Login fields ---
+  60 |     await adminPage.getByPlaceholder(/student@example.com/i).fill(studentEmail);
+  61 |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  62 | 
+  63 |     // Establish a listener for the API response BEFORE clicking submit
+> 64 |     const responsePromise = adminPage.waitForResponse(response => 
+     |                                       ^ TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
+  65 |       response.url().includes('/api/admin/create-student') && response.status() === 201,
+  66 |       { timeout: 15000 }
+  67 |     );
+  68 | 
+  69 |     // Submit the wizard
+  70 |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  71 | 
+  72 |     // Verify the backend actually saved the data
+  73 |     await responsePromise;
+  74 | 
+  75 |     // ==========================================
+  76 |     // STEP 3: Verification
+  77 |     // ==========================================
+  78 |     
+  79 |     try {
+  80 |       await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/, { timeout: 10000 });
+  81 |     } catch {
+  82 |       await adminPage.goto('/dashboard/admin/students');
+  83 |     }
+  84 | 
+  85 |     await adminPage.waitForLoadState('networkidle');
+  86 |     
+  87 |     // Verify the newly created student's Name appears in the data table
+  88 |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 10000 });
+  89 |   });
+  90 | });
 ```
