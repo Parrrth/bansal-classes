@@ -17,6 +17,9 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
+    // BUG FIX: Strip out 'create_login' and 'password' so they don't crash the database insert
+    const { create_login, password, ...studentData } = body;
+
     // Resolve tenant ID securely
     const tenantId = getAdminTenantId(admin) || admin.tenant_id;
     if (!tenantId) {
@@ -27,7 +30,7 @@ export async function POST(req: Request) {
     const { data, error: insertError } = await supabase
       .from('students')
       .insert({
-        ...body,
+        ...studentData,
         tenant_id: tenantId,
       })
       .select()
