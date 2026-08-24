@@ -26,7 +26,13 @@ export const test = base.extend<AuthFixtures>({
       throw new Error(`Admin login failed on UI for user: ${email}`);
     }
 
-    await page.waitForURL(/\/admin/, { timeout: 15000 });
+    try {
+      await page.waitForURL(/\/admin/, { timeout: 15000 });
+    } catch (error) {
+      const currentUrl = page.url();
+      throw new Error(`Admin login timeout. Current URL: ${currentUrl}. Expected URL matching /\\/admin/`);
+    }
+    
     await use(page);
     await context.close();
   },
@@ -41,7 +47,6 @@ export const test = base.extend<AuthFixtures>({
     const page = await context.newPage();
     
     await page.goto('/login');
-    // The UI defaults to the Student tab, but we click it just to be strictly safe
     await page.getByText('Student', { exact: true }).click();
     await page.waitForTimeout(500);
 
@@ -53,8 +58,13 @@ export const test = base.extend<AuthFixtures>({
       throw new Error(`Student login failed on UI for user: ${email}`);
     }
 
-    // Wait for the student dashboard
-    await page.waitForURL(/\/dashboard\/student/, { timeout: 15000 });
+    try {
+      await page.waitForURL(/\/dashboard\/student/, { timeout: 15000 });
+    } catch (error) {
+      const currentUrl = page.url();
+      throw new Error(`Student login timeout. Current URL: ${currentUrl}. Expected URL matching /\\/dashboard\\/student/`);
+    }
+    
     await use(page);
     await context.close();
   }
