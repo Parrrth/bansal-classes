@@ -18,21 +18,27 @@ test.describe('Integration: Student Lifecycle', () => {
     // ==========================================
     
     // Fill text inputs
-    await adminPage.getByPlaceholder(/Rahul Sharma/i).fill(studentName);
-    await adminPage.getByPlaceholder(/BS2024001/i).fill(studentCode);
+    await adminPage.getByLabel(/Full Name/i).fill(studentName);
+    await adminPage.getByLabel(/Student Code/i).fill(studentCode);
 
     // Select the Class (Native HTML select used in your page)
     await adminPage.locator('select').first().selectOption({ index: 1 });
 
     // Click the actual Next button to proceed to Step 2
-    // We use a robust selector based on your page source
     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
 
     // ==========================================
     // STEP 2: Login & Access
     // ==========================================
     
-    // Wait for Step 2 to be visible by verifying the email field appears
+    // Check the box to reveal the login fields
+    const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+    await expect(createLoginCheckbox).toBeVisible();
+    if (!(await createLoginCheckbox.isChecked())) {
+        await createLoginCheckbox.check();
+    }
+    
+    // Wait for the email field to become visible
     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
     await expect(emailField).toBeVisible();
     
