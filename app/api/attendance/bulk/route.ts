@@ -9,9 +9,6 @@ const service = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
 
-// Bulk attendance upsert used by legacy tools.
-// Multi-tenant fix: always stamp tenant_id from the authenticated admin
-// so rows are correctly isolated per tenant.
 export async function POST(req: NextRequest) {
   const { admin, error: adminError } = await requireAdmin(req)
   if (adminError || !admin) {
@@ -19,12 +16,11 @@ export async function POST(req: NextRequest) {
   }
 
   const { records } = await req.json()
-  // records: { student_id, date, lecture_slot, subject, batch_id, status }[]
   if (!Array.isArray(records) || records.length === 0) {
     return NextResponse.json({ error: 'records[] required' }, { status: 400 })
   }
 
-  // Stamp tenant_id from the caller; ignore any tenant_id passed in payload.
+  // Stamp tenant_id from the caller and enforce 'default' fallback for idempotency
   const rows = records.map((r: {
     student_id: string
     date: string
@@ -32,11 +28,11 @@ export async function POST(req: NextRequest) {
     subject?: string | null
     batch_id?: string | null
     status: string
-    // tenant_id (if present) is ignored in favour of admin.tenant_id
   }) => ({
     student_id: r.student_id,
     date: r.date,
-    lecture_slot: r.lecture_slot ?? null,
+    // FIX: Using 'default' explicitly prevents NULL distinctiveness bugs in Postgres upserts
+    lecture_slot: r.lecture_slot || 'default',
     subject: r.subject ?? null,
     batch_id: r.batch_id ?? null,
     status: r.status,
@@ -51,6 +47,7 @@ export async function POST(req: NextRequest) {
     })
 
   if (error) {
+    console.error('[bulk-attendance] Upsert error:', error.message)
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 

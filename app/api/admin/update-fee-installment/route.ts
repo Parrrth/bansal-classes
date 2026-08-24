@@ -19,16 +19,15 @@ export async function POST(req: NextRequest) {
       .select('id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
+      
     if (!adminRow)
       return NextResponse.json({ error: 'Forbidden. Admin access required.' }, { status: 403 })
 
     const body = await req.json()
     const id = String(body?.id || '').trim()
 
-    if (!id)
-      return NextResponse.json({ error: 'Installment id is required.' }, { status: 400 })
+    if (!id) return NextResponse.json({ error: 'Installment id is required.' }, { status: 400 })
 
-    // Fetch current installment to compare status for log — scoped to admin's tenant
     const { data: existing } = await service
       .from('fee_installments')
       .select('status, payment_request_status, amount, student_id, label, tenant_id')
@@ -36,36 +35,28 @@ export async function POST(req: NextRequest) {
       .eq('tenant_id', adminRow.tenant_id)
       .maybeSingle()
 
-    if (!existing)
-      return NextResponse.json({ error: 'Installment not found' }, { status: 404 })
+    if (!existing) return NextResponse.json({ error: 'Installment not found' }, { status: 404 })
 
-    const update: Record<string, unknown> = {
-      updated_at: new Date().toISOString(),
-    }
+    const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
 
-    // status (lowercase in DB)
     if (body?.status !== undefined) {
       const rawStatus = String(body.status).toLowerCase()
       update.status = VALID_STATUSES.includes(rawStatus) ? rawStatus : 'pending'
     }
 
-    // payment_request_status (UPPERCASE in DB)
     if (body?.payment_request_status !== undefined) {
       const rawReqStatus = String(body.payment_request_status).toUpperCase()
       if (VALID_REQUEST_STATUSES.includes(rawReqStatus)) {
         update.payment_request_status = rawReqStatus
-        // Persist rejection reason when admin rejects
         if (rawReqStatus === 'REJECTED') {
           update.rejection_reason = body?.approval_note || body?.rejection_reason || null
         }
-        // Clear rejection reason when re-approved or reset
         if (rawReqStatus === 'APPROVED' || rawReqStatus === 'NONE') {
           update.rejection_reason = null
         }
       }
     }
 
-    // paid_at — set explicitly if passed, else auto-set when status becomes paid
     if (body?.paid_at !== undefined) {
       update.paid_at = body.paid_at || null
     } else if (update.status === 'paid') {
@@ -74,24 +65,22 @@ export async function POST(req: NextRequest) {
       update.paid_at = null
     }
 
-    // Optional fields
     if (body?.payment_method !== undefined) update.payment_method = body.payment_method || null
     if (body?.approval_note  !== undefined) update.approval_note  = body.approval_note  || null
     if (body?.notes          !== undefined) update.notes          = body.notes          || null
     if (body?.label          !== undefined) update.label          = body.label          || null
-    if (body?.due_date       !== undefined) update.due_date       = body.due_date       || null
     if (body?.amount         !== undefined) update.amount         = Number(body.amount)
 
+    // 1. Await the primary update
     const { error } = await service
       .from('fee_installments')
       .update(update)
       .eq('id', id)
       .eq('tenant_id', adminRow.tenant_id)
 
-    if (error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // ── fee_payment_logs (financial audit trail) ───────────────────────────
+    // 2. Format Financial Log
     const note = [
       body?.approval_note ? `Note: ${body.approval_note}` : null,
       body?.payment_method ? `Method: ${body.payment_method}` : null,
@@ -104,8 +93,8 @@ export async function POST(req: NextRequest) {
 
     let feeAction = 'updated'
     if (update.status) {
-      if (update.status === 'paid')    feeAction = 'marked_paid'
-      else if (update.status === 'waived')  feeAction = 'waived'
+      if (update.status === 'paid') feeAction = 'marked_paid'
+      else if (update.status === 'waived') feeAction = 'waived'
       else if (update.status === 'overdue') feeAction = 'marked_overdue'
       else feeAction = `status_changed_to_${update.status}`
     } else if (update.payment_request_status) {
@@ -114,7 +103,8 @@ export async function POST(req: NextRequest) {
       else feeAction = `request_status_${String(update.payment_request_status).toLowerCase()}`
     }
 
-    service
+    // 3. STRICTLY AWAIT Financial Audit Trail (No silent failures)
+    const { error: logErr } = await service
       .from('fee_payment_logs')
       .insert({
         fee_installment_id:    id,
@@ -124,12 +114,13 @@ export async function POST(req: NextRequest) {
         performed_by_student:  null,
         note,
       })
-      .then(({ error: logErr }) => {
-        if (logErr) console.error('[update-fee-installment] fee_payment_logs insert failed:', logErr.message)
-      })
 
-    // ── audit_logs (admin action trail) ───────────────────────────────────
-    void appendAuditLog({
+    if (logErr) {
+      console.error('[CRITICAL] fee_payment_logs insert failed post-update:', logErr.message)
+    }
+
+    // 4. STRICTLY AWAIT System Audit Trail
+    await appendAuditLog({
       tenant_id:      adminRow.tenant_id,
       actor_admin_id: adminRow.id,
       action_type:    'fee_payment_request_actioned',
