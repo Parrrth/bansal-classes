@@ -16,8 +16,6 @@ function redirectTo(request: NextRequest, path: string) {
 }
 
 // ── Known protected route prefixes ──────────────────────────────────────────
-// Any pathname that does NOT start with one of these is treated as a
-// public CMS page and allowed through without authentication.
 const PROTECTED_PREFIXES = [
   '/dashboard/',
   '/admin/',
@@ -33,8 +31,6 @@ function isAlwaysPublic(pathname: string): boolean {
     pathname === '/' ||
     pathname.startsWith('/auth/') ||
     pathname === '/maintenance' ||
-    // CMS public pages: any path that is NOT a known protected route is public.
-    // This covers /about, /faq, /contact and any future CMS page slug.
     !PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   )
 }
@@ -55,11 +51,17 @@ export async function proxy(request: NextRequest) {
   // ── Always-public routes (includes CMS pages) ────────────────────────────
   if (isAlwaysPublic(pathname)) return NextResponse.next()
 
-  // ── Build Supabase client with correct cookie refresh ────────────────────
   let supabaseResponse = NextResponse.next({ request })
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
+  // ── 1. HARDENED: Fail-fast environment variables ──
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  if (!url || !key) {
+    throw new Error('Critical Error: Missing Supabase environment variables in proxy.ts')
+  }
+
+  // ── Build Supabase client with correct cookie refresh ────────────────────
   const supabase = createServerClient(
     url,
     key,
@@ -81,6 +83,7 @@ export async function proxy(request: NextRequest) {
     }
   )
 
+  // ── 2. SECURE: Token refresh & user verification ──
   const { data: { user } } = await supabase.auth.getUser()
 
   const isPortal       = pathname === '/portal'
@@ -88,7 +91,6 @@ export async function proxy(request: NextRequest) {
   const isStudentLogin = pathname === '/login/student'
   const isLoginPage    = isPortal || isAdminLogin || isStudentLogin
 
-  // /admin/** includes /admin/superadmin and /admin/announcements etc
   const isAdminRoute      = pathname.startsWith('/dashboard/admin') || pathname.startsWith('/admin')
   const isSuperAdminRoute = pathname.startsWith('/admin/superadmin')
   const isStudentRoute    = pathname.startsWith('/dashboard/student')
@@ -200,6 +202,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }
