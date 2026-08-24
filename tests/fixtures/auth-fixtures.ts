@@ -22,7 +22,7 @@ export const test = base.extend<AuthFixtures>({
     await page.locator('input[type="password"]').fill(password);
     await page.locator('button[type="submit"]').click();
 
-    if (await page.getByText(/invalid/i).isVisible({ timeout: 2500 }).catch(() => false)) {
+    if (await page.getByText(/invalid|could not verify/i).isVisible({ timeout: 2500 }).catch(() => false)) {
       throw new Error(`Admin login failed on UI for user: ${email}`);
     }
 
@@ -54,7 +54,7 @@ export const test = base.extend<AuthFixtures>({
     await page.locator('input[type="password"]').fill(password);
     await page.locator('button[type="submit"]').click();
 
-    if (await page.getByText(/invalid/i).isVisible({ timeout: 2500 }).catch(() => false)) {
+    if (await page.getByText(/invalid|could not verify/i).isVisible({ timeout: 2500 }).catch(() => false)) {
       throw new Error(`Student login failed on UI for user: ${email}`);
     }
 
