@@ -1,24 +1,27 @@
-// app/api/admin/reset-student-password/route.ts
-// Resets a student's login password and forces them to change it on next login.
-// studentId  -> looks up auth_user_id from students table
-// authUserId -> directly passed auth UUID (fastest path)
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { hasPermission, AdminRole } from '@/lib/rbac'
+import { appendAuditLog } from '@/lib/auditLog'
 
 export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { data: adminRow } = await supabase
       .from('admins')
-      .select('id, tenant_id')
+      .select('id, tenant_id, role, permissions')
       .eq('auth_user_id', user.id)
       .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      
+    if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+    // 1. Strict RBAC Enforcement
+    const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_reset_student_passwords', adminRow.permissions || {});
+    if (!isAllowed) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to reset student passwords.' }, { status: 403 });
+    }
 
     const body = await req.json()
     const { newPassword, authUserId, studentId } = body
@@ -29,17 +32,18 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Resolve auth UUID — prefer explicitly passed authUserId
     let resolvedAuthId: string | null = authUserId?.trim() || null
+    let targetStudentName = 'Unknown Student'
 
     if (!resolvedAuthId && studentId) {
       const { data: studentRow } = await service
         .from('students')
-        .select('auth_user_id')
+        .select('auth_user_id, name')
         .eq('id', studentId)
         .eq('tenant_id', adminRow.tenant_id)
         .single()
       resolvedAuthId = studentRow?.auth_user_id ?? null
+      targetStudentName = studentRow?.name ?? 'Unknown Student'
     }
 
     if (!resolvedAuthId)
@@ -50,10 +54,8 @@ export async function POST(req: NextRequest) {
       { password }
     )
 
-    if (resetError)
-      return NextResponse.json({ error: resetError.message }, { status: 400 })
+    if (resetError) return NextResponse.json({ error: resetError.message }, { status: 400 })
 
-    // Mark must-change-password on students — scoped to tenant
     if (studentId) {
       await service
         .from('students')
@@ -61,6 +63,19 @@ export async function POST(req: NextRequest) {
         .eq('id', studentId)
         .eq('tenant_id', adminRow.tenant_id)
     }
+
+    // 2. Immutable System Audit Trail
+    await appendAuditLog({
+      tenant_id: adminRow.tenant_id,
+      actor_admin_id: adminRow.id,
+      action_type: 'student_password_reset',
+      target_type: 'student',
+      target_id: studentId,
+      target_label: targetStudentName,
+      metadata: { action: 'admin_forced_reset' },
+      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
+      user_agent: req.headers.get('user-agent') ?? undefined,
+    });
 
     return NextResponse.json({ success: true })
   } catch (err: any) {
