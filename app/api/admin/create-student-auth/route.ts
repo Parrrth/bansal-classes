@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { hasPermission, AdminRole } from '@/lib/rbac'
 import { appendAuditLog } from '@/lib/auditLog'
+import { z } from 'zod'
+
+const AuthPayloadSchema = z.object({
+  studentId: z.string().uuid("Valid Student ID required"),
+  email: z.string().email("Valid email required").transform(e => e.trim().toLowerCase()),
+  tempPassword: z.string().trim().optional(),
+  password: z.string().trim().optional()
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,20 +25,19 @@ export async function POST(req: NextRequest) {
       
     if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    // 1. Strict RBAC Enforcement
     const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_manage_students', adminRow.permissions || {});
     if (!isAllowed) {
-      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to manage student authentication.' }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions.' }, { status: 403 });
     }
 
-    const body = await req.json()
-    const { studentId, email, tempPassword, password } = body
+    const rawBody = await req.json()
+    const parsedResult = AuthPayloadSchema.safeParse(rawBody)
+    
+    if (!parsedResult.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 })
+    }
 
-    if (!studentId) return NextResponse.json({ error: 'studentId is required' }, { status: 400 })
-
-    const resolvedEmail = email?.trim().toLowerCase()
-    if (!resolvedEmail) return NextResponse.json({ error: 'Email is required' }, { status: 400 })
-
+    const { studentId, email: resolvedEmail, tempPassword, password } = parsedResult.data
     const service = createServiceClient()
 
     const { data: studentRow } = await service
@@ -40,10 +47,11 @@ export async function POST(req: NextRequest) {
       .eq('tenant_id', adminRow.tenant_id)
       .single()
 
-    const resolvedPassword = tempPassword?.trim() || password?.trim() || studentRow?.student_code || ''
+    const resolvedPassword = tempPassword || password || studentRow?.student_code || ''
 
-    if (!resolvedPassword || resolvedPassword.length < 6)
+    if (resolvedPassword.length < 6) {
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+    }
 
     const { data: authData, error: createError } = await service.auth.admin.createUser({
         email: resolvedEmail,
@@ -51,8 +59,9 @@ export async function POST(req: NextRequest) {
         email_confirm: true,
       })
 
-    if (createError || !authData.user)
+    if (createError || !authData.user) {
       return NextResponse.json({ error: createError?.message ?? 'Failed to create auth user' }, { status: 400 })
+    }
 
     const authUserId = authData.user.id
 
@@ -77,7 +86,6 @@ export async function POST(req: NextRequest) {
       await service.auth.admin.updateUserById(authUserId, { password: studentRow.student_code })
     }
 
-    // 2. Immutable System Audit Trail
     await appendAuditLog({
       tenant_id: adminRow.tenant_id,
       actor_admin_id: adminRow.id,

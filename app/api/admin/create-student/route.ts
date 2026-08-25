@@ -3,32 +3,44 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/requireAdmin';
 import { appendAuditLog } from '@/lib/auditLog';
 import { hasPermission, AdminRole } from '@/lib/rbac';
+import { z } from 'zod';
 
-const safeStr = (val: any, fallback: string | null = null): string | null => {
+// Pre-processor to safely extract UUIDs from React-Select objects or raw strings
+const extractId = (val: unknown) => {
   if (typeof val === 'string' && val.trim() !== '') return val.trim();
-  return fallback;
-};
-
-const safeInt = (val: any, fallback: number = 0): number => {
-  const parsed = parseInt(val as string, 10);
-  return isNaN(parsed) ? fallback : parsed;
-};
-
-const safeBool = (val: any, fallback: boolean = false): boolean => {
-  if (typeof val === 'boolean') return val;
-  if (val === 'true' || val === 1) return true;
-  if (val === 'false' || val === 0) return false;
-  return fallback;
-};
-
-const safeUuid = (val: any): string | null => {
-  if (typeof val === 'string' && val.length > 20) return val.trim();
   if (typeof val === 'object' && val !== null) {
-    if (val.value && typeof val.value === 'string') return val.value.trim();
-    if (val.id && typeof val.id === 'string') return val.id.trim();
+    if ('value' in val && typeof (val as any).value === 'string') return (val as any).value.trim();
+    if ('id' in val && typeof (val as any).id === 'string') return (val as any).id.trim();
   }
-  return null;
+  return undefined;
 };
+
+// Strict, type-safe Zod schema for incoming payloads
+const StudentPayloadSchema = z.object({
+  name: z.string().trim().optional(),
+  full_name: z.string().trim().optional(),
+  student_code: z.string().trim().optional(),
+  class_level: z.coerce.number().int().optional(),
+  class: z.coerce.number().int().optional(),
+  admission_date: z.string().trim().optional(),
+  is_login_enabled: z.coerce.boolean().optional(),
+  create_login: z.coerce.boolean().optional(),
+  must_change_password: z.coerce.boolean().optional(),
+  account_status: z.string().trim().optional(),
+  email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
+  login_email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
+  phone: z.string().trim().optional(),
+  student_phone: z.string().trim().optional(),
+  parent_phone_whatsapp: z.string().trim().optional(),
+  parent_whatsapp: z.string().trim().optional(),
+  gender: z.string().trim().optional(),
+  address: z.string().trim().optional(),
+  school_name: z.string().trim().optional(),
+  stream: z.string().trim().optional(),
+  batch_id: z.preprocess(extractId, z.string().uuid("Invalid Batch ID").optional()),
+  dob: z.string().trim().optional(),
+  tenant_id: z.preprocess(extractId, z.string().uuid("Invalid Tenant ID").optional()),
+});
 
 export async function POST(req: Request) {
   try {
@@ -45,10 +57,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions to create students.' }, { status: 403 });
     }
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    
+    // 2. Validate payload using Zod
+    const parsedResult = StudentPayloadSchema.safeParse(rawBody);
+    if (!parsedResult.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 });
+    }
+    
+    const body = parsedResult.data;
 
-    // 2. Resolve Tenant ID securely
-    let tenantId = safeUuid(body.tenant_id) || safeUuid(admin.tenant_id);
+    // 3. Resolve Tenant ID securely
+    let tenantId = body.tenant_id || admin.tenant_id;
 
     if (!tenantId) {
       const { data: fallbackTenant } = await supabase
@@ -64,29 +84,32 @@ export async function POST(req: Request) {
       }
     }
 
+    // 4. Construct mapped payload for the database
     const payload: Record<string, any> = {
-      name: safeStr(body.name) || safeStr(body.full_name) || 'Unknown Student',
-      student_code: safeStr(body.student_code) || `STU-${Date.now()}`,
-      class_level: safeInt(body.class_level || body.class, 1),
-      admission_date: safeStr(body.admission_date, new Date().toISOString().split('T')[0]),
-      is_login_enabled: safeBool(body.is_login_enabled ?? body.create_login, false),
-      must_change_password: safeBool(body.must_change_password, true),
-      account_status: safeStr(body.account_status, 'Active'),
-      login_email: safeStr(body.email) || safeStr(body.login_email),
-      email: safeStr(body.email) || safeStr(body.login_email),
-      phone: safeStr(body.phone) || safeStr(body.student_phone),
-      parent_phone_whatsapp: safeStr(body.parent_phone_whatsapp) || safeStr(body.parent_whatsapp),
-      gender: safeStr(body.gender),
-      address: safeStr(body.address),
-      school_name: safeStr(body.school_name),
-      stream: safeStr(body.stream),
-      batch_id: safeUuid(body.batch_id),
-      dob: safeStr(body.dob),
+      name: body.name || body.full_name || 'Unknown Student',
+      student_code: body.student_code || `STU-${Date.now()}`,
+      class_level: body.class_level || body.class || 1,
+      admission_date: body.admission_date || new Date().toISOString().split('T')[0],
+      is_login_enabled: body.is_login_enabled ?? body.create_login ?? false,
+      must_change_password: body.must_change_password ?? true,
+      account_status: body.account_status || 'Active',
+      login_email: body.email || body.login_email || null,
+      email: body.email || body.login_email || null,
+      phone: body.phone || body.student_phone || null,
+      parent_phone_whatsapp: body.parent_phone_whatsapp || body.parent_whatsapp || null,
+      gender: body.gender || null,
+      address: body.address || null,
+      school_name: body.school_name || null,
+      stream: body.stream || null,
+      batch_id: body.batch_id || null,
+      dob: body.dob || null,
       tenant_id: tenantId 
     };
 
+    // Strip out null values so Supabase default column constraints apply natively
     Object.keys(payload).forEach(key => payload[key] == null && delete payload[key]);
 
+    // 5. Database Insert
     const { data, error: insertError } = await supabase
       .from('students')
       .insert(payload)
@@ -98,7 +121,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: insertError.message }, { status: 500 });
     }
 
-    // 3. Immutable System Audit Trail
+    // 6. Immutable System Audit Trail
     await appendAuditLog({
       tenant_id: tenantId,
       actor_admin_id: admin.id,

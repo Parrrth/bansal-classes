@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { hasPermission, AdminRole } from '@/lib/rbac'
 import { appendAuditLog } from '@/lib/auditLog'
+import { z } from 'zod'
+
+const ResetPayloadSchema = z.object({
+  studentId: z.string().uuid("Valid Student ID required").optional(),
+  authUserId: z.string().uuid("Valid Auth ID required").optional(),
+  newPassword: z.string().min(6, "Password must be at least 6 characters").trim()
+}).refine(data => data.studentId || data.authUserId, {
+  message: "Either studentId or authUserId must be provided"
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,22 +26,22 @@ export async function POST(req: NextRequest) {
       
     if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    // 1. Strict RBAC Enforcement
     const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_reset_student_passwords', adminRow.permissions || {});
     if (!isAllowed) {
-      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to reset student passwords.' }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions.' }, { status: 403 });
     }
 
-    const body = await req.json()
-    const { newPassword, authUserId, studentId } = body
+    const rawBody = await req.json()
+    const parsedResult = ResetPayloadSchema.safeParse(rawBody)
 
-    const password = newPassword?.trim()
-    if (!password || password.length < 6)
-      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+    if (!parsedResult.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 })
+    }
 
+    const { newPassword: password, authUserId, studentId } = parsedResult.data
     const service = createServiceClient()
 
-    let resolvedAuthId: string | null = authUserId?.trim() || null
+    let resolvedAuthId: string | null = authUserId || null
     let targetStudentName = 'Unknown Student'
 
     if (!resolvedAuthId && studentId) {
@@ -46,14 +55,9 @@ export async function POST(req: NextRequest) {
       targetStudentName = studentRow?.name ?? 'Unknown Student'
     }
 
-    if (!resolvedAuthId)
-      return NextResponse.json({ error: 'Could not find auth user ID for this account' }, { status: 400 })
+    if (!resolvedAuthId) return NextResponse.json({ error: 'Could not find auth user ID' }, { status: 400 })
 
-    const { error: resetError } = await service.auth.admin.updateUserById(
-      resolvedAuthId,
-      { password }
-    )
-
+    const { error: resetError } = await service.auth.admin.updateUserById(resolvedAuthId, { password })
     if (resetError) return NextResponse.json({ error: resetError.message }, { status: 400 })
 
     if (studentId) {
@@ -64,13 +68,12 @@ export async function POST(req: NextRequest) {
         .eq('tenant_id', adminRow.tenant_id)
     }
 
-    // 2. Immutable System Audit Trail
     await appendAuditLog({
       tenant_id: adminRow.tenant_id,
       actor_admin_id: adminRow.id,
       action_type: 'student_password_reset',
       target_type: 'student',
-      target_id: studentId,
+      target_id: studentId || resolvedAuthId,
       target_label: targetStudentName,
       metadata: { action: 'admin_forced_reset' },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,

@@ -3,8 +3,8 @@
 ## 📊 Project Information
 
 - **Project Name**: `bansal-classes`
-- **Generated On**: 2026-08-25 11:49:43 (Asia/Calcutta / GMT+06:30)
-- **Total Files Processed**: 246
+- **Generated On**: 2026-08-25 13:03:33 (Asia/Calcutta / GMT+06:30)
+- **Total Files Processed**: 276
 - **Export Tool**: Easy Whole Project to Single Text File for LLMs v1.1.0
 - **Tool Author**: Jota / José Guilherme Pandolfi
 
@@ -77,9 +77,9 @@
 │   │   │   │   └── 📁 upload-image/
 │   │   │   │       └── 📄 route.ts (4.78 KB)
 │   │   │   ├── 📁 create-student/
-│   │   │   │   └── 📄 route.ts (4.39 KB)
+│   │   │   │   └── 📄 route.ts (5.61 KB)
 │   │   │   ├── 📁 create-student-auth/
-│   │   │   │   └── 📄 route.ts (3.62 KB)
+│   │   │   │   └── 📄 route.ts (3.8 KB)
 │   │   │   ├── 📁 delete-fee-installment/
 │   │   │   │   └── 📄 route.ts (2.43 KB)
 │   │   │   ├── 📁 delete-student/
@@ -143,7 +143,7 @@
 │   │   │   ├── 📁 remove/
 │   │   │   │   └── 📄 route.ts (2.13 KB)
 │   │   │   ├── 📁 reset-student-password/
-│   │   │   │   └── 📄 route.ts (3.07 KB)
+│   │   │   │   └── 📄 route.ts (3.4 KB)
 │   │   │   ├── 📁 resource-folders/
 │   │   │   ├── 📁 resources/
 │   │   │   │   ├── 📁 [id]/
@@ -310,7 +310,7 @@
 │   │   │   │   ├── 📄 AttendanceContent.tsx (20.52 KB)
 │   │   │   │   └── 📄 page.tsx (1.2 KB)
 │   │   │   ├── 📁 change-password/
-│   │   │   │   └── 📄 page.tsx (3.78 KB)
+│   │   │   │   └── 📄 page.tsx (4.06 KB)
 │   │   │   ├── 📁 exams/
 │   │   │   │   ├── 📄 ExamsContent.tsx (11.85 KB)
 │   │   │   │   └── 📄 page.tsx (1015 B)
@@ -407,9 +407,22 @@
 │   └── 📄 types.ts (989 B)
 ├── 📁 playwright-report/
 │   ├── 📁 data/
-│   │   ├── 📄 db4bf7ef200bede902034d9d7a4f4613ace48ade.png (118.38 KB)
-│   │   └── 📄 fed5f4e704b5edeb4d3e856904b75acc61c10f17.md (36.38 KB)
-│   └── 📄 index.html (509.26 KB)
+│   │   ├── 📄 1f5cf549c57643ea3256b989560c88027a6cb339.png (62.64 KB)
+│   │   ├── 📄 26011497e8fed5f396669df6883d43dc983be16e.md (2.58 KB)
+│   │   ├── 📄 3754e2ff11b162f0d2f0b192e002d6a77174c33a.md (5.74 KB)
+│   │   ├── 📄 39e096640b7893c945fd74a235d4d34941a05961.png (124.63 KB)
+│   │   ├── 📄 4a443aeb52d4edbcbff0043d80b9cdc61c3c6ce9.png (27.91 KB)
+│   │   ├── 📄 54a1afd0ed8be819a12a942721d5a63250065a04.md (6.91 KB)
+│   │   ├── 📄 7d22270317f5cc5e5384498e6d498b9021657710.png (89.94 KB)
+│   │   ├── 📄 7e89deaabf7054ad3632e476a54f5dfb684067a9.md (5.46 KB)
+│   │   ├── 📄 89e6db23a06db9682b8949cc56b3c1863d773bb7.md (12.02 KB)
+│   │   ├── 📄 ae2a16607686722581ef335644859bc860ebd773.md (11.98 KB)
+│   │   ├── 📄 af7c2abe456de5e55f68608c34122c4c3134ad98.png (107.16 KB)
+│   │   ├── 📄 c1da9a989065d4df16f4c6ba40894ad753c177d8.png (154.6 KB)
+│   │   ├── 📄 c42b24a2ec81547e71ebfab3349e4c1eccd1a44f.png (82.07 KB)
+│   │   ├── 📄 c8d7330c1daea6586481835e63b7bbfe4af9925a.png (84.29 KB)
+│   │   └── 📄 e10654da1e19093b502399deb8b522e65545f68c.png (75.48 KB)
+│   └── 📄 index.html (529.75 KB)
 ├── 📁 public/
 │   ├── 📁 screenshots/
 │   ├── 📄 apple-touch-icon.png (14 B)
@@ -432,9 +445,32 @@
 │       ├── 📄 20260603_fee_templates_tenant_id_notnull_rls.sql (1.54 KB)
 │       └── 📄 20260820_rls_fix_fee_installments.sql (3.48 KB)
 ├── 📁 test-results/
-│   └── 📁 student-lifecycle-Integrat-53095-d-verify-them-in-the-roster-chromium/
-│       ├── 📄 error-context.md (36.38 KB)
-│       └── 📄 test-failed-1.png (118.38 KB)
+│   ├── 📁 admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium/
+│   │   ├── 📄 error-context.md (5.46 KB)
+│   │   └── 📄 test-failed-1.png (62.64 KB)
+│   ├── 📁 admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome/
+│   │   ├── 📄 error-context.md (5.74 KB)
+│   │   └── 📄 test-failed-1.png (107.16 KB)
+│   ├── 📁 student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium/
+│   │   ├── 📄 error-context.md (6.91 KB)
+│   │   ├── 📄 test-failed-1.png (89.94 KB)
+│   │   └── 📄 test-failed-2.png (27.91 KB)
+│   ├── 📁 student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome/
+│   │   ├── 📄 error-context.md (6.91 KB)
+│   │   ├── 📄 test-failed-1.png (154.6 KB)
+│   │   └── 📄 test-failed-2.png (82.07 KB)
+│   ├── 📁 student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-chromium/
+│   │   ├── 📄 error-context.md (11.98 KB)
+│   │   └── 📄 test-failed-1.png (75.48 KB)
+│   ├── 📁 student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome/
+│   │   ├── 📄 error-context.md (12.02 KB)
+│   │   └── 📄 test-failed-1.png (124.63 KB)
+│   ├── 📁 student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-chromium/
+│   │   ├── 📄 error-context.md (2.58 KB)
+│   │   └── 📄 test-failed-1.png (27.91 KB)
+│   └── 📁 student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome/
+│       ├── 📄 error-context.md (2.58 KB)
+│       └── 📄 test-failed-1.png (84.29 KB)
 ├── 📁 tests/
 │   ├── 📁 e2e/
 │   │   ├── 📄 admin-smoke.spec.ts (787 B)
@@ -457,11 +493,12 @@
 ├── 📄 metadata.json (204 B)
 ├── 📄 next-env.d.ts (251 B)
 ├── 📄 next.config.ts (640 B)
-├── 📄 package.json (984 B)
+├── 📄 package-lock.json (274.07 KB)
+├── 📄 package.json (1005 B)
 ├── 📄 PLAYWRIGHT_MASTER_PLAN.md (6.98 KB)
 ├── 📄 playwright.config.ts (1.13 KB)
 ├── 📄 postcss.config.mjs (94 B)
-├── 📄 proxy.ts (7.28 KB)
+├── 📄 proxy.ts (5.3 KB)
 ├── 📄 script.py (10.94 KB)
 ├── 📄 setup.md (1.58 KB)
 ├── 📄 supabase_schema.sql (24.33 KB)
@@ -670,7 +707,12 @@
 - [📄 lib/requireAdmin.ts](#📄-lib-requireadmin-ts)
 - [📄 lib/tenantHelper.ts](#📄-lib-tenanthelper-ts)
 - [📄 lib/types.ts](#📄-lib-types-ts)
-- [📄 playwright-report/data/fed5f4e704b5edeb4d3e856904b75acc61c10f17.md](#📄-playwright-report-data-fed5f4e704b5edeb4d3e856904b75acc61c10f17-md)
+- [📄 playwright-report/data/26011497e8fed5f396669df6883d43dc983be16e.md](#📄-playwright-report-data-26011497e8fed5f396669df6883d43dc983be16e-md)
+- [📄 playwright-report/data/3754e2ff11b162f0d2f0b192e002d6a77174c33a.md](#📄-playwright-report-data-3754e2ff11b162f0d2f0b192e002d6a77174c33a-md)
+- [📄 playwright-report/data/54a1afd0ed8be819a12a942721d5a63250065a04.md](#📄-playwright-report-data-54a1afd0ed8be819a12a942721d5a63250065a04-md)
+- [📄 playwright-report/data/7e89deaabf7054ad3632e476a54f5dfb684067a9.md](#📄-playwright-report-data-7e89deaabf7054ad3632e476a54f5dfb684067a9-md)
+- [📄 playwright-report/data/89e6db23a06db9682b8949cc56b3c1863d773bb7.md](#📄-playwright-report-data-89e6db23a06db9682b8949cc56b3c1863d773bb7-md)
+- [📄 playwright-report/data/ae2a16607686722581ef335644859bc860ebd773.md](#📄-playwright-report-data-ae2a16607686722581ef335644859bc860ebd773-md)
 - [📄 playwright-report/index.html](#📄-playwright-report-index-html)
 - [📄 public/manifest.json](#📄-public-manifest-json)
 - [📄 public/robots.txt](#📄-public-robots-txt)
@@ -679,7 +721,14 @@
 - [📄 supabase/migrations/20260603_admins_tenant_id_not_null.sql](#📄-supabase-migrations-20260603-admins-tenant-id-not-null-sql)
 - [📄 supabase/migrations/20260603_fee_templates_tenant_id_notnull_rls.sql](#📄-supabase-migrations-20260603-fee-templates-tenant-id-notnull-rls-sql)
 - [📄 supabase/migrations/20260820_rls_fix_fee_installments.sql](#📄-supabase-migrations-20260820-rls-fix-fee-installments-sql)
-- [📄 test-results/student-lifecycle-Integrat-53095-d-verify-them-in-the-roster-chromium/error-context.md](#📄-test-results-student-lifecycle-integrat-53095-d-verify-them-in-the-roster-chromium-error-context-md)
+- [📄 test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium/error-context.md](#📄-test-results-admin-smoke-admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium-error-context-md)
+- [📄 test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome/error-context.md](#📄-test-results-admin-smoke-admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome-error-context-md)
+- [📄 test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium/error-context.md](#📄-test-results-student-lifecycle-integrat-a8477-nd-admin-approval-lifecycle-chromium-error-context-md)
+- [📄 test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome/error-context.md](#📄-test-results-student-lifecycle-integrat-a8477-nd-admin-approval-lifecycle-mobile-chrome-error-context-md)
+- [📄 test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-chromium/error-context.md](#📄-test-results-student-lifecycle-integrat-cd59f-d-verify-them-in-the-roster-chromium-error-context-md)
+- [📄 test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome/error-context.md](#📄-test-results-student-lifecycle-integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome-error-context-md)
+- [📄 test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-chromium/error-context.md](#📄-test-results-student-smoke-student-smok-b9b85-nce-and-fees-without-errors-chromium-error-context-md)
+- [📄 test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome/error-context.md](#📄-test-results-student-smoke-student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome-error-context-md)
 - [📄 tests/e2e/admin-smoke.spec.ts](#📄-tests-e2e-admin-smoke-spec-ts)
 - [📄 tests/e2e/student-lifecycle.spec.ts](#📄-tests-e2e-student-lifecycle-spec-ts)
 - [📄 tests/e2e/student-smoke.spec.ts](#📄-tests-e2e-student-smoke-spec-ts)
@@ -695,6 +744,7 @@
 - [📄 metadata.json](#📄-metadata-json)
 - [📄 next-env.d.ts](#📄-next-env-d-ts)
 - [📄 next.config.ts](#📄-next-config-ts)
+- [📄 package-lock.json](#📄-package-lock-json)
 - [📄 package.json](#📄-package-json)
 - [📄 PLAYWRIGHT_MASTER_PLAN.md](#📄-playwright-master-plan-md)
 - [📄 playwright.config.ts](#📄-playwright-config-ts)
@@ -710,11 +760,11 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Files | 246 |
-| Total Directories | 201 |
-| Text Files | 230 |
-| Binary Files | 16 |
-| Total Size | 2.52 MB |
+| Total Files | 276 |
+| Total Directories | 208 |
+| Text Files | 243 |
+| Binary Files | 33 |
+| Total Size | 4.21 MB |
 
 ### 📄 File Types Distribution
 
@@ -722,11 +772,11 @@
 |-----------|-------|
 | `.ts` | 109 |
 | `.tsx` | 97 |
-| `.md` | 9 |
-| `.png` | 7 |
+| `.png` | 24 |
+| `.md` | 21 |
+| `.json` | 6 |
 | `.sql` | 6 |
 | `.svg` | 5 |
-| `.json` | 5 |
 | `.mjs` | 2 |
 | `.ico` | 1 |
 | `.css` | 1 |
@@ -7368,15 +7418,15 @@ export async function POST(req: NextRequest) {
 ### <a id="📄-app-api-admin-create-student-route-ts"></a>📄 `app/api/admin/create-student/route.ts`
 
 **File Info:**
-- **Size**: 4.39 KB
+- **Size**: 5.61 KB
 - **Extension**: `.ts`
 - **Language**: `typescript`
 - **Location**: `app/api/admin/create-student/route.ts`
 - **Relative Path**: `app/api/admin/create-student`
 - **Created**: 2026-06-02 03:36:46 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-25 10:02:40 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `361c5b3225bb9a1d6cef0a7f5bd68416`
-- **SHA256**: `12af874c148c889a9d04cd507013af1e9e63341ef732b1b52bad22bd550936e5`
+- **Modified**: 2026-08-25 12:22:38 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `783dab52dd117eb44ed5b88b05b5c7a0`
+- **SHA256**: `c1d786c9f57c0646770824bbad223d0fce8145fe7d65df2504fa1b839892b377`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -7387,32 +7437,44 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/requireAdmin';
 import { appendAuditLog } from '@/lib/auditLog';
 import { hasPermission, AdminRole } from '@/lib/rbac';
+import { z } from 'zod';
 
-const safeStr = (val: any, fallback: string | null = null): string | null => {
+// Pre-processor to safely extract UUIDs from React-Select objects or raw strings
+const extractId = (val: unknown) => {
   if (typeof val === 'string' && val.trim() !== '') return val.trim();
-  return fallback;
-};
-
-const safeInt = (val: any, fallback: number = 0): number => {
-  const parsed = parseInt(val as string, 10);
-  return isNaN(parsed) ? fallback : parsed;
-};
-
-const safeBool = (val: any, fallback: boolean = false): boolean => {
-  if (typeof val === 'boolean') return val;
-  if (val === 'true' || val === 1) return true;
-  if (val === 'false' || val === 0) return false;
-  return fallback;
-};
-
-const safeUuid = (val: any): string | null => {
-  if (typeof val === 'string' && val.length > 20) return val.trim();
   if (typeof val === 'object' && val !== null) {
-    if (val.value && typeof val.value === 'string') return val.value.trim();
-    if (val.id && typeof val.id === 'string') return val.id.trim();
+    if ('value' in val && typeof (val as any).value === 'string') return (val as any).value.trim();
+    if ('id' in val && typeof (val as any).id === 'string') return (val as any).id.trim();
   }
-  return null;
+  return undefined;
 };
+
+// Strict, type-safe Zod schema for incoming payloads
+const StudentPayloadSchema = z.object({
+  name: z.string().trim().optional(),
+  full_name: z.string().trim().optional(),
+  student_code: z.string().trim().optional(),
+  class_level: z.coerce.number().int().optional(),
+  class: z.coerce.number().int().optional(),
+  admission_date: z.string().trim().optional(),
+  is_login_enabled: z.coerce.boolean().optional(),
+  create_login: z.coerce.boolean().optional(),
+  must_change_password: z.coerce.boolean().optional(),
+  account_status: z.string().trim().optional(),
+  email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
+  login_email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
+  phone: z.string().trim().optional(),
+  student_phone: z.string().trim().optional(),
+  parent_phone_whatsapp: z.string().trim().optional(),
+  parent_whatsapp: z.string().trim().optional(),
+  gender: z.string().trim().optional(),
+  address: z.string().trim().optional(),
+  school_name: z.string().trim().optional(),
+  stream: z.string().trim().optional(),
+  batch_id: z.preprocess(extractId, z.string().uuid("Invalid Batch ID").optional()),
+  dob: z.string().trim().optional(),
+  tenant_id: z.preprocess(extractId, z.string().uuid("Invalid Tenant ID").optional()),
+});
 
 export async function POST(req: Request) {
   try {
@@ -7429,10 +7491,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions to create students.' }, { status: 403 });
     }
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    
+    // 2. Validate payload using Zod
+    const parsedResult = StudentPayloadSchema.safeParse(rawBody);
+    if (!parsedResult.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 });
+    }
+    
+    const body = parsedResult.data;
 
-    // 2. Resolve Tenant ID securely
-    let tenantId = safeUuid(body.tenant_id) || safeUuid(admin.tenant_id);
+    // 3. Resolve Tenant ID securely
+    let tenantId = body.tenant_id || admin.tenant_id;
 
     if (!tenantId) {
       const { data: fallbackTenant } = await supabase
@@ -7448,29 +7518,32 @@ export async function POST(req: Request) {
       }
     }
 
+    // 4. Construct mapped payload for the database
     const payload: Record<string, any> = {
-      name: safeStr(body.name) || safeStr(body.full_name) || 'Unknown Student',
-      student_code: safeStr(body.student_code) || `STU-${Date.now()}`,
-      class_level: safeInt(body.class_level || body.class, 1),
-      admission_date: safeStr(body.admission_date, new Date().toISOString().split('T')[0]),
-      is_login_enabled: safeBool(body.is_login_enabled ?? body.create_login, false),
-      must_change_password: safeBool(body.must_change_password, true),
-      account_status: safeStr(body.account_status, 'Active'),
-      login_email: safeStr(body.email) || safeStr(body.login_email),
-      email: safeStr(body.email) || safeStr(body.login_email),
-      phone: safeStr(body.phone) || safeStr(body.student_phone),
-      parent_phone_whatsapp: safeStr(body.parent_phone_whatsapp) || safeStr(body.parent_whatsapp),
-      gender: safeStr(body.gender),
-      address: safeStr(body.address),
-      school_name: safeStr(body.school_name),
-      stream: safeStr(body.stream),
-      batch_id: safeUuid(body.batch_id),
-      dob: safeStr(body.dob),
+      name: body.name || body.full_name || 'Unknown Student',
+      student_code: body.student_code || `STU-${Date.now()}`,
+      class_level: body.class_level || body.class || 1,
+      admission_date: body.admission_date || new Date().toISOString().split('T')[0],
+      is_login_enabled: body.is_login_enabled ?? body.create_login ?? false,
+      must_change_password: body.must_change_password ?? true,
+      account_status: body.account_status || 'Active',
+      login_email: body.email || body.login_email || null,
+      email: body.email || body.login_email || null,
+      phone: body.phone || body.student_phone || null,
+      parent_phone_whatsapp: body.parent_phone_whatsapp || body.parent_whatsapp || null,
+      gender: body.gender || null,
+      address: body.address || null,
+      school_name: body.school_name || null,
+      stream: body.stream || null,
+      batch_id: body.batch_id || null,
+      dob: body.dob || null,
       tenant_id: tenantId 
     };
 
+    // Strip out null values so Supabase default column constraints apply natively
     Object.keys(payload).forEach(key => payload[key] == null && delete payload[key]);
 
+    // 5. Database Insert
     const { data, error: insertError } = await supabase
       .from('students')
       .insert(payload)
@@ -7482,7 +7555,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: insertError.message }, { status: 500 });
     }
 
-    // 3. Immutable System Audit Trail
+    // 6. Immutable System Audit Trail
     await appendAuditLog({
       tenant_id: tenantId,
       actor_admin_id: admin.id,
@@ -7508,15 +7581,15 @@ export async function POST(req: Request) {
 ### <a id="📄-app-api-admin-create-student-auth-route-ts"></a>📄 `app/api/admin/create-student-auth/route.ts`
 
 **File Info:**
-- **Size**: 3.62 KB
+- **Size**: 3.8 KB
 - **Extension**: `.ts`
 - **Language**: `typescript`
 - **Location**: `app/api/admin/create-student-auth/route.ts`
 - **Relative Path**: `app/api/admin/create-student-auth`
 - **Created**: 2026-05-13 07:37:38 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-25 10:02:59 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `9c9f9d9b877a4cf51cb37c2458def4bb`
-- **SHA256**: `808693e51417761d9216cf7ffc838273b3d4eac87b4b0e2e61d2b4e8dcbdac13`
+- **Modified**: 2026-08-25 13:03:08 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `36fc9f0263a0f91d89bb8119b1d72395`
+- **SHA256**: `3ebf9f7a0a8ee9106824e8218164283e9b2cb1059ac03c0d0a4482e427ca2d75`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -7526,6 +7599,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { hasPermission, AdminRole } from '@/lib/rbac'
 import { appendAuditLog } from '@/lib/auditLog'
+import { z } from 'zod'
+
+const AuthPayloadSchema = z.object({
+  studentId: z.string().uuid("Valid Student ID required"),
+  email: z.string().email("Valid email required").transform(e => e.trim().toLowerCase()),
+  tempPassword: z.string().trim().optional(),
+  password: z.string().trim().optional()
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -7541,20 +7622,19 @@ export async function POST(req: NextRequest) {
       
     if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    // 1. Strict RBAC Enforcement
     const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_manage_students', adminRow.permissions || {});
     if (!isAllowed) {
-      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to manage student authentication.' }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions.' }, { status: 403 });
     }
 
-    const body = await req.json()
-    const { studentId, email, tempPassword, password } = body
+    const rawBody = await req.json()
+    const parsedResult = AuthPayloadSchema.safeParse(rawBody)
+    
+    if (!parsedResult.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 })
+    }
 
-    if (!studentId) return NextResponse.json({ error: 'studentId is required' }, { status: 400 })
-
-    const resolvedEmail = email?.trim().toLowerCase()
-    if (!resolvedEmail) return NextResponse.json({ error: 'Email is required' }, { status: 400 })
-
+    const { studentId, email: resolvedEmail, tempPassword, password } = parsedResult.data
     const service = createServiceClient()
 
     const { data: studentRow } = await service
@@ -7564,10 +7644,11 @@ export async function POST(req: NextRequest) {
       .eq('tenant_id', adminRow.tenant_id)
       .single()
 
-    const resolvedPassword = tempPassword?.trim() || password?.trim() || studentRow?.student_code || ''
+    const resolvedPassword = tempPassword || password || studentRow?.student_code || ''
 
-    if (!resolvedPassword || resolvedPassword.length < 6)
+    if (resolvedPassword.length < 6) {
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+    }
 
     const { data: authData, error: createError } = await service.auth.admin.createUser({
         email: resolvedEmail,
@@ -7575,8 +7656,9 @@ export async function POST(req: NextRequest) {
         email_confirm: true,
       })
 
-    if (createError || !authData.user)
+    if (createError || !authData.user) {
       return NextResponse.json({ error: createError?.message ?? 'Failed to create auth user' }, { status: 400 })
+    }
 
     const authUserId = authData.user.id
 
@@ -7601,7 +7683,6 @@ export async function POST(req: NextRequest) {
       await service.auth.admin.updateUserById(authUserId, { password: studentRow.student_code })
     }
 
-    // 2. Immutable System Audit Trail
     await appendAuditLog({
       tenant_id: adminRow.tenant_id,
       actor_admin_id: adminRow.id,
@@ -10241,15 +10322,15 @@ export async function POST(req: Request) {
 ### <a id="📄-app-api-admin-reset-student-password-route-ts"></a>📄 `app/api/admin/reset-student-password/route.ts`
 
 **File Info:**
-- **Size**: 3.07 KB
+- **Size**: 3.4 KB
 - **Extension**: `.ts`
 - **Language**: `typescript`
 - **Location**: `app/api/admin/reset-student-password/route.ts`
 - **Relative Path**: `app/api/admin/reset-student-password`
 - **Created**: 2026-05-21 07:50:03 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-25 10:03:22 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `9bc542ec4b51a22e9c61fcebb2c170c3`
-- **SHA256**: `847043aa7b69e3e5d3f1ffecdfb5f86df11badeea8c9e31dd56057801453df69`
+- **Modified**: 2026-08-25 13:03:32 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `7a7b7fe1f1b67151fc45da3841d9575a`
+- **SHA256**: `1413509508bb697710ca8c75d42f371f92224da90774d2f243ce99e6c9cd6a90`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -10259,6 +10340,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { hasPermission, AdminRole } from '@/lib/rbac'
 import { appendAuditLog } from '@/lib/auditLog'
+import { z } from 'zod'
+
+const ResetPayloadSchema = z.object({
+  studentId: z.string().uuid("Valid Student ID required").optional(),
+  authUserId: z.string().uuid("Valid Auth ID required").optional(),
+  newPassword: z.string().min(6, "Password must be at least 6 characters").trim()
+}).refine(data => data.studentId || data.authUserId, {
+  message: "Either studentId or authUserId must be provided"
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -10274,22 +10364,22 @@ export async function POST(req: NextRequest) {
       
     if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-    // 1. Strict RBAC Enforcement
     const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_reset_student_passwords', adminRow.permissions || {});
     if (!isAllowed) {
-      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to reset student passwords.' }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions.' }, { status: 403 });
     }
 
-    const body = await req.json()
-    const { newPassword, authUserId, studentId } = body
+    const rawBody = await req.json()
+    const parsedResult = ResetPayloadSchema.safeParse(rawBody)
 
-    const password = newPassword?.trim()
-    if (!password || password.length < 6)
-      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+    if (!parsedResult.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 })
+    }
 
+    const { newPassword: password, authUserId, studentId } = parsedResult.data
     const service = createServiceClient()
 
-    let resolvedAuthId: string | null = authUserId?.trim() || null
+    let resolvedAuthId: string | null = authUserId || null
     let targetStudentName = 'Unknown Student'
 
     if (!resolvedAuthId && studentId) {
@@ -10303,14 +10393,9 @@ export async function POST(req: NextRequest) {
       targetStudentName = studentRow?.name ?? 'Unknown Student'
     }
 
-    if (!resolvedAuthId)
-      return NextResponse.json({ error: 'Could not find auth user ID for this account' }, { status: 400 })
+    if (!resolvedAuthId) return NextResponse.json({ error: 'Could not find auth user ID' }, { status: 400 })
 
-    const { error: resetError } = await service.auth.admin.updateUserById(
-      resolvedAuthId,
-      { password }
-    )
-
+    const { error: resetError } = await service.auth.admin.updateUserById(resolvedAuthId, { password })
     if (resetError) return NextResponse.json({ error: resetError.message }, { status: 400 })
 
     if (studentId) {
@@ -10321,13 +10406,12 @@ export async function POST(req: NextRequest) {
         .eq('tenant_id', adminRow.tenant_id)
     }
 
-    // 2. Immutable System Audit Trail
     await appendAuditLog({
       tenant_id: adminRow.tenant_id,
       actor_admin_id: adminRow.id,
       action_type: 'student_password_reset',
       target_type: 'student',
-      target_id: studentId,
+      target_id: studentId || resolvedAuthId,
       target_label: targetStudentName,
       metadata: { action: 'admin_forced_reset' },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
@@ -27845,15 +27929,15 @@ export default function AttendancePage() {
 ### <a id="📄-app-dashboard-student-change-password-page-tsx"></a>📄 `app/dashboard/student/change-password/page.tsx`
 
 **File Info:**
-- **Size**: 3.78 KB
+- **Size**: 4.06 KB
 - **Extension**: `.tsx`
 - **Language**: `typescript`
 - **Location**: `app/dashboard/student/change-password/page.tsx`
 - **Relative Path**: `app/dashboard/student/change-password`
 - **Created**: 2026-05-18 04:52:20 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-05-18 04:52:20 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `3f33bd69bcf5ccf3a8b492a96ad56205`
-- **SHA256**: `078daa9b867317db099ec26417545ec5e5914ea71425a8fb53a7c9d6482343d7`
+- **Modified**: 2026-08-25 12:23:36 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `92777ece181934a475a976589ee0c6c5`
+- **SHA256**: `79c9a2f8cbaac99529d1cec59f144b3c2410ec170d73f003db880b7641559bac`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -27862,12 +27946,14 @@ export default function AttendancePage() {
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 export default function ChangePasswordPage() {
   const { config } = useGlobalConfig()
   const accent = config?.secondary_color ?? '#059669'
+  const router = useRouter()
 
   const [current,  setCurrent]  = useState('')
   const [newPass,  setNewPass]  = useState('')
@@ -27891,7 +27977,7 @@ export default function ChangePasswordPage() {
     setLoading(true)
     try {
       const supabase = createClient()
-      // Re-authenticate with current password first
+      
       const { data: { user } } = await supabase.auth.getUser()
       if (!user?.email) throw new Error('Not authenticated')
 
@@ -27901,30 +27987,32 @@ export default function ChangePasswordPage() {
       })
       if (signInError) throw new Error('Current password is incorrect.')
 
-      // Now update to new password
       const { error: updateError } = await supabase.auth.updateUser({ password: newPass })
       if (updateError) throw updateError
 
-      // Clear force_password_reset flag on student record
       await fetch('/api/student/clear-password-reset', { method: 'POST' })
 
-      setMessage({ type: 'success', text: 'Password changed successfully!' })
-      setCurrent(''); setNewPass(''); setConfirm('')
+      setMessage({ type: 'success', text: 'Password changed successfully! Redirecting...' })
+      
+      // Force a full window reload to clear the StudentContext cache and unlock the UI
+      setTimeout(() => {
+        window.location.href = '/dashboard/student'
+      }, 1000)
+
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Failed to change password.' })
-    } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="max-w-md mx-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Change Password</h1>
-        <p className="text-sm text-gray-500 mt-1">Update your account password below.</p>
+    <div className="w-full max-w-md mx-auto">
+      <div className="mb-6 text-center">
+        <h1 className="text-2xl font-bold text-gray-900">Security Requirement</h1>
+        <p className="text-sm text-gray-500 mt-2">Your administrator requires you to update your default password before accessing your student portal.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
         {([
           { label: 'Current Password', value: current, setter: setCurrent },
           { label: 'New Password',     value: newPass, setter: setNewPass },
@@ -27944,11 +28032,15 @@ export default function ChangePasswordPage() {
         ))}
 
         {message && (
-          <div className={`text-sm px-4 py-3 rounded-xl ${
-            message.type === 'success'
-              ? 'bg-green-50 text-green-700 border border-green-200'
-              : 'bg-red-50 text-red-700 border border-red-200'
-          }`}>
+          <div 
+            role="alert" 
+            aria-live="assertive"
+            className={`text-sm px-4 py-3 rounded-xl ${
+              message.type === 'success'
+                ? 'bg-green-50 text-green-700 border border-green-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}
+          >
             {message.text}
           </div>
         )}
@@ -27956,16 +28048,15 @@ export default function ChangePasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
+          className="w-full py-3 mt-2 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
           style={{ background: accent }}
         >
-          {loading ? 'Updating…' : 'Update Password'}
+          {loading ? 'Updating Credentials…' : 'Update Password & Continue'}
         </button>
       </form>
     </div>
   )
 }
-
 ```
 
 ---
@@ -39574,18 +39665,121 @@ export interface AttendanceRecord {
 
 ---
 
-### <a id="📄-playwright-report-data-fed5f4e704b5edeb4d3e856904b75acc61c10f17-md"></a>📄 `playwright-report/data/fed5f4e704b5edeb4d3e856904b75acc61c10f17.md`
+### <a id="📄-playwright-report-data-26011497e8fed5f396669df6883d43dc983be16e-md"></a>📄 `playwright-report/data/26011497e8fed5f396669df6883d43dc983be16e.md`
 
 **File Info:**
-- **Size**: 36.38 KB
+- **Size**: 2.58 KB
 - **Extension**: `.md`
 - **Language**: `text`
-- **Location**: `playwright-report/data/fed5f4e704b5edeb4d3e856904b75acc61c10f17.md`
+- **Location**: `playwright-report/data/26011497e8fed5f396669df6883d43dc983be16e.md`
 - **Relative Path**: `playwright-report/data`
-- **Created**: 2026-08-22 12:16:27 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-22 12:16:27 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `b053e75de39704bc22f6145f8d74a316`
-- **SHA256**: `ee99865ebd58ec1f9303a82b253000aae8cdfc487acd1ec6aca402441739199b`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `e01900d149df742c682a60ff8e2004e4`
+- **SHA256**: `c785000874f3b30e6be950139ffca9bc9da5e3c1f5ae2f4d60ece57092ab7980`
+- **Encoding**: UTF-8
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-smoke.spec.ts >> Student smoke >> can open attendance and fees without errors
+- Location: tests/e2e/student-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.dispatchEvent: Target page, context or browser has been closed
+Call log:
+  - waiting for getByRole('link', { name: /attendance/i }).first()
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e7]
+    - generic [ref=e11]:
+      - button "Open issues overlay" [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]: "0"
+          - generic [ref=e15]: "1"
+        - generic [ref=e16]: Issue
+      - button "Collapse issues badge" [ref=e17]
+  - alert [ref=e20]: Stellar Classes — Excellence in Education
+  - generic [ref=e22]:
+    - generic [ref=e23]: ⚠️
+    - generic [ref=e25]:
+      - heading "Profile Not Found" [level=2] [ref=e26]
+      - paragraph [ref=e27]: Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+    - generic [ref=e28]:
+      - button "Try Again" [ref=e29]
+      - button "Sign Out" [ref=e30]
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { expect, Page, Locator } from '@playwright/test';
+  2  | 
+  3  | export class StudentShellPage {
+  4  |   readonly page: Page;
+  5  |   readonly attendanceLink: Locator;
+  6  |   readonly feesLink: Locator;
+  7  |   readonly examsLink: Locator;
+  8  | 
+  9  |   constructor(page: Page) {
+  10 |     this.page = page;
+  11 |     this.attendanceLink = page.getByRole('link', { name: /attendance/i });
+  12 |     this.feesLink = page.getByRole('link', { name: /fees/i });
+  13 |     this.examsLink = page.getByRole('link', { name: /exams/i });
+  14 |   }
+  15 | 
+  16 |   async ensureLoaded() {
+  17 |     await expect(this.page).toHaveURL(/\/dashboard\/student/);
+  18 |   }
+  19 | 
+  20 |   async gotoAttendance() {
+> 21 |     await this.attendanceLink.first().dispatchEvent('click');
+     |                                       ^ Error: locator.dispatchEvent: Target page, context or browser has been closed
+  22 |     await expect(this.page).toHaveURL(/\/dashboard\/student\/attendance/);
+  23 |   }
+  24 | 
+  25 |   async gotoFees() {
+  26 |     await this.feesLink.first().dispatchEvent('click');
+  27 |     await expect(this.page).toHaveURL(/\/dashboard\/student\/fees/);
+  28 |   }
+  29 | }
+~~~~
+````
+
+---
+
+### <a id="📄-playwright-report-data-3754e2ff11b162f0d2f0b192e002d6a77174c33a-md"></a>📄 `playwright-report/data/3754e2ff11b162f0d2f0b192e002d6a77174c33a.md`
+
+**File Info:**
+- **Size**: 5.74 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `playwright-report/data/3754e2ff11b162f0d2f0b192e002d6a77174c33a.md`
+- **Relative Path**: `playwright-report/data`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `f60c0aad9e5485b73c03318f51f3455b`
+- **SHA256**: `3f66747af104ad74e16c8f0ad92925f72c2cf456a9c5490a8d4e9fa173eea285`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -39599,8 +39793,169 @@ export interface AttendanceRecord {
 
 # Test info
 
-- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle >> Admin can create a new student and verify them in the roster
-- Location: tests/e2e/student-lifecycle.spec.ts:4:7
+- Name: admin-smoke.spec.ts >> Admin smoke >> can open attendance and exams without errors
+- Location: tests/e2e/admin-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Error: no runtime errors in module
+
+expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 8
+Received array:  [[Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()]]
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e7] [cursor=pointer]
+  - alert [ref=e11]: Stellar Classes — Excellence in Education
+  - generic [ref=e12]:
+    - complementary [ref=e13]:
+      - generic [ref=e14]:
+        - img "Stellar Academy" [ref=e15]
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: Stellar Academy
+          - paragraph [ref=e18]: admin Portal
+      - navigation [ref=e19]:
+        - link "Dashboard" [ref=e20] [cursor=pointer]:
+          - /url: /dashboard/admin
+        - link "Students" [ref=e28] [cursor=pointer]:
+          - /url: /dashboard/admin/students
+        - link "Batches" [ref=e36] [cursor=pointer]:
+          - /url: /dashboard/admin/batches
+        - link "Attendance" [ref=e42] [cursor=pointer]:
+          - /url: /dashboard/admin/attendance
+        - link "Exams & Results" [ref=e48] [cursor=pointer]:
+          - /url: /dashboard/admin/exams
+        - link "Fees" [ref=e54] [cursor=pointer]:
+          - /url: /dashboard/admin/fees
+        - link "Timetable" [ref=e59] [cursor=pointer]:
+          - /url: /dashboard/admin/timetable
+        - link "Announcements Has urgent alerts" [ref=e64] [cursor=pointer]:
+          - /url: /dashboard/admin/announcements
+          - generic [ref=e70]: Announcements
+          - generic "Has urgent alerts" [ref=e71]
+        - link "Enquiries" [ref=e72] [cursor=pointer]:
+          - /url: /dashboard/admin/enquiries
+        - link "Grievances" [ref=e77] [cursor=pointer]:
+          - /url: /dashboard/admin/grievances
+        - link "Resources" [ref=e82] [cursor=pointer]:
+          - /url: /dashboard/admin/resources
+        - link "Accounts" [ref=e87] [cursor=pointer]:
+          - /url: /dashboard/admin/student-accounts
+        - link "Subjects" [ref=e93] [cursor=pointer]:
+          - /url: /dashboard/admin/subjects
+        - link "Page Editor" [ref=e99] [cursor=pointer]:
+          - /url: /admin/cms
+        - link "Admin Team" [ref=e104] [cursor=pointer]:
+          - /url: /admin/team
+        - link "Superadmin" [ref=e112] [cursor=pointer]:
+          - /url: /admin/superadmin
+        - link "Settings" [ref=e118] [cursor=pointer]:
+          - /url: /dashboard/admin/settings
+      - generic [ref=e124]:
+        - generic [ref=e127]:
+          - paragraph
+          - paragraph [ref=e128]: admin
+        - button "Sign out" [ref=e129]
+    - generic [ref=e132]:
+      - banner [ref=e133]:
+        - button "Open menu" [ref=e134]
+      - main [ref=e138]:
+        - generic [ref=e139]:
+          - generic [ref=e140]:
+            - generic [ref=e141]:
+              - heading "Attendance" [level=1] [ref=e142]
+              - paragraph [ref=e143]: Mark daily batch attendance
+            - link "View History →" [ref=e144] [cursor=pointer]:
+              - /url: /dashboard/admin/attendance/history
+          - generic [ref=e145]:
+            - heading "Select Session" [level=2] [ref=e146]
+            - generic [ref=e147]:
+              - generic [ref=e148]:
+                - generic [ref=e149]: Batch *
+                - combobox [ref=e150]:
+                  - option "Select batch…" [selected]
+              - generic [ref=e151]:
+                - generic [ref=e152]: Date *
+                - textbox [ref=e153]: 2026-08-25
+              - generic [ref=e154]:
+                - generic [ref=e155]: Subject (optional)
+                - textbox "e.g. Physics" [ref=e156]
+          - generic [ref=e157]:
+            - paragraph [ref=e158]: ✅
+            - paragraph [ref=e159]: Select a batch to begin
+            - paragraph [ref=e160]: Choose batch, date and subject above
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { test, expect } from '../fixtures/auth-fixtures';
+  2  | import { AdminShellPage } from '../pages/dashboard/AdminShellPage';
+  3  | 
+  4  | test.describe('Admin smoke', () => {
+  5  |   test('can open attendance and exams without errors', async ({ adminPage }) => {
+  6  |     const shell = new AdminShellPage(adminPage);
+  7  |     await shell.ensureLoaded();
+  8  | 
+  9  |     const modules = [
+  10 |       shell.gotoAttendance.bind(shell),
+  11 |       shell.gotoExams.bind(shell),
+  12 |     ];
+  13 | 
+  14 |     for (const goto of modules) {
+  15 |       const errors: Error[] = [];
+  16 |       adminPage.on('pageerror', (e) => errors.push(e));
+  17 |       adminPage.on('console', (msg) => {
+  18 |         if (msg.type() === 'error') errors.push(new Error(msg.text()));
+  19 |       });
+  20 | 
+  21 |       await goto();
+  22 | 
+> 23 |       expect(errors, 'no runtime errors in module').toHaveLength(0);
+     |                                                     ^ Error: no runtime errors in module
+  24 |     }
+  25 |   });
+  26 | });
+  27 | 
+~~~~
+````
+
+---
+
+### <a id="📄-playwright-report-data-54a1afd0ed8be819a12a942721d5a63250065a04-md"></a>📄 `playwright-report/data/54a1afd0ed8be819a12a942721d5a63250065a04.md`
+
+**File Info:**
+- **Size**: 6.91 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `playwright-report/data/54a1afd0ed8be819a12a942721d5a63250065a04.md`
+- **Relative Path**: `playwright-report/data`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `5283b5f8214ca54eb0c7f49ca512e609`
+- **SHA256**: `d52e980fb9e4d422622057fa54e800d124c6c589c3230aaa72efb16dd2605c74`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle
+- Location: tests/e2e/student-lifecycle.spec.ts:63:7
 
 # Error details
 
@@ -39611,7 +39966,342 @@ Test timeout of 30000ms exceeded.
 ~~~~
 Error: locator.click: Target page, context or browser has been closed
 Call log:
-  - waiting for getByRole('button', { name: /Create Student/i })
+  - waiting for locator('tr').filter({ hasText: 'Pending' }).first().getByRole('button', { name: /Request Payment/i })
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=f1e7]
+    - generic [ref=f1e11]:
+      - button "Open issues overlay" [ref=f1e12]:
+        - generic [ref=f1e13]:
+          - generic [ref=f1e14]: "0"
+          - generic [ref=f1e15]: "1"
+        - generic [ref=f1e16]: Issue
+      - button "Collapse issues badge" [ref=f1e17]
+  - alert [ref=f1e20]
+  - generic [ref=f1e22]:
+    - generic [ref=f1e23]: ⚠️
+    - generic [ref=f1e25]:
+      - heading "Profile Not Found" [level=2] [ref=f1e26]
+      - paragraph [ref=f1e27]: Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+    - generic [ref=f1e28]:
+      - button "Try Again" [ref=f1e29]
+      - button "Sign Out" [ref=f1e30]
+~~~~
+
+# Test source
+
+~~~~ts
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+  17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+> 72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+      |                                                                           ^ Error: locator.click: Target page, context or browser has been closed
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
+~~~~
+````
+
+---
+
+### <a id="📄-playwright-report-data-7e89deaabf7054ad3632e476a54f5dfb684067a9-md"></a>📄 `playwright-report/data/7e89deaabf7054ad3632e476a54f5dfb684067a9.md`
+
+**File Info:**
+- **Size**: 5.46 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `playwright-report/data/7e89deaabf7054ad3632e476a54f5dfb684067a9.md`
+- **Relative Path**: `playwright-report/data`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `e096873328534c370b1e6791e2a3e9ec`
+- **SHA256**: `857e6580a57f71bfe8c7931e9d5e9d1bce41b6e1349a62523fdbd554a702b284`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: admin-smoke.spec.ts >> Admin smoke >> can open attendance and exams without errors
+- Location: tests/e2e/admin-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Error: no runtime errors in module
+
+expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 5
+Received array:  [[Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()]]
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e7] [cursor=pointer]
+  - alert [ref=e11]: Stellar Classes — Excellence in Education
+  - generic [ref=e12]:
+    - complementary [ref=e13]:
+      - generic [ref=e14]:
+        - img "Stellar Academy" [ref=e15]
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: Stellar Academy
+          - paragraph [ref=e18]: admin Portal
+      - navigation [ref=e19]:
+        - link "Dashboard" [ref=e20] [cursor=pointer]:
+          - /url: /dashboard/admin
+        - link "Students" [ref=e28] [cursor=pointer]:
+          - /url: /dashboard/admin/students
+        - link "Batches" [ref=e36] [cursor=pointer]:
+          - /url: /dashboard/admin/batches
+        - link "Attendance" [ref=e42] [cursor=pointer]:
+          - /url: /dashboard/admin/attendance
+        - link "Exams & Results" [ref=e48] [cursor=pointer]:
+          - /url: /dashboard/admin/exams
+        - link "Fees" [ref=e54] [cursor=pointer]:
+          - /url: /dashboard/admin/fees
+        - link "Timetable" [ref=e59] [cursor=pointer]:
+          - /url: /dashboard/admin/timetable
+        - link "Announcements Has urgent alerts" [ref=e64] [cursor=pointer]:
+          - /url: /dashboard/admin/announcements
+          - generic [ref=e70]: Announcements
+          - generic "Has urgent alerts" [ref=e71]
+        - link "Enquiries" [ref=e72] [cursor=pointer]:
+          - /url: /dashboard/admin/enquiries
+        - link "Grievances" [ref=e77] [cursor=pointer]:
+          - /url: /dashboard/admin/grievances
+        - link "Resources" [ref=e82] [cursor=pointer]:
+          - /url: /dashboard/admin/resources
+        - link "Accounts" [ref=e87] [cursor=pointer]:
+          - /url: /dashboard/admin/student-accounts
+        - link "Subjects" [ref=e93] [cursor=pointer]:
+          - /url: /dashboard/admin/subjects
+        - link "Page Editor" [ref=e99] [cursor=pointer]:
+          - /url: /admin/cms
+        - link "Admin Team" [ref=e104] [cursor=pointer]:
+          - /url: /admin/team
+        - link "Superadmin" [ref=e112] [cursor=pointer]:
+          - /url: /admin/superadmin
+        - link "Settings" [ref=e118] [cursor=pointer]:
+          - /url: /dashboard/admin/settings
+      - generic [ref=e124]:
+        - generic [ref=e127]:
+          - paragraph
+          - paragraph [ref=e128]: admin
+        - button "Sign out" [ref=e129]
+    - generic [ref=e132]:
+      - banner [ref=e133]
+      - main [ref=e136]:
+        - generic [ref=e137]:
+          - generic [ref=e138]:
+            - generic [ref=e139]:
+              - heading "Attendance" [level=1] [ref=e140]
+              - paragraph [ref=e141]: Mark daily batch attendance
+            - link "View History →" [ref=e142] [cursor=pointer]:
+              - /url: /dashboard/admin/attendance/history
+          - generic [ref=e143]:
+            - heading "Select Session" [level=2] [ref=e144]
+            - generic [ref=e145]:
+              - generic [ref=e146]:
+                - generic [ref=e147]: Batch *
+                - combobox [ref=e148]:
+                  - option "Select batch…" [selected]
+              - generic [ref=e149]:
+                - generic [ref=e150]: Date *
+                - textbox [ref=e151]: 2026-08-25
+              - generic [ref=e152]:
+                - generic [ref=e153]: Subject (optional)
+                - textbox "e.g. Physics" [ref=e154]
+          - generic [ref=e155]:
+            - paragraph [ref=e156]: ✅
+            - paragraph [ref=e157]: Select a batch to begin
+            - paragraph [ref=e158]: Choose batch, date and subject above
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { test, expect } from '../fixtures/auth-fixtures';
+  2  | import { AdminShellPage } from '../pages/dashboard/AdminShellPage';
+  3  | 
+  4  | test.describe('Admin smoke', () => {
+  5  |   test('can open attendance and exams without errors', async ({ adminPage }) => {
+  6  |     const shell = new AdminShellPage(adminPage);
+  7  |     await shell.ensureLoaded();
+  8  | 
+  9  |     const modules = [
+  10 |       shell.gotoAttendance.bind(shell),
+  11 |       shell.gotoExams.bind(shell),
+  12 |     ];
+  13 | 
+  14 |     for (const goto of modules) {
+  15 |       const errors: Error[] = [];
+  16 |       adminPage.on('pageerror', (e) => errors.push(e));
+  17 |       adminPage.on('console', (msg) => {
+  18 |         if (msg.type() === 'error') errors.push(new Error(msg.text()));
+  19 |       });
+  20 | 
+  21 |       await goto();
+  22 | 
+> 23 |       expect(errors, 'no runtime errors in module').toHaveLength(0);
+     |                                                     ^ Error: no runtime errors in module
+  24 |     }
+  25 |   });
+  26 | });
+  27 | 
+~~~~
+````
+
+---
+
+### <a id="📄-playwright-report-data-89e6db23a06db9682b8949cc56b3c1863d773bb7-md"></a>📄 `playwright-report/data/89e6db23a06db9682b8949cc56b3c1863d773bb7.md`
+
+**File Info:**
+- **Size**: 12.02 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `playwright-report/data/89e6db23a06db9682b8949cc56b3c1863d773bb7.md`
+- **Relative Path**: `playwright-report/data`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `2983fbaa0c9a8b852e46eeb28d38436b`
+- **SHA256**: `035cf955b76ea7b53dff6bf58fa78f83a11dc18284abb1c0045e00362f37ba2a`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Admin can create a new student and verify them in the roster
+- Location: tests/e2e/student-lifecycle.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.fill: Target page, context or browser has been closed
+Call log:
+  - waiting for getByLabel(/Full Name/i)
 
 ~~~~
 
@@ -39666,685 +40356,498 @@ Call log:
         - link "Settings" [ref=f1e118] [cursor=pointer]:
           - /url: /dashboard/admin/settings
       - generic [ref=f1e124]:
-        - generic [ref=f1e125]:
-          - generic [ref=f1e126]: P
-          - generic [ref=f1e127]:
-            - paragraph [ref=f1e128]: Platform Superadmin
-            - paragraph [ref=f1e129]: admin
-        - button "Sign out" [ref=f1e130]
-    - generic [ref=f1e133]:
-      - banner [ref=f1e134]:
-        - generic [ref=f1e135]: P
-      - main [ref=f1e137]:
-        - generic [ref=f1e138]:
-          - generic [ref=f1e139]:
-            - generic [ref=f1e140]:
-              - heading "Students" [level=1] [ref=f1e141]
-              - paragraph [ref=f1e142]: 17 students shown
-            - generic [ref=f1e143]:
-              - button "⬇ Export CSV" [ref=f1e144]
-              - button "⬆ Import CSV" [ref=f1e145]
-              - link "+ Add Student" [ref=f1e146] [cursor=pointer]:
-                - /url: /dashboard/admin/students/create
-          - generic [ref=f1e147]:
-            - generic [ref=f1e148]:
-              - paragraph [ref=f1e149]: Total
-              - paragraph [ref=f1e150]: "17"
-            - generic [ref=f1e151] [cursor=pointer]:
-              - paragraph [ref=f1e152]: Active
-              - paragraph [ref=f1e153]: "16"
-            - generic [ref=f1e154] [cursor=pointer]:
-              - paragraph [ref=f1e155]: Suspended
-              - paragraph [ref=f1e156]: "0"
-            - generic [ref=f1e157] [cursor=pointer]:
-              - paragraph [ref=f1e158]: Left
-              - paragraph [ref=f1e159]: "0"
-          - generic [ref=f1e161]:
-            - textbox "Search name, code, email, school…" [ref=f1e162]
-            - combobox [ref=f1e163]:
-              - option "All Batches" [selected]
-              - option "10th Foundation"
-              - option "11th NEET"
-              - option "8th Foundation"
-              - option "9th Foundation"
-              - option "ARCHIVE-2024"
-              - option "Class 11 - Science"
-              - option "Dropper Special"
-              - option "Foundation XI"
-              - option "JEE 2026 Batch A"
-              - option "JEE-A (Pinnacle)"
-              - option "JEE-B (Accelerate)"
-              - option "NEET-1 (Ascent)"
-            - combobox [ref=f1e164]:
-              - option "All Statuses" [selected]
-              - option "Active"
-              - option "Suspended"
-              - option "Left"
-          - table [ref=f1e167]:
-            - rowgroup [ref=f1e168]:
-              - row [ref=f1e169]:
-                - columnheader [ref=f1e170]:
-                  - checkbox [ref=f1e171]
-                - columnheader "#" [ref=f1e172]
-                - columnheader "Student ↑" [ref=f1e173] [cursor=pointer]
-                - columnheader "Code" [ref=f1e174]
-                - columnheader "Class ⇅" [ref=f1e175] [cursor=pointer]
-                - columnheader "Batch" [ref=f1e176]
-                - columnheader "Admitted ⇅" [ref=f1e177] [cursor=pointer]
-                - columnheader "Contact" [ref=f1e178]
-                - columnheader "Status" [ref=f1e179]
-                - columnheader "Login" [ref=f1e180]
-                - columnheader "Actions" [ref=f1e181]
-            - rowgroup [ref=f1e182]:
-              - row [ref=f1e183]:
-                - cell [ref=f1e184]:
-                  - checkbox [ref=f1e185]
-                - cell "1" [ref=f1e186]
-                - cell "A Arjun Sharma demo001@bansal.internal" [ref=f1e187]:
-                  - generic [ref=f1e188]:
-                    - generic [ref=f1e189]: A
-                    - generic [ref=f1e190]:
-                      - paragraph [ref=f1e191]: Arjun Sharma
-                      - paragraph [ref=f1e192]: demo001@bansal.internal
-                - cell "DEMO001" [ref=f1e193]
-                - cell "Cl. 12 / PCM" [ref=f1e194]:
-                  - text: Cl. 12
-                  - generic [ref=f1e195]: / PCM
-                - cell "JEE 2026 Batch A" [ref=f1e196]
-                - cell "21 Nov 25" [ref=f1e197]
-                - cell [ref=f1e198]:
-                  - generic [ref=f1e199]:
-                    - link "📞 9876543210" [ref=f1e200] [cursor=pointer]:
-                      - /url: tel:9876543210
-                    - link "💬 9812345678" [ref=f1e201] [cursor=pointer]:
-                      - /url: https://wa.me/919812345678
-                - cell "ACTIVE" [ref=f1e202]:
-                  - combobox [ref=f1e203] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e204]
-                - cell [ref=f1e208]:
-                  - generic [ref=f1e209]:
-                    - link "Edit" [ref=f1e210] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/ae378088-bdfc-4da9-b763-8c563daeaef9/edit
-                    - link "Account" [ref=f1e211] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=demo001%40bansal.internal
-                    - button "Delete" [ref=f1e212]
-              - row [ref=f1e213]:
-                - cell [ref=f1e214]:
-                  - checkbox [ref=f1e215]
-                - cell "2" [ref=f1e216]
-                - cell "A Arjun Sharma St. Paul's Sr. Sec. School" [ref=f1e217]:
-                  - generic [ref=f1e218]:
-                    - generic [ref=f1e219]: A
-                    - generic [ref=f1e220]:
-                      - paragraph [ref=f1e221]: Arjun Sharma
-                      - paragraph [ref=f1e222]: St. Paul's Sr. Sec. School
-                - cell "BC2526001" [ref=f1e223]
-                - cell "Cl. 11 / JEE" [ref=f1e224]:
-                  - text: Cl. 11
-                  - generic [ref=f1e225]: / JEE
-                - cell "JEE-A (Pinnacle)" [ref=f1e226]
-                - cell "1 Jul 25" [ref=f1e227]
-                - cell [ref=f1e228]:
-                  - link "📞 +91-9988776655" [ref=f1e230] [cursor=pointer]:
-                    - /url: tel:+91-9988776655
-                - cell "ACTIVE" [ref=f1e231]:
-                  - combobox [ref=f1e232] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e233]
-                - cell [ref=f1e237]:
-                  - generic [ref=f1e238]:
-                    - link "Edit" [ref=f1e239] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000001/edit
-                    - link "Account" [ref=f1e240] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=arjun.sharma%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e241]
-              - row [ref=f1e242]:
-                - cell [ref=f1e243]:
-                  - checkbox [ref=f1e244]
-                - cell "3" [ref=f1e245]
-                - cell "A AutoTest Student 17667 stu-17667@bansal.internal" [ref=f1e246]:
-                  - generic [ref=f1e247]:
-                    - generic [ref=f1e248]: A
-                    - generic [ref=f1e249]:
-                      - paragraph [ref=f1e250]: AutoTest Student 17667
-                      - paragraph [ref=f1e251]: stu-17667@bansal.internal
-                - cell "STU-17667" [ref=f1e252]
-                - cell "Cl. 6" [ref=f1e253]
-                - cell "—" [ref=f1e254]
-                - cell "22 Aug 26" [ref=f1e255]
-                - cell "—" [ref=f1e256]
-                - cell "ACTIVE" [ref=f1e259]:
-                  - combobox [ref=f1e260] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e261]
-                - cell [ref=f1e265]:
-                  - generic [ref=f1e266]:
-                    - link "Edit" [ref=f1e267] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/5aa57e09-5134-467c-858c-633a1970fdf9/edit
-                    - link "Account" [ref=f1e268] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-17667%40bansal.internal
-                    - button "Delete" [ref=f1e269]
-              - row [ref=f1e270]:
-                - cell [ref=f1e271]:
-                  - checkbox [ref=f1e272]
-                - cell "4" [ref=f1e273]
-                - cell "A AutoTest Student 27365 stu-27365@bansal.internal" [ref=f1e274]:
-                  - generic [ref=f1e275]:
-                    - generic [ref=f1e276]: A
-                    - generic [ref=f1e277]:
-                      - paragraph [ref=f1e278]: AutoTest Student 27365
-                      - paragraph [ref=f1e279]: stu-27365@bansal.internal
-                - cell "STU-27365" [ref=f1e280]
-                - cell "Cl. 6" [ref=f1e281]
-                - cell "—" [ref=f1e282]
-                - cell "22 Aug 26" [ref=f1e283]
-                - cell "—" [ref=f1e284]
-                - cell "ACTIVE" [ref=f1e287]:
-                  - combobox [ref=f1e288] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e289]
-                - cell [ref=f1e293]:
-                  - generic [ref=f1e294]:
-                    - link "Edit" [ref=f1e295] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/dd6a24f9-5cd6-489b-88a3-49c0706cbfb6/edit
-                    - link "Account" [ref=f1e296] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-27365%40bansal.internal
-                    - button "Delete" [ref=f1e297]
-              - row [ref=f1e298]:
-                - cell [ref=f1e299]:
-                  - checkbox [ref=f1e300]
-                - cell "5" [ref=f1e301]
-                - cell "A AutoTest Student 36985 stu-36985@bansal.internal" [ref=f1e302]:
-                  - generic [ref=f1e303]:
-                    - generic [ref=f1e304]: A
-                    - generic [ref=f1e305]:
-                      - paragraph [ref=f1e306]: AutoTest Student 36985
-                      - paragraph [ref=f1e307]: stu-36985@bansal.internal
-                - cell "STU-36985" [ref=f1e308]
-                - cell "Cl. 6" [ref=f1e309]
-                - cell "—" [ref=f1e310]
-                - cell "22 Aug 26" [ref=f1e311]
-                - cell "—" [ref=f1e312]
-                - cell "ACTIVE" [ref=f1e315]:
-                  - combobox [ref=f1e316] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e317]
-                - cell [ref=f1e321]:
-                  - generic [ref=f1e322]:
-                    - link "Edit" [ref=f1e323] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/4c0d130b-2a30-4a2e-b408-d5e908f66020/edit
-                    - link "Account" [ref=f1e324] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-36985%40bansal.internal
-                    - button "Delete" [ref=f1e325]
-              - row [ref=f1e326]:
-                - cell [ref=f1e327]:
-                  - checkbox [ref=f1e328]
-                - cell "6" [ref=f1e329]
-                - cell "A AutoTest Student 60614 stu-60614@bansal.internal" [ref=f1e330]:
-                  - generic [ref=f1e331]:
-                    - generic [ref=f1e332]: A
-                    - generic [ref=f1e333]:
-                      - paragraph [ref=f1e334]: AutoTest Student 60614
-                      - paragraph [ref=f1e335]: stu-60614@bansal.internal
-                - cell "STU-60614" [ref=f1e336]
-                - cell "Cl. 6" [ref=f1e337]
-                - cell "—" [ref=f1e338]
-                - cell "22 Aug 26" [ref=f1e339]
-                - cell "—" [ref=f1e340]
-                - cell "ACTIVE" [ref=f1e343]:
-                  - combobox [ref=f1e344] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e345]
-                - cell [ref=f1e349]:
-                  - generic [ref=f1e350]:
-                    - link "Edit" [ref=f1e351] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/d12d255e-c429-4b7e-bbf8-9392fa0f3b69/edit
-                    - link "Account" [ref=f1e352] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-60614%40bansal.internal
-                    - button "Delete" [ref=f1e353]
-              - row [ref=f1e354]:
-                - cell [ref=f1e355]:
-                  - checkbox [ref=f1e356]
-                - cell "7" [ref=f1e357]
-                - cell "D Diwanshu Panwar DSP" [ref=f1e358]:
-                  - generic [ref=f1e359]:
-                    - generic [ref=f1e360]: D
-                    - generic [ref=f1e361]:
-                      - paragraph [ref=f1e362]: Diwanshu Panwar
-                      - paragraph [ref=f1e363]: DSP
-                - cell "B11F001" [ref=f1e364]
-                - cell "Cl. 11 / NEET" [ref=f1e365]:
-                  - text: Cl. 11
-                  - generic [ref=f1e366]: / NEET
-                - cell "11th NEET" [ref=f1e367]
-                - cell "23 Apr 26" [ref=f1e368]
-                - cell "—" [ref=f1e369]
-                - cell "ACTIVE" [ref=f1e372]:
-                  - combobox [ref=f1e373] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e374]
-                - cell [ref=f1e378]:
-                  - generic [ref=f1e379]:
-                    - link "Edit" [ref=f1e380] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/1c986e0e-cb9d-4aa5-af5d-895de01b3335/edit
-                    - link "Account" [ref=f1e381] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b11f001%40bansal.internal
-                    - button "Delete" [ref=f1e382]
-              - row [ref=f1e383]:
-                - cell [ref=f1e384]:
-                  - checkbox [ref=f1e385]
-                - cell "8" [ref=f1e386]
-                - cell "F First Second Lexicon" [ref=f1e387]:
-                  - generic [ref=f1e388]:
-                    - generic [ref=f1e389]: F
-                    - generic [ref=f1e390]:
-                      - paragraph [ref=f1e391]: First Second
-                      - paragraph [ref=f1e392]: Lexicon
-                - cell "B11F004" [ref=f1e393]
-                - cell "Cl. 11 / PCB" [ref=f1e394]:
-                  - text: Cl. 11
-                  - generic [ref=f1e395]: / PCB
-                - cell "11th NEET" [ref=f1e396]
-                - cell "7 May 26" [ref=f1e397]
-                - cell [ref=f1e398]:
-                  - link "📞 9888776654" [ref=f1e400] [cursor=pointer]:
-                    - /url: tel:9888776654
-                - cell "ACTIVE" [ref=f1e401]:
-                  - combobox [ref=f1e402] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e403]
-                - cell [ref=f1e407]:
-                  - generic [ref=f1e408]:
-                    - link "Edit" [ref=f1e409] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/2d88e827-5932-48af-9bcd-f4c0a4d388a9/edit
-                    - link "Account" [ref=f1e410] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b11f004%40bansal.internal
-                    - button "Delete" [ref=f1e411]
-              - row [ref=f1e412]:
-                - cell [ref=f1e413]:
-                  - checkbox [ref=f1e414]
-                - cell "9" [ref=f1e415]
-                - cell "K Kavya Nair Narayana School" [ref=f1e416]:
-                  - generic [ref=f1e417]:
-                    - generic [ref=f1e418]: K
-                    - generic [ref=f1e419]:
-                      - paragraph [ref=f1e420]: Kavya Nair
-                      - paragraph [ref=f1e421]: Narayana School
-                - cell "BC2526006" [ref=f1e422]
-                - cell "Cl. 11 / NEET" [ref=f1e423]:
-                  - text: Cl. 11
-                  - generic [ref=f1e424]: / NEET
-                - cell "NEET-1 (Ascent)" [ref=f1e425]
-                - cell "1 Jul 25" [ref=f1e426]
-                - cell [ref=f1e427]:
-                  - link "📞 +91-9988776660" [ref=f1e429] [cursor=pointer]:
-                    - /url: tel:+91-9988776660
-                - cell "ACTIVE" [ref=f1e430]:
-                  - combobox [ref=f1e431] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "Off" [ref=f1e432]
-                - cell [ref=f1e436]:
-                  - generic [ref=f1e437]:
-                    - link "Edit" [ref=f1e438] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000006/edit
-                    - link "Account" [ref=f1e439] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=kavya.nair%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e440]
-              - row [ref=f1e441]:
-                - cell [ref=f1e442]:
-                  - checkbox [ref=f1e443]
-                - cell "10" [ref=f1e444]
-                - cell "K Ketu Lexicon" [ref=f1e445]:
-                  - generic [ref=f1e446]:
-                    - generic [ref=f1e447]: K
-                    - generic [ref=f1e448]:
-                      - paragraph [ref=f1e449]: Ketu
-                      - paragraph [ref=f1e450]: Lexicon
-                - cell "B08F002" [ref=f1e451]
-                - cell "Cl. 8 / Foundation" [ref=f1e452]:
-                  - text: Cl. 8
-                  - generic [ref=f1e453]: / Foundation
-                - cell "8th Foundation" [ref=f1e454]
-                - cell "28 Apr 26" [ref=f1e455]
-                - cell "—" [ref=f1e456]
-                - cell "ACTIVE" [ref=f1e459]:
-                  - combobox [ref=f1e460] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e461]
-                - cell [ref=f1e465]:
-                  - generic [ref=f1e466]:
-                    - link "Edit" [ref=f1e467] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/5d4987bf-3f91-48d0-9bf5-187b2da15990/edit
-                    - link "Account" [ref=f1e468] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b08f002%40bansal.internal
-                    - button "Delete" [ref=f1e469]
-              - row [ref=f1e470]:
-                - cell [ref=f1e471]:
-                  - checkbox [ref=f1e472]
-                - cell "11" [ref=f1e473]
-                - cell "P Parth Choudhary Lexicon" [ref=f1e474]:
-                  - generic [ref=f1e475]:
-                    - generic [ref=f1e476]: P
-                    - generic [ref=f1e477]:
-                      - paragraph [ref=f1e478]: Parth Choudhary
-                      - paragraph [ref=f1e479]: Lexicon
-                - cell "B10F001" [ref=f1e480]
-                - cell "Cl. 10 / FOUNDATION" [ref=f1e481]:
-                  - text: Cl. 10
-                  - generic [ref=f1e482]: / FOUNDATION
-                - cell "10th Foundation" [ref=f1e483]
-                - cell "23 Apr 26" [ref=f1e484]
-                - cell "—" [ref=f1e485]
-                - cell "ACTIVE" [ref=f1e488]:
-                  - combobox [ref=f1e489] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e490]
-                - cell [ref=f1e494]:
-                  - generic [ref=f1e495]:
-                    - link "Edit" [ref=f1e496] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/094fe7ed-a2c9-4903-85ce-0d1bc7dd747a/edit
-                    - link "Account" [ref=f1e497] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b10f001%40bansal.internal
-                    - button "Delete" [ref=f1e498]
-              - row [ref=f1e499]:
-                - cell [ref=f1e500]:
-                  - checkbox [ref=f1e501]
-                - cell "12" [ref=f1e502]
-                - cell "P Priya Verma DAV Public School" [ref=f1e503]:
-                  - generic [ref=f1e504]:
-                    - generic [ref=f1e505]: P
-                    - generic [ref=f1e506]:
-                      - paragraph [ref=f1e507]: Priya Verma
-                      - paragraph [ref=f1e508]: DAV Public School
-                - cell "BC2526002" [ref=f1e509]
-                - cell "Cl. 11 / JEE" [ref=f1e510]:
-                  - text: Cl. 11
-                  - generic [ref=f1e511]: / JEE
-                - cell "JEE-A (Pinnacle)" [ref=f1e512]
-                - cell "1 Jul 25" [ref=f1e513]
-                - cell [ref=f1e514]:
-                  - link "📞 +91-9988776656" [ref=f1e516] [cursor=pointer]:
-                    - /url: tel:+91-9988776656
-                - cell "ACTIVE" [ref=f1e517]:
-                  - combobox [ref=f1e518] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e519]
-                - cell [ref=f1e523]:
-                  - generic [ref=f1e524]:
-                    - link "Edit" [ref=f1e525] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000002/edit
-                    - link "Account" [ref=f1e526] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=priya.verma%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e527]
-              - row [ref=f1e528]:
-                - cell [ref=f1e529]:
-                  - checkbox [ref=f1e530]
-                - cell "13" [ref=f1e531]
-                - cell "R Rahu DPS" [ref=f1e532]:
-                  - generic [ref=f1e533]:
-                    - generic [ref=f1e534]: R
-                    - generic [ref=f1e535]:
-                      - paragraph [ref=f1e536]: Rahu
-                      - paragraph [ref=f1e537]: DPS
-                - cell "B11F003" [ref=f1e538]
-                - cell "Cl. 11 / NEET" [ref=f1e539]:
-                  - text: Cl. 11
-                  - generic [ref=f1e540]: / NEET
-                - cell "11th NEET" [ref=f1e541]
-                - cell "28 Apr 26" [ref=f1e542]
-                - cell "—" [ref=f1e543]
-                - cell "ACTIVE" [ref=f1e546]:
-                  - combobox [ref=f1e547] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e548]
-                - cell [ref=f1e552]:
-                  - generic [ref=f1e553]:
-                    - link "Edit" [ref=f1e554] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/39060c0d-8fc0-4c3b-8421-57b540f4e624/edit
-                    - link "Account" [ref=f1e555] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b11f003%40bansal.internal
-                    - button "Delete" [ref=f1e556]
-              - row [ref=f1e557]:
-                - cell [ref=f1e558]:
-                  - checkbox [ref=f1e559]
-                - cell "14" [ref=f1e560]
-                - cell "R Rohit Gupta Kendriya Vidyalaya" [ref=f1e561]:
-                  - generic [ref=f1e562]:
-                    - generic [ref=f1e563]: R
-                    - generic [ref=f1e564]:
-                      - paragraph [ref=f1e565]: Rohit Gupta
-                      - paragraph [ref=f1e566]: Kendriya Vidyalaya
-                - cell "BC2526003" [ref=f1e567]
-                - cell "Cl. 12 / JEE" [ref=f1e568]:
-                  - text: Cl. 12
-                  - generic [ref=f1e569]: / JEE
-                - cell "JEE-B (Accelerate)" [ref=f1e570]
-                - cell "1 Jul 25" [ref=f1e571]
-                - cell [ref=f1e572]:
-                  - link "📞 +91-9988776657" [ref=f1e574] [cursor=pointer]:
-                    - /url: tel:+91-9988776657
-                - cell "ACTIVE" [ref=f1e575]:
-                  - combobox [ref=f1e576] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e577]
-                - cell [ref=f1e581]:
-                  - generic [ref=f1e582]:
-                    - link "Edit" [ref=f1e583] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000003/edit
-                    - link "Account" [ref=f1e584] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=rohit.gupta%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e585]
-              - row [ref=f1e586]:
-                - cell [ref=f1e587]:
-                  - checkbox [ref=f1e588]
-                - cell "15" [ref=f1e589]
-                - cell "S Sahil Saini DPS" [ref=f1e590]:
-                  - generic [ref=f1e591]:
-                    - generic [ref=f1e592]: S
-                    - generic [ref=f1e593]:
-                      - paragraph [ref=f1e594]: Sahil Saini
-                      - paragraph [ref=f1e595]: DPS
-                - cell "B08003" [ref=f1e596]
-                - cell "Cl. 8 / FOUNDATION" [ref=f1e597]:
-                  - text: Cl. 8
-                  - generic [ref=f1e598]: / FOUNDATION
-                - cell "8th Foundation" [ref=f1e599]
-                - cell "23 Apr 26" [ref=f1e600]
-                - cell "—" [ref=f1e601]
-                - cell "ACTIVE" [ref=f1e604]:
-                  - combobox [ref=f1e605] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e606]
-                - cell [ref=f1e610]:
-                  - generic [ref=f1e611]:
-                    - link "Edit" [ref=f1e612] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/e8f8ced2-be0a-4d64-817c-705a57cce511/edit
-                    - link "Account" [ref=f1e613] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b08003%40bansal.internal
-                    - button "Delete" [ref=f1e614]
-              - row [ref=f1e615]:
-                - cell [ref=f1e616]:
-                  - checkbox [ref=f1e617]
-                - cell "16" [ref=f1e618]
-                - cell "S Second DPS" [ref=f1e619]:
-                  - generic [ref=f1e620]:
-                    - generic [ref=f1e621]: S
-                    - generic [ref=f1e622]:
-                      - paragraph [ref=f1e623]: Second
-                      - paragraph [ref=f1e624]: DPS
-                - cell "STUDENT002" [ref=f1e625]
-                - cell "Cl. 11 / NEET" [ref=f1e626]:
-                  - text: Cl. 11
-                  - generic [ref=f1e627]: / NEET
-                - cell "11th NEET" [ref=f1e628]
-                - cell "7 May 26" [ref=f1e629]
-                - cell [ref=f1e630]:
-                  - link "📞 9876545678" [ref=f1e632] [cursor=pointer]:
-                    - /url: tel:9876545678
-                - cell "ACTIVE" [ref=f1e633]:
-                  - combobox [ref=f1e634] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e635]
-                - cell [ref=f1e639]:
-                  - generic [ref=f1e640]:
-                    - link "Edit" [ref=f1e641] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/8396126a-8ffb-4124-b181-9459344fbfdb/edit
-                    - link "Account" [ref=f1e642] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=student002%40bansal.internal
-                    - button "Delete" [ref=f1e643]
-              - row [ref=f1e644]:
-                - cell [ref=f1e645]:
-                  - checkbox [ref=f1e646]
-                - cell "17" [ref=f1e647]
-                - cell "T Test Student Delhi Public School" [ref=f1e648]:
-                  - generic [ref=f1e649]:
-                    - generic [ref=f1e650]: T
-                    - generic [ref=f1e651]:
-                      - paragraph [ref=f1e652]: Test Student
-                      - paragraph [ref=f1e653]: Delhi Public School
-                - cell "STUDENT001" [ref=f1e654]
-                - cell "Cl. 11 / NEET" [ref=f1e655]:
-                  - text: Cl. 11
-                  - generic [ref=f1e656]: / NEET
-                - cell "11th NEET" [ref=f1e657]
-                - cell "8 May 26" [ref=f1e658]
-                - cell "—" [ref=f1e659]
-                - cell "ACTIVE" [ref=f1e662]:
-                  - combobox [ref=f1e663] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e664]
-                - cell [ref=f1e668]:
-                  - generic [ref=f1e669]:
-                    - link "Edit" [ref=f1e670] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/b518620b-7c17-4ac1-b9cf-c64ba15bd49b/edit
-                    - link "Account" [ref=f1e671] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=student001%40bansal.internal
-                    - button "Delete" [ref=f1e672]
+        - generic [ref=f1e127]:
+          - paragraph
+          - paragraph [ref=f1e128]: admin
+        - button "Sign out" [ref=f1e129]
+    - generic [ref=f1e132]:
+      - banner [ref=f1e133]:
+        - button "Open menu" [ref=f1e134]
+      - main [ref=f1e138]:
+        - generic [ref=f1e139]:
+          - generic [ref=f1e140]:
+            - link "← Students" [ref=f1e141] [cursor=pointer]:
+              - /url: /dashboard/admin/students
+            - generic [ref=f1e142]: /
+            - heading "Add New Student" [level=1] [ref=f1e143]
+          - generic [ref=f1e144]:
+            - generic [ref=f1e145]:
+              - generic [ref=f1e146]:
+                - generic [ref=f1e147]: "1"
+                - text: Personal & Academic
+              - generic [ref=f1e148]: ›
+            - generic [ref=f1e150]:
+              - generic [ref=f1e151]: "2"
+              - text: Login & Access
+          - generic [ref=f1e153]:
+            - generic [ref=f1e154]:
+              - heading "Personal Information" [level=2] [ref=f1e155]
+              - generic [ref=f1e156]:
+                - generic [ref=f1e157]:
+                  - generic [ref=f1e158]: Full Name *
+                  - textbox "e.g. Rahul Sharma" [ref=f1e159]
+                - generic [ref=f1e160]:
+                  - generic [ref=f1e161]: Student Code
+                  - textbox "e.g. BS2024001" [ref=f1e162]
+                - generic [ref=f1e163]:
+                  - generic [ref=f1e164]: Date of Birth
+                  - textbox [ref=f1e165]
+                - generic [ref=f1e166]:
+                  - generic [ref=f1e167]: Gender
+                  - combobox [ref=f1e168]:
+                    - option "Select" [selected]
+                    - option "Male"
+                    - option "Female"
+                    - option "Other"
+                - generic [ref=f1e169]:
+                  - generic [ref=f1e170]: Student Phone
+                  - textbox "10-digit" [ref=f1e171]
+                - generic [ref=f1e172]:
+                  - generic [ref=f1e173]: Parent WhatsApp
+                  - textbox "10-digit" [ref=f1e174]
+                - generic [ref=f1e175]:
+                  - generic [ref=f1e176]: School Name
+                  - textbox [ref=f1e177]
+                - generic [ref=f1e178]:
+                  - generic [ref=f1e179]: Admission Date
+                  - textbox [ref=f1e180]: 2026-08-25
+              - generic [ref=f1e181]:
+                - generic [ref=f1e182]: Address
+                - textbox [ref=f1e183]
+              - heading "Academic Details" [level=2] [ref=f1e184]
+              - generic [ref=f1e185]:
+                - generic [ref=f1e186]:
+                  - generic [ref=f1e187]: Class *
+                  - combobox [ref=f1e188]:
+                    - option "Select class" [selected]
+                    - option "6"
+                    - option "7"
+                    - option "8"
+                    - option "9"
+                    - option "10"
+                    - option "11"
+                    - option "12"
+                    - option "Dropper"
+                - generic [ref=f1e189]:
+                  - generic [ref=f1e190]: Stream
+                  - combobox [ref=f1e191]:
+                    - option "Select" [selected]
+                    - option "PCM"
+                    - option "PCB"
+                    - option "PCMB"
+                    - option "Commerce"
+                    - option "Arts"
+                    - option "Foundation"
+                    - option "Other"
+                - generic [ref=f1e192]:
+                  - generic [ref=f1e193]: Batch
+                  - combobox [ref=f1e194]:
+                    - option "No batch" [selected]
+            - generic [ref=f1e195]:
+              - link "Cancel" [ref=f1e196] [cursor=pointer]:
+                - /url: /dashboard/admin/students
+              - 'button "Next: Login & Access →" [ref=f1e197]'
 ~~~~
 
 # Test source
 
 ~~~~ts
-  1  | import { test, expect } from '../fixtures/auth-fixtures';
-  2  | 
-  3  | test.describe('Integration: Student Lifecycle', () => {
-  4  |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
-  5  |     
-  6  |     const uniqueId = Date.now().toString().slice(-5);
-  7  |     const studentName = `AutoTest Student ${uniqueId}`;
-  8  |     const studentCode = `STU-${uniqueId}`;
-  9  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
-  10 |     const studentPass = `SecureTest123!`;
-  11 | 
-  12 |     await adminPage.goto('/dashboard/admin/students/create');
-  13 |     await adminPage.waitForLoadState('networkidle');
-  14 | 
-  15 |     // ==========================================
-  16 |     // STEP 1: Personal & Academic
-  17 |     // ==========================================
-  18 |     await adminPage.getByPlaceholder(/Rahul Sharma/i).fill(studentName);
-  19 |     await adminPage.getByPlaceholder(/BS2024001/i).fill(studentCode);
-  20 | 
-  21 |     const nativeClassSelect = adminPage.locator('select', { hasText: 'Select class' });
-  22 |     const customClassBtn = adminPage.locator('button', { hasText: 'Select class' });
-  23 | 
-  24 |     if (await nativeClassSelect.isVisible()) {
-  25 |         await nativeClassSelect.selectOption({ index: 1 });
-  26 |     } else if (await customClassBtn.isVisible()) {
-  27 |         await customClassBtn.click();
-  28 |         await adminPage.waitForTimeout(500); 
-  29 |         await adminPage.locator('[role="option"]').nth(1).click();
-  30 |     }
-  31 | 
-  32 |     const nextBtn = adminPage.getByRole('button', { name: /next|continue/i }).first();
-  33 |     if (await nextBtn.isVisible()) {
-  34 |         await nextBtn.click();
-  35 |     } else {
-  36 |         await adminPage.getByText('Login & Access').click();
-  37 |     }
-  38 | 
-  39 |     // ==========================================
-  40 |     // STEP 2: Login & Access
-  41 |     // ==========================================
-  42 |     await expect(adminPage.getByText(/Class is required/i)).toBeHidden();
-  43 |     await adminPage.waitForTimeout(500); 
-  44 |     
-  45 |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
-  46 |     if (await createLoginCheckbox.isVisible().catch(() => false)) {
-  47 |         const isChecked = await createLoginCheckbox.isChecked();
-  48 |         if (!isChecked) await createLoginCheckbox.check();
-  49 |     }
-  50 | 
-  51 |     await adminPage.getByPlaceholder(/student@example.com/i).fill(studentEmail);
-  52 |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
-  53 | 
-  54 |     // Submit the form
-> 55 |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
-     |                                                                      ^ Error: locator.click: Target page, context or browser has been closed
-  56 | 
-  57 |     // ==========================================
-  58 |     // STEP 3: Verification & Smart Error Catching
-  59 |     // ==========================================
-  60 |     
-  61 |     // Create a listener for any red error alerts on the UI
-  62 |     const errorAlert = adminPage.locator('.text-red-500, .bg-red-50, [role="alert"]').filter({ hasText: /violates|error|null|invalid/i }).first();
-  63 |     
-  64 |     try {
-  65 |         // Race condition: Wait for either a successful redirect OR a red error box to appear
-  66 |         await Promise.race([
-  67 |             adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/, { timeout: 15000 }),
-  68 |             errorAlert.waitFor({ state: 'visible', timeout: 15000 }).then(async () => {
-  69 |                 const errText = await errorAlert.innerText();
-  70 |                 throw new Error(`BACKEND REJECTED PAYLOAD: ${errText}`);
-  71 |             })
-  72 |         ]);
-  73 |     } catch (e: any) {
-  74 |         // If the error was our custom backend rejection, crash the test and print it
-  75 |         if (e.message.includes('BACKEND REJECTED')) throw e;
-  76 |         
-  77 |         // Otherwise, gracefully navigate to the list
-  78 |         await adminPage.goto('/dashboard/admin/students');
-  79 |     }
-  80 | 
-  81 |     await adminPage.waitForLoadState('networkidle');
-  82 |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 10000 });
-  83 |   });
-  84 | });
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+> 17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+      |                                              ^ Error: locator.fill: Target page, context or browser has been closed
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+  72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
+~~~~
+````
+
+---
+
+### <a id="📄-playwright-report-data-ae2a16607686722581ef335644859bc860ebd773-md"></a>📄 `playwright-report/data/ae2a16607686722581ef335644859bc860ebd773.md`
+
+**File Info:**
+- **Size**: 11.98 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `playwright-report/data/ae2a16607686722581ef335644859bc860ebd773.md`
+- **Relative Path**: `playwright-report/data`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `c4698ab9d8425fa6f86bc1659c276426`
+- **SHA256**: `8a351d1304c24d40fc7f1e1ceb0dd30c9051e16f73745feeeb587cd38848b0f2`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Admin can create a new student and verify them in the roster
+- Location: tests/e2e/student-lifecycle.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.fill: Target page, context or browser has been closed
+Call log:
+  - waiting for getByLabel(/Full Name/i)
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=f1e1]:
+  - button "Open Next.js Dev Tools" [ref=f1e7] [cursor=pointer]
+  - alert [ref=f1e11]
+  - generic [ref=f1e12]:
+    - complementary [ref=f1e13]:
+      - generic [ref=f1e14]:
+        - img "Stellar Academy" [ref=f1e15]
+        - generic [ref=f1e16]:
+          - paragraph [ref=f1e17]: Stellar Academy
+          - paragraph [ref=f1e18]: admin Portal
+      - navigation [ref=f1e19]:
+        - link "Dashboard" [ref=f1e20] [cursor=pointer]:
+          - /url: /dashboard/admin
+        - link "Students" [ref=f1e28] [cursor=pointer]:
+          - /url: /dashboard/admin/students
+        - link "Batches" [ref=f1e36] [cursor=pointer]:
+          - /url: /dashboard/admin/batches
+        - link "Attendance" [ref=f1e42] [cursor=pointer]:
+          - /url: /dashboard/admin/attendance
+        - link "Exams & Results" [ref=f1e48] [cursor=pointer]:
+          - /url: /dashboard/admin/exams
+        - link "Fees" [ref=f1e54] [cursor=pointer]:
+          - /url: /dashboard/admin/fees
+        - link "Timetable" [ref=f1e59] [cursor=pointer]:
+          - /url: /dashboard/admin/timetable
+        - link "Announcements Has urgent alerts" [ref=f1e64] [cursor=pointer]:
+          - /url: /dashboard/admin/announcements
+          - generic [ref=f1e70]: Announcements
+          - generic "Has urgent alerts" [ref=f1e71]
+        - link "Enquiries" [ref=f1e72] [cursor=pointer]:
+          - /url: /dashboard/admin/enquiries
+        - link "Grievances" [ref=f1e77] [cursor=pointer]:
+          - /url: /dashboard/admin/grievances
+        - link "Resources" [ref=f1e82] [cursor=pointer]:
+          - /url: /dashboard/admin/resources
+        - link "Accounts" [ref=f1e87] [cursor=pointer]:
+          - /url: /dashboard/admin/student-accounts
+        - link "Subjects" [ref=f1e93] [cursor=pointer]:
+          - /url: /dashboard/admin/subjects
+        - link "Page Editor" [ref=f1e99] [cursor=pointer]:
+          - /url: /admin/cms
+        - link "Admin Team" [ref=f1e104] [cursor=pointer]:
+          - /url: /admin/team
+        - link "Superadmin" [ref=f1e112] [cursor=pointer]:
+          - /url: /admin/superadmin
+        - link "Settings" [ref=f1e118] [cursor=pointer]:
+          - /url: /dashboard/admin/settings
+      - generic [ref=f1e124]:
+        - generic [ref=f1e127]:
+          - paragraph
+          - paragraph [ref=f1e128]: admin
+        - button "Sign out" [ref=f1e129]
+    - generic [ref=f1e132]:
+      - banner [ref=f1e133]
+      - main [ref=f1e136]:
+        - generic [ref=f1e137]:
+          - generic [ref=f1e138]:
+            - link "← Students" [ref=f1e139] [cursor=pointer]:
+              - /url: /dashboard/admin/students
+            - generic [ref=f1e140]: /
+            - heading "Add New Student" [level=1] [ref=f1e141]
+          - generic [ref=f1e142]:
+            - generic [ref=f1e143]:
+              - generic [ref=f1e144]:
+                - generic [ref=f1e145]: "1"
+                - text: Personal & Academic
+              - generic [ref=f1e146]: ›
+            - generic [ref=f1e148]:
+              - generic [ref=f1e149]: "2"
+              - text: Login & Access
+          - generic [ref=f1e151]:
+            - generic [ref=f1e152]:
+              - heading "Personal Information" [level=2] [ref=f1e153]
+              - generic [ref=f1e154]:
+                - generic [ref=f1e155]:
+                  - generic [ref=f1e156]: Full Name *
+                  - textbox "e.g. Rahul Sharma" [ref=f1e157]
+                - generic [ref=f1e158]:
+                  - generic [ref=f1e159]: Student Code
+                  - textbox "e.g. BS2024001" [ref=f1e160]
+                - generic [ref=f1e161]:
+                  - generic [ref=f1e162]: Date of Birth
+                  - textbox [ref=f1e163]
+                - generic [ref=f1e164]:
+                  - generic [ref=f1e165]: Gender
+                  - combobox [ref=f1e166]:
+                    - option "Select" [selected]
+                    - option "Male"
+                    - option "Female"
+                    - option "Other"
+                - generic [ref=f1e167]:
+                  - generic [ref=f1e168]: Student Phone
+                  - textbox "10-digit" [ref=f1e169]
+                - generic [ref=f1e170]:
+                  - generic [ref=f1e171]: Parent WhatsApp
+                  - textbox "10-digit" [ref=f1e172]
+                - generic [ref=f1e173]:
+                  - generic [ref=f1e174]: School Name
+                  - textbox [ref=f1e175]
+                - generic [ref=f1e176]:
+                  - generic [ref=f1e177]: Admission Date
+                  - textbox [ref=f1e178]: 2026-08-25
+              - generic [ref=f1e179]:
+                - generic [ref=f1e180]: Address
+                - textbox [ref=f1e181]
+              - heading "Academic Details" [level=2] [ref=f1e182]
+              - generic [ref=f1e183]:
+                - generic [ref=f1e184]:
+                  - generic [ref=f1e185]: Class *
+                  - combobox [ref=f1e186]:
+                    - option "Select class" [selected]
+                    - option "6"
+                    - option "7"
+                    - option "8"
+                    - option "9"
+                    - option "10"
+                    - option "11"
+                    - option "12"
+                    - option "Dropper"
+                - generic [ref=f1e187]:
+                  - generic [ref=f1e188]: Stream
+                  - combobox [ref=f1e189]:
+                    - option "Select" [selected]
+                    - option "PCM"
+                    - option "PCB"
+                    - option "PCMB"
+                    - option "Commerce"
+                    - option "Arts"
+                    - option "Foundation"
+                    - option "Other"
+                - generic [ref=f1e190]:
+                  - generic [ref=f1e191]: Batch
+                  - combobox [ref=f1e192]:
+                    - option "No batch" [selected]
+            - generic [ref=f1e193]:
+              - link "Cancel" [ref=f1e194] [cursor=pointer]:
+                - /url: /dashboard/admin/students
+              - 'button "Next: Login & Access →" [ref=f1e195]'
+~~~~
+
+# Test source
+
+~~~~ts
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+> 17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+      |                                              ^ Error: locator.fill: Target page, context or browser has been closed
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+  72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
 ~~~~
 ````
 
@@ -40354,20 +40857,28 @@ Call log:
 
 The following files were not included in the text content:
 
-- `playwright-report/data/db4bf7ef200bede902034d9d7a4f4613ace48ade.png`
+- `playwright-report/data/1f5cf549c57643ea3256b989560c88027a6cb339.png`
+- `playwright-report/data/39e096640b7893c945fd74a235d4d34941a05961.png`
+- `playwright-report/data/4a443aeb52d4edbcbff0043d80b9cdc61c3c6ce9.png`
+- `playwright-report/data/7d22270317f5cc5e5384498e6d498b9021657710.png`
+- `playwright-report/data/af7c2abe456de5e55f68608c34122c4c3134ad98.png`
+- `playwright-report/data/c1da9a989065d4df16f4c6ba40894ad753c177d8.png`
+- `playwright-report/data/c42b24a2ec81547e71ebfab3349e4c1eccd1a44f.png`
+- `playwright-report/data/c8d7330c1daea6586481835e63b7bbfe4af9925a.png`
+- `playwright-report/data/e10654da1e19093b502399deb8b522e65545f68c.png`
 
 ### <a id="📄-playwright-report-index-html"></a>📄 `playwright-report/index.html`
 
 **File Info:**
-- **Size**: 509.26 KB
+- **Size**: 529.75 KB
 - **Extension**: `.html`
 - **Language**: `html`
 - **Location**: `playwright-report/index.html`
 - **Relative Path**: `playwright-report`
-- **Created**: 2026-08-22 12:16:27 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-22 12:16:27 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `c5a2f6725642ac4a507d776f962f6f4d`
-- **SHA256**: `513bbafab467c8b1c43facb6571e1cfbedca80d500383616f4ab858860adf8b9`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `56154a87c8e9bd63dde02a8094a829dc`
+- **SHA256**: `c7754934d3139e60c69a622e1998e475cccea890eac8195e5016b53938b5fbf9`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -40421,7 +40932,7 @@ Error generating stack: `+e.message+`
     <div id='root'></div>
   </body>
 </html>
-<template id="playwrightReportBase64">data:application/zip;base64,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</template>
+<template id="playwrightReportBase64">data:application/zip;base64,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</template>
 ```
 
 ---
@@ -40923,18 +41434,18 @@ CREATE POLICY "fee_installments_student_update_request" ON public.fee_installmen
 
 ---
 
-### <a id="📄-test-results-student-lifecycle-integrat-53095-d-verify-them-in-the-roster-chromium-error-context-md"></a>📄 `test-results/student-lifecycle-Integrat-53095-d-verify-them-in-the-roster-chromium/error-context.md`
+### <a id="📄-test-results-admin-smoke-admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium-error-context-md"></a>📄 `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium/error-context.md`
 
 **File Info:**
-- **Size**: 36.38 KB
+- **Size**: 5.46 KB
 - **Extension**: `.md`
 - **Language**: `text`
-- **Location**: `test-results/student-lifecycle-Integrat-53095-d-verify-them-in-the-roster-chromium/error-context.md`
-- **Relative Path**: `test-results/student-lifecycle-Integrat-53095-d-verify-them-in-the-roster-chromium`
-- **Created**: 2026-08-22 12:16:27 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-22 12:16:27 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `b053e75de39704bc22f6145f8d74a316`
-- **SHA256**: `ee99865ebd58ec1f9303a82b253000aae8cdfc487acd1ec6aca402441739199b`
+- **Location**: `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium/error-context.md`
+- **Relative Path**: `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium`
+- **Created**: 2026-08-25 12:56:27 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:56:27 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `e096873328534c370b1e6791e2a3e9ec`
+- **SHA256**: `857e6580a57f71bfe8c7931e9d5e9d1bce41b6e1349a62523fdbd554a702b284`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -40948,8 +41459,341 @@ CREATE POLICY "fee_installments_student_update_request" ON public.fee_installmen
 
 # Test info
 
-- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle >> Admin can create a new student and verify them in the roster
-- Location: tests/e2e/student-lifecycle.spec.ts:4:7
+- Name: admin-smoke.spec.ts >> Admin smoke >> can open attendance and exams without errors
+- Location: tests/e2e/admin-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Error: no runtime errors in module
+
+expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 5
+Received array:  [[Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()]]
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e7] [cursor=pointer]
+  - alert [ref=e11]: Stellar Classes — Excellence in Education
+  - generic [ref=e12]:
+    - complementary [ref=e13]:
+      - generic [ref=e14]:
+        - img "Stellar Academy" [ref=e15]
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: Stellar Academy
+          - paragraph [ref=e18]: admin Portal
+      - navigation [ref=e19]:
+        - link "Dashboard" [ref=e20] [cursor=pointer]:
+          - /url: /dashboard/admin
+        - link "Students" [ref=e28] [cursor=pointer]:
+          - /url: /dashboard/admin/students
+        - link "Batches" [ref=e36] [cursor=pointer]:
+          - /url: /dashboard/admin/batches
+        - link "Attendance" [ref=e42] [cursor=pointer]:
+          - /url: /dashboard/admin/attendance
+        - link "Exams & Results" [ref=e48] [cursor=pointer]:
+          - /url: /dashboard/admin/exams
+        - link "Fees" [ref=e54] [cursor=pointer]:
+          - /url: /dashboard/admin/fees
+        - link "Timetable" [ref=e59] [cursor=pointer]:
+          - /url: /dashboard/admin/timetable
+        - link "Announcements Has urgent alerts" [ref=e64] [cursor=pointer]:
+          - /url: /dashboard/admin/announcements
+          - generic [ref=e70]: Announcements
+          - generic "Has urgent alerts" [ref=e71]
+        - link "Enquiries" [ref=e72] [cursor=pointer]:
+          - /url: /dashboard/admin/enquiries
+        - link "Grievances" [ref=e77] [cursor=pointer]:
+          - /url: /dashboard/admin/grievances
+        - link "Resources" [ref=e82] [cursor=pointer]:
+          - /url: /dashboard/admin/resources
+        - link "Accounts" [ref=e87] [cursor=pointer]:
+          - /url: /dashboard/admin/student-accounts
+        - link "Subjects" [ref=e93] [cursor=pointer]:
+          - /url: /dashboard/admin/subjects
+        - link "Page Editor" [ref=e99] [cursor=pointer]:
+          - /url: /admin/cms
+        - link "Admin Team" [ref=e104] [cursor=pointer]:
+          - /url: /admin/team
+        - link "Superadmin" [ref=e112] [cursor=pointer]:
+          - /url: /admin/superadmin
+        - link "Settings" [ref=e118] [cursor=pointer]:
+          - /url: /dashboard/admin/settings
+      - generic [ref=e124]:
+        - generic [ref=e127]:
+          - paragraph
+          - paragraph [ref=e128]: admin
+        - button "Sign out" [ref=e129]
+    - generic [ref=e132]:
+      - banner [ref=e133]
+      - main [ref=e136]:
+        - generic [ref=e137]:
+          - generic [ref=e138]:
+            - generic [ref=e139]:
+              - heading "Attendance" [level=1] [ref=e140]
+              - paragraph [ref=e141]: Mark daily batch attendance
+            - link "View History →" [ref=e142] [cursor=pointer]:
+              - /url: /dashboard/admin/attendance/history
+          - generic [ref=e143]:
+            - heading "Select Session" [level=2] [ref=e144]
+            - generic [ref=e145]:
+              - generic [ref=e146]:
+                - generic [ref=e147]: Batch *
+                - combobox [ref=e148]:
+                  - option "Select batch…" [selected]
+              - generic [ref=e149]:
+                - generic [ref=e150]: Date *
+                - textbox [ref=e151]: 2026-08-25
+              - generic [ref=e152]:
+                - generic [ref=e153]: Subject (optional)
+                - textbox "e.g. Physics" [ref=e154]
+          - generic [ref=e155]:
+            - paragraph [ref=e156]: ✅
+            - paragraph [ref=e157]: Select a batch to begin
+            - paragraph [ref=e158]: Choose batch, date and subject above
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { test, expect } from '../fixtures/auth-fixtures';
+  2  | import { AdminShellPage } from '../pages/dashboard/AdminShellPage';
+  3  | 
+  4  | test.describe('Admin smoke', () => {
+  5  |   test('can open attendance and exams without errors', async ({ adminPage }) => {
+  6  |     const shell = new AdminShellPage(adminPage);
+  7  |     await shell.ensureLoaded();
+  8  | 
+  9  |     const modules = [
+  10 |       shell.gotoAttendance.bind(shell),
+  11 |       shell.gotoExams.bind(shell),
+  12 |     ];
+  13 | 
+  14 |     for (const goto of modules) {
+  15 |       const errors: Error[] = [];
+  16 |       adminPage.on('pageerror', (e) => errors.push(e));
+  17 |       adminPage.on('console', (msg) => {
+  18 |         if (msg.type() === 'error') errors.push(new Error(msg.text()));
+  19 |       });
+  20 | 
+  21 |       await goto();
+  22 | 
+> 23 |       expect(errors, 'no runtime errors in module').toHaveLength(0);
+     |                                                     ^ Error: no runtime errors in module
+  24 |     }
+  25 |   });
+  26 | });
+  27 | 
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-chromium/test-failed-1.png`
+
+### <a id="📄-test-results-admin-smoke-admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome-error-context-md"></a>📄 `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome/error-context.md`
+
+**File Info:**
+- **Size**: 5.74 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome/error-context.md`
+- **Relative Path**: `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome`
+- **Created**: 2026-08-25 12:56:35 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:56:35 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `f60c0aad9e5485b73c03318f51f3455b`
+- **SHA256**: `3f66747af104ad74e16c8f0ad92925f72c2cf456a9c5490a8d4e9fa173eea285`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: admin-smoke.spec.ts >> Admin smoke >> can open attendance and exams without errors
+- Location: tests/e2e/admin-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Error: no runtime errors in module
+
+expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 8
+Received array:  [[Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 403 (Forbidden)], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()], [Error: Failed to load resource: the server responded with a status of 500 ()]]
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - button "Open Next.js Dev Tools" [ref=e7] [cursor=pointer]
+  - alert [ref=e11]: Stellar Classes — Excellence in Education
+  - generic [ref=e12]:
+    - complementary [ref=e13]:
+      - generic [ref=e14]:
+        - img "Stellar Academy" [ref=e15]
+        - generic [ref=e16]:
+          - paragraph [ref=e17]: Stellar Academy
+          - paragraph [ref=e18]: admin Portal
+      - navigation [ref=e19]:
+        - link "Dashboard" [ref=e20] [cursor=pointer]:
+          - /url: /dashboard/admin
+        - link "Students" [ref=e28] [cursor=pointer]:
+          - /url: /dashboard/admin/students
+        - link "Batches" [ref=e36] [cursor=pointer]:
+          - /url: /dashboard/admin/batches
+        - link "Attendance" [ref=e42] [cursor=pointer]:
+          - /url: /dashboard/admin/attendance
+        - link "Exams & Results" [ref=e48] [cursor=pointer]:
+          - /url: /dashboard/admin/exams
+        - link "Fees" [ref=e54] [cursor=pointer]:
+          - /url: /dashboard/admin/fees
+        - link "Timetable" [ref=e59] [cursor=pointer]:
+          - /url: /dashboard/admin/timetable
+        - link "Announcements Has urgent alerts" [ref=e64] [cursor=pointer]:
+          - /url: /dashboard/admin/announcements
+          - generic [ref=e70]: Announcements
+          - generic "Has urgent alerts" [ref=e71]
+        - link "Enquiries" [ref=e72] [cursor=pointer]:
+          - /url: /dashboard/admin/enquiries
+        - link "Grievances" [ref=e77] [cursor=pointer]:
+          - /url: /dashboard/admin/grievances
+        - link "Resources" [ref=e82] [cursor=pointer]:
+          - /url: /dashboard/admin/resources
+        - link "Accounts" [ref=e87] [cursor=pointer]:
+          - /url: /dashboard/admin/student-accounts
+        - link "Subjects" [ref=e93] [cursor=pointer]:
+          - /url: /dashboard/admin/subjects
+        - link "Page Editor" [ref=e99] [cursor=pointer]:
+          - /url: /admin/cms
+        - link "Admin Team" [ref=e104] [cursor=pointer]:
+          - /url: /admin/team
+        - link "Superadmin" [ref=e112] [cursor=pointer]:
+          - /url: /admin/superadmin
+        - link "Settings" [ref=e118] [cursor=pointer]:
+          - /url: /dashboard/admin/settings
+      - generic [ref=e124]:
+        - generic [ref=e127]:
+          - paragraph
+          - paragraph [ref=e128]: admin
+        - button "Sign out" [ref=e129]
+    - generic [ref=e132]:
+      - banner [ref=e133]:
+        - button "Open menu" [ref=e134]
+      - main [ref=e138]:
+        - generic [ref=e139]:
+          - generic [ref=e140]:
+            - generic [ref=e141]:
+              - heading "Attendance" [level=1] [ref=e142]
+              - paragraph [ref=e143]: Mark daily batch attendance
+            - link "View History →" [ref=e144] [cursor=pointer]:
+              - /url: /dashboard/admin/attendance/history
+          - generic [ref=e145]:
+            - heading "Select Session" [level=2] [ref=e146]
+            - generic [ref=e147]:
+              - generic [ref=e148]:
+                - generic [ref=e149]: Batch *
+                - combobox [ref=e150]:
+                  - option "Select batch…" [selected]
+              - generic [ref=e151]:
+                - generic [ref=e152]: Date *
+                - textbox [ref=e153]: 2026-08-25
+              - generic [ref=e154]:
+                - generic [ref=e155]: Subject (optional)
+                - textbox "e.g. Physics" [ref=e156]
+          - generic [ref=e157]:
+            - paragraph [ref=e158]: ✅
+            - paragraph [ref=e159]: Select a batch to begin
+            - paragraph [ref=e160]: Choose batch, date and subject above
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { test, expect } from '../fixtures/auth-fixtures';
+  2  | import { AdminShellPage } from '../pages/dashboard/AdminShellPage';
+  3  | 
+  4  | test.describe('Admin smoke', () => {
+  5  |   test('can open attendance and exams without errors', async ({ adminPage }) => {
+  6  |     const shell = new AdminShellPage(adminPage);
+  7  |     await shell.ensureLoaded();
+  8  | 
+  9  |     const modules = [
+  10 |       shell.gotoAttendance.bind(shell),
+  11 |       shell.gotoExams.bind(shell),
+  12 |     ];
+  13 | 
+  14 |     for (const goto of modules) {
+  15 |       const errors: Error[] = [];
+  16 |       adminPage.on('pageerror', (e) => errors.push(e));
+  17 |       adminPage.on('console', (msg) => {
+  18 |         if (msg.type() === 'error') errors.push(new Error(msg.text()));
+  19 |       });
+  20 | 
+  21 |       await goto();
+  22 | 
+> 23 |       expect(errors, 'no runtime errors in module').toHaveLength(0);
+     |                                                     ^ Error: no runtime errors in module
+  24 |     }
+  25 |   });
+  26 | });
+  27 | 
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/admin-smoke-Admin-smoke-ca-d39a2-ce-and-exams-without-errors-mobile-chrome/test-failed-1.png`
+
+### <a id="📄-test-results-student-lifecycle-integrat-a8477-nd-admin-approval-lifecycle-chromium-error-context-md"></a>📄 `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium/error-context.md`
+
+**File Info:**
+- **Size**: 6.91 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium/error-context.md`
+- **Relative Path**: `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium`
+- **Created**: 2026-08-25 12:56:50 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:56:50 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `5283b5f8214ca54eb0c7f49ca512e609`
+- **SHA256**: `d52e980fb9e4d422622057fa54e800d124c6c589c3230aaa72efb16dd2605c74`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle
+- Location: tests/e2e/student-lifecycle.spec.ts:63:7
 
 # Error details
 
@@ -40960,7 +41804,371 @@ Test timeout of 30000ms exceeded.
 ~~~~
 Error: locator.click: Target page, context or browser has been closed
 Call log:
-  - waiting for getByRole('button', { name: /Create Student/i })
+  - waiting for locator('tr').filter({ hasText: 'Pending' }).first().getByRole('button', { name: /Request Payment/i })
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=f1e7]
+    - generic [ref=f1e11]:
+      - button "Open issues overlay" [ref=f1e12]:
+        - generic [ref=f1e13]:
+          - generic [ref=f1e14]: "0"
+          - generic [ref=f1e15]: "1"
+        - generic [ref=f1e16]: Issue
+      - button "Collapse issues badge" [ref=f1e17]
+  - alert [ref=f1e20]
+  - generic [ref=f1e22]:
+    - generic [ref=f1e23]: ⚠️
+    - generic [ref=f1e25]:
+      - heading "Profile Not Found" [level=2] [ref=f1e26]
+      - paragraph [ref=f1e27]: Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+    - generic [ref=f1e28]:
+      - button "Try Again" [ref=f1e29]
+      - button "Sign Out" [ref=f1e30]
+~~~~
+
+# Test source
+
+~~~~ts
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+  17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+> 72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+      |                                                                           ^ Error: locator.click: Target page, context or browser has been closed
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium/test-failed-1.png`
+- `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-chromium/test-failed-2.png`
+
+### <a id="📄-test-results-student-lifecycle-integrat-a8477-nd-admin-approval-lifecycle-mobile-chrome-error-context-md"></a>📄 `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome/error-context.md`
+
+**File Info:**
+- **Size**: 6.91 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome/error-context.md`
+- **Relative Path**: `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome`
+- **Created**: 2026-08-25 12:57:21 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:21 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `5283b5f8214ca54eb0c7f49ca512e609`
+- **SHA256**: `d52e980fb9e4d422622057fa54e800d124c6c589c3230aaa72efb16dd2605c74`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle
+- Location: tests/e2e/student-lifecycle.spec.ts:63:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.click: Target page, context or browser has been closed
+Call log:
+  - waiting for locator('tr').filter({ hasText: 'Pending' }).first().getByRole('button', { name: /Request Payment/i })
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=f1e7]
+    - generic [ref=f1e11]:
+      - button "Open issues overlay" [ref=f1e12]:
+        - generic [ref=f1e13]:
+          - generic [ref=f1e14]: "0"
+          - generic [ref=f1e15]: "1"
+        - generic [ref=f1e16]: Issue
+      - button "Collapse issues badge" [ref=f1e17]
+  - alert [ref=f1e20]
+  - generic [ref=f1e22]:
+    - generic [ref=f1e23]: ⚠️
+    - generic [ref=f1e25]:
+      - heading "Profile Not Found" [level=2] [ref=f1e26]
+      - paragraph [ref=f1e27]: Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+    - generic [ref=f1e28]:
+      - button "Try Again" [ref=f1e29]
+      - button "Sign Out" [ref=f1e30]
+~~~~
+
+# Test source
+
+~~~~ts
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+  17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+> 72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+      |                                                                           ^ Error: locator.click: Target page, context or browser has been closed
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome/test-failed-1.png`
+- `test-results/student-lifecycle-Integrat-a8477-nd-Admin-Approval-Lifecycle-mobile-chrome/test-failed-2.png`
+
+### <a id="📄-test-results-student-lifecycle-integrat-cd59f-d-verify-them-in-the-roster-chromium-error-context-md"></a>📄 `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-chromium/error-context.md`
+
+**File Info:**
+- **Size**: 11.98 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-chromium/error-context.md`
+- **Relative Path**: `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-chromium`
+- **Created**: 2026-08-25 12:56:50 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:56:50 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `c4698ab9d8425fa6f86bc1659c276426`
+- **SHA256**: `8a351d1304c24d40fc7f1e1ceb0dd30c9051e16f73745feeeb587cd38848b0f2`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Admin can create a new student and verify them in the roster
+- Location: tests/e2e/student-lifecycle.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.fill: Target page, context or browser has been closed
+Call log:
+  - waiting for getByLabel(/Full Name/i)
 
 ~~~~
 
@@ -41015,685 +42223,203 @@ Call log:
         - link "Settings" [ref=f1e118] [cursor=pointer]:
           - /url: /dashboard/admin/settings
       - generic [ref=f1e124]:
-        - generic [ref=f1e125]:
-          - generic [ref=f1e126]: P
-          - generic [ref=f1e127]:
-            - paragraph [ref=f1e128]: Platform Superadmin
-            - paragraph [ref=f1e129]: admin
-        - button "Sign out" [ref=f1e130]
-    - generic [ref=f1e133]:
-      - banner [ref=f1e134]:
-        - generic [ref=f1e135]: P
-      - main [ref=f1e137]:
-        - generic [ref=f1e138]:
-          - generic [ref=f1e139]:
-            - generic [ref=f1e140]:
-              - heading "Students" [level=1] [ref=f1e141]
-              - paragraph [ref=f1e142]: 17 students shown
+        - generic [ref=f1e127]:
+          - paragraph
+          - paragraph [ref=f1e128]: admin
+        - button "Sign out" [ref=f1e129]
+    - generic [ref=f1e132]:
+      - banner [ref=f1e133]
+      - main [ref=f1e136]:
+        - generic [ref=f1e137]:
+          - generic [ref=f1e138]:
+            - link "← Students" [ref=f1e139] [cursor=pointer]:
+              - /url: /dashboard/admin/students
+            - generic [ref=f1e140]: /
+            - heading "Add New Student" [level=1] [ref=f1e141]
+          - generic [ref=f1e142]:
             - generic [ref=f1e143]:
-              - button "⬇ Export CSV" [ref=f1e144]
-              - button "⬆ Import CSV" [ref=f1e145]
-              - link "+ Add Student" [ref=f1e146] [cursor=pointer]:
-                - /url: /dashboard/admin/students/create
-          - generic [ref=f1e147]:
+              - generic [ref=f1e144]:
+                - generic [ref=f1e145]: "1"
+                - text: Personal & Academic
+              - generic [ref=f1e146]: ›
             - generic [ref=f1e148]:
-              - paragraph [ref=f1e149]: Total
-              - paragraph [ref=f1e150]: "17"
-            - generic [ref=f1e151] [cursor=pointer]:
-              - paragraph [ref=f1e152]: Active
-              - paragraph [ref=f1e153]: "16"
-            - generic [ref=f1e154] [cursor=pointer]:
-              - paragraph [ref=f1e155]: Suspended
-              - paragraph [ref=f1e156]: "0"
-            - generic [ref=f1e157] [cursor=pointer]:
-              - paragraph [ref=f1e158]: Left
-              - paragraph [ref=f1e159]: "0"
-          - generic [ref=f1e161]:
-            - textbox "Search name, code, email, school…" [ref=f1e162]
-            - combobox [ref=f1e163]:
-              - option "All Batches" [selected]
-              - option "10th Foundation"
-              - option "11th NEET"
-              - option "8th Foundation"
-              - option "9th Foundation"
-              - option "ARCHIVE-2024"
-              - option "Class 11 - Science"
-              - option "Dropper Special"
-              - option "Foundation XI"
-              - option "JEE 2026 Batch A"
-              - option "JEE-A (Pinnacle)"
-              - option "JEE-B (Accelerate)"
-              - option "NEET-1 (Ascent)"
-            - combobox [ref=f1e164]:
-              - option "All Statuses" [selected]
-              - option "Active"
-              - option "Suspended"
-              - option "Left"
-          - table [ref=f1e167]:
-            - rowgroup [ref=f1e168]:
-              - row [ref=f1e169]:
-                - columnheader [ref=f1e170]:
-                  - checkbox [ref=f1e171]
-                - columnheader "#" [ref=f1e172]
-                - columnheader "Student ↑" [ref=f1e173] [cursor=pointer]
-                - columnheader "Code" [ref=f1e174]
-                - columnheader "Class ⇅" [ref=f1e175] [cursor=pointer]
-                - columnheader "Batch" [ref=f1e176]
-                - columnheader "Admitted ⇅" [ref=f1e177] [cursor=pointer]
-                - columnheader "Contact" [ref=f1e178]
-                - columnheader "Status" [ref=f1e179]
-                - columnheader "Login" [ref=f1e180]
-                - columnheader "Actions" [ref=f1e181]
-            - rowgroup [ref=f1e182]:
-              - row [ref=f1e183]:
-                - cell [ref=f1e184]:
-                  - checkbox [ref=f1e185]
-                - cell "1" [ref=f1e186]
-                - cell "A Arjun Sharma demo001@bansal.internal" [ref=f1e187]:
-                  - generic [ref=f1e188]:
-                    - generic [ref=f1e189]: A
-                    - generic [ref=f1e190]:
-                      - paragraph [ref=f1e191]: Arjun Sharma
-                      - paragraph [ref=f1e192]: demo001@bansal.internal
-                - cell "DEMO001" [ref=f1e193]
-                - cell "Cl. 12 / PCM" [ref=f1e194]:
-                  - text: Cl. 12
-                  - generic [ref=f1e195]: / PCM
-                - cell "JEE 2026 Batch A" [ref=f1e196]
-                - cell "21 Nov 25" [ref=f1e197]
-                - cell [ref=f1e198]:
-                  - generic [ref=f1e199]:
-                    - link "📞 9876543210" [ref=f1e200] [cursor=pointer]:
-                      - /url: tel:9876543210
-                    - link "💬 9812345678" [ref=f1e201] [cursor=pointer]:
-                      - /url: https://wa.me/919812345678
-                - cell "ACTIVE" [ref=f1e202]:
-                  - combobox [ref=f1e203] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e204]
-                - cell [ref=f1e208]:
-                  - generic [ref=f1e209]:
-                    - link "Edit" [ref=f1e210] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/ae378088-bdfc-4da9-b763-8c563daeaef9/edit
-                    - link "Account" [ref=f1e211] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=demo001%40bansal.internal
-                    - button "Delete" [ref=f1e212]
-              - row [ref=f1e213]:
-                - cell [ref=f1e214]:
-                  - checkbox [ref=f1e215]
-                - cell "2" [ref=f1e216]
-                - cell "A Arjun Sharma St. Paul's Sr. Sec. School" [ref=f1e217]:
-                  - generic [ref=f1e218]:
-                    - generic [ref=f1e219]: A
-                    - generic [ref=f1e220]:
-                      - paragraph [ref=f1e221]: Arjun Sharma
-                      - paragraph [ref=f1e222]: St. Paul's Sr. Sec. School
-                - cell "BC2526001" [ref=f1e223]
-                - cell "Cl. 11 / JEE" [ref=f1e224]:
-                  - text: Cl. 11
-                  - generic [ref=f1e225]: / JEE
-                - cell "JEE-A (Pinnacle)" [ref=f1e226]
-                - cell "1 Jul 25" [ref=f1e227]
-                - cell [ref=f1e228]:
-                  - link "📞 +91-9988776655" [ref=f1e230] [cursor=pointer]:
-                    - /url: tel:+91-9988776655
-                - cell "ACTIVE" [ref=f1e231]:
-                  - combobox [ref=f1e232] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e233]
-                - cell [ref=f1e237]:
-                  - generic [ref=f1e238]:
-                    - link "Edit" [ref=f1e239] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000001/edit
-                    - link "Account" [ref=f1e240] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=arjun.sharma%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e241]
-              - row [ref=f1e242]:
-                - cell [ref=f1e243]:
-                  - checkbox [ref=f1e244]
-                - cell "3" [ref=f1e245]
-                - cell "A AutoTest Student 17667 stu-17667@bansal.internal" [ref=f1e246]:
-                  - generic [ref=f1e247]:
-                    - generic [ref=f1e248]: A
-                    - generic [ref=f1e249]:
-                      - paragraph [ref=f1e250]: AutoTest Student 17667
-                      - paragraph [ref=f1e251]: stu-17667@bansal.internal
-                - cell "STU-17667" [ref=f1e252]
-                - cell "Cl. 6" [ref=f1e253]
-                - cell "—" [ref=f1e254]
-                - cell "22 Aug 26" [ref=f1e255]
-                - cell "—" [ref=f1e256]
-                - cell "ACTIVE" [ref=f1e259]:
-                  - combobox [ref=f1e260] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e261]
-                - cell [ref=f1e265]:
-                  - generic [ref=f1e266]:
-                    - link "Edit" [ref=f1e267] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/5aa57e09-5134-467c-858c-633a1970fdf9/edit
-                    - link "Account" [ref=f1e268] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-17667%40bansal.internal
-                    - button "Delete" [ref=f1e269]
-              - row [ref=f1e270]:
-                - cell [ref=f1e271]:
-                  - checkbox [ref=f1e272]
-                - cell "4" [ref=f1e273]
-                - cell "A AutoTest Student 27365 stu-27365@bansal.internal" [ref=f1e274]:
-                  - generic [ref=f1e275]:
-                    - generic [ref=f1e276]: A
-                    - generic [ref=f1e277]:
-                      - paragraph [ref=f1e278]: AutoTest Student 27365
-                      - paragraph [ref=f1e279]: stu-27365@bansal.internal
-                - cell "STU-27365" [ref=f1e280]
-                - cell "Cl. 6" [ref=f1e281]
-                - cell "—" [ref=f1e282]
-                - cell "22 Aug 26" [ref=f1e283]
-                - cell "—" [ref=f1e284]
-                - cell "ACTIVE" [ref=f1e287]:
-                  - combobox [ref=f1e288] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e289]
-                - cell [ref=f1e293]:
-                  - generic [ref=f1e294]:
-                    - link "Edit" [ref=f1e295] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/dd6a24f9-5cd6-489b-88a3-49c0706cbfb6/edit
-                    - link "Account" [ref=f1e296] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-27365%40bansal.internal
-                    - button "Delete" [ref=f1e297]
-              - row [ref=f1e298]:
-                - cell [ref=f1e299]:
-                  - checkbox [ref=f1e300]
-                - cell "5" [ref=f1e301]
-                - cell "A AutoTest Student 36985 stu-36985@bansal.internal" [ref=f1e302]:
-                  - generic [ref=f1e303]:
-                    - generic [ref=f1e304]: A
-                    - generic [ref=f1e305]:
-                      - paragraph [ref=f1e306]: AutoTest Student 36985
-                      - paragraph [ref=f1e307]: stu-36985@bansal.internal
-                - cell "STU-36985" [ref=f1e308]
-                - cell "Cl. 6" [ref=f1e309]
-                - cell "—" [ref=f1e310]
-                - cell "22 Aug 26" [ref=f1e311]
-                - cell "—" [ref=f1e312]
-                - cell "ACTIVE" [ref=f1e315]:
-                  - combobox [ref=f1e316] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e317]
-                - cell [ref=f1e321]:
-                  - generic [ref=f1e322]:
-                    - link "Edit" [ref=f1e323] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/4c0d130b-2a30-4a2e-b408-d5e908f66020/edit
-                    - link "Account" [ref=f1e324] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-36985%40bansal.internal
-                    - button "Delete" [ref=f1e325]
-              - row [ref=f1e326]:
-                - cell [ref=f1e327]:
-                  - checkbox [ref=f1e328]
-                - cell "6" [ref=f1e329]
-                - cell "A AutoTest Student 60614 stu-60614@bansal.internal" [ref=f1e330]:
-                  - generic [ref=f1e331]:
-                    - generic [ref=f1e332]: A
-                    - generic [ref=f1e333]:
-                      - paragraph [ref=f1e334]: AutoTest Student 60614
-                      - paragraph [ref=f1e335]: stu-60614@bansal.internal
-                - cell "STU-60614" [ref=f1e336]
-                - cell "Cl. 6" [ref=f1e337]
-                - cell "—" [ref=f1e338]
-                - cell "22 Aug 26" [ref=f1e339]
-                - cell "—" [ref=f1e340]
-                - cell "ACTIVE" [ref=f1e343]:
-                  - combobox [ref=f1e344] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e345]
-                - cell [ref=f1e349]:
-                  - generic [ref=f1e350]:
-                    - link "Edit" [ref=f1e351] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/d12d255e-c429-4b7e-bbf8-9392fa0f3b69/edit
-                    - link "Account" [ref=f1e352] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=stu-60614%40bansal.internal
-                    - button "Delete" [ref=f1e353]
-              - row [ref=f1e354]:
-                - cell [ref=f1e355]:
-                  - checkbox [ref=f1e356]
-                - cell "7" [ref=f1e357]
-                - cell "D Diwanshu Panwar DSP" [ref=f1e358]:
-                  - generic [ref=f1e359]:
-                    - generic [ref=f1e360]: D
-                    - generic [ref=f1e361]:
-                      - paragraph [ref=f1e362]: Diwanshu Panwar
-                      - paragraph [ref=f1e363]: DSP
-                - cell "B11F001" [ref=f1e364]
-                - cell "Cl. 11 / NEET" [ref=f1e365]:
-                  - text: Cl. 11
-                  - generic [ref=f1e366]: / NEET
-                - cell "11th NEET" [ref=f1e367]
-                - cell "23 Apr 26" [ref=f1e368]
-                - cell "—" [ref=f1e369]
-                - cell "ACTIVE" [ref=f1e372]:
-                  - combobox [ref=f1e373] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e374]
-                - cell [ref=f1e378]:
-                  - generic [ref=f1e379]:
-                    - link "Edit" [ref=f1e380] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/1c986e0e-cb9d-4aa5-af5d-895de01b3335/edit
-                    - link "Account" [ref=f1e381] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b11f001%40bansal.internal
-                    - button "Delete" [ref=f1e382]
-              - row [ref=f1e383]:
-                - cell [ref=f1e384]:
-                  - checkbox [ref=f1e385]
-                - cell "8" [ref=f1e386]
-                - cell "F First Second Lexicon" [ref=f1e387]:
-                  - generic [ref=f1e388]:
-                    - generic [ref=f1e389]: F
-                    - generic [ref=f1e390]:
-                      - paragraph [ref=f1e391]: First Second
-                      - paragraph [ref=f1e392]: Lexicon
-                - cell "B11F004" [ref=f1e393]
-                - cell "Cl. 11 / PCB" [ref=f1e394]:
-                  - text: Cl. 11
-                  - generic [ref=f1e395]: / PCB
-                - cell "11th NEET" [ref=f1e396]
-                - cell "7 May 26" [ref=f1e397]
-                - cell [ref=f1e398]:
-                  - link "📞 9888776654" [ref=f1e400] [cursor=pointer]:
-                    - /url: tel:9888776654
-                - cell "ACTIVE" [ref=f1e401]:
-                  - combobox [ref=f1e402] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e403]
-                - cell [ref=f1e407]:
-                  - generic [ref=f1e408]:
-                    - link "Edit" [ref=f1e409] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/2d88e827-5932-48af-9bcd-f4c0a4d388a9/edit
-                    - link "Account" [ref=f1e410] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b11f004%40bansal.internal
-                    - button "Delete" [ref=f1e411]
-              - row [ref=f1e412]:
-                - cell [ref=f1e413]:
-                  - checkbox [ref=f1e414]
-                - cell "9" [ref=f1e415]
-                - cell "K Kavya Nair Narayana School" [ref=f1e416]:
-                  - generic [ref=f1e417]:
-                    - generic [ref=f1e418]: K
-                    - generic [ref=f1e419]:
-                      - paragraph [ref=f1e420]: Kavya Nair
-                      - paragraph [ref=f1e421]: Narayana School
-                - cell "BC2526006" [ref=f1e422]
-                - cell "Cl. 11 / NEET" [ref=f1e423]:
-                  - text: Cl. 11
-                  - generic [ref=f1e424]: / NEET
-                - cell "NEET-1 (Ascent)" [ref=f1e425]
-                - cell "1 Jul 25" [ref=f1e426]
-                - cell [ref=f1e427]:
-                  - link "📞 +91-9988776660" [ref=f1e429] [cursor=pointer]:
-                    - /url: tel:+91-9988776660
-                - cell "ACTIVE" [ref=f1e430]:
-                  - combobox [ref=f1e431] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "Off" [ref=f1e432]
-                - cell [ref=f1e436]:
-                  - generic [ref=f1e437]:
-                    - link "Edit" [ref=f1e438] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000006/edit
-                    - link "Account" [ref=f1e439] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=kavya.nair%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e440]
-              - row [ref=f1e441]:
-                - cell [ref=f1e442]:
-                  - checkbox [ref=f1e443]
-                - cell "10" [ref=f1e444]
-                - cell "K Ketu Lexicon" [ref=f1e445]:
-                  - generic [ref=f1e446]:
-                    - generic [ref=f1e447]: K
-                    - generic [ref=f1e448]:
-                      - paragraph [ref=f1e449]: Ketu
-                      - paragraph [ref=f1e450]: Lexicon
-                - cell "B08F002" [ref=f1e451]
-                - cell "Cl. 8 / Foundation" [ref=f1e452]:
-                  - text: Cl. 8
-                  - generic [ref=f1e453]: / Foundation
-                - cell "8th Foundation" [ref=f1e454]
-                - cell "28 Apr 26" [ref=f1e455]
-                - cell "—" [ref=f1e456]
-                - cell "ACTIVE" [ref=f1e459]:
-                  - combobox [ref=f1e460] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e461]
-                - cell [ref=f1e465]:
-                  - generic [ref=f1e466]:
-                    - link "Edit" [ref=f1e467] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/5d4987bf-3f91-48d0-9bf5-187b2da15990/edit
-                    - link "Account" [ref=f1e468] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b08f002%40bansal.internal
-                    - button "Delete" [ref=f1e469]
-              - row [ref=f1e470]:
-                - cell [ref=f1e471]:
-                  - checkbox [ref=f1e472]
-                - cell "11" [ref=f1e473]
-                - cell "P Parth Choudhary Lexicon" [ref=f1e474]:
-                  - generic [ref=f1e475]:
-                    - generic [ref=f1e476]: P
-                    - generic [ref=f1e477]:
-                      - paragraph [ref=f1e478]: Parth Choudhary
-                      - paragraph [ref=f1e479]: Lexicon
-                - cell "B10F001" [ref=f1e480]
-                - cell "Cl. 10 / FOUNDATION" [ref=f1e481]:
-                  - text: Cl. 10
-                  - generic [ref=f1e482]: / FOUNDATION
-                - cell "10th Foundation" [ref=f1e483]
-                - cell "23 Apr 26" [ref=f1e484]
-                - cell "—" [ref=f1e485]
-                - cell "ACTIVE" [ref=f1e488]:
-                  - combobox [ref=f1e489] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e490]
-                - cell [ref=f1e494]:
-                  - generic [ref=f1e495]:
-                    - link "Edit" [ref=f1e496] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/094fe7ed-a2c9-4903-85ce-0d1bc7dd747a/edit
-                    - link "Account" [ref=f1e497] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b10f001%40bansal.internal
-                    - button "Delete" [ref=f1e498]
-              - row [ref=f1e499]:
-                - cell [ref=f1e500]:
-                  - checkbox [ref=f1e501]
-                - cell "12" [ref=f1e502]
-                - cell "P Priya Verma DAV Public School" [ref=f1e503]:
-                  - generic [ref=f1e504]:
-                    - generic [ref=f1e505]: P
-                    - generic [ref=f1e506]:
-                      - paragraph [ref=f1e507]: Priya Verma
-                      - paragraph [ref=f1e508]: DAV Public School
-                - cell "BC2526002" [ref=f1e509]
-                - cell "Cl. 11 / JEE" [ref=f1e510]:
-                  - text: Cl. 11
-                  - generic [ref=f1e511]: / JEE
-                - cell "JEE-A (Pinnacle)" [ref=f1e512]
-                - cell "1 Jul 25" [ref=f1e513]
-                - cell [ref=f1e514]:
-                  - link "📞 +91-9988776656" [ref=f1e516] [cursor=pointer]:
-                    - /url: tel:+91-9988776656
-                - cell "ACTIVE" [ref=f1e517]:
-                  - combobox [ref=f1e518] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e519]
-                - cell [ref=f1e523]:
-                  - generic [ref=f1e524]:
-                    - link "Edit" [ref=f1e525] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000002/edit
-                    - link "Account" [ref=f1e526] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=priya.verma%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e527]
-              - row [ref=f1e528]:
-                - cell [ref=f1e529]:
-                  - checkbox [ref=f1e530]
-                - cell "13" [ref=f1e531]
-                - cell "R Rahu DPS" [ref=f1e532]:
-                  - generic [ref=f1e533]:
-                    - generic [ref=f1e534]: R
-                    - generic [ref=f1e535]:
-                      - paragraph [ref=f1e536]: Rahu
-                      - paragraph [ref=f1e537]: DPS
-                - cell "B11F003" [ref=f1e538]
-                - cell "Cl. 11 / NEET" [ref=f1e539]:
-                  - text: Cl. 11
-                  - generic [ref=f1e540]: / NEET
-                - cell "11th NEET" [ref=f1e541]
-                - cell "28 Apr 26" [ref=f1e542]
-                - cell "—" [ref=f1e543]
-                - cell "ACTIVE" [ref=f1e546]:
-                  - combobox [ref=f1e547] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e548]
-                - cell [ref=f1e552]:
-                  - generic [ref=f1e553]:
-                    - link "Edit" [ref=f1e554] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/39060c0d-8fc0-4c3b-8421-57b540f4e624/edit
-                    - link "Account" [ref=f1e555] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b11f003%40bansal.internal
-                    - button "Delete" [ref=f1e556]
-              - row [ref=f1e557]:
-                - cell [ref=f1e558]:
-                  - checkbox [ref=f1e559]
-                - cell "14" [ref=f1e560]
-                - cell "R Rohit Gupta Kendriya Vidyalaya" [ref=f1e561]:
-                  - generic [ref=f1e562]:
-                    - generic [ref=f1e563]: R
-                    - generic [ref=f1e564]:
-                      - paragraph [ref=f1e565]: Rohit Gupta
-                      - paragraph [ref=f1e566]: Kendriya Vidyalaya
-                - cell "BC2526003" [ref=f1e567]
-                - cell "Cl. 12 / JEE" [ref=f1e568]:
-                  - text: Cl. 12
-                  - generic [ref=f1e569]: / JEE
-                - cell "JEE-B (Accelerate)" [ref=f1e570]
-                - cell "1 Jul 25" [ref=f1e571]
-                - cell [ref=f1e572]:
-                  - link "📞 +91-9988776657" [ref=f1e574] [cursor=pointer]:
-                    - /url: tel:+91-9988776657
-                - cell "ACTIVE" [ref=f1e575]:
-                  - combobox [ref=f1e576] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e577]
-                - cell [ref=f1e581]:
-                  - generic [ref=f1e582]:
-                    - link "Edit" [ref=f1e583] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/40000000-0000-0000-0000-000000000003/edit
-                    - link "Account" [ref=f1e584] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=rohit.gupta%40student.bansalclasses.com
-                    - button "Delete" [ref=f1e585]
-              - row [ref=f1e586]:
-                - cell [ref=f1e587]:
-                  - checkbox [ref=f1e588]
-                - cell "15" [ref=f1e589]
-                - cell "S Sahil Saini DPS" [ref=f1e590]:
-                  - generic [ref=f1e591]:
-                    - generic [ref=f1e592]: S
-                    - generic [ref=f1e593]:
-                      - paragraph [ref=f1e594]: Sahil Saini
-                      - paragraph [ref=f1e595]: DPS
-                - cell "B08003" [ref=f1e596]
-                - cell "Cl. 8 / FOUNDATION" [ref=f1e597]:
-                  - text: Cl. 8
-                  - generic [ref=f1e598]: / FOUNDATION
-                - cell "8th Foundation" [ref=f1e599]
-                - cell "23 Apr 26" [ref=f1e600]
-                - cell "—" [ref=f1e601]
-                - cell "ACTIVE" [ref=f1e604]:
-                  - combobox [ref=f1e605] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e606]
-                - cell [ref=f1e610]:
-                  - generic [ref=f1e611]:
-                    - link "Edit" [ref=f1e612] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/e8f8ced2-be0a-4d64-817c-705a57cce511/edit
-                    - link "Account" [ref=f1e613] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=b08003%40bansal.internal
-                    - button "Delete" [ref=f1e614]
-              - row [ref=f1e615]:
-                - cell [ref=f1e616]:
-                  - checkbox [ref=f1e617]
-                - cell "16" [ref=f1e618]
-                - cell "S Second DPS" [ref=f1e619]:
-                  - generic [ref=f1e620]:
-                    - generic [ref=f1e621]: S
-                    - generic [ref=f1e622]:
-                      - paragraph [ref=f1e623]: Second
-                      - paragraph [ref=f1e624]: DPS
-                - cell "STUDENT002" [ref=f1e625]
-                - cell "Cl. 11 / NEET" [ref=f1e626]:
-                  - text: Cl. 11
-                  - generic [ref=f1e627]: / NEET
-                - cell "11th NEET" [ref=f1e628]
-                - cell "7 May 26" [ref=f1e629]
-                - cell [ref=f1e630]:
-                  - link "📞 9876545678" [ref=f1e632] [cursor=pointer]:
-                    - /url: tel:9876545678
-                - cell "ACTIVE" [ref=f1e633]:
-                  - combobox [ref=f1e634] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e635]
-                - cell [ref=f1e639]:
-                  - generic [ref=f1e640]:
-                    - link "Edit" [ref=f1e641] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/8396126a-8ffb-4124-b181-9459344fbfdb/edit
-                    - link "Account" [ref=f1e642] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=student002%40bansal.internal
-                    - button "Delete" [ref=f1e643]
-              - row [ref=f1e644]:
-                - cell [ref=f1e645]:
-                  - checkbox [ref=f1e646]
-                - cell "17" [ref=f1e647]
-                - cell "T Test Student Delhi Public School" [ref=f1e648]:
-                  - generic [ref=f1e649]:
-                    - generic [ref=f1e650]: T
-                    - generic [ref=f1e651]:
-                      - paragraph [ref=f1e652]: Test Student
-                      - paragraph [ref=f1e653]: Delhi Public School
-                - cell "STUDENT001" [ref=f1e654]
-                - cell "Cl. 11 / NEET" [ref=f1e655]:
-                  - text: Cl. 11
-                  - generic [ref=f1e656]: / NEET
-                - cell "11th NEET" [ref=f1e657]
-                - cell "8 May 26" [ref=f1e658]
-                - cell "—" [ref=f1e659]
-                - cell "ACTIVE" [ref=f1e662]:
-                  - combobox [ref=f1e663] [cursor=pointer]:
-                    - option "ACTIVE" [selected]
-                    - option "SUSPENDED"
-                    - option "LEFT"
-                - cell "On" [ref=f1e664]
-                - cell [ref=f1e668]:
-                  - generic [ref=f1e669]:
-                    - link "Edit" [ref=f1e670] [cursor=pointer]:
-                      - /url: /dashboard/admin/students/b518620b-7c17-4ac1-b9cf-c64ba15bd49b/edit
-                    - link "Account" [ref=f1e671] [cursor=pointer]:
-                      - /url: /dashboard/admin/student-accounts?search=student001%40bansal.internal
-                    - button "Delete" [ref=f1e672]
+              - generic [ref=f1e149]: "2"
+              - text: Login & Access
+          - generic [ref=f1e151]:
+            - generic [ref=f1e152]:
+              - heading "Personal Information" [level=2] [ref=f1e153]
+              - generic [ref=f1e154]:
+                - generic [ref=f1e155]:
+                  - generic [ref=f1e156]: Full Name *
+                  - textbox "e.g. Rahul Sharma" [ref=f1e157]
+                - generic [ref=f1e158]:
+                  - generic [ref=f1e159]: Student Code
+                  - textbox "e.g. BS2024001" [ref=f1e160]
+                - generic [ref=f1e161]:
+                  - generic [ref=f1e162]: Date of Birth
+                  - textbox [ref=f1e163]
+                - generic [ref=f1e164]:
+                  - generic [ref=f1e165]: Gender
+                  - combobox [ref=f1e166]:
+                    - option "Select" [selected]
+                    - option "Male"
+                    - option "Female"
+                    - option "Other"
+                - generic [ref=f1e167]:
+                  - generic [ref=f1e168]: Student Phone
+                  - textbox "10-digit" [ref=f1e169]
+                - generic [ref=f1e170]:
+                  - generic [ref=f1e171]: Parent WhatsApp
+                  - textbox "10-digit" [ref=f1e172]
+                - generic [ref=f1e173]:
+                  - generic [ref=f1e174]: School Name
+                  - textbox [ref=f1e175]
+                - generic [ref=f1e176]:
+                  - generic [ref=f1e177]: Admission Date
+                  - textbox [ref=f1e178]: 2026-08-25
+              - generic [ref=f1e179]:
+                - generic [ref=f1e180]: Address
+                - textbox [ref=f1e181]
+              - heading "Academic Details" [level=2] [ref=f1e182]
+              - generic [ref=f1e183]:
+                - generic [ref=f1e184]:
+                  - generic [ref=f1e185]: Class *
+                  - combobox [ref=f1e186]:
+                    - option "Select class" [selected]
+                    - option "6"
+                    - option "7"
+                    - option "8"
+                    - option "9"
+                    - option "10"
+                    - option "11"
+                    - option "12"
+                    - option "Dropper"
+                - generic [ref=f1e187]:
+                  - generic [ref=f1e188]: Stream
+                  - combobox [ref=f1e189]:
+                    - option "Select" [selected]
+                    - option "PCM"
+                    - option "PCB"
+                    - option "PCMB"
+                    - option "Commerce"
+                    - option "Arts"
+                    - option "Foundation"
+                    - option "Other"
+                - generic [ref=f1e190]:
+                  - generic [ref=f1e191]: Batch
+                  - combobox [ref=f1e192]:
+                    - option "No batch" [selected]
+            - generic [ref=f1e193]:
+              - link "Cancel" [ref=f1e194] [cursor=pointer]:
+                - /url: /dashboard/admin/students
+              - 'button "Next: Login & Access →" [ref=f1e195]'
 ~~~~
 
 # Test source
 
 ~~~~ts
-  1  | import { test, expect } from '../fixtures/auth-fixtures';
-  2  | 
-  3  | test.describe('Integration: Student Lifecycle', () => {
-  4  |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
-  5  |     
-  6  |     const uniqueId = Date.now().toString().slice(-5);
-  7  |     const studentName = `AutoTest Student ${uniqueId}`;
-  8  |     const studentCode = `STU-${uniqueId}`;
-  9  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
-  10 |     const studentPass = `SecureTest123!`;
-  11 | 
-  12 |     await adminPage.goto('/dashboard/admin/students/create');
-  13 |     await adminPage.waitForLoadState('networkidle');
-  14 | 
-  15 |     // ==========================================
-  16 |     // STEP 1: Personal & Academic
-  17 |     // ==========================================
-  18 |     await adminPage.getByPlaceholder(/Rahul Sharma/i).fill(studentName);
-  19 |     await adminPage.getByPlaceholder(/BS2024001/i).fill(studentCode);
-  20 | 
-  21 |     const nativeClassSelect = adminPage.locator('select', { hasText: 'Select class' });
-  22 |     const customClassBtn = adminPage.locator('button', { hasText: 'Select class' });
-  23 | 
-  24 |     if (await nativeClassSelect.isVisible()) {
-  25 |         await nativeClassSelect.selectOption({ index: 1 });
-  26 |     } else if (await customClassBtn.isVisible()) {
-  27 |         await customClassBtn.click();
-  28 |         await adminPage.waitForTimeout(500); 
-  29 |         await adminPage.locator('[role="option"]').nth(1).click();
-  30 |     }
-  31 | 
-  32 |     const nextBtn = adminPage.getByRole('button', { name: /next|continue/i }).first();
-  33 |     if (await nextBtn.isVisible()) {
-  34 |         await nextBtn.click();
-  35 |     } else {
-  36 |         await adminPage.getByText('Login & Access').click();
-  37 |     }
-  38 | 
-  39 |     // ==========================================
-  40 |     // STEP 2: Login & Access
-  41 |     // ==========================================
-  42 |     await expect(adminPage.getByText(/Class is required/i)).toBeHidden();
-  43 |     await adminPage.waitForTimeout(500); 
-  44 |     
-  45 |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
-  46 |     if (await createLoginCheckbox.isVisible().catch(() => false)) {
-  47 |         const isChecked = await createLoginCheckbox.isChecked();
-  48 |         if (!isChecked) await createLoginCheckbox.check();
-  49 |     }
-  50 | 
-  51 |     await adminPage.getByPlaceholder(/student@example.com/i).fill(studentEmail);
-  52 |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
-  53 | 
-  54 |     // Submit the form
-> 55 |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
-     |                                                                      ^ Error: locator.click: Target page, context or browser has been closed
-  56 | 
-  57 |     // ==========================================
-  58 |     // STEP 3: Verification & Smart Error Catching
-  59 |     // ==========================================
-  60 |     
-  61 |     // Create a listener for any red error alerts on the UI
-  62 |     const errorAlert = adminPage.locator('.text-red-500, .bg-red-50, [role="alert"]').filter({ hasText: /violates|error|null|invalid/i }).first();
-  63 |     
-  64 |     try {
-  65 |         // Race condition: Wait for either a successful redirect OR a red error box to appear
-  66 |         await Promise.race([
-  67 |             adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/, { timeout: 15000 }),
-  68 |             errorAlert.waitFor({ state: 'visible', timeout: 15000 }).then(async () => {
-  69 |                 const errText = await errorAlert.innerText();
-  70 |                 throw new Error(`BACKEND REJECTED PAYLOAD: ${errText}`);
-  71 |             })
-  72 |         ]);
-  73 |     } catch (e: any) {
-  74 |         // If the error was our custom backend rejection, crash the test and print it
-  75 |         if (e.message.includes('BACKEND REJECTED')) throw e;
-  76 |         
-  77 |         // Otherwise, gracefully navigate to the list
-  78 |         await adminPage.goto('/dashboard/admin/students');
-  79 |     }
-  80 | 
-  81 |     await adminPage.waitForLoadState('networkidle');
-  82 |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 10000 });
-  83 |   });
-  84 | });
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+> 17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+      |                                              ^ Error: locator.fill: Target page, context or browser has been closed
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+  72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
 ~~~~
 ````
 
@@ -41703,7 +42429,526 @@ Call log:
 
 The following files were not included in the text content:
 
-- `test-results/student-lifecycle-Integrat-53095-d-verify-them-in-the-roster-chromium/test-failed-1.png`
+- `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-chromium/test-failed-1.png`
+
+### <a id="📄-test-results-student-lifecycle-integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome-error-context-md"></a>📄 `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome/error-context.md`
+
+**File Info:**
+- **Size**: 12.02 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome/error-context.md`
+- **Relative Path**: `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome`
+- **Created**: 2026-08-25 12:57:07 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:07 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `2983fbaa0c9a8b852e46eeb28d38436b`
+- **SHA256**: `035cf955b76ea7b53dff6bf58fa78f83a11dc18284abb1c0045e00362f37ba2a`
+- **Encoding**: ASCII
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-lifecycle.spec.ts >> Integration: Student Lifecycle & Security Boundaries >> Admin can create a new student and verify them in the roster
+- Location: tests/e2e/student-lifecycle.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.fill: Target page, context or browser has been closed
+Call log:
+  - waiting for getByLabel(/Full Name/i)
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=f1e1]:
+  - button "Open Next.js Dev Tools" [ref=f1e7] [cursor=pointer]
+  - alert [ref=f1e11]
+  - generic [ref=f1e12]:
+    - complementary [ref=f1e13]:
+      - generic [ref=f1e14]:
+        - img "Stellar Academy" [ref=f1e15]
+        - generic [ref=f1e16]:
+          - paragraph [ref=f1e17]: Stellar Academy
+          - paragraph [ref=f1e18]: admin Portal
+      - navigation [ref=f1e19]:
+        - link "Dashboard" [ref=f1e20] [cursor=pointer]:
+          - /url: /dashboard/admin
+        - link "Students" [ref=f1e28] [cursor=pointer]:
+          - /url: /dashboard/admin/students
+        - link "Batches" [ref=f1e36] [cursor=pointer]:
+          - /url: /dashboard/admin/batches
+        - link "Attendance" [ref=f1e42] [cursor=pointer]:
+          - /url: /dashboard/admin/attendance
+        - link "Exams & Results" [ref=f1e48] [cursor=pointer]:
+          - /url: /dashboard/admin/exams
+        - link "Fees" [ref=f1e54] [cursor=pointer]:
+          - /url: /dashboard/admin/fees
+        - link "Timetable" [ref=f1e59] [cursor=pointer]:
+          - /url: /dashboard/admin/timetable
+        - link "Announcements Has urgent alerts" [ref=f1e64] [cursor=pointer]:
+          - /url: /dashboard/admin/announcements
+          - generic [ref=f1e70]: Announcements
+          - generic "Has urgent alerts" [ref=f1e71]
+        - link "Enquiries" [ref=f1e72] [cursor=pointer]:
+          - /url: /dashboard/admin/enquiries
+        - link "Grievances" [ref=f1e77] [cursor=pointer]:
+          - /url: /dashboard/admin/grievances
+        - link "Resources" [ref=f1e82] [cursor=pointer]:
+          - /url: /dashboard/admin/resources
+        - link "Accounts" [ref=f1e87] [cursor=pointer]:
+          - /url: /dashboard/admin/student-accounts
+        - link "Subjects" [ref=f1e93] [cursor=pointer]:
+          - /url: /dashboard/admin/subjects
+        - link "Page Editor" [ref=f1e99] [cursor=pointer]:
+          - /url: /admin/cms
+        - link "Admin Team" [ref=f1e104] [cursor=pointer]:
+          - /url: /admin/team
+        - link "Superadmin" [ref=f1e112] [cursor=pointer]:
+          - /url: /admin/superadmin
+        - link "Settings" [ref=f1e118] [cursor=pointer]:
+          - /url: /dashboard/admin/settings
+      - generic [ref=f1e124]:
+        - generic [ref=f1e127]:
+          - paragraph
+          - paragraph [ref=f1e128]: admin
+        - button "Sign out" [ref=f1e129]
+    - generic [ref=f1e132]:
+      - banner [ref=f1e133]:
+        - button "Open menu" [ref=f1e134]
+      - main [ref=f1e138]:
+        - generic [ref=f1e139]:
+          - generic [ref=f1e140]:
+            - link "← Students" [ref=f1e141] [cursor=pointer]:
+              - /url: /dashboard/admin/students
+            - generic [ref=f1e142]: /
+            - heading "Add New Student" [level=1] [ref=f1e143]
+          - generic [ref=f1e144]:
+            - generic [ref=f1e145]:
+              - generic [ref=f1e146]:
+                - generic [ref=f1e147]: "1"
+                - text: Personal & Academic
+              - generic [ref=f1e148]: ›
+            - generic [ref=f1e150]:
+              - generic [ref=f1e151]: "2"
+              - text: Login & Access
+          - generic [ref=f1e153]:
+            - generic [ref=f1e154]:
+              - heading "Personal Information" [level=2] [ref=f1e155]
+              - generic [ref=f1e156]:
+                - generic [ref=f1e157]:
+                  - generic [ref=f1e158]: Full Name *
+                  - textbox "e.g. Rahul Sharma" [ref=f1e159]
+                - generic [ref=f1e160]:
+                  - generic [ref=f1e161]: Student Code
+                  - textbox "e.g. BS2024001" [ref=f1e162]
+                - generic [ref=f1e163]:
+                  - generic [ref=f1e164]: Date of Birth
+                  - textbox [ref=f1e165]
+                - generic [ref=f1e166]:
+                  - generic [ref=f1e167]: Gender
+                  - combobox [ref=f1e168]:
+                    - option "Select" [selected]
+                    - option "Male"
+                    - option "Female"
+                    - option "Other"
+                - generic [ref=f1e169]:
+                  - generic [ref=f1e170]: Student Phone
+                  - textbox "10-digit" [ref=f1e171]
+                - generic [ref=f1e172]:
+                  - generic [ref=f1e173]: Parent WhatsApp
+                  - textbox "10-digit" [ref=f1e174]
+                - generic [ref=f1e175]:
+                  - generic [ref=f1e176]: School Name
+                  - textbox [ref=f1e177]
+                - generic [ref=f1e178]:
+                  - generic [ref=f1e179]: Admission Date
+                  - textbox [ref=f1e180]: 2026-08-25
+              - generic [ref=f1e181]:
+                - generic [ref=f1e182]: Address
+                - textbox [ref=f1e183]
+              - heading "Academic Details" [level=2] [ref=f1e184]
+              - generic [ref=f1e185]:
+                - generic [ref=f1e186]:
+                  - generic [ref=f1e187]: Class *
+                  - combobox [ref=f1e188]:
+                    - option "Select class" [selected]
+                    - option "6"
+                    - option "7"
+                    - option "8"
+                    - option "9"
+                    - option "10"
+                    - option "11"
+                    - option "12"
+                    - option "Dropper"
+                - generic [ref=f1e189]:
+                  - generic [ref=f1e190]: Stream
+                  - combobox [ref=f1e191]:
+                    - option "Select" [selected]
+                    - option "PCM"
+                    - option "PCB"
+                    - option "PCMB"
+                    - option "Commerce"
+                    - option "Arts"
+                    - option "Foundation"
+                    - option "Other"
+                - generic [ref=f1e192]:
+                  - generic [ref=f1e193]: Batch
+                  - combobox [ref=f1e194]:
+                    - option "No batch" [selected]
+            - generic [ref=f1e195]:
+              - link "Cancel" [ref=f1e196] [cursor=pointer]:
+                - /url: /dashboard/admin/students
+              - 'button "Next: Login & Access →" [ref=f1e197]'
+~~~~
+
+# Test source
+
+~~~~ts
+  1   | import { test, expect } from '../fixtures/auth-fixtures';
+  2   | 
+  3   | test.describe('Integration: Student Lifecycle & Security Boundaries', () => {
+  4   | 
+  5   |   test('Admin can create a new student and verify them in the roster', async ({ adminPage }) => {
+  6   |     // Generate unique data to prevent database collisions
+  7   |     const uniqueId = Date.now().toString().slice(-5);
+  8   |     const studentName = `AutoTest Student ${uniqueId}`;
+  9   |     const studentCode = `STU-${uniqueId}`;
+  10  |     const studentEmail = `autotest+${uniqueId}@bansalclasses.com`;
+  11  |     const studentPass = `SecureTest123!`;
+  12  | 
+  13  |     await adminPage.goto('/dashboard/admin/students/create');
+  14  |     await adminPage.waitForLoadState('networkidle');
+  15  | 
+  16  |     // STEP 1: Personal & Academic
+> 17  |     await adminPage.getByLabel(/Full Name/i).fill(studentName);
+      |                                              ^ Error: locator.fill: Target page, context or browser has been closed
+  18  |     await adminPage.getByLabel(/Student Code/i).fill(studentCode);
+  19  |     await adminPage.locator('select').first().selectOption({ index: 1 });
+  20  |     await adminPage.getByRole('button', { name: /Next: Login & Access/i }).click();
+  21  | 
+  22  |     // STEP 2: Login & Access
+  23  |     const createLoginCheckbox = adminPage.getByLabel(/Create login account now/i);
+  24  |     await expect(createLoginCheckbox).toBeVisible();
+  25  |     if (!(await createLoginCheckbox.isChecked())) {
+  26  |         await createLoginCheckbox.check();
+  27  |     }
+  28  |     
+  29  |     const emailField = adminPage.getByPlaceholder(/student@example.com/i);
+  30  |     await expect(emailField).toBeVisible();
+  31  |     await emailField.fill(studentEmail);
+  32  |     await adminPage.getByPlaceholder(/Min 6 characters/i).fill(studentPass);
+  33  | 
+  34  |     const responsePromise = adminPage.waitForResponse(response => 
+  35  |       response.url().includes('/api/admin/create-student') && response.status() === 201
+  36  |     );
+  37  | 
+  38  |     await adminPage.getByRole('button', { name: /Create Student/i }).click();
+  39  |     await responsePromise;
+  40  | 
+  41  |     // STEP 3: Verification
+  42  |     await adminPage.waitForURL(/\/dashboard\/admin\/students(?!\/create)/);
+  43  |     await adminPage.waitForLoadState('networkidle');
+  44  |     await expect(adminPage.getByText(studentName).first()).toBeVisible({ timeout: 15000 });
+  45  |   });
+  46  | 
+  47  |   test('Security Boundary: Authenticated Student cannot access Admin routes', async ({ studentPage }) => {
+  48  |     // Attempt to breach the admin dashboard using a valid student session
+  49  |     const response = await studentPage.goto('/dashboard/admin');
+  50  |     
+  51  |     // The middleware/requireAdmin layer MUST reject this.
+  52  |     // It should either redirect away from the admin path or return a 403/404 block.
+  53  |     expect(studentPage.url()).not.toContain('/dashboard/admin');
+  54  |     
+  55  |     // Verify direct API boundary enforcement
+  56  |     const apiBreachAttempt = await studentPage.request.post('/api/admin/manage-exams', {
+  57  |       data: { name: 'Hacked Exam' }
+  58  |     });
+  59  |     
+  60  |     expect(apiBreachAttempt.status()).toBe(403);
+  61  |   });
+  62  | 
+  63  |   test('Financial Atomicity: Fee Payment Request and Admin Approval Lifecycle', async ({ adminPage, studentPage }) => {
+  64  |     // Note: Assumes a pre-existing fee installment for the E2E student fixture.
+  65  |     
+  66  |     // STEP 1: Student requests payment
+  67  |     await studentPage.goto('/dashboard/student/fees');
+  68  |     await studentPage.waitForLoadState('networkidle');
+  69  |     
+  70  |     // Locate a pending fee and initiate the payment request
+  71  |     const pendingFeeRow = studentPage.locator('tr').filter({ hasText: 'Pending' }).first();
+  72  |     await pendingFeeRow.getByRole('button', { name: /Request Payment/i }).click();
+  73  |     
+  74  |     // Submit the request
+  75  |     await studentPage.getByLabel(/Payment Reference/i).fill('TXN-E2E-999');
+  76  |     await studentPage.getByRole('button', { name: /Submit Request/i }).click();
+  77  |     
+  78  |     // Verify student UI updates to requested state
+  79  |     await expect(pendingFeeRow).toContainText('Requested');
+  80  | 
+  81  |     // STEP 2: Admin approves payment
+  82  |     await adminPage.goto('/dashboard/admin/fees');
+  83  |     await adminPage.waitForLoadState('networkidle');
+  84  |     
+  85  |     // Locate the specific requested fee
+  86  |     const requestedFeeRow = adminPage.locator('tr').filter({ hasText: 'Requested' }).first();
+  87  |     await requestedFeeRow.getByRole('button', { name: /Review/i }).click();
+  88  |     
+  89  |     // Approve the transaction
+  90  |     const approvalResponsePromise = adminPage.waitForResponse(response => 
+  91  |       response.url().includes('/api/admin/update-fee-installment') && response.status() === 200
+  92  |     );
+  93  |     await adminPage.getByRole('button', { name: /Approve/i }).click();
+  94  |     await approvalResponsePromise;
+  95  | 
+  96  |     // STEP 3: Verify Receipt Generation Availability
+  97  |     await expect(requestedFeeRow).toContainText('Paid');
+  98  |     const receiptButton = requestedFeeRow.getByRole('button', { name: /Receipt/i });
+  99  |     await expect(receiptButton).toBeVisible();
+  100 |   });
+  101 | });
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/student-lifecycle-Integrat-cd59f-d-verify-them-in-the-roster-mobile-chrome/test-failed-1.png`
+
+### <a id="📄-test-results-student-smoke-student-smok-b9b85-nce-and-fees-without-errors-chromium-error-context-md"></a>📄 `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-chromium/error-context.md`
+
+**File Info:**
+- **Size**: 2.58 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-chromium/error-context.md`
+- **Relative Path**: `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-chromium`
+- **Created**: 2026-08-25 12:56:59 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:56:59 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `e01900d149df742c682a60ff8e2004e4`
+- **SHA256**: `c785000874f3b30e6be950139ffca9bc9da5e3c1f5ae2f4d60ece57092ab7980`
+- **Encoding**: UTF-8
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-smoke.spec.ts >> Student smoke >> can open attendance and fees without errors
+- Location: tests/e2e/student-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.dispatchEvent: Target page, context or browser has been closed
+Call log:
+  - waiting for getByRole('link', { name: /attendance/i }).first()
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e7]
+    - generic [ref=e11]:
+      - button "Open issues overlay" [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]: "0"
+          - generic [ref=e15]: "1"
+        - generic [ref=e16]: Issue
+      - button "Collapse issues badge" [ref=e17]
+  - alert [ref=e20]: Stellar Classes — Excellence in Education
+  - generic [ref=e22]:
+    - generic [ref=e23]: ⚠️
+    - generic [ref=e25]:
+      - heading "Profile Not Found" [level=2] [ref=e26]
+      - paragraph [ref=e27]: Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+    - generic [ref=e28]:
+      - button "Try Again" [ref=e29]
+      - button "Sign Out" [ref=e30]
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { expect, Page, Locator } from '@playwright/test';
+  2  | 
+  3  | export class StudentShellPage {
+  4  |   readonly page: Page;
+  5  |   readonly attendanceLink: Locator;
+  6  |   readonly feesLink: Locator;
+  7  |   readonly examsLink: Locator;
+  8  | 
+  9  |   constructor(page: Page) {
+  10 |     this.page = page;
+  11 |     this.attendanceLink = page.getByRole('link', { name: /attendance/i });
+  12 |     this.feesLink = page.getByRole('link', { name: /fees/i });
+  13 |     this.examsLink = page.getByRole('link', { name: /exams/i });
+  14 |   }
+  15 | 
+  16 |   async ensureLoaded() {
+  17 |     await expect(this.page).toHaveURL(/\/dashboard\/student/);
+  18 |   }
+  19 | 
+  20 |   async gotoAttendance() {
+> 21 |     await this.attendanceLink.first().dispatchEvent('click');
+     |                                       ^ Error: locator.dispatchEvent: Target page, context or browser has been closed
+  22 |     await expect(this.page).toHaveURL(/\/dashboard\/student\/attendance/);
+  23 |   }
+  24 | 
+  25 |   async gotoFees() {
+  26 |     await this.feesLink.first().dispatchEvent('click');
+  27 |     await expect(this.page).toHaveURL(/\/dashboard\/student\/fees/);
+  28 |   }
+  29 | }
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-chromium/test-failed-1.png`
+
+### <a id="📄-test-results-student-smoke-student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome-error-context-md"></a>📄 `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome/error-context.md`
+
+**File Info:**
+- **Size**: 2.58 KB
+- **Extension**: `.md`
+- **Language**: `text`
+- **Location**: `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome/error-context.md`
+- **Relative Path**: `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome`
+- **Created**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:57:24 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `e01900d149df742c682a60ff8e2004e4`
+- **SHA256**: `c785000874f3b30e6be950139ffca9bc9da5e3c1f5ae2f4d60ece57092ab7980`
+- **Encoding**: UTF-8
+
+**File code content:**
+
+````markdown
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: student-smoke.spec.ts >> Student smoke >> can open attendance and fees without errors
+- Location: tests/e2e/student-smoke.spec.ts:5:7
+
+# Error details
+
+~~~~
+Test timeout of 30000ms exceeded.
+~~~~
+
+~~~~
+Error: locator.dispatchEvent: Target page, context or browser has been closed
+Call log:
+  - waiting for getByRole('link', { name: /attendance/i }).first()
+
+~~~~
+
+# Page snapshot
+
+~~~~yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e6] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e7]
+    - generic [ref=e11]:
+      - button "Open issues overlay" [ref=e12]:
+        - generic [ref=e13]:
+          - generic [ref=e14]: "0"
+          - generic [ref=e15]: "1"
+        - generic [ref=e16]: Issue
+      - button "Collapse issues badge" [ref=e17]
+  - alert [ref=e20]: Stellar Classes — Excellence in Education
+  - generic [ref=e22]:
+    - generic [ref=e23]: ⚠️
+    - generic [ref=e25]:
+      - heading "Profile Not Found" [level=2] [ref=e26]
+      - paragraph [ref=e27]: Your student profile could not be loaded. This may be a temporary issue — please try again, or contact your administrator.
+    - generic [ref=e28]:
+      - button "Try Again" [ref=e29]
+      - button "Sign Out" [ref=e30]
+~~~~
+
+# Test source
+
+~~~~ts
+  1  | import { expect, Page, Locator } from '@playwright/test';
+  2  | 
+  3  | export class StudentShellPage {
+  4  |   readonly page: Page;
+  5  |   readonly attendanceLink: Locator;
+  6  |   readonly feesLink: Locator;
+  7  |   readonly examsLink: Locator;
+  8  | 
+  9  |   constructor(page: Page) {
+  10 |     this.page = page;
+  11 |     this.attendanceLink = page.getByRole('link', { name: /attendance/i });
+  12 |     this.feesLink = page.getByRole('link', { name: /fees/i });
+  13 |     this.examsLink = page.getByRole('link', { name: /exams/i });
+  14 |   }
+  15 | 
+  16 |   async ensureLoaded() {
+  17 |     await expect(this.page).toHaveURL(/\/dashboard\/student/);
+  18 |   }
+  19 | 
+  20 |   async gotoAttendance() {
+> 21 |     await this.attendanceLink.first().dispatchEvent('click');
+     |                                       ^ Error: locator.dispatchEvent: Target page, context or browser has been closed
+  22 |     await expect(this.page).toHaveURL(/\/dashboard\/student\/attendance/);
+  23 |   }
+  24 | 
+  25 |   async gotoFees() {
+  26 |     await this.feesLink.first().dispatchEvent('click');
+  27 |     await expect(this.page).toHaveURL(/\/dashboard\/student\/fees/);
+  28 |   }
+  29 | }
+~~~~
+````
+
+---
+
+## 🚫 Binary/Excluded Files
+
+The following files were not included in the text content:
+
+- `test-results/student-smoke-Student-smok-b9b85-nce-and-fees-without-errors-mobile-chrome/test-failed-1.png`
 
 ### <a id="📄-tests-e2e-admin-smoke-spec-ts"></a>📄 `tests/e2e/admin-smoke.spec.ts`
 
@@ -42990,7 +44235,7 @@ Rules:
 - **Location**: `next-env.d.ts`
 - **Relative Path**: `root`
 - **Created**: 2026-04-22 05:59:05 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-21 09:32:47 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:25:54 (Asia/Calcutta / GMT+06:30)
 - **MD5**: `d0f8375ae1199dc7acd3977fc33b78b8`
 - **SHA256**: `7ad303e40d4fddf44f156129e397511953a71481c5cfd86b1862649aaaf240cc`
 - **Encoding**: ASCII
@@ -43061,18 +44306,8050 @@ export default nextConfig;
 
 ---
 
+### <a id="📄-package-lock-json"></a>📄 `package-lock.json`
+
+**File Info:**
+- **Size**: 274.07 KB
+- **Extension**: `.json`
+- **Language**: `json`
+- **Location**: `package-lock.json`
+- **Relative Path**: `root`
+- **Created**: 2026-08-25 12:22:09 (Asia/Calcutta / GMT+06:30)
+- **Modified**: 2026-08-25 12:22:09 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `eeee1b7b10061e4f6e3f72656dfbd2c4`
+- **SHA256**: `25512a6e8d012742c85aafee4e2d7559e56a5e8718625da8a498b85530647c92`
+- **Encoding**: ASCII
+
+**File code content:**
+
+```json
+{
+  "name": "bansal-classes",
+  "version": "0.1.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "bansal-classes",
+      "version": "0.1.0",
+      "dependencies": {
+        "@react-pdf/renderer": "^4.3.0",
+        "@supabase/ssr": "^0.10.2",
+        "@supabase/supabase-js": "^2.104.1",
+        "lucide-react": "^0.475.0",
+        "next": "16.2.4",
+        "papaparse": "^5.5.3",
+        "react": "19.2.4",
+        "react-dom": "19.2.4",
+        "react-hot-toast": "^2.6.0",
+        "recharts": "^3.8.1",
+        "zod": "^4.4.3"
+      },
+      "devDependencies": {
+        "@playwright/test": "^1.60.0",
+        "@tailwindcss/postcss": "^4",
+        "@types/node": "^20",
+        "@types/papaparse": "^5.3.15",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "eslint": "^9",
+        "eslint-config-next": "16.2.4",
+        "tailwindcss": "^4",
+        "typescript": "^5"
+      }
+    },
+    "node_modules/@alloc/quick-lru": {
+      "version": "5.2.0",
+      "resolved": "https://registry.npmjs.org/@alloc/quick-lru/-/quick-lru-5.2.0.tgz",
+      "integrity": "sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/@babel/code-frame": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.7.tgz",
+      "integrity": "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/helper-validator-identifier": "^7.29.7",
+        "js-tokens": "^4.0.0",
+        "picocolors": "^1.1.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/compat-data": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.7.tgz",
+      "integrity": "sha512-locTkQyKvwIEgBzVrn8693ebc97F2U8ZHjbXwDXJ5Fn2TCpNwTlKcaKLkdHop5c/icOFE7qt7Q9JC5hnKNa6Gg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/core": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/core/-/core-7.29.7.tgz",
+      "integrity": "sha512-RgHBCvtjbOK2gXSNBNIkNoEc9qoVEtau3hj8gEqKQuL3HZAibKarWFEI3Lfm6EYKkLalOh8eSrj9b+ch9H/VBA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/code-frame": "^7.29.7",
+        "@babel/generator": "^7.29.7",
+        "@babel/helper-compilation-targets": "^7.29.7",
+        "@babel/helper-module-transforms": "^7.29.7",
+        "@babel/helpers": "^7.29.7",
+        "@babel/parser": "^7.29.7",
+        "@babel/template": "^7.29.7",
+        "@babel/traverse": "^7.29.7",
+        "@babel/types": "^7.29.7",
+        "@jridgewell/remapping": "^2.3.5",
+        "convert-source-map": "^2.0.0",
+        "debug": "^4.1.0",
+        "gensync": "^1.0.0-beta.2",
+        "json5": "^2.2.3",
+        "semver": "^6.3.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/babel"
+      }
+    },
+    "node_modules/@babel/generator": {
+      "version": "7.29.8",
+      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-7.29.8.tgz",
+      "integrity": "sha512-gZbepsdh3WDtgZKWL+vTPh71LSBrm/Y4/QDZBVCcYfmeTEEuoOYwlSy+G1StfJg+/Zy550u/3TATbm7qDbbMtg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/parser": "^7.29.8",
+        "@babel/types": "^7.29.8",
+        "@jridgewell/gen-mapping": "^0.3.12",
+        "@jridgewell/trace-mapping": "^0.3.28",
+        "jsesc": "^3.0.2"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-compilation-targets": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.7.tgz",
+      "integrity": "sha512-wem6WaBj4NaVYVdNhLPPVacES6ZJ+KBBfSkTMD3YZxbP3rm3Di85tJU5ljaUNhaOynt+Aj0xruhYuzQBt8n71g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/compat-data": "^7.29.7",
+        "@babel/helper-validator-option": "^7.29.7",
+        "browserslist": "^4.24.0",
+        "lru-cache": "^5.1.1",
+        "semver": "^6.3.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-globals": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.7.tgz",
+      "integrity": "sha512-3nQVUAtvkKH9zahfWgw96Jc/uFOmjACE1kQz82E2lqWmHBgjzbNlsC22nuQTfahmWeQtTq5nQ/4Nnd2A1wj4zA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-module-imports": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.7.tgz",
+      "integrity": "sha512-ejHwrQQYcm9xnTivShn2IDOlIzInN34AXskvq9QicvCtEzq1Vzclu/tKF8Jq1Cg8JG2GL6/EmjgsCT7lXepE3g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/traverse": "^7.29.7",
+        "@babel/types": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-module-transforms": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.7.tgz",
+      "integrity": "sha512-UPUVSyXbOh627KiCIGQSgwWzGeBKLkaJ9PJEdrngIwMSzxLR4jS4+f1f1jb7VzBbg8nFLaYotvVPFCTqdrmTAg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/helper-module-imports": "^7.29.7",
+        "@babel/helper-validator-identifier": "^7.29.7",
+        "@babel/traverse": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      },
+      "peerDependencies": {
+        "@babel/core": "^7.0.0"
+      }
+    },
+    "node_modules/@babel/helper-string-parser": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.7.tgz",
+      "integrity": "sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-validator-identifier": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.7.tgz",
+      "integrity": "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-validator-option": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.7.tgz",
+      "integrity": "sha512-N9ZErrD+yW5geCDtBqnOoxmR8+tNKiGuxKlDpuJxfsqpa2dFcexaziGAE/qoHLiDDreVNMupxGmSoNlyvsA3gw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helpers": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.7.tgz",
+      "integrity": "sha512-1k2lAGRMfHTcwuNYcCNUmaUffmQv8KWMfh2iJUUeRlwlwH4FdNG7mfPI10NPfLHJFThE4Tyr4mv7kTNZOiPuBg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/template": "^7.29.7",
+        "@babel/types": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/parser": {
+      "version": "7.29.8",
+      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.8.tgz",
+      "integrity": "sha512-E8lTAYNB1KW+FH+VGJuZM1ioAx2E6oVlvQFRrf5P8ZZmsiJXYAD9vTFV7yyEURNzgh1dFqMZuO6tUwcARbqFCA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/types": "^7.29.8"
+      },
+      "bin": {
+        "parser": "bin/babel-parser.js"
+      },
+      "engines": {
+        "node": ">=6.0.0"
+      }
+    },
+    "node_modules/@babel/runtime": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.7.tgz",
+      "integrity": "sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/template": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/template/-/template-7.29.7.tgz",
+      "integrity": "sha512-puq+Gf35oI24FeN11LkoUQFqv9uwNeWpxXZi/Ji3rRIoKAzKnxRaZ+Gkj0vKS9ZCiTESfng1N9LyOyXvo+m+Gg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/code-frame": "^7.29.7",
+        "@babel/parser": "^7.29.7",
+        "@babel/types": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/traverse": {
+      "version": "7.29.8",
+      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.8.tgz",
+      "integrity": "sha512-I5z7H3bf/41ktsNVLtpN0wAa336HkqIHQ5BuPLEhTkt1jVSyZpeNKIzTgEWmlxjdg81R0IgUCcaE+Ok3NvrfZg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/code-frame": "^7.29.7",
+        "@babel/generator": "^7.29.8",
+        "@babel/helper-globals": "^7.29.7",
+        "@babel/parser": "^7.29.8",
+        "@babel/template": "^7.29.7",
+        "@babel/types": "^7.29.8",
+        "debug": "^4.3.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/types": {
+      "version": "7.29.8",
+      "resolved": "https://registry.npmjs.org/@babel/types/-/types-7.29.8.tgz",
+      "integrity": "sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/helper-string-parser": "^7.29.7",
+        "@babel/helper-validator-identifier": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@emnapi/core": {
+      "version": "1.10.0",
+      "resolved": "https://registry.npmjs.org/@emnapi/core/-/core-1.10.0.tgz",
+      "integrity": "sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/wasi-threads": "1.2.1",
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@emnapi/runtime": {
+      "version": "1.11.3",
+      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz",
+      "integrity": "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==",
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@emnapi/wasi-threads": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-1.2.1.tgz",
+      "integrity": "sha512-uTII7OYF+/Mes/MrcIOYp5yOtSMLBWSIoLPpcgwipoiKbli6k322tcoFsxoIIxPDqW01SQGAgko4EzZi2BNv2w==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@eslint-community/eslint-utils": {
+      "version": "4.10.1",
+      "resolved": "https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.10.1.tgz",
+      "integrity": "sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "eslint-visitor-keys": "^3.4.3"
+      },
+      "engines": {
+        "node": "^12.22.0 || ^14.17.0 || >=16.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      },
+      "peerDependencies": {
+        "eslint": "^6.0.0 || ^7.0.0 || >=8.0.0"
+      }
+    },
+    "node_modules/@eslint-community/eslint-utils/node_modules/eslint-visitor-keys": {
+      "version": "3.4.3",
+      "resolved": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz",
+      "integrity": "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": "^12.22.0 || ^14.17.0 || >=16.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/@eslint-community/regexpp": {
+      "version": "4.12.2",
+      "resolved": "https://registry.npmjs.org/@eslint-community/regexpp/-/regexpp-4.12.2.tgz",
+      "integrity": "sha512-EriSTlt5OC9/7SXkRSCAhfSxxoSUgBm33OH+IkwbdpgoqsSsUg7y3uh+IICI/Qg4BBWr3U2i39RpmycbxMq4ew==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "^12.0.0 || ^14.0.0 || >=16.0.0"
+      }
+    },
+    "node_modules/@eslint/config-array": {
+      "version": "0.21.2",
+      "resolved": "https://registry.npmjs.org/@eslint/config-array/-/config-array-0.21.2.tgz",
+      "integrity": "sha512-nJl2KGTlrf9GjLimgIru+V/mzgSK0ABCDQRvxw5BjURL7WfH5uoWmizbH7QB6MmnMBd8cIC9uceWnezL1VZWWw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@eslint/object-schema": "^2.1.7",
+        "debug": "^4.3.1",
+        "minimatch": "^3.1.5"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      }
+    },
+    "node_modules/@eslint/config-helpers": {
+      "version": "0.4.2",
+      "resolved": "https://registry.npmjs.org/@eslint/config-helpers/-/config-helpers-0.4.2.tgz",
+      "integrity": "sha512-gBrxN88gOIf3R7ja5K9slwNayVcZgK6SOUORm2uBzTeIEfeVaIhOpCtTox3P6R7o2jLFwLFTLnC7kU/RGcYEgw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@eslint/core": "^0.17.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      }
+    },
+    "node_modules/@eslint/core": {
+      "version": "0.17.0",
+      "resolved": "https://registry.npmjs.org/@eslint/core/-/core-0.17.0.tgz",
+      "integrity": "sha512-yL/sLrpmtDaFEiUj1osRP4TI2MDz1AddJL+jZ7KSqvBuliN4xqYY54IfdN8qD8Toa6g1iloph1fxQNkjOxrrpQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@types/json-schema": "^7.0.15"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      }
+    },
+    "node_modules/@eslint/eslintrc": {
+      "version": "3.3.6",
+      "resolved": "https://registry.npmjs.org/@eslint/eslintrc/-/eslintrc-3.3.6.tgz",
+      "integrity": "sha512-l2Ul9PrHsPCKcEY/ac7VgFj9D80C7S68sOKc618SyHDPK36s1XcFebXY0iTzUVn4Yq+YbwvSnDmCz9yxjX+QrA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ajv": "^6.14.0",
+        "debug": "^4.3.2",
+        "espree": "^10.0.1",
+        "globals": "^14.0.0",
+        "ignore": "^5.2.0",
+        "import-fresh": "^3.2.1",
+        "js-yaml": "^4.3.0",
+        "minimatch": "^3.1.5",
+        "strip-json-comments": "^3.1.1"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/@eslint/js": {
+      "version": "9.39.5",
+      "resolved": "https://registry.npmjs.org/@eslint/js/-/js-9.39.5.tgz",
+      "integrity": "sha512-QywQuszQh77pIXCsq998c8hbhSTI/azTty1Z6N53dmAudKHhy573j3yvRLsX2BSp8YpLtoCEG8E9DJe+8zUh4A==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "url": "https://eslint.org/donate"
+      }
+    },
+    "node_modules/@eslint/object-schema": {
+      "version": "2.1.7",
+      "resolved": "https://registry.npmjs.org/@eslint/object-schema/-/object-schema-2.1.7.tgz",
+      "integrity": "sha512-VtAOaymWVfZcmZbp6E2mympDIHvyjXs/12LqWYjVw6qjrfF+VK+fyG33kChz3nnK+SU5/NeHOqrTEHS8sXO3OA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      }
+    },
+    "node_modules/@eslint/plugin-kit": {
+      "version": "0.4.1",
+      "resolved": "https://registry.npmjs.org/@eslint/plugin-kit/-/plugin-kit-0.4.1.tgz",
+      "integrity": "sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@eslint/core": "^0.17.0",
+        "levn": "^0.4.1"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      }
+    },
+    "node_modules/@humanfs/core": {
+      "version": "0.19.2",
+      "resolved": "https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz",
+      "integrity": "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@humanfs/types": "^0.15.0"
+      },
+      "engines": {
+        "node": ">=18.18.0"
+      }
+    },
+    "node_modules/@humanfs/node": {
+      "version": "0.16.8",
+      "resolved": "https://registry.npmjs.org/@humanfs/node/-/node-0.16.8.tgz",
+      "integrity": "sha512-gE1eQNZ3R++kTzFUpdGlpmy8kDZD/MLyHqDwqjkVQI0JMdI1D51sy1H958PNXYkM2rAac7e5/CnIKZrHtPh3BQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@humanfs/core": "^0.19.2",
+        "@humanfs/types": "^0.15.0",
+        "@humanwhocodes/retry": "^0.4.0"
+      },
+      "engines": {
+        "node": ">=18.18.0"
+      }
+    },
+    "node_modules/@humanfs/types": {
+      "version": "0.15.0",
+      "resolved": "https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz",
+      "integrity": "sha512-ZZ1w0aoQkwuUuC7Yf+7sdeaNfqQiiLcSRbfI08oAxqLtpXQr9AIVX7Ay7HLDuiLYAaFPu8oBYNq/QIi9URHJ3Q==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=18.18.0"
+      }
+    },
+    "node_modules/@humanwhocodes/module-importer": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/@humanwhocodes/module-importer/-/module-importer-1.0.1.tgz",
+      "integrity": "sha512-bxveV4V8v5Yb4ncFTT3rPSgZBOpCkjfK0y4oVVVJwIuDVBRMDXrPyXRL988i5ap9m9bnyEEjWfm5WkBmtffLfA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=12.22"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/nzakas"
+      }
+    },
+    "node_modules/@humanwhocodes/retry": {
+      "version": "0.4.3",
+      "resolved": "https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.4.3.tgz",
+      "integrity": "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=18.18"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/nzakas"
+      }
+    },
+    "node_modules/@img/colour": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz",
+      "integrity": "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==",
+      "license": "MIT",
+      "optional": true,
+      "engines": {
+        "node": ">=18"
+      }
+    },
+    "node_modules/@img/sharp-darwin-arm64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.34.5.tgz",
+      "integrity": "sha512-imtQ3WMJXbMY4fxb/Ndp6HBTNVtWCUI0WdobyheGf5+ad6xX8VIDO8u2xE4qc/fr08CKG/7dDseFtn6M6g/r3w==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-darwin-arm64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-darwin-x64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.34.5.tgz",
+      "integrity": "sha512-YNEFAF/4KQ/PeW0N+r+aVVsoIY0/qxxikF2SWdp+NRkmMB7y9LBZAVqQ4yhGCm/H3H270OSykqmQMKLBhBJDEw==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-darwin-x64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-libvips-darwin-arm64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.2.4.tgz",
+      "integrity": "sha512-zqjjo7RatFfFoP0MkQ51jfuFZBnVE2pRiaydKJ1G/rHZvnsrHAOcQALIi9sA5co5xenQdTugCvtb1cuf78Vf4g==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-darwin-x64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.2.4.tgz",
+      "integrity": "sha512-1IOd5xfVhlGwX+zXv2N93k0yMONvUlANylbJw1eTah8K/Jtpi15KC+WSiaX/nBmbm2HxRM1gZ0nSdjSsrZbGKg==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linux-arm": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.2.4.tgz",
+      "integrity": "sha512-bFI7xcKFELdiNCVov8e44Ia4u2byA+l3XtsAj+Q8tfCwO6BQ8iDojYdvoPMqsKDkuoOo+X6HZA0s0q11ANMQ8A==",
+      "cpu": [
+        "arm"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linux-arm64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.2.4.tgz",
+      "integrity": "sha512-excjX8DfsIcJ10x1Kzr4RcWe1edC9PquDRRPx3YVCvQv+U5p7Yin2s32ftzikXojb1PIFc/9Mt28/y+iRklkrw==",
+      "cpu": [
+        "arm64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linux-ppc64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.2.4.tgz",
+      "integrity": "sha512-FMuvGijLDYG6lW+b/UvyilUWu5Ayu+3r2d1S8notiGCIyYU/76eig1UfMmkZ7vwgOrzKzlQbFSuQfgm7GYUPpA==",
+      "cpu": [
+        "ppc64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linux-riscv64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.2.4.tgz",
+      "integrity": "sha512-oVDbcR4zUC0ce82teubSm+x6ETixtKZBh/qbREIOcI3cULzDyb18Sr/Wcyx7NRQeQzOiHTNbZFF1UwPS2scyGA==",
+      "cpu": [
+        "riscv64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linux-s390x": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.2.4.tgz",
+      "integrity": "sha512-qmp9VrzgPgMoGZyPvrQHqk02uyjA0/QrTO26Tqk6l4ZV0MPWIW6LTkqOIov+J1yEu7MbFQaDpwdwJKhbJvuRxQ==",
+      "cpu": [
+        "s390x"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linux-x64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.2.4.tgz",
+      "integrity": "sha512-tJxiiLsmHc9Ax1bz3oaOYBURTXGIRDODBqhveVHonrHJ9/+k89qbLl0bcJns+e4t4rvaNBxaEZsFtSfAdquPrw==",
+      "cpu": [
+        "x64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linuxmusl-arm64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.2.4.tgz",
+      "integrity": "sha512-FVQHuwx1IIuNow9QAbYUzJ+En8KcVm9Lk5+uGUQJHaZmMECZmOlix9HnH7n1TRkXMS0pGxIJokIVB9SuqZGGXw==",
+      "cpu": [
+        "arm64"
+      ],
+      "libc": [
+        "musl"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-libvips-linuxmusl-x64": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.2.4.tgz",
+      "integrity": "sha512-+LpyBk7L44ZIXwz/VYfglaX/okxezESc6UxDSoyo2Ks6Jxc4Y7sGjpgU9s4PMgqgjj1gZCylTieNamqA1MF7Dg==",
+      "cpu": [
+        "x64"
+      ],
+      "libc": [
+        "musl"
+      ],
+      "license": "LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-linux-arm": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.34.5.tgz",
+      "integrity": "sha512-9dLqsvwtg1uuXBGZKsxem9595+ujv0sJ6Vi8wcTANSFpwV/GONat5eCkzQo/1O6zRIkh0m/8+5BjrRr7jDUSZw==",
+      "cpu": [
+        "arm"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linux-arm": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linux-arm64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.34.5.tgz",
+      "integrity": "sha512-bKQzaJRY/bkPOXyKx5EVup7qkaojECG6NLYswgktOZjaXecSAeCWiZwwiFf3/Y+O1HrauiE3FVsGxFg8c24rZg==",
+      "cpu": [
+        "arm64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linux-arm64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linux-ppc64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.34.5.tgz",
+      "integrity": "sha512-7zznwNaqW6YtsfrGGDA6BRkISKAAE1Jo0QdpNYXNMHu2+0dTrPflTLNkpc8l7MUP5M16ZJcUvysVWWrMefZquA==",
+      "cpu": [
+        "ppc64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linux-ppc64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linux-riscv64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.34.5.tgz",
+      "integrity": "sha512-51gJuLPTKa7piYPaVs8GmByo7/U7/7TZOq+cnXJIHZKavIRHAP77e3N2HEl3dgiqdD/w0yUfiJnII77PuDDFdw==",
+      "cpu": [
+        "riscv64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linux-riscv64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linux-s390x": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.34.5.tgz",
+      "integrity": "sha512-nQtCk0PdKfho3eC5MrbQoigJ2gd1CgddUMkabUj+rBevs8tZ2cULOx46E7oyX+04WGfABgIwmMC0VqieTiR4jg==",
+      "cpu": [
+        "s390x"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linux-s390x": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linux-x64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.34.5.tgz",
+      "integrity": "sha512-MEzd8HPKxVxVenwAa+JRPwEC7QFjoPWuS5NZnBt6B3pu7EG2Ge0id1oLHZpPJdn3OQK+BQDiw9zStiHBTJQQQQ==",
+      "cpu": [
+        "x64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linux-x64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linuxmusl-arm64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.34.5.tgz",
+      "integrity": "sha512-fprJR6GtRsMt6Kyfq44IsChVZeGN97gTD331weR1ex1c1rypDEABN6Tm2xa1wE6lYb5DdEnk03NZPqA7Id21yg==",
+      "cpu": [
+        "arm64"
+      ],
+      "libc": [
+        "musl"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linuxmusl-arm64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-linuxmusl-x64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.34.5.tgz",
+      "integrity": "sha512-Jg8wNT1MUzIvhBFxViqrEhWDGzqymo3sV7z7ZsaWbZNDLXRJZoRGrjulp60YYtV4wfY8VIKcWidjojlLcWrd8Q==",
+      "cpu": [
+        "x64"
+      ],
+      "libc": [
+        "musl"
+      ],
+      "license": "Apache-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-libvips-linuxmusl-x64": "1.2.4"
+      }
+    },
+    "node_modules/@img/sharp-wasm32": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.34.5.tgz",
+      "integrity": "sha512-OdWTEiVkY2PHwqkbBI8frFxQQFekHaSSkUIJkwzclWZe64O1X4UlUjqqqLaPbUpMOQk6FBu/HtlGXNblIs0huw==",
+      "cpu": [
+        "wasm32"
+      ],
+      "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/runtime": "^1.7.0"
+      },
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-win32-arm64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.34.5.tgz",
+      "integrity": "sha512-WQ3AgWCWYSb2yt+IG8mnC6Jdk9Whs7O0gxphblsLvdhSpSTtmu69ZG1Gkb6NuvxsNACwiPV6cNSZNzt0KPsw7g==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-win32-ia32": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.34.5.tgz",
+      "integrity": "sha512-FV9m/7NmeCmSHDD5j4+4pNI8Cp3aW+JvLoXcTUo0IqyjSfAZJ8dIUmijx1qaJsIiU+Hosw6xM5KijAWRJCSgNg==",
+      "cpu": [
+        "ia32"
+      ],
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@img/sharp-win32-x64": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.34.5.tgz",
+      "integrity": "sha512-+29YMsqY2/9eFEiW93eqWnuLcWcufowXewwSNIT6UwZdUUCrM3oFjMWH/Z6/TMmb4hlFenmfAVbpWeup2jryCw==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      }
+    },
+    "node_modules/@jridgewell/gen-mapping": {
+      "version": "0.3.13",
+      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+      "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/sourcemap-codec": "^1.5.0",
+        "@jridgewell/trace-mapping": "^0.3.24"
+      }
+    },
+    "node_modules/@jridgewell/remapping": {
+      "version": "2.3.5",
+      "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
+      "integrity": "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/gen-mapping": "^0.3.5",
+        "@jridgewell/trace-mapping": "^0.3.24"
+      }
+    },
+    "node_modules/@jridgewell/resolve-uri": {
+      "version": "3.1.2",
+      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
+      "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.0.0"
+      }
+    },
+    "node_modules/@jridgewell/sourcemap-codec": {
+      "version": "1.5.5",
+      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.5.5.tgz",
+      "integrity": "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@jridgewell/trace-mapping": {
+      "version": "0.3.31",
+      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/resolve-uri": "^3.1.0",
+        "@jridgewell/sourcemap-codec": "^1.4.14"
+      }
+    },
+    "node_modules/@napi-rs/wasm-runtime": {
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.3.tgz",
+      "integrity": "sha512-UMduMbqO5s5zF2NkNacMT/yK5Y5QiKvWr2+50bzIIxFDwVJ2h49b+oyjaCGPhJxd2/gC2x39EHv/gHVuu36x2Q==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@tybys/wasm-util": "^0.10.3"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/Brooooooklyn"
+      },
+      "peerDependencies": {
+        "@emnapi/core": "^1.7.1 || ^2.0.0-alpha.4",
+        "@emnapi/runtime": "^1.7.1 || ^2.0.0-alpha.4"
+      }
+    },
+    "node_modules/@next/env": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/env/-/env-16.2.4.tgz",
+      "integrity": "sha512-dKkkOzOSwFYe5RX6y26fZgkSpVAlIOJKQHIiydQcrWH6y/97+RceSOAdjZ14Qa3zLduVUy0TXcn+EiM6t4rPgw==",
+      "license": "MIT"
+    },
+    "node_modules/@next/eslint-plugin-next": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.2.4.tgz",
+      "integrity": "sha512-tOX826JJ96gYK/go18sPUgMq9FK1tqxBFfUCEufJb5XIkWFFmpgU7mahJANKGkHs7F41ir3tReJ3Lv5La0RvhA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "fast-glob": "3.3.1"
+      }
+    },
+    "node_modules/@next/swc-darwin-arm64": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.2.4.tgz",
+      "integrity": "sha512-OXTFFox5EKN1Ym08vfrz+OXxmCcEjT4SFMbNRsWZE99dMqt2Kcusl5MqPXcW232RYkMLQTy0hqgAMEsfEd/l2A==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-darwin-x64": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.2.4.tgz",
+      "integrity": "sha512-XhpVnUfmYWvD3YrXu55XdcAkQtOnvaI6wtQa8fuF5fGoKoxIUZ0kWPtcOfqJEWngFF/lOS9l3+O9CcownhiQxQ==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-linux-arm64-gnu": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.2.4.tgz",
+      "integrity": "sha512-Mx/tjlNA3G8kg14QvuGAJ4xBwPk1tUHq56JxZ8CXnZwz1Etz714soCEzGQQzVMz4bEnGPowzkV6Xrp6wAkEWOQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-linux-arm64-musl": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.2.4.tgz",
+      "integrity": "sha512-iVMMp14514u7Nup2umQS03nT/bN9HurK8ufylC3FZNykrwjtx7V1A7+4kvhbDSCeonTVqV3Txnv0Lu+m2oDXNg==",
+      "cpu": [
+        "arm64"
+      ],
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-linux-x64-gnu": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.2.4.tgz",
+      "integrity": "sha512-EZOvm1aQWgnI/N/xcWOlnS3RQBk0VtVav5Zo7n4p0A7UKyTDx047k8opDbXgBpHl4CulRqRfbw3QrX2w5UOXMQ==",
+      "cpu": [
+        "x64"
+      ],
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-linux-x64-musl": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.2.4.tgz",
+      "integrity": "sha512-h9FxsngCm9cTBf71AR4fGznDEDx1hS7+kSEiIRjq5kO1oXWm07DxVGZjCvk0SGx7TSjlUqhI8oOyz7NfwAdPoA==",
+      "cpu": [
+        "x64"
+      ],
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-win32-arm64-msvc": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.2.4.tgz",
+      "integrity": "sha512-3NdJV5OXMSOeJYijX+bjaLge3mJBlh4ybydbT4GFoB/2hAojWHtMhl3CYlYoMrjPuodp0nzFVi4Tj2+WaMg+Ow==",
+      "cpu": [
+        "arm64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@next/swc-win32-x64-msvc": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.2.4.tgz",
+      "integrity": "sha512-kMVGgsqhO5YTYODD9IPGGhA6iprWidQckK3LmPeW08PIFENRmgfb4MjXHO+p//d+ts2rpjvK5gXWzXSMrPl9cw==",
+      "cpu": [
+        "x64"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 10"
+      }
+    },
+    "node_modules/@noble/ciphers": {
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/@noble/ciphers/-/ciphers-1.3.0.tgz",
+      "integrity": "sha512-2I0gnIVPtfnMw9ee9h1dJG7tp81+8Ob3OJb3Mv37rx5L40/b0i7djjCVvGOVqc9AEIQyvyu1i6ypKdFw8R8gQw==",
+      "license": "MIT",
+      "engines": {
+        "node": "^14.21.3 || >=16"
+      },
+      "funding": {
+        "url": "https://paulmillr.com/funding/"
+      }
+    },
+    "node_modules/@noble/hashes": {
+      "version": "1.8.0",
+      "resolved": "https://registry.npmjs.org/@noble/hashes/-/hashes-1.8.0.tgz",
+      "integrity": "sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==",
+      "license": "MIT",
+      "engines": {
+        "node": "^14.21.3 || >=16"
+      },
+      "funding": {
+        "url": "https://paulmillr.com/funding/"
+      }
+    },
+    "node_modules/@nodelib/fs.scandir": {
+      "version": "2.1.5",
+      "resolved": "https://registry.npmjs.org/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz",
+      "integrity": "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@nodelib/fs.stat": "2.0.5",
+        "run-parallel": "^1.1.9"
+      },
+      "engines": {
+        "node": ">= 8"
+      }
+    },
+    "node_modules/@nodelib/fs.stat": {
+      "version": "2.0.5",
+      "resolved": "https://registry.npmjs.org/@nodelib/fs.stat/-/fs.stat-2.0.5.tgz",
+      "integrity": "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 8"
+      }
+    },
+    "node_modules/@nodelib/fs.walk": {
+      "version": "1.2.8",
+      "resolved": "https://registry.npmjs.org/@nodelib/fs.walk/-/fs.walk-1.2.8.tgz",
+      "integrity": "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@nodelib/fs.scandir": "2.1.5",
+        "fastq": "^1.6.0"
+      },
+      "engines": {
+        "node": ">= 8"
+      }
+    },
+    "node_modules/@nolyfill/is-core-module": {
+      "version": "1.0.39",
+      "resolved": "https://registry.npmjs.org/@nolyfill/is-core-module/-/is-core-module-1.0.39.tgz",
+      "integrity": "sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=12.4.0"
+      }
+    },
+    "node_modules/@playwright/test": {
+      "version": "1.62.1",
+      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.62.1.tgz",
+      "integrity": "sha512-DTcUc8qii+cpHvtOwggMtBRMjKZHXYWdw8syRYu2vtzuq4Wxphqq4NfCs5Zt44L6mA8rfDfj+PHnxFc/FeK6mQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "playwright": "1.62.1"
+      },
+      "bin": {
+        "playwright": "cli.js"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    },
+    "node_modules/@react-pdf/fns": {
+      "version": "3.1.3",
+      "resolved": "https://registry.npmjs.org/@react-pdf/fns/-/fns-3.1.3.tgz",
+      "integrity": "sha512-0I7pApDr1/RLAKbizuLy/IHTEa93LSPy/bEwYniboC3Xqnp6Od8xFJKbKEzGw2wh/5zKFFwl00g4t9RwgIMc3w==",
+      "license": "MIT"
+    },
+    "node_modules/@react-pdf/font": {
+      "version": "4.0.10",
+      "resolved": "https://registry.npmjs.org/@react-pdf/font/-/font-4.0.10.tgz",
+      "integrity": "sha512-8Bg7PvtjFumVY8RnIpkbgLIwX3ZlMjrQemGl+sVz1Mx/hi8o8Bj+M9jVCWFaNXLbKAA06YxOlAMhfLEPT1+GLg==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/pdfkit": "^6.0.1",
+        "@react-pdf/types": "^2.11.3",
+        "fontkit": "^2.0.2",
+        "is-url": "^1.2.4"
+      }
+    },
+    "node_modules/@react-pdf/image": {
+      "version": "3.1.1",
+      "resolved": "https://registry.npmjs.org/@react-pdf/image/-/image-3.1.1.tgz",
+      "integrity": "sha512-pbeb2qUs+lDZsvNpWSjoVkAm10WjXsoYd5jIB3utqkfWwwMkh3qo2Iz4By08AptAcRINPXaG6ICT3zsrXBMb6A==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/svg": "^1.1.0",
+        "jay-peg": "^1.1.1",
+        "png-js": "^2.0.0"
+      }
+    },
+    "node_modules/@react-pdf/layout": {
+      "version": "4.7.1",
+      "resolved": "https://registry.npmjs.org/@react-pdf/layout/-/layout-4.7.1.tgz",
+      "integrity": "sha512-Aa6hqB2+ytvxkGgWpxFb8PyMKndXW38bOrpdZq6fjtwYRkgDQlG3mng9paqoY+qQl5A2XiHpiNiXFEphGlVAhA==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/fns": "3.1.3",
+        "@react-pdf/image": "^3.1.1",
+        "@react-pdf/primitives": "^4.3.0",
+        "@react-pdf/stylesheet": "^6.2.3",
+        "@react-pdf/textkit": "^6.4.1",
+        "@react-pdf/types": "^2.11.3",
+        "emoji-regex-xs": "^1.0.0",
+        "queue": "^6.0.1",
+        "yoga-layout": "^3.2.1"
+      }
+    },
+    "node_modules/@react-pdf/pdfkit": {
+      "version": "6.0.1",
+      "resolved": "https://registry.npmjs.org/@react-pdf/pdfkit/-/pdfkit-6.0.1.tgz",
+      "integrity": "sha512-emZdaG6L/T+QP9rO4n7LAe3lbVXOy4X/C1UpgbCLxDJXsHiYBuZ8unPBv4/Tdte5hPm/Xc2KT1JEL74RSHE/Fw==",
+      "license": "MIT",
+      "dependencies": {
+        "@babel/runtime": "^7.20.13",
+        "@noble/ciphers": "^1.0.0",
+        "@noble/hashes": "^1.6.0",
+        "fflate": "^0.8.2",
+        "fontkit": "^2.0.2",
+        "js-md5": "^0.8.3",
+        "linebreak": "^1.1.0",
+        "png-js": "^2.0.0",
+        "vite-compatible-readable-stream": "^3.6.1"
+      }
+    },
+    "node_modules/@react-pdf/primitives": {
+      "version": "4.3.0",
+      "resolved": "https://registry.npmjs.org/@react-pdf/primitives/-/primitives-4.3.0.tgz",
+      "integrity": "sha512-nYXoZ36pvwNzbc54+DbL8RCn15jU7woJ9D/svnh5tpUXekJ+CbI4mZLo6boSv24CvJgychOu6h7gxX03B4ps0A==",
+      "license": "MIT"
+    },
+    "node_modules/@react-pdf/reconciler": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/@react-pdf/reconciler/-/reconciler-2.0.0.tgz",
+      "integrity": "sha512-7zaPRujpbHSmCpIrZ+b9HSTJHthcVZzX0Wx7RzvQGsGBUbHP4p6s5itXrAIOuQuPvDepoHGNOvf6xUuMVvdoyw==",
+      "license": "MIT",
+      "dependencies": {
+        "object-assign": "^4.1.1",
+        "scheduler": "0.25.0-rc-603e6108-20241029"
+      },
+      "peerDependencies": {
+        "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+      }
+    },
+    "node_modules/@react-pdf/render": {
+      "version": "4.6.1",
+      "resolved": "https://registry.npmjs.org/@react-pdf/render/-/render-4.6.1.tgz",
+      "integrity": "sha512-jDPxvtrdETDd+pujEPvCWCiBasZxqf9IDEQUYyD9SiFEaP/FoTLh0sCGTJMG3tlzSPi/jM5Hqduop0RMVlMisg==",
+      "license": "MIT",
+      "dependencies": {
+        "@babel/runtime": "^7.20.13",
+        "@react-pdf/fns": "3.1.3",
+        "@react-pdf/primitives": "^4.3.0",
+        "@react-pdf/textkit": "^6.4.1",
+        "@react-pdf/types": "^2.11.3",
+        "abs-svg-path": "^0.1.1",
+        "color-string": "^2.1.4",
+        "normalize-svg-path": "^1.1.0",
+        "parse-svg-path": "^0.1.2",
+        "svg-arc-to-cubic-bezier": "^3.2.0"
+      }
+    },
+    "node_modules/@react-pdf/renderer": {
+      "version": "4.6.1",
+      "resolved": "https://registry.npmjs.org/@react-pdf/renderer/-/renderer-4.6.1.tgz",
+      "integrity": "sha512-RfTdt/T+wKGS+BFBgytXDM2UpgcPWWBF73uzK76ISHVLkGyJUil3gg1bidExep89KSzn/gMTW1VgW8+ga+2ADw==",
+      "license": "MIT",
+      "dependencies": {
+        "@babel/runtime": "^7.20.13",
+        "@react-pdf/fns": "3.1.3",
+        "@react-pdf/font": "^4.0.10",
+        "@react-pdf/layout": "^4.7.1",
+        "@react-pdf/pdfkit": "^6.0.1",
+        "@react-pdf/primitives": "^4.3.0",
+        "@react-pdf/reconciler": "^2.0.0",
+        "@react-pdf/render": "^4.6.1",
+        "@react-pdf/types": "^2.11.3",
+        "events": "^3.3.0",
+        "object-assign": "^4.1.1",
+        "prop-types": "^15.6.2",
+        "queue": "^6.0.1"
+      },
+      "peerDependencies": {
+        "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+      }
+    },
+    "node_modules/@react-pdf/stylesheet": {
+      "version": "6.2.3",
+      "resolved": "https://registry.npmjs.org/@react-pdf/stylesheet/-/stylesheet-6.2.3.tgz",
+      "integrity": "sha512-To5bbdM5KyOwkY+GqWdZSq6TlgBe+tQc/r00H1gF6RnqucMfkriRRgqXbYNlH2+RBOg5jltq7IhYARyyuge+1g==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/fns": "3.1.3",
+        "@react-pdf/types": "^2.11.3",
+        "color-string": "^2.1.4",
+        "hsl-to-hex": "^1.0.0",
+        "media-engine": "^1.0.3",
+        "postcss-value-parser": "^4.1.0"
+      }
+    },
+    "node_modules/@react-pdf/svg": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@react-pdf/svg/-/svg-1.1.0.tgz",
+      "integrity": "sha512-cTIHXiz9x1HrbfqzfxfZP3FRdDwUXG77QWF6Fb5MP/lV3ONxR+g0Z3hwtBatCS9HeGBQCpxX/Lzb8wHE+co1PA==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/primitives": "^4.3.0"
+      }
+    },
+    "node_modules/@react-pdf/textkit": {
+      "version": "6.4.1",
+      "resolved": "https://registry.npmjs.org/@react-pdf/textkit/-/textkit-6.4.1.tgz",
+      "integrity": "sha512-wjQu/f1pKxyC2iRPJrnIm4Sc0tEmofsWtHdiyHP4NUlfN9uX4l7yVihPDWUWfoVPWB1QnTOTAIKv1vqRlGgoSg==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/fns": "3.1.3",
+        "bidi-js": "^1.0.2",
+        "hyphen": "^1.6.4",
+        "unicode-properties": "^1.4.1"
+      }
+    },
+    "node_modules/@react-pdf/types": {
+      "version": "2.11.3",
+      "resolved": "https://registry.npmjs.org/@react-pdf/types/-/types-2.11.3.tgz",
+      "integrity": "sha512-/3jG6KUOsSERDDmz2zq+pLI2NcHqupzYtLP+hEnO39FgzWUpAnD44eJdoDtARkoqX/Yhahu4Luu8N6XK9u0/pw==",
+      "license": "MIT",
+      "dependencies": {
+        "@react-pdf/font": "^4.0.10",
+        "@react-pdf/primitives": "^4.3.0",
+        "@react-pdf/stylesheet": "^6.2.3"
+      }
+    },
+    "node_modules/@reduxjs/toolkit": {
+      "version": "2.12.0",
+      "resolved": "https://registry.npmjs.org/@reduxjs/toolkit/-/toolkit-2.12.0.tgz",
+      "integrity": "sha512-KiT+RzZbp6mQET+Mg+h2c97+9j1sNflUxQkIHI7Yuzf6Peu+OYpmkn6nbHWmLLWj+1ZODUJFwGZ7gx3L9R9EOw==",
+      "license": "MIT",
+      "dependencies": {
+        "@standard-schema/spec": "^1.0.0",
+        "@standard-schema/utils": "^0.3.0",
+        "immer": "^11.0.0",
+        "redux": "^5.0.1",
+        "redux-thunk": "^3.1.0",
+        "reselect": "^5.1.0"
+      },
+      "peerDependencies": {
+        "react": "^16.9.0 || ^17.0.0 || ^18 || ^19",
+        "react-redux": "^7.2.1 || ^8.1.3 || ^9.0.0"
+      },
+      "peerDependenciesMeta": {
+        "react": {
+          "optional": true
+        },
+        "react-redux": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@rtsao/scc": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@rtsao/scc/-/scc-1.1.0.tgz",
+      "integrity": "sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@standard-schema/spec": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
+      "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==",
+      "license": "MIT"
+    },
+    "node_modules/@standard-schema/utils": {
+      "version": "0.3.0",
+      "resolved": "https://registry.npmjs.org/@standard-schema/utils/-/utils-0.3.0.tgz",
+      "integrity": "sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==",
+      "license": "MIT"
+    },
+    "node_modules/@supabase/auth-js": {
+      "version": "2.112.3",
+      "resolved": "https://registry.npmjs.org/@supabase/auth-js/-/auth-js-2.112.3.tgz",
+      "integrity": "sha512-NA0rsgAlWZPvbhw8aUdmgfpHVgUAcd8zK5ov43l++o1bLIPXZhRiAlRobhwF5AatQuovpqxsMH50F4oyyV4XZw==",
+      "license": "MIT",
+      "dependencies": {
+        "tslib": "2.8.1"
+      },
+      "engines": {
+        "node": ">=22.0.0"
+      }
+    },
+    "node_modules/@supabase/functions-js": {
+      "version": "2.112.3",
+      "resolved": "https://registry.npmjs.org/@supabase/functions-js/-/functions-js-2.112.3.tgz",
+      "integrity": "sha512-gfv481mTOVWtZIJgXupxZpni2V2UWPf6jeF/jOK7HdMHdH+mt6sU0sHHwf0POsPip8ltlulu9OUHgwVzl5ddRw==",
+      "license": "MIT",
+      "dependencies": {
+        "tslib": "2.8.1"
+      },
+      "engines": {
+        "node": ">=22.0.0"
+      }
+    },
+    "node_modules/@supabase/phoenix": {
+      "version": "0.4.5",
+      "resolved": "https://registry.npmjs.org/@supabase/phoenix/-/phoenix-0.4.5.tgz",
+      "integrity": "sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==",
+      "license": "MIT"
+    },
+    "node_modules/@supabase/postgrest-js": {
+      "version": "2.112.3",
+      "resolved": "https://registry.npmjs.org/@supabase/postgrest-js/-/postgrest-js-2.112.3.tgz",
+      "integrity": "sha512-+Mf6uCpzr00bqxwX8hTK2X2L9eAL/1vuOjdEjx6upz9ulb0RmQT16XeU/JkMUlVHw/B46ZnPa2busY4Kd9YCzw==",
+      "license": "MIT",
+      "dependencies": {
+        "tslib": "2.8.1"
+      },
+      "engines": {
+        "node": ">=22.0.0"
+      }
+    },
+    "node_modules/@supabase/realtime-js": {
+      "version": "2.112.3",
+      "resolved": "https://registry.npmjs.org/@supabase/realtime-js/-/realtime-js-2.112.3.tgz",
+      "integrity": "sha512-E6wljXWs7DUOloyIB69i3YFInWE6IyCvgTAbQ0KYxOHv26FdA1KzEXTuzxrYEdf70t406Z9BRwUlGyclGF2FXA==",
+      "license": "MIT",
+      "dependencies": {
+        "@supabase/phoenix": "0.4.5",
+        "tslib": "2.8.1"
+      },
+      "engines": {
+        "node": ">=22.0.0"
+      }
+    },
+    "node_modules/@supabase/ssr": {
+      "version": "0.10.3",
+      "resolved": "https://registry.npmjs.org/@supabase/ssr/-/ssr-0.10.3.tgz",
+      "integrity": "sha512-ux2CJgX89h0Fz2lY7ZNafNG2SkXpyRc5dz77K9eKeBLPdtywQixKwIuetDeIViAJBp/buOUVmgj8PVesOklNpw==",
+      "license": "MIT",
+      "dependencies": {
+        "cookie": "^1.0.2"
+      },
+      "peerDependencies": {
+        "@supabase/supabase-js": "^2.105.3"
+      }
+    },
+    "node_modules/@supabase/storage-js": {
+      "version": "2.112.3",
+      "resolved": "https://registry.npmjs.org/@supabase/storage-js/-/storage-js-2.112.3.tgz",
+      "integrity": "sha512-oSK61tzlUvg+BWPqpKQCu9qqonsO26btaoAR9D6Gest2aj7xUqToj9rKyaoYOJczkhg9BjqA1REbYy9tPI4bDA==",
+      "license": "MIT",
+      "dependencies": {
+        "iceberg-js": "^0.8.1",
+        "tslib": "2.8.1"
+      },
+      "engines": {
+        "node": ">=22.0.0"
+      }
+    },
+    "node_modules/@supabase/supabase-js": {
+      "version": "2.112.3",
+      "resolved": "https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.112.3.tgz",
+      "integrity": "sha512-Jv1bxVQmEJNkjvPEhFaKjPzsh+Ozyew6lWGD+SoYcsclDEP1z7yEvKvfUQfzy0DkxRIQnZNxmmWtAzw5XLTQoA==",
+      "license": "MIT",
+      "dependencies": {
+        "@supabase/auth-js": "2.112.3",
+        "@supabase/functions-js": "2.112.3",
+        "@supabase/postgrest-js": "2.112.3",
+        "@supabase/realtime-js": "2.112.3",
+        "@supabase/storage-js": "2.112.3"
+      },
+      "engines": {
+        "node": ">=22.0.0"
+      },
+      "peerDependencies": {
+        "@opentelemetry/api": ">=1.0.0"
+      },
+      "peerDependenciesMeta": {
+        "@opentelemetry/api": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@swc/helpers": {
+      "version": "0.5.23",
+      "resolved": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.23.tgz",
+      "integrity": "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw==",
+      "license": "Apache-2.0",
+      "dependencies": {
+        "tslib": "^2.8.0"
+      }
+    },
+    "node_modules/@tailwindcss/node": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/node/-/node-4.3.3.tgz",
+      "integrity": "sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/remapping": "^2.3.5",
+        "enhanced-resolve": "^5.24.1",
+        "jiti": "^2.7.0",
+        "lightningcss": "1.32.0",
+        "magic-string": "^0.30.21",
+        "source-map-js": "^1.2.1",
+        "tailwindcss": "4.3.3"
+      }
+    },
+    "node_modules/@tailwindcss/oxide": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide/-/oxide-4.3.3.tgz",
+      "integrity": "sha512-krXjAikiaFSPaK/FkAQT5UTx3VormQaiZ5hBFlJZ9UFQGB/rwg1MZIhHAG9smMQRTdyJxP6Qt5MwMtdyU5FWrA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 20"
+      },
+      "optionalDependencies": {
+        "@tailwindcss/oxide-android-arm64": "4.3.3",
+        "@tailwindcss/oxide-darwin-arm64": "4.3.3",
+        "@tailwindcss/oxide-darwin-x64": "4.3.3",
+        "@tailwindcss/oxide-freebsd-x64": "4.3.3",
+        "@tailwindcss/oxide-linux-arm-gnueabihf": "4.3.3",
+        "@tailwindcss/oxide-linux-arm64-gnu": "4.3.3",
+        "@tailwindcss/oxide-linux-arm64-musl": "4.3.3",
+        "@tailwindcss/oxide-linux-x64-gnu": "4.3.3",
+        "@tailwindcss/oxide-linux-x64-musl": "4.3.3",
+        "@tailwindcss/oxide-wasm32-wasi": "4.3.3",
+        "@tailwindcss/oxide-win32-arm64-msvc": "4.3.3",
+        "@tailwindcss/oxide-win32-x64-msvc": "4.3.3"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-android-arm64": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-android-arm64/-/oxide-android-arm64-4.3.3.tgz",
+      "integrity": "sha512-Y85A2gmPSkl5Ve5qR86GL4HT509cFqQh1aes9p3sSkyTPwt0Pppf3GkwGe4JPACcRYjgJIEhQgM6dBClnr0NYw==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-darwin-arm64": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-darwin-arm64/-/oxide-darwin-arm64-4.3.3.tgz",
+      "integrity": "sha512-BiaWatpBcERQFDlOjRDpIVXuFK5PJez5SA4JMg6VYZdBYU+qKfV/vqjcIs+IYmtitf1xYQZTwXvU/8y4lfZUGw==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-darwin-x64": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-darwin-x64/-/oxide-darwin-x64-4.3.3.tgz",
+      "integrity": "sha512-fAeUqfV5ndhxRwai8cXGzdLvul9utWOmeTkv69unv4ZXixjn61Z+p9lCWdwOwA3TYboG3BwdVuN/RDjhBRl0mw==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-freebsd-x64": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-freebsd-x64/-/oxide-freebsd-x64-4.3.3.tgz",
+      "integrity": "sha512-iyf5bV6+wnAlflVeEy7R25dupxTNECZN5QMI0qNT6eT+EgaGdZcKhGkr5SdoaWiLJ3spLqIY9VCeSGrwmtg4kw==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-arm-gnueabihf": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-arm-gnueabihf/-/oxide-linux-arm-gnueabihf-4.3.3.tgz",
+      "integrity": "sha512-aAYUprJAJQWWbRrPvtjdroZ56Md+JM8pMiopS6xGEwDfLhqj+2ver2p4nU4Mb3CRqcMmNBjo8KkUgcxhkzVQGQ==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-arm64-gnu": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-arm64-gnu/-/oxide-linux-arm64-gnu-4.3.3.tgz",
+      "integrity": "sha512-nDxldcEENOxZRzC2uu9jrutZdAAQtb+8WWDCSnWL1zvBk1+FN+x6MtDViPB5AJMfttVCUhehGWus3XBPgatM/w==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-arm64-musl": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-arm64-musl/-/oxide-linux-arm64-musl-4.3.3.tgz",
+      "integrity": "sha512-Md44bD6veX/PC5iyF8cDVnw4HBIANZepRZZ7a8DQOvkfo5WUBwcp6iAuCUz23u+4SUkhJlD3eL7hNdW8ezd/kA==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-x64-gnu": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-x64-gnu/-/oxide-linux-x64-gnu-4.3.3.tgz",
+      "integrity": "sha512-tx7us1muwOKAKWao2v/GaafFeQboE6aj88vC6ziN2NCGcRm8gWUhwjzg+YdVB1e4boAtdtma4L43onunI6NS4w==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-linux-x64-musl": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-linux-x64-musl/-/oxide-linux-x64-musl-4.3.3.tgz",
+      "integrity": "sha512-SJxX60smvHgasZoBy11dX6YRjXJFovwWBoedhbQPOBzgFWBHGB+TVPWB9BxzR7TTxU8FQZAI2AyiNCMzFm8Img==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-wasm32-wasi": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-wasm32-wasi/-/oxide-wasm32-wasi-4.3.3.tgz",
+      "integrity": "sha512-jx1+rPhY/5Ympkktd656HBWEBLxP7dH06losBLjjf5vgCODXvi9KhtftWcMIwTFIDqBr7cRnQkdLnAG+IOlGvQ==",
+      "bundleDependencies": [
+        "@napi-rs/wasm-runtime",
+        "@emnapi/core",
+        "@emnapi/runtime",
+        "@tybys/wasm-util",
+        "@emnapi/wasi-threads",
+        "tslib"
+      ],
+      "cpu": [
+        "wasm32"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/core": "^1.11.1",
+        "@emnapi/runtime": "^1.11.1",
+        "@emnapi/wasi-threads": "^1.2.2",
+        "@napi-rs/wasm-runtime": "^1.1.4",
+        "@tybys/wasm-util": "^0.10.2",
+        "tslib": "^2.8.1"
+      },
+      "engines": {
+        "node": ">=14.0.0"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-win32-arm64-msvc": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-arm64-msvc/-/oxide-win32-arm64-msvc-4.3.3.tgz",
+      "integrity": "sha512-3rc292Ca2ceK6Ulcc/bAVnTs/3nDtoPhyEKlgPv+yQJQi/JS/AMJlqzxvlDacL1nekbrcf6bTqp/jV4qgnPxNQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-win32-x64-msvc": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-x64-msvc/-/oxide-win32-x64-msvc-4.3.3.tgz",
+      "integrity": "sha512-yJ0pwIVc/nYeGoV02WtsN8KYyLQv7kyI2wDnkezyJlGGjkd4QLwDGAwl47YpPJeuI0M0ObaXGSPjvWDPeTPggw==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 20"
+      }
+    },
+    "node_modules/@tailwindcss/postcss": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/@tailwindcss/postcss/-/postcss-4.3.3.tgz",
+      "integrity": "sha512-JTSZZGQi1AyKirbLN3azmjVzef92tcX7h+iSqPdaeStyFpGpDlKvvpxeOE8njhbUanbRwr3z8DyzhICWnMtQeg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@alloc/quick-lru": "^5.2.0",
+        "@tailwindcss/node": "4.3.3",
+        "@tailwindcss/oxide": "4.3.3",
+        "postcss": "^8.5.16",
+        "tailwindcss": "4.3.3"
+      }
+    },
+    "node_modules/@tybys/wasm-util": {
+      "version": "0.10.3",
+      "resolved": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.3.tgz",
+      "integrity": "sha512-F3fo1MYrRJYL3zER0OUOmkutjr1Vp23m7OsSgp7nq4SP6OqX6C/56XFIPAl5bt3zaBRjmW7SGz3u/6LwFpYcOg==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@types/d3-array": {
+      "version": "3.2.2",
+      "resolved": "https://registry.npmjs.org/@types/d3-array/-/d3-array-3.2.2.tgz",
+      "integrity": "sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==",
+      "license": "MIT"
+    },
+    "node_modules/@types/d3-color": {
+      "version": "3.1.3",
+      "resolved": "https://registry.npmjs.org/@types/d3-color/-/d3-color-3.1.3.tgz",
+      "integrity": "sha512-iO90scth9WAbmgv7ogoq57O9YpKmFBbmoEoCHDB2xMBY0+/KVrqAaCDyCE16dUspeOvIxFFRI+0sEtqDqy2b4A==",
+      "license": "MIT"
+    },
+    "node_modules/@types/d3-ease": {
+      "version": "3.0.2",
+      "resolved": "https://registry.npmjs.org/@types/d3-ease/-/d3-ease-3.0.2.tgz",
+      "integrity": "sha512-NcV1JjO5oDzoK26oMzbILE6HW7uVXOHLQvHshBUW4UMdZGfiY6v5BeQwh9a9tCzv+CeefZQHJt5SRgK154RtiA==",
+      "license": "MIT"
+    },
+    "node_modules/@types/d3-interpolate": {
+      "version": "3.0.4",
+      "resolved": "https://registry.npmjs.org/@types/d3-interpolate/-/d3-interpolate-3.0.4.tgz",
+      "integrity": "sha512-mgLPETlrpVV1YRJIglr4Ez47g7Yxjl1lj7YKsiMCb27VJH9W8NVM6Bb9d8kkpG/uAQS5AmbA48q2IAolKKo1MA==",
+      "license": "MIT",
+      "dependencies": {
+        "@types/d3-color": "*"
+      }
+    },
+    "node_modules/@types/d3-path": {
+      "version": "3.1.1",
+      "resolved": "https://registry.npmjs.org/@types/d3-path/-/d3-path-3.1.1.tgz",
+      "integrity": "sha512-VMZBYyQvbGmWyWVea0EHs/BwLgxc+MKi1zLDCONksozI4YJMcTt8ZEuIR4Sb1MMTE8MMW49v0IwI5+b7RmfWlg==",
+      "license": "MIT"
+    },
+    "node_modules/@types/d3-scale": {
+      "version": "4.0.9",
+      "resolved": "https://registry.npmjs.org/@types/d3-scale/-/d3-scale-4.0.9.tgz",
+      "integrity": "sha512-dLmtwB8zkAeO/juAMfnV+sItKjlsw2lKdZVVy6LRr0cBmegxSABiLEpGVmSJJ8O08i4+sGR6qQtb6WtuwJdvVw==",
+      "license": "MIT",
+      "dependencies": {
+        "@types/d3-time": "*"
+      }
+    },
+    "node_modules/@types/d3-shape": {
+      "version": "3.1.8",
+      "resolved": "https://registry.npmjs.org/@types/d3-shape/-/d3-shape-3.1.8.tgz",
+      "integrity": "sha512-lae0iWfcDeR7qt7rA88BNiqdvPS5pFVPpo5OfjElwNaT2yyekbM0C9vK+yqBqEmHr6lDkRnYNoTBYlAgJa7a4w==",
+      "license": "MIT",
+      "dependencies": {
+        "@types/d3-path": "*"
+      }
+    },
+    "node_modules/@types/d3-time": {
+      "version": "3.0.4",
+      "resolved": "https://registry.npmjs.org/@types/d3-time/-/d3-time-3.0.4.tgz",
+      "integrity": "sha512-yuzZug1nkAAaBlBBikKZTgzCeA+k1uy4ZFwWANOfKw5z5LRhV0gNA7gNkKm7HoK+HRN0wX3EkxGk0fpbWhmB7g==",
+      "license": "MIT"
+    },
+    "node_modules/@types/d3-timer": {
+      "version": "3.0.2",
+      "resolved": "https://registry.npmjs.org/@types/d3-timer/-/d3-timer-3.0.2.tgz",
+      "integrity": "sha512-Ps3T8E8dZDam6fUyNiMkekK3XUsaUEik+idO9/YjPtfj2qruF8tFBXS7XhtE4iIXBLxhmLjP3SXpLhVf21I9Lw==",
+      "license": "MIT"
+    },
+    "node_modules/@types/estree": {
+      "version": "1.0.9",
+      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.9.tgz",
+      "integrity": "sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@types/json-schema": {
+      "version": "7.0.15",
+      "resolved": "https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz",
+      "integrity": "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@types/json5": {
+      "version": "0.0.29",
+      "resolved": "https://registry.npmjs.org/@types/json5/-/json5-0.0.29.tgz",
+      "integrity": "sha512-dRLjCWHYg4oaA77cxO64oO+7JwCwnIzkZPdrrC71jQmQtlhM556pwKo5bUzqvZndkVbeFLIIi+9TC40JNF5hNQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@types/node": {
+      "version": "20.19.43",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-20.19.43.tgz",
+      "integrity": "sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "undici-types": "~6.21.0"
+      }
+    },
+    "node_modules/@types/papaparse": {
+      "version": "5.5.2",
+      "resolved": "https://registry.npmjs.org/@types/papaparse/-/papaparse-5.5.2.tgz",
+      "integrity": "sha512-gFnFp/JMzLHCwRf7tQHrNnfhN4eYBVYYI897CGX4MY1tzY9l2aLkVyx2IlKZ/SAqDbB3I1AOZW5gTMGGsqWliA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@types/node": "*"
+      }
+    },
+    "node_modules/@types/react": {
+      "version": "19.2.18",
+      "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.18.tgz",
+      "integrity": "sha512-AnzbBERsrLKtk2XSfTbYRLjQPdy116Sty4q+T+Bp3IC4l6jNBvreVPAHmpq9qhXQM7CXZPjLVmGMw9sy+hxQ3w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "csstype": "^3.2.2"
+      }
+    },
+    "node_modules/@types/react-dom": {
+      "version": "19.2.4",
+      "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.2.4.tgz",
+      "integrity": "sha512-Bsc+QHgp+P/F02XDzNCY9jnZNCUuLki36KT7VKrTXXLdHf+vHMNZnW1rVu5DNW/rCK+fya3DATySbLM4yhtKUw==",
+      "dev": true,
+      "license": "MIT",
+      "peerDependencies": {
+        "@types/react": "^19.2.0"
+      }
+    },
+    "node_modules/@types/use-sync-external-store": {
+      "version": "0.0.6",
+      "resolved": "https://registry.npmjs.org/@types/use-sync-external-store/-/use-sync-external-store-0.0.6.tgz",
+      "integrity": "sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg==",
+      "license": "MIT"
+    },
+    "node_modules/@typescript-eslint/eslint-plugin": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.67.0.tgz",
+      "integrity": "sha512-Un7Heoyj65NREbKAyIrFxeM143NZpExWmy1Nep4DLeQOeLlTeumPjoNKnBrU5D5moWXbPJgRa5Uwcdu0faVNGQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@eslint-community/regexpp": "^4.12.2",
+        "@typescript-eslint/scope-manager": "8.67.0",
+        "@typescript-eslint/type-utils": "8.67.0",
+        "@typescript-eslint/utils": "8.67.0",
+        "@typescript-eslint/visitor-keys": "8.67.0",
+        "ignore": "^7.0.5",
+        "natural-compare": "^1.4.0",
+        "ts-api-utils": "^2.5.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "@typescript-eslint/parser": "^8.67.0",
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore": {
+      "version": "7.0.6",
+      "resolved": "https://registry.npmjs.org/ignore/-/ignore-7.0.6.tgz",
+      "integrity": "sha512-BAg6QkE8W+TuQLrrw0Ugr7HegXduRuuj8/ti2kSOc+jz1dmx8/WNcjr6XGnq5YpDWxFwwaavqD0+jIUOKelTsw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 4"
+      }
+    },
+    "node_modules/@typescript-eslint/parser": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.67.0.tgz",
+      "integrity": "sha512-fUBfTuuEulWqX6V8+O3PtScV01tzYYRUDTAirHFKoRAt7nOzoGiPt0M/bB47wWNy0coOOcgEwAMUtBpykMxl6w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/scope-manager": "8.67.0",
+        "@typescript-eslint/types": "8.67.0",
+        "@typescript-eslint/typescript-estree": "8.67.0",
+        "@typescript-eslint/visitor-keys": "8.67.0",
+        "debug": "^4.4.3"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/project-service": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/project-service/-/project-service-8.67.0.tgz",
+      "integrity": "sha512-cvE8c7ulYeXN9fYuszhCeCsbzyVEXuhrRCybnBre7TUmqb5nRmBfQAwCj0O3WJFDeyAZt4VYv51vMCC9LHSdYw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/tsconfig-utils": "^8.67.0",
+        "@typescript-eslint/types": "^8.67.0",
+        "debug": "^4.4.3"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/scope-manager": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/scope-manager/-/scope-manager-8.67.0.tgz",
+      "integrity": "sha512-EgvsleTwS4E+WzzSvem8fAUubLwatMNF1B5hHSLQxcvs7q2dtRhGyujHwLJSYlG41niJ7GP24Aha2+0mb1b2kg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/types": "8.67.0",
+        "@typescript-eslint/visitor-keys": "8.67.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      }
+    },
+    "node_modules/@typescript-eslint/tsconfig-utils": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/tsconfig-utils/-/tsconfig-utils-8.67.0.tgz",
+      "integrity": "sha512-vV+LUSv5njUWsknE71fqKTlXUva+R76SaeORd6Zojcunk/6DvKFXONU3BrAs2H49mbygUXt6gbYunzwqNwlhdg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/type-utils": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/type-utils/-/type-utils-8.67.0.tgz",
+      "integrity": "sha512-aVWDXbRmdXO9siTfX4ditQI1T9+zVcNazT48EJCD0v40/9RIFoUgZ05CmGEq9H2gixRpjUn/iplwvlcvutJW/Q==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/types": "8.67.0",
+        "@typescript-eslint/typescript-estree": "8.67.0",
+        "@typescript-eslint/utils": "8.67.0",
+        "debug": "^4.4.3",
+        "ts-api-utils": "^2.5.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/types": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/types/-/types-8.67.0.tgz",
+      "integrity": "sha512-sBtgslww8nsMYUjhdPBiSyUqSzT8uR6g93A2QXnQC8+cGdjz0CyaOdqHDRJb1AtORbZCNUJBBeFA/tNR2uQmww==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      }
+    },
+    "node_modules/@typescript-eslint/typescript-estree": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.67.0.tgz",
+      "integrity": "sha512-EKQBCE9yNlRJYm7jdTW5AhDacDUmSwQb0FAJAmK2EKYrNXIsa2vxcSZx6PvJ/dEdI6lS+Y9W+EXckLj0iPFGcw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/project-service": "8.67.0",
+        "@typescript-eslint/tsconfig-utils": "8.67.0",
+        "@typescript-eslint/types": "8.67.0",
+        "@typescript-eslint/visitor-keys": "8.67.0",
+        "debug": "^4.4.3",
+        "minimatch": "^10.2.2",
+        "semver": "^7.7.3",
+        "tinyglobby": "^0.2.15",
+        "ts-api-utils": "^2.5.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/typescript-estree/node_modules/balanced-match": {
+      "version": "4.0.4",
+      "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
+      "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "18 || 20 || >=22"
+      }
+    },
+    "node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion": {
+      "version": "5.0.9",
+      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.9.tgz",
+      "integrity": "sha512-ScQ4IuvIEF1TMlP7Zt+vjJ//9zlPb2SDcxWxM3bk8s6t6GGdJ7KO1dCcTidOPJKePW30LE/2cT7wCyPho9/Wxg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "balanced-match": "^4.0.2"
+      },
+      "engines": {
+        "node": "20 || >=22"
+      }
+    },
+    "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch": {
+      "version": "10.2.6",
+      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
+      "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
+      "dev": true,
+      "license": "BlueOak-1.0.0",
+      "dependencies": {
+        "brace-expansion": "^5.0.8"
+      },
+      "engines": {
+        "node": "18 || 20 || >=22"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/isaacs"
+      }
+    },
+    "node_modules/@typescript-eslint/typescript-estree/node_modules/semver": {
+      "version": "7.8.5",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
+      "dev": true,
+      "license": "ISC",
+      "bin": {
+        "semver": "bin/semver.js"
+      },
+      "engines": {
+        "node": ">=10"
+      }
+    },
+    "node_modules/@typescript-eslint/utils": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/utils/-/utils-8.67.0.tgz",
+      "integrity": "sha512-U9D1FdwEWBwok3hxxSdhclMb0twvt9QnjIQ0VfQ1AiX2epnpSgv2ubVDsayOFyY8K6FX+AQ7E0FKWVG3iKsj1A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@eslint-community/eslint-utils": "^4.9.1",
+        "@typescript-eslint/scope-manager": "8.67.0",
+        "@typescript-eslint/types": "8.67.0",
+        "@typescript-eslint/typescript-estree": "8.67.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/@typescript-eslint/visitor-keys": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/@typescript-eslint/visitor-keys/-/visitor-keys-8.67.0.tgz",
+      "integrity": "sha512-fkv8dHRDqfGtTHuJeebdrQ7cX6Ad4WAS00rgHh9UGvMycF1mjBfsxry1XsLIFhWZ6Judlh6UdzK+TYlbpCXgnA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/types": "8.67.0",
+        "eslint-visitor-keys": "^5.0.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      }
+    },
+    "node_modules/@typescript-eslint/visitor-keys/node_modules/eslint-visitor-keys": {
+      "version": "5.0.1",
+      "resolved": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz",
+      "integrity": "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/@unrs/resolver-binding-android-arm-eabi": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-android-arm-eabi/-/resolver-binding-android-arm-eabi-1.12.2.tgz",
+      "integrity": "sha512-g5T90pqg1bo/7mytQx6F4iBNC0Wsh9cu+z9veDbFjc7HjpesJFWD7QMS0NGStXM075+7dJPPVvBbpZlnrdpi/w==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-android-arm64": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-android-arm64/-/resolver-binding-android-arm64-1.12.2.tgz",
+      "integrity": "sha512-YGCRZv/9GLhwmz6mYDeTsm/92BAyR28l6c2ReweVW5pWgfsitWLY8upvfRlGdoyD8HjeTHSYJWyZGD4KJA/nFQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-darwin-arm64": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-darwin-arm64/-/resolver-binding-darwin-arm64-1.12.2.tgz",
+      "integrity": "sha512-u9DiNT1auQMO20A9SyTuG3wUgQWB9Z7KjAg0uFuCDR1FsAY8A0CG2S6JpHS1xwm/w1G08bjXZDcyOCjv1WAm2w==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-darwin-x64": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-darwin-x64/-/resolver-binding-darwin-x64-1.12.2.tgz",
+      "integrity": "sha512-f7rPLi/T1HVKZu/u6t87lroib16n8vrSzcyxI7lg4BGO9UF26KhQL44sd9eOUgrTYhvRXtWOIZT5PejdPyJfUA==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-freebsd-x64": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-freebsd-x64/-/resolver-binding-freebsd-x64-1.12.2.tgz",
+      "integrity": "sha512-BpcOjWCJub6nRZUS2zA20pmLvjtqAtGejETaIyRLiZiQf++cbrjltLA5NN/xaXfqeOBOSlMFbemIl5/S5tljmg==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-arm-gnueabihf": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-arm-gnueabihf/-/resolver-binding-linux-arm-gnueabihf-1.12.2.tgz",
+      "integrity": "sha512-vZTDvdSISZjJx66OzJqtsOhzifbqRjbmI1Mnu49fQDwog5GtDI4QidRiEAYbZCRj9C8YZEW+3ZjqsyS9GR4k2A==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-arm-musleabihf": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-arm-musleabihf/-/resolver-binding-linux-arm-musleabihf-1.12.2.tgz",
+      "integrity": "sha512-BiPI+IrIlwcW4nLLMM21+B1dFPzd55yAVgVGrdgDjNef+ch03GdxrcyaIz8X9SsQirh/kCQ7mviyWlMxdh2D7g==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-arm64-gnu": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-arm64-gnu/-/resolver-binding-linux-arm64-gnu-1.12.2.tgz",
+      "integrity": "sha512-zJc0H99FEPoFfSrNpa91HYfxzfAJCr502oxNK1cfdC9hlaFI43RT+JFCann9JUgZmLzzntChHyn13Sgn9ljHNg==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-arm64-musl": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-arm64-musl/-/resolver-binding-linux-arm64-musl-1.12.2.tgz",
+      "integrity": "sha512-KQ3Lki6l+Pz1k/eBipN41ES+YUK30beLGb9YqcB1O542cyLCNE6GaxrfcY3T6EezmGGk84wb5XyO9loTM9tkcA==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-loong64-gnu": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-loong64-gnu/-/resolver-binding-linux-loong64-gnu-1.12.2.tgz",
+      "integrity": "sha512-3SJGEh1DborhG6pyxvhPzCT4bbSIVihsvgJc13P1bHG7KLdNDaF9T3gsTwFc7Jw/5Y5/iWOjkEx7Zy0NvCGX3Q==",
+      "cpu": [
+        "loong64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-loong64-musl": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-loong64-musl/-/resolver-binding-linux-loong64-musl-1.12.2.tgz",
+      "integrity": "sha512-jiuG/Obbel7uw1PwHNFfrkiKhLAF6mnyZ6aWlOAVN9WqKm8v0OFGnciJIHu8+CMvXLQ8AD51LPzAoUfT21D5Ew==",
+      "cpu": [
+        "loong64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-ppc64-gnu": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-ppc64-gnu/-/resolver-binding-linux-ppc64-gnu-1.12.2.tgz",
+      "integrity": "sha512-q7xRvVpmcfeL+LlZg8Pbbo6QaTZwDU5BaGZbwfhkEsXJn3Was8xYfE0RBH266xZt0rM6B7i8xAYIvjthuUIWHg==",
+      "cpu": [
+        "ppc64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-riscv64-gnu": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-riscv64-gnu/-/resolver-binding-linux-riscv64-gnu-1.12.2.tgz",
+      "integrity": "sha512-0CVdx6lcnT3Q9inOH8tsMIOJ6ImndllMjqJHg8RLVdB7Vq4SfkEXl9mCSsVNuNA4MCYycRicCUxPCabVHJRr6A==",
+      "cpu": [
+        "riscv64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-riscv64-musl": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-riscv64-musl/-/resolver-binding-linux-riscv64-musl-1.12.2.tgz",
+      "integrity": "sha512-iOwlRo9vnp6R6ohHQS11n0NnfdXx/omhkocmIfaPRpQhKZ+3BDMkkdRVh53qjkFkpPddf+FETA28NwGN7l5l+w==",
+      "cpu": [
+        "riscv64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-s390x-gnu": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-s390x-gnu/-/resolver-binding-linux-s390x-gnu-1.12.2.tgz",
+      "integrity": "sha512-HYJtLfXq94q8iZNFT1lknx258wlkkWhZeUXJRqzKBBUJ00CvZ+N33zgbCqimLjsyw5Va6uUxhVa12mI+kaveEw==",
+      "cpu": [
+        "s390x"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-x64-gnu": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-x64-gnu/-/resolver-binding-linux-x64-gnu-1.12.2.tgz",
+      "integrity": "sha512-mPsUhunKKDih5O96Y6enDQyHc1SqBPlY1E/SfMWDM3EdJ95Z9CArPeCVwCCqbP45ljvivdEk8Fxn+SIb1rDAJQ==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-linux-x64-musl": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-linux-x64-musl/-/resolver-binding-linux-x64-musl-1.12.2.tgz",
+      "integrity": "sha512-azrt6+5ydLd8Vt210AAFis/lZevSfPw93EJRIJG+xPu4WCJ8K0kppCTpMyLPcKT7H15M4Jnt2tMp5bOvCkRC6A==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-openharmony-arm64": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-openharmony-arm64/-/resolver-binding-openharmony-arm64-1.12.2.tgz",
+      "integrity": "sha512-YZ9hP4O0X9PQb8eO980qmLNGH4zT3I9+SZTdt0Pr0YyuGQhYKoOZkV02VzrzyOZJ5xIJ3UFIenKkUkGg8GjgWQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "openharmony"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-wasm32-wasi": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-wasm32-wasi/-/resolver-binding-wasm32-wasi-1.12.2.tgz",
+      "integrity": "sha512-tYFDIkMxSflfEc/h92ZWNsZlHSwgimbNHSO3PL2JWQHfCuC2q316jMyYU9TIWZsFK2bQwyK5VAdYgn8ygPj69A==",
+      "cpu": [
+        "wasm32"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/core": "1.10.0",
+        "@emnapi/runtime": "1.10.0",
+        "@napi-rs/wasm-runtime": "^1.1.4"
+      },
+      "engines": {
+        "node": ">=14.0.0"
+      }
+    },
+    "node_modules/@unrs/resolver-binding-wasm32-wasi/node_modules/@emnapi/runtime": {
+      "version": "1.10.0",
+      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.10.0.tgz",
+      "integrity": "sha512-ewvYlk86xUoGI0zQRNq/mC+16R1QeDlKQy21Ki3oSYXNgLb45GV1P6A0M+/s6nyCuNDqe5VpaY84BzXGwVbwFA==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@unrs/resolver-binding-win32-arm64-msvc": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-win32-arm64-msvc/-/resolver-binding-win32-arm64-msvc-1.12.2.tgz",
+      "integrity": "sha512-qzNyg3xL0VPQmCaUh+N5jSitce6k+uCBfMDesWRnlULOZaqUkaJ0ybdT+UqlAWJoQjuqfIU/0Ptx9bteN4D82g==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-win32-ia32-msvc": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-win32-ia32-msvc/-/resolver-binding-win32-ia32-msvc-1.12.2.tgz",
+      "integrity": "sha512-WD9sY00OfpHVGfsnHZoA8jVT+esS/Bg8z8jzxp5BnDCjjwsuKsPQrzswwpFy4J1AUJbXPRfkpcX0mXrzeXW79g==",
+      "cpu": [
+        "ia32"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ]
+    },
+    "node_modules/@unrs/resolver-binding-win32-x64-msvc": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/@unrs/resolver-binding-win32-x64-msvc/-/resolver-binding-win32-x64-msvc-1.12.2.tgz",
+      "integrity": "sha512-nAB74NfSNKknqQ1RrYj6uz8FcXEomu/MATJZxh/x+BArzN2U3JbOYC0APYzUIGhVY3m5hRxA8VPNdPBoG8txlA==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ]
+    },
+    "node_modules/abs-svg-path": {
+      "version": "0.1.1",
+      "resolved": "https://registry.npmjs.org/abs-svg-path/-/abs-svg-path-0.1.1.tgz",
+      "integrity": "sha512-d8XPSGjfyzlXC3Xx891DJRyZfqk5JU0BJrDQcsWomFIV1/BIzPW5HDH5iDdWpqWaav0YVIEzT1RHTwWr0FFshA==",
+      "license": "MIT"
+    },
+    "node_modules/acorn": {
+      "version": "8.18.0",
+      "resolved": "https://registry.npmjs.org/acorn/-/acorn-8.18.0.tgz",
+      "integrity": "sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==",
+      "dev": true,
+      "license": "MIT",
+      "bin": {
+        "acorn": "bin/acorn"
+      },
+      "engines": {
+        "node": ">=0.4.0"
+      }
+    },
+    "node_modules/acorn-jsx": {
+      "version": "5.3.2",
+      "resolved": "https://registry.npmjs.org/acorn-jsx/-/acorn-jsx-5.3.2.tgz",
+      "integrity": "sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==",
+      "dev": true,
+      "license": "MIT",
+      "peerDependencies": {
+        "acorn": "^6.0.0 || ^7.0.0 || ^8.0.0"
+      }
+    },
+    "node_modules/ajv": {
+      "version": "6.15.0",
+      "resolved": "https://registry.npmjs.org/ajv/-/ajv-6.15.0.tgz",
+      "integrity": "sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "fast-deep-equal": "^3.1.1",
+        "fast-json-stable-stringify": "^2.0.0",
+        "json-schema-traverse": "^0.4.1",
+        "uri-js": "^4.2.2"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/epoberezkin"
+      }
+    },
+    "node_modules/ansi-styles": {
+      "version": "4.3.0",
+      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
+      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "color-convert": "^2.0.1"
+      },
+      "engines": {
+        "node": ">=8"
+      },
+      "funding": {
+        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
+      }
+    },
+    "node_modules/argparse": {
+      "version": "2.0.1",
+      "resolved": "https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz",
+      "integrity": "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==",
+      "dev": true,
+      "license": "Python-2.0"
+    },
+    "node_modules/aria-query": {
+      "version": "5.3.2",
+      "resolved": "https://registry.npmjs.org/aria-query/-/aria-query-5.3.2.tgz",
+      "integrity": "sha512-COROpnaoap1E2F000S62r6A60uHZnmlvomhfyT2DlTcrY1OrBKn2UhH7qn5wTC9zMvD0AY7csdPSNwKP+7WiQw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/array-buffer-byte-length": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/array-buffer-byte-length/-/array-buffer-byte-length-1.0.2.tgz",
+      "integrity": "sha512-LHE+8BuR7RYGDKvnrmcuSq3tDcKv9OFEXQt/HpbZhY7V6h0zlUXutnAD82GiFx9rdieCMjkvtcsPqBwgUl1Iiw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "is-array-buffer": "^3.0.5"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/array-includes": {
+      "version": "3.1.9",
+      "resolved": "https://registry.npmjs.org/array-includes/-/array-includes-3.1.9.tgz",
+      "integrity": "sha512-FmeCCAenzH0KH381SPT5FZmiA/TmpndpcaShhfgEN9eCVjnFBqq3l1xrI42y8+PPLI6hypzou4GXw00WHmPBLQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.4",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.24.0",
+        "es-object-atoms": "^1.1.1",
+        "get-intrinsic": "^1.3.0",
+        "is-string": "^1.1.1",
+        "math-intrinsics": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/array.prototype.findlast": {
+      "version": "1.2.5",
+      "resolved": "https://registry.npmjs.org/array.prototype.findlast/-/array.prototype.findlast-1.2.5.tgz",
+      "integrity": "sha512-CVvd6FHg1Z3POpBLxO6E6zr+rSKEQ9L6rZHAaY7lLfhKsWYUBBOuMs0e9o24oopj6H+geRCX0YJ+TJLBK2eHyQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.7",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.2",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.0.0",
+        "es-shim-unscopables": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/array.prototype.findlastindex": {
+      "version": "1.2.6",
+      "resolved": "https://registry.npmjs.org/array.prototype.findlastindex/-/array.prototype.findlastindex-1.2.6.tgz",
+      "integrity": "sha512-F/TKATkzseUExPlfvmwQKGITM3DGTK+vkAsCZoDc5daVygbJBnjEUCbgkAvVFsgfXfX4YIqZ/27G3k3tdXrTxQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.4",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.9",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.1.1",
+        "es-shim-unscopables": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/array.prototype.flat": {
+      "version": "1.3.3",
+      "resolved": "https://registry.npmjs.org/array.prototype.flat/-/array.prototype.flat-1.3.3.tgz",
+      "integrity": "sha512-rwG/ja1neyLqCuGZ5YYrznA62D4mZXg0i1cIskIUKSiqF3Cje9/wXAls9B9s1Wa2fomMsIv8czB8jZcPmxCXFg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.5",
+        "es-shim-unscopables": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/array.prototype.flatmap": {
+      "version": "1.3.3",
+      "resolved": "https://registry.npmjs.org/array.prototype.flatmap/-/array.prototype.flatmap-1.3.3.tgz",
+      "integrity": "sha512-Y7Wt51eKJSyi80hFrJCePGGNo5ktJCslFuboqJsbf57CCPcm5zztluPlc4/aD8sWsKvlwatezpV4U1efk8kpjg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.5",
+        "es-shim-unscopables": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/array.prototype.tosorted": {
+      "version": "1.1.4",
+      "resolved": "https://registry.npmjs.org/array.prototype.tosorted/-/array.prototype.tosorted-1.1.4.tgz",
+      "integrity": "sha512-p6Fx8B7b7ZhL/gmUsAy0D15WhvDccw3mnGNbZpi3pmeJdxtWsj2jEaI4Y6oo3XiHfzuSgPwKc04MYt6KgvC/wA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.7",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.3",
+        "es-errors": "^1.3.0",
+        "es-shim-unscopables": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/arraybuffer.prototype.slice": {
+      "version": "1.0.4",
+      "resolved": "https://registry.npmjs.org/arraybuffer.prototype.slice/-/arraybuffer.prototype.slice-1.0.4.tgz",
+      "integrity": "sha512-BNoCY6SXXPQ7gF2opIP4GBE+Xw7U+pHMYKuzjgCN3GwiaIR09UUeKfheyIry77QtrCBlC0KK0q5/TER/tYh3PQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "array-buffer-byte-length": "^1.0.1",
+        "call-bind": "^1.0.8",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.5",
+        "es-errors": "^1.3.0",
+        "get-intrinsic": "^1.2.6",
+        "is-array-buffer": "^3.0.4"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/ast-types-flow": {
+      "version": "0.0.8",
+      "resolved": "https://registry.npmjs.org/ast-types-flow/-/ast-types-flow-0.0.8.tgz",
+      "integrity": "sha512-OH/2E5Fg20h2aPrbe+QL8JZQFko0YZaF+j4mnQ7BGhfavO7OpSLa8a0y9sBwomHdSbkhTS8TQNayBfnW5DwbvQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/async-function": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/async-function/-/async-function-1.0.0.tgz",
+      "integrity": "sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/available-typed-arrays": {
+      "version": "1.0.7",
+      "resolved": "https://registry.npmjs.org/available-typed-arrays/-/available-typed-arrays-1.0.7.tgz",
+      "integrity": "sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "possible-typed-array-names": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/axe-core": {
+      "version": "4.13.0",
+      "resolved": "https://registry.npmjs.org/axe-core/-/axe-core-4.13.0.tgz",
+      "integrity": "sha512-UzGt8zg7Ny8djbYMhxl2zuEevVa7r2gJjYY5Lwr1xM7+XU2nd6CkIWFTVcCIbAP63vSz71NaVyyuSk9lHKcy0A==",
+      "dev": true,
+      "license": "MPL-2.0",
+      "engines": {
+        "node": ">=4"
+      }
+    },
+    "node_modules/axobject-query": {
+      "version": "4.1.0",
+      "resolved": "https://registry.npmjs.org/axobject-query/-/axobject-query-4.1.0.tgz",
+      "integrity": "sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/balanced-match": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-1.0.2.tgz",
+      "integrity": "sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/base64-js": {
+      "version": "1.5.1",
+      "resolved": "https://registry.npmjs.org/base64-js/-/base64-js-1.5.1.tgz",
+      "integrity": "sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==",
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/feross"
+        },
+        {
+          "type": "patreon",
+          "url": "https://www.patreon.com/feross"
+        },
+        {
+          "type": "consulting",
+          "url": "https://feross.org/support"
+        }
+      ],
+      "license": "MIT"
+    },
+    "node_modules/baseline-browser-mapping": {
+      "version": "2.11.15",
+      "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.15.tgz",
+      "integrity": "sha512-FwMjJJ7HnyZpWe+oWxegG0fezZyBZUagI5LZEoO3GCbtbKNwRfMH9Ue5d5v01PNePBy1QSfPSDTTeVL0Hb9EzA==",
+      "license": "Apache-2.0",
+      "bin": {
+        "baseline-browser-mapping": "dist/cli.cjs"
+      },
+      "engines": {
+        "node": ">=6.0.0"
+      }
+    },
+    "node_modules/bidi-js": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/bidi-js/-/bidi-js-1.0.3.tgz",
+      "integrity": "sha512-RKshQI1R3YQ+n9YJz2QQ147P66ELpa1FQEg20Dk8oW9t2KgLbpDLLp9aGZ7y8WHSshDknG0bknqGw5/tyCs5tw==",
+      "license": "MIT",
+      "dependencies": {
+        "require-from-string": "^2.0.2"
+      }
+    },
+    "node_modules/brace-expansion": {
+      "version": "1.1.18",
+      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.18.tgz",
+      "integrity": "sha512-Edep/X9fGqVNmzKBVsDYIOtD+z1tuezV70LBjdCst9Tqu76lsnvRiZ6oTic1n+/BIwX6QDGAO94PN4N2SADvtw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "balanced-match": "^1.0.0",
+        "concat-map": "0.0.1"
+      }
+    },
+    "node_modules/braces": {
+      "version": "3.0.3",
+      "resolved": "https://registry.npmjs.org/braces/-/braces-3.0.3.tgz",
+      "integrity": "sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "fill-range": "^7.1.1"
+      },
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/brotli": {
+      "version": "1.3.3",
+      "resolved": "https://registry.npmjs.org/brotli/-/brotli-1.3.3.tgz",
+      "integrity": "sha512-oTKjJdShmDuGW94SyyaoQvAjf30dZaHnjJ8uAF+u2/vGJkJbJPJAT1gDiOJP5v1Zb6f9KEyW/1HpuaWIXtGHPg==",
+      "license": "MIT",
+      "dependencies": {
+        "base64-js": "^1.1.2"
+      }
+    },
+    "node_modules/browserslist": {
+      "version": "4.28.8",
+      "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.28.8.tgz",
+      "integrity": "sha512-V2NpofLblG64mfOtSgDhOJESZEGogzDMBv/q+W6oc4LXWP/q75eOXoOaaOu1EOadB9U4Bwx/e0yzbvwKH8zalA==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "opencollective",
+          "url": "https://opencollective.com/browserslist"
+        },
+        {
+          "type": "tidelift",
+          "url": "https://tidelift.com/funding/github/npm/browserslist"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/ai"
+        }
+      ],
+      "license": "MIT",
+      "dependencies": {
+        "baseline-browser-mapping": "^2.11.12",
+        "caniuse-lite": "^1.0.30001809",
+        "electron-to-chromium": "^1.5.402",
+        "node-releases": "^2.0.53",
+        "update-browserslist-db": "^1.3.0"
+      },
+      "bin": {
+        "browserslist": "cli.js"
+      },
+      "engines": {
+        "node": "^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7"
+      }
+    },
+    "node_modules/call-bind": {
+      "version": "1.0.9",
+      "resolved": "https://registry.npmjs.org/call-bind/-/call-bind-1.0.9.tgz",
+      "integrity": "sha512-a/hy+pNsFUTR+Iz8TCJvXudKVLAnz/DyeSUo10I5yvFDQJBFU2s9uqQpoSrJlroHUKoKqzg+epxyP9lqFdzfBQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind-apply-helpers": "^1.0.2",
+        "es-define-property": "^1.0.1",
+        "get-intrinsic": "^1.3.0",
+        "set-function-length": "^1.2.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/call-bind-apply-helpers": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/call-bind-apply-helpers/-/call-bind-apply-helpers-1.0.2.tgz",
+      "integrity": "sha512-Sp1ablJ0ivDkSzjcaJdxEunN5/XvksFJ2sMBFfq6x0ryhQV/2b/KwFe21cMpmHtPOSij8K99/wSfoEuTObmuMQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "function-bind": "^1.1.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/call-bound": {
+      "version": "1.0.4",
+      "resolved": "https://registry.npmjs.org/call-bound/-/call-bound-1.0.4.tgz",
+      "integrity": "sha512-+ys997U96po4Kx/ABpBCqhA9EuxJaQWDQg7295H4hBphv3IZg0boBKuwYpt4YXp6MZ5AmZQnU/tyMTlRpaSejg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind-apply-helpers": "^1.0.2",
+        "get-intrinsic": "^1.3.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/callsites": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/callsites/-/callsites-3.1.0.tgz",
+      "integrity": "sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/caniuse-lite": {
+      "version": "1.0.30001809",
+      "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001809.tgz",
+      "integrity": "sha512-xxWVywk6a6Arlk+hymeycyn/VgqEfLDxupvhH/xiY5SJ/18kmi9o6MiO320DCUzypORHLtvh0I4i04tUhCNHNQ==",
+      "funding": [
+        {
+          "type": "opencollective",
+          "url": "https://opencollective.com/browserslist"
+        },
+        {
+          "type": "tidelift",
+          "url": "https://tidelift.com/funding/github/npm/caniuse-lite"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/ai"
+        }
+      ],
+      "license": "CC-BY-4.0"
+    },
+    "node_modules/chalk": {
+      "version": "4.1.2",
+      "resolved": "https://registry.npmjs.org/chalk/-/chalk-4.1.2.tgz",
+      "integrity": "sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ansi-styles": "^4.1.0",
+        "supports-color": "^7.1.0"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/chalk/chalk?sponsor=1"
+      }
+    },
+    "node_modules/client-only": {
+      "version": "0.0.1",
+      "resolved": "https://registry.npmjs.org/client-only/-/client-only-0.0.1.tgz",
+      "integrity": "sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==",
+      "license": "MIT"
+    },
+    "node_modules/clone": {
+      "version": "2.1.2",
+      "resolved": "https://registry.npmjs.org/clone/-/clone-2.1.2.tgz",
+      "integrity": "sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.8"
+      }
+    },
+    "node_modules/clsx": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+      "integrity": "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/color-convert": {
+      "version": "2.0.1",
+      "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
+      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "color-name": "~1.1.4"
+      },
+      "engines": {
+        "node": ">=7.0.0"
+      }
+    },
+    "node_modules/color-convert/node_modules/color-name": {
+      "version": "1.1.4",
+      "resolved": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
+      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/color-name": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/color-name/-/color-name-2.1.1.tgz",
+      "integrity": "sha512-p2FdgwVx1a9yWBHP2wI0VgShkDpgN4kZISkxdNipGBJWpa5G6b04OINlVWCyJj0JmfvcPrgqt95E9k8yvaOJFg==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=12.20"
+      }
+    },
+    "node_modules/color-string": {
+      "version": "2.1.4",
+      "resolved": "https://registry.npmjs.org/color-string/-/color-string-2.1.4.tgz",
+      "integrity": "sha512-Bb6Cq8oq0IjDOe8wJmi4JeNn763Xs9cfrBcaylK1tPypWzyoy2G3l90v9k64kjphl/ZJjPIShFztenRomi8WTg==",
+      "license": "MIT",
+      "dependencies": {
+        "color-name": "^2.0.0"
+      },
+      "engines": {
+        "node": ">=18"
+      }
+    },
+    "node_modules/concat-map": {
+      "version": "0.0.1",
+      "resolved": "https://registry.npmjs.org/concat-map/-/concat-map-0.0.1.tgz",
+      "integrity": "sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/convert-source-map": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz",
+      "integrity": "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/cookie": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/cookie/-/cookie-1.1.1.tgz",
+      "integrity": "sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=18"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/express"
+      }
+    },
+    "node_modules/cross-spawn": {
+      "version": "7.0.6",
+      "resolved": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "path-key": "^3.1.0",
+        "shebang-command": "^2.0.0",
+        "which": "^2.0.1"
+      },
+      "engines": {
+        "node": ">= 8"
+      }
+    },
+    "node_modules/csstype": {
+      "version": "3.2.3",
+      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+      "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+      "license": "MIT"
+    },
+    "node_modules/d3-array": {
+      "version": "3.2.4",
+      "resolved": "https://registry.npmjs.org/d3-array/-/d3-array-3.2.4.tgz",
+      "integrity": "sha512-tdQAmyA18i4J7wprpYq8ClcxZy3SC31QMeByyCFyRt7BVHdREQZ5lpzoe5mFEYZUWe+oq8HBvk9JjpibyEV4Jg==",
+      "license": "ISC",
+      "dependencies": {
+        "internmap": "1 - 2"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-color": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/d3-color/-/d3-color-3.1.0.tgz",
+      "integrity": "sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==",
+      "license": "ISC",
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-ease": {
+      "version": "3.0.1",
+      "resolved": "https://registry.npmjs.org/d3-ease/-/d3-ease-3.0.1.tgz",
+      "integrity": "sha512-wR/XK3D3XcLIZwpbvQwQ5fK+8Ykds1ip7A2Txe0yxncXSdq1L9skcG7blcedkOX+ZcgxGAmLX1FrRGbADwzi0w==",
+      "license": "BSD-3-Clause",
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-format": {
+      "version": "3.1.2",
+      "resolved": "https://registry.npmjs.org/d3-format/-/d3-format-3.1.2.tgz",
+      "integrity": "sha512-AJDdYOdnyRDV5b6ArilzCPPwc1ejkHcoyFarqlPqT7zRYjhavcT3uSrqcMvsgh2CgoPbK3RCwyHaVyxYcP2Arg==",
+      "license": "ISC",
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-interpolate": {
+      "version": "3.0.1",
+      "resolved": "https://registry.npmjs.org/d3-interpolate/-/d3-interpolate-3.0.1.tgz",
+      "integrity": "sha512-3bYs1rOD33uo8aqJfKP3JWPAibgw8Zm2+L9vBKEHJ2Rg+viTR7o5Mmv5mZcieN+FRYaAOWX5SJATX6k1PWz72g==",
+      "license": "ISC",
+      "dependencies": {
+        "d3-color": "1 - 3"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-path": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/d3-path/-/d3-path-3.1.0.tgz",
+      "integrity": "sha512-p3KP5HCf/bvjBSSKuXid6Zqijx7wIfNW+J/maPs+iwR35at5JCbLUT0LzF1cnjbCHWhqzQTIN2Jpe8pRebIEFQ==",
+      "license": "ISC",
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-scale": {
+      "version": "4.0.2",
+      "resolved": "https://registry.npmjs.org/d3-scale/-/d3-scale-4.0.2.tgz",
+      "integrity": "sha512-GZW464g1SH7ag3Y7hXjf8RoUuAFIqklOAq3MRl4OaWabTFJY9PN/E1YklhXLh+OQ3fM9yS2nOkCoS+WLZ6kvxQ==",
+      "license": "ISC",
+      "dependencies": {
+        "d3-array": "2.10.0 - 3",
+        "d3-format": "1 - 3",
+        "d3-interpolate": "1.2.0 - 3",
+        "d3-time": "2.1.1 - 3",
+        "d3-time-format": "2 - 4"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-shape": {
+      "version": "3.2.0",
+      "resolved": "https://registry.npmjs.org/d3-shape/-/d3-shape-3.2.0.tgz",
+      "integrity": "sha512-SaLBuwGm3MOViRq2ABk3eLoxwZELpH6zhl3FbAoJ7Vm1gofKx6El1Ib5z23NUEhF9AsGl7y+dzLe5Cw2AArGTA==",
+      "license": "ISC",
+      "dependencies": {
+        "d3-path": "^3.1.0"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-time": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/d3-time/-/d3-time-3.1.0.tgz",
+      "integrity": "sha512-VqKjzBLejbSMT4IgbmVgDjpkYrNWUYJnbCGo874u7MMKIWsILRX+OpX/gTk8MqjpT1A/c6HY2dCA77ZN0lkQ2Q==",
+      "license": "ISC",
+      "dependencies": {
+        "d3-array": "2 - 3"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-time-format": {
+      "version": "4.1.0",
+      "resolved": "https://registry.npmjs.org/d3-time-format/-/d3-time-format-4.1.0.tgz",
+      "integrity": "sha512-dJxPBlzC7NugB2PDLwo9Q8JiTR3M3e4/XANkreKSUxF8vvXKqm1Yfq4Q5dl8budlunRVlUUaDUgFt7eA8D6NLg==",
+      "license": "ISC",
+      "dependencies": {
+        "d3-time": "1 - 3"
+      },
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/d3-timer": {
+      "version": "3.0.1",
+      "resolved": "https://registry.npmjs.org/d3-timer/-/d3-timer-3.0.1.tgz",
+      "integrity": "sha512-ndfJ/JxxMd3nw31uyKoY2naivF+r29V+Lc0svZxe1JvvIRmi8hUsrMvdOwgS1o6uBHmiz91geQ0ylPP0aj1VUA==",
+      "license": "ISC",
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/damerau-levenshtein": {
+      "version": "1.0.8",
+      "resolved": "https://registry.npmjs.org/damerau-levenshtein/-/damerau-levenshtein-1.0.8.tgz",
+      "integrity": "sha512-sdQSFB7+llfUcQHUQO3+B8ERRj0Oa4w9POWMI/puGtuf7gFywGmkaLCElnudfTiKZV+NvHqL0ifzdrI8Ro7ESA==",
+      "dev": true,
+      "license": "BSD-2-Clause"
+    },
+    "node_modules/data-view-buffer": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/data-view-buffer/-/data-view-buffer-1.0.2.tgz",
+      "integrity": "sha512-EmKO5V3OLXh1rtK2wgXRansaK1/mtVdTUEiEI0W8RkvgT05kfxaH29PliLnpLP73yYO6142Q72QNa8Wx/A5CqQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "es-errors": "^1.3.0",
+        "is-data-view": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/data-view-byte-length": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/data-view-byte-length/-/data-view-byte-length-1.0.2.tgz",
+      "integrity": "sha512-tuhGbE6CfTM9+5ANGf+oQb72Ky/0+s3xKUpHvShfiz2RxMFgFPjsXuRLBVMtvMs15awe45SRb83D6wH4ew6wlQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "es-errors": "^1.3.0",
+        "is-data-view": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/inspect-js"
+      }
+    },
+    "node_modules/data-view-byte-offset": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/data-view-byte-offset/-/data-view-byte-offset-1.0.1.tgz",
+      "integrity": "sha512-BS8PfmtDGnrgYdOonGZQdLZslWIeCGFP9tpan0hi1Co2Zr2NKADsvGYA8XxuG/4UWgJ6Cjtv+YJnB6MM69QGlQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "es-errors": "^1.3.0",
+        "is-data-view": "^1.0.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/debug": {
+      "version": "4.4.3",
+      "resolved": "https://registry.npmjs.org/debug/-/debug-4.4.3.tgz",
+      "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ms": "^2.1.3"
+      },
+      "engines": {
+        "node": ">=6.0"
+      },
+      "peerDependenciesMeta": {
+        "supports-color": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/decimal.js-light": {
+      "version": "2.5.1",
+      "resolved": "https://registry.npmjs.org/decimal.js-light/-/decimal.js-light-2.5.1.tgz",
+      "integrity": "sha512-qIMFpTMZmny+MMIitAB6D7iVPEorVw6YQRWkvarTkT4tBeSLLiHzcwj6q0MmYSFCiVpiqPJTJEYIrpcPzVEIvg==",
+      "license": "MIT"
+    },
+    "node_modules/deep-is": {
+      "version": "0.1.4",
+      "resolved": "https://registry.npmjs.org/deep-is/-/deep-is-0.1.4.tgz",
+      "integrity": "sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/define-data-property": {
+      "version": "1.1.4",
+      "resolved": "https://registry.npmjs.org/define-data-property/-/define-data-property-1.1.4.tgz",
+      "integrity": "sha512-rBMvIzlpA8v6E+SJZoo++HAYqsLrkg7MSfIinMPFhmkorw7X+dOXVJQs+QT69zGkzMyfDnIMN2Wid1+NbL3T+A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-define-property": "^1.0.0",
+        "es-errors": "^1.3.0",
+        "gopd": "^1.0.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/define-properties": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/define-properties/-/define-properties-1.2.1.tgz",
+      "integrity": "sha512-8QmQKqEASLd5nx0U1B1okLElbUuuttJ/AnYmRXbbbGDWh6uS208EjD4Xqq/I9wK7u0v6O08XhTWnt5XtEbR6Dg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "define-data-property": "^1.0.1",
+        "has-property-descriptors": "^1.0.0",
+        "object-keys": "^1.1.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/detect-libc": {
+      "version": "2.1.2",
+      "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+      "integrity": "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==",
+      "devOptional": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/dfa": {
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/dfa/-/dfa-1.2.0.tgz",
+      "integrity": "sha512-ED3jP8saaweFTjeGX8HQPjeC1YYyZs98jGNZx6IiBvxW7JG5v492kamAQB3m2wop07CvU/RQmzcKr6bgcC5D/Q==",
+      "license": "MIT"
+    },
+    "node_modules/doctrine": {
+      "version": "2.1.0",
+      "resolved": "https://registry.npmjs.org/doctrine/-/doctrine-2.1.0.tgz",
+      "integrity": "sha512-35mSku4ZXK0vfCuHEDAwt55dg2jNajHZ1odvF+8SSr82EsZY4QmXfuWso8oEd8zRhVObSN18aM0CjSdoBX7zIw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "esutils": "^2.0.2"
+      },
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/dunder-proto": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/dunder-proto/-/dunder-proto-1.0.1.tgz",
+      "integrity": "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind-apply-helpers": "^1.0.1",
+        "es-errors": "^1.3.0",
+        "gopd": "^1.2.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/electron-to-chromium": {
+      "version": "1.5.411",
+      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.411.tgz",
+      "integrity": "sha512-gglkxzokjHfawpGxq75XdBV2/l3BAPzrsMs70qgaZdTW5rpV1tC4MdgJVP9fN126bODA4ZJQkn1wryEzJyQXIg==",
+      "dev": true,
+      "license": "ISC"
+    },
+    "node_modules/emoji-regex": {
+      "version": "9.2.2",
+      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-9.2.2.tgz",
+      "integrity": "sha512-L18DaJsXSUk2+42pv8mLs5jJT2hqFkFE4j21wOmgbUqsZ2hL72NsUU785g9RXgo3s0ZNgVl42TiHp3ZtOv/Vyg==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/emoji-regex-xs": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/emoji-regex-xs/-/emoji-regex-xs-1.0.0.tgz",
+      "integrity": "sha512-LRlerrMYoIDrT6jgpeZ2YYl/L8EulRTt5hQcYjy5AInh7HWXKimpqx68aknBFpGL2+/IcogTcaydJEgaTmOpDg==",
+      "license": "MIT"
+    },
+    "node_modules/enhanced-resolve": {
+      "version": "5.24.5",
+      "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.24.5.tgz",
+      "integrity": "sha512-L1l8TNvomm6UVW5B253AGxQagSQr+vGwhMlrrfRS2qmhx46AMpMVJKQYLvWYbysTMY8VoicOvzHzoHMbyzB+4A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "graceful-fs": "^4.2.4",
+        "tapable": "^2.3.3"
+      },
+      "engines": {
+        "node": ">=10.13.0"
+      }
+    },
+    "node_modules/es-abstract": {
+      "version": "1.24.2",
+      "resolved": "https://registry.npmjs.org/es-abstract/-/es-abstract-1.24.2.tgz",
+      "integrity": "sha512-2FpH9Q5i2RRwyEP1AylXe6nYLR5OhaJTZwmlcP0dL/+JCbgg7yyEo/sEK6HeGZRf3dFpWwThaRHVApXSkW3xeg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "array-buffer-byte-length": "^1.0.2",
+        "arraybuffer.prototype.slice": "^1.0.4",
+        "available-typed-arrays": "^1.0.7",
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.4",
+        "data-view-buffer": "^1.0.2",
+        "data-view-byte-length": "^1.0.2",
+        "data-view-byte-offset": "^1.0.1",
+        "es-define-property": "^1.0.1",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.1.1",
+        "es-set-tostringtag": "^2.1.0",
+        "es-to-primitive": "^1.3.0",
+        "function.prototype.name": "^1.1.8",
+        "get-intrinsic": "^1.3.0",
+        "get-proto": "^1.0.1",
+        "get-symbol-description": "^1.1.0",
+        "globalthis": "^1.0.4",
+        "gopd": "^1.2.0",
+        "has-property-descriptors": "^1.0.2",
+        "has-proto": "^1.2.0",
+        "has-symbols": "^1.1.0",
+        "hasown": "^2.0.2",
+        "internal-slot": "^1.1.0",
+        "is-array-buffer": "^3.0.5",
+        "is-callable": "^1.2.7",
+        "is-data-view": "^1.0.2",
+        "is-negative-zero": "^2.0.3",
+        "is-regex": "^1.2.1",
+        "is-set": "^2.0.3",
+        "is-shared-array-buffer": "^1.0.4",
+        "is-string": "^1.1.1",
+        "is-typed-array": "^1.1.15",
+        "is-weakref": "^1.1.1",
+        "math-intrinsics": "^1.1.0",
+        "object-inspect": "^1.13.4",
+        "object-keys": "^1.1.1",
+        "object.assign": "^4.1.7",
+        "own-keys": "^1.0.1",
+        "regexp.prototype.flags": "^1.5.4",
+        "safe-array-concat": "^1.1.3",
+        "safe-push-apply": "^1.0.0",
+        "safe-regex-test": "^1.1.0",
+        "set-proto": "^1.0.0",
+        "stop-iteration-iterator": "^1.1.0",
+        "string.prototype.trim": "^1.2.10",
+        "string.prototype.trimend": "^1.0.9",
+        "string.prototype.trimstart": "^1.0.8",
+        "typed-array-buffer": "^1.0.3",
+        "typed-array-byte-length": "^1.0.3",
+        "typed-array-byte-offset": "^1.0.4",
+        "typed-array-length": "^1.0.7",
+        "unbox-primitive": "^1.1.0",
+        "which-typed-array": "^1.1.19"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/es-abstract-get": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/es-abstract-get/-/es-abstract-get-1.0.0.tgz",
+      "integrity": "sha512-6PMWXpdhshVvFp+FoWYs1EvG1Nj0tvk0dZM+XcK0xMEM1czRVcP6ohqPWHy6qPagSpC8j4+p89WXlT+xXJs/fg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.1.2",
+        "is-callable": "^1.2.7",
+        "object-inspect": "^1.13.4"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/es-define-property": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/es-define-property/-/es-define-property-1.0.1.tgz",
+      "integrity": "sha512-e3nRfgfUZ4rNGL232gUgX06QNyyez04KdjFrF+LTRoOXmrOgFKDg4BCdsjW8EnT69eqdYGmRpJwiPVYNrCaW3g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/es-errors": {
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/es-errors/-/es-errors-1.3.0.tgz",
+      "integrity": "sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/es-iterator-helpers": {
+      "version": "1.4.0",
+      "resolved": "https://registry.npmjs.org/es-iterator-helpers/-/es-iterator-helpers-1.4.0.tgz",
+      "integrity": "sha512-c/A0P0oxkACDc+cKWw8evLXK83oBKgn0qPOqCYT4x9uolpCIJAcYvJC9QYKNDRPsTeGyCrQ326jrvgZWdCdK5Q==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.9",
+        "call-bound": "^1.0.4",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.24.2",
+        "es-errors": "^1.3.0",
+        "es-set-tostringtag": "^2.1.0",
+        "function-bind": "^1.1.2",
+        "get-intrinsic": "^1.3.0",
+        "globalthis": "^1.0.4",
+        "gopd": "^1.2.0",
+        "has-property-descriptors": "^1.0.2",
+        "has-proto": "^1.2.0",
+        "has-symbols": "^1.1.0",
+        "internal-slot": "^1.1.0",
+        "iterator.prototype": "^1.1.5",
+        "math-intrinsics": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/es-object-atoms": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz",
+      "integrity": "sha512-HWcBoN6NileqtSydK2FqHbS/LoDd2pqrnQHLyJzBj4kOp/ky2MWMN694xOfkK8/SnUsW2DH7EfyVlydKCsm1Zw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/es-set-tostringtag": {
+      "version": "2.1.0",
+      "resolved": "https://registry.npmjs.org/es-set-tostringtag/-/es-set-tostringtag-2.1.0.tgz",
+      "integrity": "sha512-j6vWzfrGVfyXxge+O0x5sh6cvxAog0a/4Rdd2K36zCMV5eJ+/+tOAngRO8cODMNWbVRdVlmGZQL2YS3yR8bIUA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "get-intrinsic": "^1.2.6",
+        "has-tostringtag": "^1.0.2",
+        "hasown": "^2.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/es-shim-unscopables": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/es-shim-unscopables/-/es-shim-unscopables-1.1.0.tgz",
+      "integrity": "sha512-d9T8ucsEhh8Bi1woXCf+TIKDIROLG5WCkxg8geBCbvk22kzwC5G2OnXVMO6FUsvQlgUUXQ2itephWDLqDzbeCw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "hasown": "^2.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/es-to-primitive": {
+      "version": "1.3.4",
+      "resolved": "https://registry.npmjs.org/es-to-primitive/-/es-to-primitive-1.3.4.tgz",
+      "integrity": "sha512-yPDz7wqpg1/mmHLmS3tcfTfbw5f1eryXvyghYBffGdERwe+mV7ZcWzTR8LR17Kvqt3qfPurjlonmnq3MKXIOXw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-abstract-get": "^1.0.0",
+        "es-define-property": "^1.0.1",
+        "es-errors": "^1.3.0",
+        "is-callable": "^1.2.7",
+        "is-date-object": "^1.1.0",
+        "is-symbol": "^1.1.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/es-toolkit": {
+      "version": "1.51.0",
+      "resolved": "https://registry.npmjs.org/es-toolkit/-/es-toolkit-1.51.0.tgz",
+      "integrity": "sha512-zC2lQGkM7QX+Gm6iM3+WIdZJzthsEd14LvRNJneSO2hzyz/zNBENR8+YXWo1cKxgPBtV6ksPYHELbcwBRzmdCw==",
+      "license": "MIT",
+      "workspaces": [
+        "docs",
+        "benchmarks",
+        "tests/types",
+        "tests/browser-compat"
+      ]
+    },
+    "node_modules/escalade": {
+      "version": "3.2.0",
+      "resolved": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
+      "integrity": "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/escape-string-regexp": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz",
+      "integrity": "sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/eslint": {
+      "version": "9.39.5",
+      "resolved": "https://registry.npmjs.org/eslint/-/eslint-9.39.5.tgz",
+      "integrity": "sha512-DgZS62aPLXKlnxILS/AYCoRvHaZeXceIzlXPkkGGzJWSow1aEk0lbTlxUSlyjC8jcaKxAdOnTDz+o1JFSBsyjw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@eslint-community/eslint-utils": "^4.8.0",
+        "@eslint-community/regexpp": "^4.12.1",
+        "@eslint/config-array": "^0.21.2",
+        "@eslint/config-helpers": "^0.4.2",
+        "@eslint/core": "^0.17.0",
+        "@eslint/eslintrc": "^3.3.6",
+        "@eslint/js": "9.39.5",
+        "@eslint/plugin-kit": "^0.4.1",
+        "@humanfs/node": "^0.16.6",
+        "@humanwhocodes/module-importer": "^1.0.1",
+        "@humanwhocodes/retry": "^0.4.2",
+        "@types/estree": "^1.0.6",
+        "ajv": "^6.14.0",
+        "chalk": "^4.0.0",
+        "cross-spawn": "^7.0.6",
+        "debug": "^4.3.2",
+        "escape-string-regexp": "^4.0.0",
+        "eslint-scope": "^8.4.0",
+        "eslint-visitor-keys": "^4.2.1",
+        "espree": "^10.4.0",
+        "esquery": "^1.5.0",
+        "esutils": "^2.0.2",
+        "fast-deep-equal": "^3.1.3",
+        "file-entry-cache": "^8.0.0",
+        "find-up": "^5.0.0",
+        "glob-parent": "^6.0.2",
+        "ignore": "^5.2.0",
+        "imurmurhash": "^0.1.4",
+        "is-glob": "^4.0.0",
+        "json-stable-stringify-without-jsonify": "^1.0.1",
+        "lodash.merge": "^4.6.2",
+        "minimatch": "^3.1.5",
+        "natural-compare": "^1.4.0",
+        "optionator": "^0.9.3"
+      },
+      "bin": {
+        "eslint": "bin/eslint.js"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "url": "https://eslint.org/donate"
+      },
+      "peerDependencies": {
+        "jiti": "*"
+      },
+      "peerDependenciesMeta": {
+        "jiti": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/eslint-config-next": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.2.4.tgz",
+      "integrity": "sha512-A6ekXYFj/YQxBPMl45g3e+U8zJo+X2+ZQwcz34pPKjpc/3S4roBA2Rd9xWB4FKuSxhofo1/95WjzmUY+wHrOhg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@next/eslint-plugin-next": "16.2.4",
+        "eslint-import-resolver-node": "^0.3.6",
+        "eslint-import-resolver-typescript": "^3.5.2",
+        "eslint-plugin-import": "^2.32.0",
+        "eslint-plugin-jsx-a11y": "^6.10.0",
+        "eslint-plugin-react": "^7.37.0",
+        "eslint-plugin-react-hooks": "^7.0.0",
+        "globals": "16.4.0",
+        "typescript-eslint": "^8.46.0"
+      },
+      "peerDependencies": {
+        "eslint": ">=9.0.0",
+        "typescript": ">=3.3.1"
+      },
+      "peerDependenciesMeta": {
+        "typescript": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/eslint-config-next/node_modules/globals": {
+      "version": "16.4.0",
+      "resolved": "https://registry.npmjs.org/globals/-/globals-16.4.0.tgz",
+      "integrity": "sha512-ob/2LcVVaVGCYN+r14cnwnoDPUufjiYgSqRhiFD0Q1iI4Odora5RE8Iv1D24hAz5oMophRGkGz+yuvQmmUMnMw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=18"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/eslint-import-resolver-node": {
+      "version": "0.3.10",
+      "resolved": "https://registry.npmjs.org/eslint-import-resolver-node/-/eslint-import-resolver-node-0.3.10.tgz",
+      "integrity": "sha512-tRrKqFyCaKict5hOd244sL6EQFNycnMQnBe+j8uqGNXYzsImGbGUU4ibtoaBmv5FLwJwcFJNeg1GeVjQfbMrDQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "debug": "^3.2.7",
+        "is-core-module": "^2.16.1",
+        "resolve": "^2.0.0-next.6"
+      }
+    },
+    "node_modules/eslint-import-resolver-node/node_modules/debug": {
+      "version": "3.2.7",
+      "resolved": "https://registry.npmjs.org/debug/-/debug-3.2.7.tgz",
+      "integrity": "sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ms": "^2.1.1"
+      }
+    },
+    "node_modules/eslint-import-resolver-typescript": {
+      "version": "3.10.1",
+      "resolved": "https://registry.npmjs.org/eslint-import-resolver-typescript/-/eslint-import-resolver-typescript-3.10.1.tgz",
+      "integrity": "sha512-A1rHYb06zjMGAxdLSkN2fXPBwuSaQ0iO5M/hdyS0Ajj1VBaRp0sPD3dn1FhME3c/JluGFbwSxyCfqdSbtQLAHQ==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "@nolyfill/is-core-module": "1.0.39",
+        "debug": "^4.4.0",
+        "get-tsconfig": "^4.10.0",
+        "is-bun-module": "^2.0.0",
+        "stable-hash": "^0.0.5",
+        "tinyglobby": "^0.2.13",
+        "unrs-resolver": "^1.6.2"
+      },
+      "engines": {
+        "node": "^14.18.0 || >=16.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint-import-resolver-typescript"
+      },
+      "peerDependencies": {
+        "eslint": "*",
+        "eslint-plugin-import": "*",
+        "eslint-plugin-import-x": "*"
+      },
+      "peerDependenciesMeta": {
+        "eslint-plugin-import": {
+          "optional": true
+        },
+        "eslint-plugin-import-x": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/eslint-module-utils": {
+      "version": "2.14.0",
+      "resolved": "https://registry.npmjs.org/eslint-module-utils/-/eslint-module-utils-2.14.0.tgz",
+      "integrity": "sha512-W2WCRZ9Dqntd+2u8jJcVMV2PKulc6RdLgUUoh/yQr3uB6lo/ZOeGx11sv60/8S4QFFKNslAlWhr9u0Ef7ZW6Ig==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "debug": "^3.2.7"
+      },
+      "engines": {
+        "node": ">=4"
+      },
+      "peerDependenciesMeta": {
+        "eslint": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/eslint-module-utils/node_modules/debug": {
+      "version": "3.2.7",
+      "resolved": "https://registry.npmjs.org/debug/-/debug-3.2.7.tgz",
+      "integrity": "sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ms": "^2.1.1"
+      }
+    },
+    "node_modules/eslint-plugin-import": {
+      "version": "2.32.0",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-import/-/eslint-plugin-import-2.32.0.tgz",
+      "integrity": "sha512-whOE1HFo/qJDyX4SnXzP4N6zOWn79WhnCUY/iDR0mPfQZO8wcYE4JClzI2oZrhBnnMUCBCHZhO6VQyoBU95mZA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@rtsao/scc": "^1.1.0",
+        "array-includes": "^3.1.9",
+        "array.prototype.findlastindex": "^1.2.6",
+        "array.prototype.flat": "^1.3.3",
+        "array.prototype.flatmap": "^1.3.3",
+        "debug": "^3.2.7",
+        "doctrine": "^2.1.0",
+        "eslint-import-resolver-node": "^0.3.9",
+        "eslint-module-utils": "^2.12.1",
+        "hasown": "^2.0.2",
+        "is-core-module": "^2.16.1",
+        "is-glob": "^4.0.3",
+        "minimatch": "^3.1.2",
+        "object.fromentries": "^2.0.8",
+        "object.groupby": "^1.0.3",
+        "object.values": "^1.2.1",
+        "semver": "^6.3.1",
+        "string.prototype.trimend": "^1.0.9",
+        "tsconfig-paths": "^3.15.0"
+      },
+      "engines": {
+        "node": ">=4"
+      },
+      "peerDependencies": {
+        "eslint": "^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9"
+      }
+    },
+    "node_modules/eslint-plugin-import/node_modules/debug": {
+      "version": "3.2.7",
+      "resolved": "https://registry.npmjs.org/debug/-/debug-3.2.7.tgz",
+      "integrity": "sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "ms": "^2.1.1"
+      }
+    },
+    "node_modules/eslint-plugin-jsx-a11y": {
+      "version": "6.10.2",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-jsx-a11y/-/eslint-plugin-jsx-a11y-6.10.2.tgz",
+      "integrity": "sha512-scB3nz4WmG75pV8+3eRUQOHZlNSUhFNq37xnpgRkCCELU3XMvXAxLk1eqWWyE22Ki4Q01Fnsw9BA3cJHDPgn2Q==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "aria-query": "^5.3.2",
+        "array-includes": "^3.1.8",
+        "array.prototype.flatmap": "^1.3.2",
+        "ast-types-flow": "^0.0.8",
+        "axe-core": "^4.10.0",
+        "axobject-query": "^4.1.0",
+        "damerau-levenshtein": "^1.0.8",
+        "emoji-regex": "^9.2.2",
+        "hasown": "^2.0.2",
+        "jsx-ast-utils": "^3.3.5",
+        "language-tags": "^1.0.9",
+        "minimatch": "^3.1.2",
+        "object.fromentries": "^2.0.8",
+        "safe-regex-test": "^1.0.3",
+        "string.prototype.includes": "^2.0.1"
+      },
+      "engines": {
+        "node": ">=4.0"
+      },
+      "peerDependencies": {
+        "eslint": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9"
+      }
+    },
+    "node_modules/eslint-plugin-react": {
+      "version": "7.37.5",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-react/-/eslint-plugin-react-7.37.5.tgz",
+      "integrity": "sha512-Qteup0SqU15kdocexFNAJMvCJEfa2xUKNV4CC1xsVMrIIqEy3SQ/rqyxCWNzfrd3/ldy6HMlD2e0JDVpDg2qIA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "array-includes": "^3.1.8",
+        "array.prototype.findlast": "^1.2.5",
+        "array.prototype.flatmap": "^1.3.3",
+        "array.prototype.tosorted": "^1.1.4",
+        "doctrine": "^2.1.0",
+        "es-iterator-helpers": "^1.2.1",
+        "estraverse": "^5.3.0",
+        "hasown": "^2.0.2",
+        "jsx-ast-utils": "^2.4.1 || ^3.0.0",
+        "minimatch": "^3.1.2",
+        "object.entries": "^1.1.9",
+        "object.fromentries": "^2.0.8",
+        "object.values": "^1.2.1",
+        "prop-types": "^15.8.1",
+        "resolve": "^2.0.0-next.5",
+        "semver": "^6.3.1",
+        "string.prototype.matchall": "^4.0.12",
+        "string.prototype.repeat": "^1.0.0"
+      },
+      "engines": {
+        "node": ">=4"
+      },
+      "peerDependencies": {
+        "eslint": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7"
+      }
+    },
+    "node_modules/eslint-plugin-react-hooks": {
+      "version": "7.1.1",
+      "resolved": "https://registry.npmjs.org/eslint-plugin-react-hooks/-/eslint-plugin-react-hooks-7.1.1.tgz",
+      "integrity": "sha512-f2I7Gw6JbvCexzIInuSbZpfdQ44D7iqdWX01FKLvrPgqxoE7oMj8clOfto8U6vYiz4yd5oKu39rRSVOe1zRu0g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/core": "^7.24.4",
+        "@babel/parser": "^7.24.4",
+        "hermes-parser": "^0.25.1",
+        "zod": "^3.25.0 || ^4.0.0",
+        "zod-validation-error": "^3.5.0 || ^4.0.0"
+      },
+      "engines": {
+        "node": ">=18"
+      },
+      "peerDependencies": {
+        "eslint": "^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 || ^9.0.0 || ^10.0.0"
+      }
+    },
+    "node_modules/eslint-scope": {
+      "version": "8.4.0",
+      "resolved": "https://registry.npmjs.org/eslint-scope/-/eslint-scope-8.4.0.tgz",
+      "integrity": "sha512-sNXOfKCn74rt8RICKMvJS7XKV/Xk9kA7DyJr8mJik3S7Cwgy3qlkkmyS2uQB3jiJg6VNdZd/pDBJu0nvG2NlTg==",
+      "dev": true,
+      "license": "BSD-2-Clause",
+      "dependencies": {
+        "esrecurse": "^4.3.0",
+        "estraverse": "^5.2.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/eslint-visitor-keys": {
+      "version": "4.2.1",
+      "resolved": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-4.2.1.tgz",
+      "integrity": "sha512-Uhdk5sfqcee/9H/rCOJikYz67o0a2Tw2hGRPOG2Y1R2dg7brRe1uG0yaNQDHu+TO/uQPF/5eCapvYSmHUjt7JQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/espree": {
+      "version": "10.4.0",
+      "resolved": "https://registry.npmjs.org/espree/-/espree-10.4.0.tgz",
+      "integrity": "sha512-j6PAQ2uUr79PZhBjP5C5fhl8e39FmRnOjsD5lGnWrFU8i2G776tBK7+nP8KuQUTTyAZUwfQqXAgrVH5MbH9CYQ==",
+      "dev": true,
+      "license": "BSD-2-Clause",
+      "dependencies": {
+        "acorn": "^8.15.0",
+        "acorn-jsx": "^5.3.2",
+        "eslint-visitor-keys": "^4.2.1"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/esquery": {
+      "version": "1.7.0",
+      "resolved": "https://registry.npmjs.org/esquery/-/esquery-1.7.0.tgz",
+      "integrity": "sha512-Ap6G0WQwcU/LHsvLwON1fAQX9Zp0A2Y6Y/cJBl9r/JbW90Zyg4/zbG6zzKa2OTALELarYHmKu0GhpM5EO+7T0g==",
+      "dev": true,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "estraverse": "^5.1.0"
+      },
+      "engines": {
+        "node": ">=0.10"
+      }
+    },
+    "node_modules/esrecurse": {
+      "version": "4.3.0",
+      "resolved": "https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz",
+      "integrity": "sha512-KmfKL3b6G+RXvP8N1vr3Tq1kL/oCFgn2NYXEtqP8/L3pKapUA4G8cFVaoF3SU323CD4XypR/ffioHmkti6/Tag==",
+      "dev": true,
+      "license": "BSD-2-Clause",
+      "dependencies": {
+        "estraverse": "^5.2.0"
+      },
+      "engines": {
+        "node": ">=4.0"
+      }
+    },
+    "node_modules/estraverse": {
+      "version": "5.3.0",
+      "resolved": "https://registry.npmjs.org/estraverse/-/estraverse-5.3.0.tgz",
+      "integrity": "sha512-MMdARuVEQziNTeJD8DgMqmhwR11BRQ/cBP+pLtYdSTnf3MIO8fFeiINEbX36ZdNlfU/7A9f3gUw49B3oQsvwBA==",
+      "dev": true,
+      "license": "BSD-2-Clause",
+      "engines": {
+        "node": ">=4.0"
+      }
+    },
+    "node_modules/esutils": {
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/esutils/-/esutils-2.0.3.tgz",
+      "integrity": "sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==",
+      "dev": true,
+      "license": "BSD-2-Clause",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/eventemitter3": {
+      "version": "5.0.4",
+      "resolved": "https://registry.npmjs.org/eventemitter3/-/eventemitter3-5.0.4.tgz",
+      "integrity": "sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==",
+      "license": "MIT"
+    },
+    "node_modules/events": {
+      "version": "3.3.0",
+      "resolved": "https://registry.npmjs.org/events/-/events-3.3.0.tgz",
+      "integrity": "sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.8.x"
+      }
+    },
+    "node_modules/fast-deep-equal": {
+      "version": "3.1.3",
+      "resolved": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz",
+      "integrity": "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==",
+      "license": "MIT"
+    },
+    "node_modules/fast-glob": {
+      "version": "3.3.1",
+      "resolved": "https://registry.npmjs.org/fast-glob/-/fast-glob-3.3.1.tgz",
+      "integrity": "sha512-kNFPyjhh5cKjrUltxs+wFx+ZkbRaxxmZ+X0ZU31SOsxCEtP9VPgtq2teZw1DebupL5GmDaNQ6yKMMVcM41iqDg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@nodelib/fs.stat": "^2.0.2",
+        "@nodelib/fs.walk": "^1.2.3",
+        "glob-parent": "^5.1.2",
+        "merge2": "^1.3.0",
+        "micromatch": "^4.0.4"
+      },
+      "engines": {
+        "node": ">=8.6.0"
+      }
+    },
+    "node_modules/fast-glob/node_modules/glob-parent": {
+      "version": "5.1.2",
+      "resolved": "https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.2.tgz",
+      "integrity": "sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "is-glob": "^4.0.1"
+      },
+      "engines": {
+        "node": ">= 6"
+      }
+    },
+    "node_modules/fast-json-stable-stringify": {
+      "version": "2.1.0",
+      "resolved": "https://registry.npmjs.org/fast-json-stable-stringify/-/fast-json-stable-stringify-2.1.0.tgz",
+      "integrity": "sha512-lhd/wF+Lk98HZoTCtlVraHtfh5XYijIjalXck7saUtuanSDyLMxnHhSXEDJqHxD7msR8D0uCmqlkwjCV8xvwHw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/fast-levenshtein": {
+      "version": "2.0.6",
+      "resolved": "https://registry.npmjs.org/fast-levenshtein/-/fast-levenshtein-2.0.6.tgz",
+      "integrity": "sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/fastq": {
+      "version": "1.20.1",
+      "resolved": "https://registry.npmjs.org/fastq/-/fastq-1.20.1.tgz",
+      "integrity": "sha512-GGToxJ/w1x32s/D2EKND7kTil4n8OVk/9mycTc4VDza13lOvpUZTGX3mFSCtV9ksdGBVzvsyAVLM6mHFThxXxw==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "reusify": "^1.0.4"
+      }
+    },
+    "node_modules/fdir": {
+      "version": "6.5.0",
+      "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+      "integrity": "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=12.0.0"
+      },
+      "peerDependencies": {
+        "picomatch": "^3 || ^4"
+      },
+      "peerDependenciesMeta": {
+        "picomatch": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/fflate": {
+      "version": "0.8.3",
+      "resolved": "https://registry.npmjs.org/fflate/-/fflate-0.8.3.tgz",
+      "integrity": "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==",
+      "license": "MIT"
+    },
+    "node_modules/file-entry-cache": {
+      "version": "8.0.0",
+      "resolved": "https://registry.npmjs.org/file-entry-cache/-/file-entry-cache-8.0.0.tgz",
+      "integrity": "sha512-XXTUwCvisa5oacNGRP9SfNtYBNAMi+RPwBFmblZEF7N7swHYQS6/Zfk7SRwx4D5j3CH211YNRco1DEMNVfZCnQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "flat-cache": "^4.0.0"
+      },
+      "engines": {
+        "node": ">=16.0.0"
+      }
+    },
+    "node_modules/fill-range": {
+      "version": "7.1.1",
+      "resolved": "https://registry.npmjs.org/fill-range/-/fill-range-7.1.1.tgz",
+      "integrity": "sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "to-regex-range": "^5.0.1"
+      },
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/find-up": {
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/find-up/-/find-up-5.0.0.tgz",
+      "integrity": "sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "locate-path": "^6.0.0",
+        "path-exists": "^4.0.0"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/flat-cache": {
+      "version": "4.0.1",
+      "resolved": "https://registry.npmjs.org/flat-cache/-/flat-cache-4.0.1.tgz",
+      "integrity": "sha512-f7ccFPK3SXFHpx15UIGyRJ/FJQctuKZ0zVuN3frBo4HnK3cay9VEW0R6yPYFHC0AgqhukPzKjq22t5DmAyqGyw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "flatted": "^3.2.9",
+        "keyv": "^4.5.4"
+      },
+      "engines": {
+        "node": ">=16"
+      }
+    },
+    "node_modules/flatted": {
+      "version": "3.4.4",
+      "resolved": "https://registry.npmjs.org/flatted/-/flatted-3.4.4.tgz",
+      "integrity": "sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==",
+      "dev": true,
+      "license": "ISC"
+    },
+    "node_modules/fontkit": {
+      "version": "2.0.4",
+      "resolved": "https://registry.npmjs.org/fontkit/-/fontkit-2.0.4.tgz",
+      "integrity": "sha512-syetQadaUEDNdxdugga9CpEYVaQIxOwk7GlwZWWZ19//qW4zE5bknOKeMBDYAASwnpaSHKJITRLMF9m1fp3s6g==",
+      "license": "MIT",
+      "dependencies": {
+        "@swc/helpers": "^0.5.12",
+        "brotli": "^1.3.2",
+        "clone": "^2.1.2",
+        "dfa": "^1.2.0",
+        "fast-deep-equal": "^3.1.3",
+        "restructure": "^3.0.0",
+        "tiny-inflate": "^1.0.3",
+        "unicode-properties": "^1.4.0",
+        "unicode-trie": "^2.0.0"
+      }
+    },
+    "node_modules/for-each": {
+      "version": "0.3.5",
+      "resolved": "https://registry.npmjs.org/for-each/-/for-each-0.3.5.tgz",
+      "integrity": "sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "is-callable": "^1.2.7"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/fsevents": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
+      "integrity": "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==",
+      "dev": true,
+      "hasInstallScript": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
+      }
+    },
+    "node_modules/function-bind": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/function-bind/-/function-bind-1.1.2.tgz",
+      "integrity": "sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==",
+      "dev": true,
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/function.prototype.name": {
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/function.prototype.name/-/function.prototype.name-1.2.0.tgz",
+      "integrity": "sha512-jObKIik1P2QjPHP5nz5BaOtUlfgS0fWo8IUByNXkM+o+02sJOi94em77GwJKQSJ3gfPHdgzLNrHc1uokV4P/ew==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.9",
+        "call-bound": "^1.0.4",
+        "es-define-property": "^1.0.1",
+        "es-errors": "^1.3.0",
+        "functions-have-names": "^1.2.3",
+        "has-property-descriptors": "^1.0.2",
+        "hasown": "^2.0.4",
+        "is-callable": "^1.2.7",
+        "is-document.all": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/functions-have-names": {
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/functions-have-names/-/functions-have-names-1.2.3.tgz",
+      "integrity": "sha512-xckBUXyTIqT97tq2x2AMb+g163b5JFysYk0x4qxNFwbfQkmNZoiRHb6sPzI9/QV33WeuvVYBUIiD4NzNIyqaRQ==",
+      "dev": true,
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/generator-function": {
+      "version": "2.0.1",
+      "resolved": "https://registry.npmjs.org/generator-function/-/generator-function-2.0.1.tgz",
+      "integrity": "sha512-SFdFmIJi+ybC0vjlHN0ZGVGHc3lgE0DxPAT0djjVg+kjOnSqclqmj0KQ7ykTOLP6YxoqOvuAODGdcHJn+43q3g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/gensync": {
+      "version": "1.0.0-beta.2",
+      "resolved": "https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz",
+      "integrity": "sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/get-intrinsic": {
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz",
+      "integrity": "sha512-9fSjSaos/fRIVIp+xSJlE6lfwhES7LNtKaCBIamHsjr2na1BiABJPo0mOjjz8GJDURarmCPGqaiVg5mfjb98CQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind-apply-helpers": "^1.0.2",
+        "es-define-property": "^1.0.1",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.1.1",
+        "function-bind": "^1.1.2",
+        "get-proto": "^1.0.1",
+        "gopd": "^1.2.0",
+        "has-symbols": "^1.1.0",
+        "hasown": "^2.0.2",
+        "math-intrinsics": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/get-proto": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/get-proto/-/get-proto-1.0.1.tgz",
+      "integrity": "sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "dunder-proto": "^1.0.1",
+        "es-object-atoms": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/get-symbol-description": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/get-symbol-description/-/get-symbol-description-1.1.0.tgz",
+      "integrity": "sha512-w9UMqWwJxHNOvoNzSJ2oPF5wvYcvP7jUvYzhp67yEhTi17ZDBBC1z9pTdGuzjD+EFIqLSYRweZjqfiPzQ06Ebg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "es-errors": "^1.3.0",
+        "get-intrinsic": "^1.2.6"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/get-tsconfig": {
+      "version": "4.14.3",
+      "resolved": "https://registry.npmjs.org/get-tsconfig/-/get-tsconfig-4.14.3.tgz",
+      "integrity": "sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "resolve-pkg-maps": "^1.0.0"
+      },
+      "funding": {
+        "url": "https://github.com/privatenumber/get-tsconfig?sponsor=1"
+      }
+    },
+    "node_modules/glob-parent": {
+      "version": "6.0.2",
+      "resolved": "https://registry.npmjs.org/glob-parent/-/glob-parent-6.0.2.tgz",
+      "integrity": "sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "is-glob": "^4.0.3"
+      },
+      "engines": {
+        "node": ">=10.13.0"
+      }
+    },
+    "node_modules/globals": {
+      "version": "14.0.0",
+      "resolved": "https://registry.npmjs.org/globals/-/globals-14.0.0.tgz",
+      "integrity": "sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=18"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/globalthis": {
+      "version": "1.0.4",
+      "resolved": "https://registry.npmjs.org/globalthis/-/globalthis-1.0.4.tgz",
+      "integrity": "sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "define-properties": "^1.2.1",
+        "gopd": "^1.0.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/goober": {
+      "version": "2.1.19",
+      "resolved": "https://registry.npmjs.org/goober/-/goober-2.1.19.tgz",
+      "integrity": "sha512-U7veizMqxyKlM58+Z5j2ngJBH/r9siDmxpvNxSw0PylF6WQvrASJEZrxh1hidRBJc2jqoBVSyOban5u8m+6Rxg==",
+      "license": "MIT",
+      "peerDependencies": {
+        "csstype": "^3.0.10"
+      }
+    },
+    "node_modules/gopd": {
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/gopd/-/gopd-1.2.0.tgz",
+      "integrity": "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/graceful-fs": {
+      "version": "4.2.11",
+      "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz",
+      "integrity": "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==",
+      "dev": true,
+      "license": "ISC"
+    },
+    "node_modules/has-bigints": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/has-bigints/-/has-bigints-1.1.0.tgz",
+      "integrity": "sha512-R3pbpkcIqv2Pm3dUwgjclDRVmWpTJW2DcMzcIhEXEx1oh/CEMObMm3KLmRJOdvhM7o4uQBnwr8pzRK2sJWIqfg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/has-flag": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz",
+      "integrity": "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/has-property-descriptors": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/has-property-descriptors/-/has-property-descriptors-1.0.2.tgz",
+      "integrity": "sha512-55JNKuIW+vq4Ke1BjOTjM2YctQIvCT7GFzHwmfZPGo5wnrgkid0YQtnAleFSqumZm4az3n2BS+erby5ipJdgrg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-define-property": "^1.0.0"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/has-proto": {
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/has-proto/-/has-proto-1.2.0.tgz",
+      "integrity": "sha512-KIL7eQPfHQRC8+XluaIw7BHUwwqL19bQn4hzNgdr+1wXoU0KKj6rufu47lhY7KbJR2C6T6+PfyN0Ea7wkSS+qQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "dunder-proto": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/has-symbols": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/has-symbols/-/has-symbols-1.1.0.tgz",
+      "integrity": "sha512-1cDNdwJ2Jaohmb3sg4OmKaMBwuC48sYni5HUw2DvsC8LjGTLK9h+eb1X6RyuOHe4hT0ULCW68iomhjUoKUqlPQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/has-tostringtag": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/has-tostringtag/-/has-tostringtag-1.0.2.tgz",
+      "integrity": "sha512-NqADB8VjPFLM2V0VvHUewwwsw0ZWBaIdgo+ieHtK3hasLz4qeCRjYcqfB6AQrBggRKppKF8L52/VqdVsO47Dlw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "has-symbols": "^1.0.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/hasown": {
+      "version": "2.0.4",
+      "resolved": "https://registry.npmjs.org/hasown/-/hasown-2.0.4.tgz",
+      "integrity": "sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "function-bind": "^1.1.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/hermes-estree": {
+      "version": "0.25.1",
+      "resolved": "https://registry.npmjs.org/hermes-estree/-/hermes-estree-0.25.1.tgz",
+      "integrity": "sha512-0wUoCcLp+5Ev5pDW2OriHC2MJCbwLwuRx+gAqMTOkGKJJiBCLjtrvy4PWUGn6MIVefecRpzoOZ/UV6iGdOr+Cw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/hermes-parser": {
+      "version": "0.25.1",
+      "resolved": "https://registry.npmjs.org/hermes-parser/-/hermes-parser-0.25.1.tgz",
+      "integrity": "sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "hermes-estree": "0.25.1"
+      }
+    },
+    "node_modules/hsl-to-hex": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/hsl-to-hex/-/hsl-to-hex-1.0.0.tgz",
+      "integrity": "sha512-K6GVpucS5wFf44X0h2bLVRDsycgJmf9FF2elg+CrqD8GcFU8c6vYhgXn8NjUkFCwj+xDFb70qgLbTUm6sxwPmA==",
+      "license": "MIT",
+      "dependencies": {
+        "hsl-to-rgb-for-reals": "^1.1.0"
+      }
+    },
+    "node_modules/hsl-to-rgb-for-reals": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/hsl-to-rgb-for-reals/-/hsl-to-rgb-for-reals-1.1.1.tgz",
+      "integrity": "sha512-LgOWAkrN0rFaQpfdWBQlv/VhkOxb5AsBjk6NQVx4yEzWS923T07X0M1Y0VNko2H52HeSpZrZNNMJ0aFqsdVzQg==",
+      "license": "ISC"
+    },
+    "node_modules/hyphen": {
+      "version": "1.14.1",
+      "resolved": "https://registry.npmjs.org/hyphen/-/hyphen-1.14.1.tgz",
+      "integrity": "sha512-kvL8xYl5QMTh+LwohVN72ciOxC0OEV79IPdJSTwEXok9y9QHebXGdFgrED4sWfiax/ODx++CAMk3hMy4XPJPOw==",
+      "license": "ISC"
+    },
+    "node_modules/iceberg-js": {
+      "version": "0.8.1",
+      "resolved": "https://registry.npmjs.org/iceberg-js/-/iceberg-js-0.8.1.tgz",
+      "integrity": "sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=20.0.0"
+      }
+    },
+    "node_modules/ignore": {
+      "version": "5.3.2",
+      "resolved": "https://registry.npmjs.org/ignore/-/ignore-5.3.2.tgz",
+      "integrity": "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 4"
+      }
+    },
+    "node_modules/immer": {
+      "version": "11.1.18",
+      "resolved": "https://registry.npmjs.org/immer/-/immer-11.1.18.tgz",
+      "integrity": "sha512-EQyQtLiYW029lyoczMl/Hh4Xu7cDecSc58JRYpHyL4tIAu3eqd1yJzQX04d2BZHDkzFFvm6qJEJWOtfDSWAXbQ==",
+      "license": "MIT",
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/immer"
+      }
+    },
+    "node_modules/import-fresh": {
+      "version": "3.3.1",
+      "resolved": "https://registry.npmjs.org/import-fresh/-/import-fresh-3.3.1.tgz",
+      "integrity": "sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "parent-module": "^1.0.0",
+        "resolve-from": "^4.0.0"
+      },
+      "engines": {
+        "node": ">=6"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/imurmurhash": {
+      "version": "0.1.4",
+      "resolved": "https://registry.npmjs.org/imurmurhash/-/imurmurhash-0.1.4.tgz",
+      "integrity": "sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.8.19"
+      }
+    },
+    "node_modules/inherits": {
+      "version": "2.0.4",
+      "resolved": "https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz",
+      "integrity": "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==",
+      "license": "ISC"
+    },
+    "node_modules/internal-slot": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/internal-slot/-/internal-slot-1.1.0.tgz",
+      "integrity": "sha512-4gd7VpWNQNB4UKKCFFVcp1AVv+FMOgs9NKzjHKusc8jTMhd5eL1NqQqOpE0KzMds804/yHlglp3uxgluOqAPLw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "hasown": "^2.0.2",
+        "side-channel": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/internmap": {
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/internmap/-/internmap-2.0.3.tgz",
+      "integrity": "sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==",
+      "license": "ISC",
+      "engines": {
+        "node": ">=12"
+      }
+    },
+    "node_modules/is-array-buffer": {
+      "version": "3.0.5",
+      "resolved": "https://registry.npmjs.org/is-array-buffer/-/is-array-buffer-3.0.5.tgz",
+      "integrity": "sha512-DDfANUiiG2wC1qawP66qlTugJeL5HyzMpfr8lLK+jMQirGzNod0B12cFB/9q838Ru27sBwfw78/rdoU7RERz6A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.3",
+        "get-intrinsic": "^1.2.6"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-async-function": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/is-async-function/-/is-async-function-2.1.1.tgz",
+      "integrity": "sha512-9dgM/cZBnNvjzaMYHVoxxfPj2QXt22Ev7SuuPrs+xav0ukGB0S6d4ydZdEiM48kLx5kDV+QBPrpVnFyefL8kkQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "async-function": "^1.0.0",
+        "call-bound": "^1.0.3",
+        "get-proto": "^1.0.1",
+        "has-tostringtag": "^1.0.2",
+        "safe-regex-test": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-bigint": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/is-bigint/-/is-bigint-1.1.0.tgz",
+      "integrity": "sha512-n4ZT37wG78iz03xPRKJrHTdZbe3IicyucEtdRsV5yglwc3GyUfbAfpSeD0FJ41NbUNSt5wbhqfp1fS+BgnvDFQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "has-bigints": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-boolean-object": {
+      "version": "1.2.2",
+      "resolved": "https://registry.npmjs.org/is-boolean-object/-/is-boolean-object-1.2.2.tgz",
+      "integrity": "sha512-wa56o2/ElJMYqjCjGkXri7it5FbebW5usLw/nPmCMs5DeZ7eziSYZhSmPRn0txqeW4LnAmQQU7FgqLpsEFKM4A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "has-tostringtag": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-bun-module": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/is-bun-module/-/is-bun-module-2.0.0.tgz",
+      "integrity": "sha512-gNCGbnnnnFAUGKeZ9PdbyeGYJqewpmc2aKHUEMO5nQPWU9lOmv7jcmQIv+qHD8fXW6W7qfuCwX4rY9LNRjXrkQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "semver": "^7.7.1"
+      }
+    },
+    "node_modules/is-bun-module/node_modules/semver": {
+      "version": "7.8.5",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
+      "dev": true,
+      "license": "ISC",
+      "bin": {
+        "semver": "bin/semver.js"
+      },
+      "engines": {
+        "node": ">=10"
+      }
+    },
+    "node_modules/is-callable": {
+      "version": "1.2.7",
+      "resolved": "https://registry.npmjs.org/is-callable/-/is-callable-1.2.7.tgz",
+      "integrity": "sha512-1BC0BVFhS/p0qtw6enp8e+8OD0UrK0oFLztSjNzhcKA3WDuJxxAPXzPuPtKkjEY9UUoEWlX/8fgKeu2S8i9JTA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-core-module": {
+      "version": "2.16.2",
+      "resolved": "https://registry.npmjs.org/is-core-module/-/is-core-module-2.16.2.tgz",
+      "integrity": "sha512-evOr8xfXKxE6qSR0hSXL2r3sd7ALj8+7jQEUvPYcm5sgZFdJ+AYzT6yNmJenvIYQBgIGwfwz08sL8zoL7yq2BA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "hasown": "^2.0.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-data-view": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/is-data-view/-/is-data-view-1.0.2.tgz",
+      "integrity": "sha512-RKtWF8pGmS87i2D6gqQu/l7EYRlVdfzemCJN/P3UOs//x1QE7mfhvzHIApBTRf7axvT6DMGwSwBXYCT0nfB9xw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "get-intrinsic": "^1.2.6",
+        "is-typed-array": "^1.1.13"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-date-object": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/is-date-object/-/is-date-object-1.1.0.tgz",
+      "integrity": "sha512-PwwhEakHVKTdRNVOw+/Gyh0+MzlCl4R6qKvkhuvLtPMggI1WAHt9sOwZxQLSGpUaDnrdyDsomoRgNnCfKNSXXg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "has-tostringtag": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-document.all": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/is-document.all/-/is-document.all-1.0.0.tgz",
+      "integrity": "sha512-+XSoyS05OdBbhFuELhgTCpFNHkpBOJqtsZfUFFpe5QTw+9Sjbh8zitxhQkYAo6wV7e1Vb8cAPvpCk9jGam/82g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.4"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-extglob": {
+      "version": "2.1.1",
+      "resolved": "https://registry.npmjs.org/is-extglob/-/is-extglob-2.1.1.tgz",
+      "integrity": "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/is-finalizationregistry": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/is-finalizationregistry/-/is-finalizationregistry-1.1.1.tgz",
+      "integrity": "sha512-1pC6N8qWJbWoPtEjgcL2xyhQOP491EQjeUo3qTKcmV8YSDDJrOepfG8pcC7h/QgnQHYSv0mJ3Z/ZWxmatVrysg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-generator-function": {
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/is-generator-function/-/is-generator-function-1.1.2.tgz",
+      "integrity": "sha512-upqt1SkGkODW9tsGNG5mtXTXtECizwtS2kA161M+gJPc1xdb/Ax629af6YrTwcOeQHbewrPNlE5Dx7kzvXTizA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.4",
+        "generator-function": "^2.0.0",
+        "get-proto": "^1.0.1",
+        "has-tostringtag": "^1.0.2",
+        "safe-regex-test": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-glob": {
+      "version": "4.0.3",
+      "resolved": "https://registry.npmjs.org/is-glob/-/is-glob-4.0.3.tgz",
+      "integrity": "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "is-extglob": "^2.1.1"
+      },
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/is-map": {
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/is-map/-/is-map-2.0.3.tgz",
+      "integrity": "sha512-1Qed0/Hr2m+YqxnM09CjA2d/i6YZNfF6R2oRAOj36eUdS6qIV/huPJNSEpKbupewFs+ZsJlxsjjPbc0/afW6Lw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-negative-zero": {
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/is-negative-zero/-/is-negative-zero-2.0.3.tgz",
+      "integrity": "sha512-5KoIu2Ngpyek75jXodFvnafB6DJgr3u8uuK0LEZJjrU19DrMD3EVERaR8sjz8CCGgpZvxPl9SuE1GMVPFHx1mw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-number": {
+      "version": "7.0.0",
+      "resolved": "https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz",
+      "integrity": "sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.12.0"
+      }
+    },
+    "node_modules/is-number-object": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/is-number-object/-/is-number-object-1.1.1.tgz",
+      "integrity": "sha512-lZhclumE1G6VYD8VHe35wFaIif+CTy5SJIi5+3y4psDgWu4wPDoBhF8NxUOinEc7pHgiTsT6MaBb92rKhhD+Xw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "has-tostringtag": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-regex": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/is-regex/-/is-regex-1.2.1.tgz",
+      "integrity": "sha512-MjYsKHO5O7mCsmRGxWcLWheFqN9DJ/2TmngvjKXihe6efViPqc274+Fx/4fYj/r03+ESvBdTXK0V6tA3rgez1g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "gopd": "^1.2.0",
+        "has-tostringtag": "^1.0.2",
+        "hasown": "^2.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-set": {
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/is-set/-/is-set-2.0.3.tgz",
+      "integrity": "sha512-iPAjerrse27/ygGLxw+EBR9agv9Y6uLeYVJMu+QNCoouJ1/1ri0mGrcWpfCqFZuzzx3WjtwxG098X+n4OuRkPg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-shared-array-buffer": {
+      "version": "1.0.4",
+      "resolved": "https://registry.npmjs.org/is-shared-array-buffer/-/is-shared-array-buffer-1.0.4.tgz",
+      "integrity": "sha512-ISWac8drv4ZGfwKl5slpHG9OwPNty4jOWPRIhBpxOoD+hqITiwuipOQ2bNthAzwA3B4fIjO4Nln74N0S9byq8A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-string": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/is-string/-/is-string-1.1.1.tgz",
+      "integrity": "sha512-BtEeSsoaQjlSPBemMQIrY1MY0uM6vnS1g5fmufYOtnxLGUZM2178PKbhsk7Ffv58IX+ZtcvoGwccYsh0PglkAA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "has-tostringtag": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-symbol": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/is-symbol/-/is-symbol-1.1.1.tgz",
+      "integrity": "sha512-9gGx6GTtCQM73BgmHQXfDmLtfjjTUDSyoxTCbp5WtoixAhfgsDirWIcVQ/IHpvI5Vgd5i/J5F7B9cN/WlVbC/w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "has-symbols": "^1.1.0",
+        "safe-regex-test": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-typed-array": {
+      "version": "1.1.15",
+      "resolved": "https://registry.npmjs.org/is-typed-array/-/is-typed-array-1.1.15.tgz",
+      "integrity": "sha512-p3EcsicXjit7SaskXHs1hA91QxgTw46Fv6EFKKGS5DRFLD8yKnohjF3hxoju94b/OcMZoQukzpPpBE9uLVKzgQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "which-typed-array": "^1.1.16"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-url": {
+      "version": "1.2.4",
+      "resolved": "https://registry.npmjs.org/is-url/-/is-url-1.2.4.tgz",
+      "integrity": "sha512-ITvGim8FhRiYe4IQ5uHSkj7pVaPDrCTkNd3yq3cV7iZAcJdHTUMPMEHcqSOy9xZ9qFenQCvi+2wjH9a1nXqHww==",
+      "license": "MIT"
+    },
+    "node_modules/is-weakmap": {
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/is-weakmap/-/is-weakmap-2.0.2.tgz",
+      "integrity": "sha512-K5pXYOm9wqY1RgjpL3YTkF39tni1XajUIkawTLUo9EZEVUFga5gSQJF8nNS7ZwJQ02y+1YCNYcMh+HIf1ZqE+w==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-weakref": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/is-weakref/-/is-weakref-1.1.1.tgz",
+      "integrity": "sha512-6i9mGWSlqzNMEqpCp93KwRS1uUOodk2OJ6b+sq7ZPDSy2WuI5NFIxp/254TytR8ftefexkWn5xNiHUNpPOfSew==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/is-weakset": {
+      "version": "2.0.4",
+      "resolved": "https://registry.npmjs.org/is-weakset/-/is-weakset-2.0.4.tgz",
+      "integrity": "sha512-mfcwb6IzQyOKTs84CQMrOwW4gQcaTOAWJ0zzJCl2WSPDrWk/OzDaImWFH3djXhb24g4eudZfLRozAvPGw4d9hQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "get-intrinsic": "^1.2.6"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/isarray": {
+      "version": "2.0.5",
+      "resolved": "https://registry.npmjs.org/isarray/-/isarray-2.0.5.tgz",
+      "integrity": "sha512-xHjhDr3cNBK0BzdUJSPXZntQUx/mwMS5Rw4A7lPJ90XGAO6ISP/ePDNuo0vhqOZU+UD5JoodwCAAoZQd3FeAKw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/isexe": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz",
+      "integrity": "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==",
+      "dev": true,
+      "license": "ISC"
+    },
+    "node_modules/iterator.prototype": {
+      "version": "1.1.5",
+      "resolved": "https://registry.npmjs.org/iterator.prototype/-/iterator.prototype-1.1.5.tgz",
+      "integrity": "sha512-H0dkQoCa3b2VEeKQBOxFph+JAbcrQdE7KC0UkqwpLmv2EC4P41QXP+rqo9wYodACiG5/WM5s9oDApTU8utwj9g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "define-data-property": "^1.1.4",
+        "es-object-atoms": "^1.0.0",
+        "get-intrinsic": "^1.2.6",
+        "get-proto": "^1.0.0",
+        "has-symbols": "^1.1.0",
+        "set-function-name": "^2.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/jay-peg": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/jay-peg/-/jay-peg-1.1.1.tgz",
+      "integrity": "sha512-D62KEuBxz/ip2gQKOEhk/mx14o7eiFRaU+VNNSP4MOiIkwb/D6B3G1Mfas7C/Fit8EsSV2/IWjZElx/Gs6A4ww==",
+      "license": "MIT",
+      "dependencies": {
+        "restructure": "^3.0.0"
+      }
+    },
+    "node_modules/jiti": {
+      "version": "2.7.0",
+      "resolved": "https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz",
+      "integrity": "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==",
+      "dev": true,
+      "license": "MIT",
+      "bin": {
+        "jiti": "lib/jiti-cli.mjs"
+      }
+    },
+    "node_modules/js-md5": {
+      "version": "0.8.3",
+      "resolved": "https://registry.npmjs.org/js-md5/-/js-md5-0.8.3.tgz",
+      "integrity": "sha512-qR0HB5uP6wCuRMrWPTrkMaev7MJZwJuuw4fnwAzRgP4J4/F8RwtodOKpGp4XpqsLBFzzgqIO42efFAyz2Et6KQ==",
+      "license": "MIT"
+    },
+    "node_modules/js-tokens": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz",
+      "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+      "license": "MIT"
+    },
+    "node_modules/js-yaml": {
+      "version": "4.3.1",
+      "resolved": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.1.tgz",
+      "integrity": "sha512-CY6crGq313MX8GkwvB7tzgp99vjQxY1++5y10/BKN/GUfHqWaOGQMNZkBvqSzsZKWk/ijwHlWzzkLulsGHhjWQ==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/puzrin"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/nodeca"
+        }
+      ],
+      "license": "MIT",
+      "dependencies": {
+        "argparse": "^2.0.1"
+      },
+      "bin": {
+        "js-yaml": "bin/js-yaml.js"
+      }
+    },
+    "node_modules/jsesc": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz",
+      "integrity": "sha512-/sM3dO2FOzXjKQhJuo0Q173wf2KOo8t4I8vHy6lF9poUp7bKT0/NHE8fPX23PwfhnykfqnC2xRxOnVw5XuGIaA==",
+      "dev": true,
+      "license": "MIT",
+      "bin": {
+        "jsesc": "bin/jsesc"
+      },
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/json-buffer": {
+      "version": "3.0.1",
+      "resolved": "https://registry.npmjs.org/json-buffer/-/json-buffer-3.0.1.tgz",
+      "integrity": "sha512-4bV5BfR2mqfQTJm+V5tPPdf+ZpuhiIvTuAB5g8kcrXOZpTT/QwwVRWBywX1ozr6lEuPdbHxwaJlm9G6mI2sfSQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/json-schema-traverse": {
+      "version": "0.4.1",
+      "resolved": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-0.4.1.tgz",
+      "integrity": "sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/json-stable-stringify-without-jsonify": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/json-stable-stringify-without-jsonify/-/json-stable-stringify-without-jsonify-1.0.1.tgz",
+      "integrity": "sha512-Bdboy+l7tA3OGW6FjyFHWkP5LuByj1Tk33Ljyq0axyzdk9//JSi2u3fP1QSmd1KNwq6VOKYGlAu87CisVir6Pw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/json5": {
+      "version": "2.2.3",
+      "resolved": "https://registry.npmjs.org/json5/-/json5-2.2.3.tgz",
+      "integrity": "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==",
+      "dev": true,
+      "license": "MIT",
+      "bin": {
+        "json5": "lib/cli.js"
+      },
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/jsx-ast-utils": {
+      "version": "3.3.5",
+      "resolved": "https://registry.npmjs.org/jsx-ast-utils/-/jsx-ast-utils-3.3.5.tgz",
+      "integrity": "sha512-ZZow9HBI5O6EPgSJLUb8n2NKgmVWTwCvHGwFuJlMjvLFqlGG6pjirPhtdsseaLZjSibD8eegzmYpUZwoIlj2cQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "array-includes": "^3.1.6",
+        "array.prototype.flat": "^1.3.1",
+        "object.assign": "^4.1.4",
+        "object.values": "^1.1.6"
+      },
+      "engines": {
+        "node": ">=4.0"
+      }
+    },
+    "node_modules/keyv": {
+      "version": "4.5.4",
+      "resolved": "https://registry.npmjs.org/keyv/-/keyv-4.5.4.tgz",
+      "integrity": "sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "json-buffer": "3.0.1"
+      }
+    },
+    "node_modules/language-subtag-registry": {
+      "version": "0.3.23",
+      "resolved": "https://registry.npmjs.org/language-subtag-registry/-/language-subtag-registry-0.3.23.tgz",
+      "integrity": "sha512-0K65Lea881pHotoGEa5gDlMxt3pctLi2RplBb7Ezh4rRdLEOtgi7n4EwK9lamnUCkKBqaeKRVebTq6BAxSkpXQ==",
+      "dev": true,
+      "license": "CC0-1.0"
+    },
+    "node_modules/language-tags": {
+      "version": "1.0.9",
+      "resolved": "https://registry.npmjs.org/language-tags/-/language-tags-1.0.9.tgz",
+      "integrity": "sha512-MbjN408fEndfiQXbFQ1vnd+1NoLDsnQW41410oQBXiyXDMYH5z505juWa4KUE1LqxRC7DgOgZDbKLxHIwm27hA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "language-subtag-registry": "^0.3.20"
+      },
+      "engines": {
+        "node": ">=0.10"
+      }
+    },
+    "node_modules/levn": {
+      "version": "0.4.1",
+      "resolved": "https://registry.npmjs.org/levn/-/levn-0.4.1.tgz",
+      "integrity": "sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "prelude-ls": "^1.2.1",
+        "type-check": "~0.4.0"
+      },
+      "engines": {
+        "node": ">= 0.8.0"
+      }
+    },
+    "node_modules/lightningcss": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.32.0.tgz",
+      "integrity": "sha512-NXYBzinNrblfraPGyrbPoD19C1h9lfI/1mzgWYvXUTe414Gz/X1FD2XBZSZM7rRTrMA8JL3OtAaGifrIKhQ5yQ==",
+      "dev": true,
+      "license": "MPL-2.0",
+      "dependencies": {
+        "detect-libc": "^2.0.3"
+      },
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      },
+      "optionalDependencies": {
+        "lightningcss-android-arm64": "1.32.0",
+        "lightningcss-darwin-arm64": "1.32.0",
+        "lightningcss-darwin-x64": "1.32.0",
+        "lightningcss-freebsd-x64": "1.32.0",
+        "lightningcss-linux-arm-gnueabihf": "1.32.0",
+        "lightningcss-linux-arm64-gnu": "1.32.0",
+        "lightningcss-linux-arm64-musl": "1.32.0",
+        "lightningcss-linux-x64-gnu": "1.32.0",
+        "lightningcss-linux-x64-musl": "1.32.0",
+        "lightningcss-win32-arm64-msvc": "1.32.0",
+        "lightningcss-win32-x64-msvc": "1.32.0"
+      }
+    },
+    "node_modules/lightningcss-android-arm64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.32.0.tgz",
+      "integrity": "sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-darwin-arm64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.32.0.tgz",
+      "integrity": "sha512-RzeG9Ju5bag2Bv1/lwlVJvBE3q6TtXskdZLLCyfg5pt+HLz9BqlICO7LZM7VHNTTn/5PRhHFBSjk5lc4cmscPQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-darwin-x64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.32.0.tgz",
+      "integrity": "sha512-U+QsBp2m/s2wqpUYT/6wnlagdZbtZdndSmut/NJqlCcMLTWp5muCrID+K5UJ6jqD2BFshejCYXniPDbNh73V8w==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-freebsd-x64": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-freebsd-x64/-/lightningcss-freebsd-x64-1.32.0.tgz",
+      "integrity": "sha512-JCTigedEksZk3tHTTthnMdVfGf61Fky8Ji2E4YjUTEQX14xiy/lTzXnu1vwiZe3bYe0q+SpsSH/CTeDXK6WHig==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-arm-gnueabihf": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm-gnueabihf/-/lightningcss-linux-arm-gnueabihf-1.32.0.tgz",
+      "integrity": "sha512-x6rnnpRa2GL0zQOkt6rts3YDPzduLpWvwAF6EMhXFVZXD4tPrBkEFqzGowzCsIWsPjqSK+tyNEODUBXeeVHSkw==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-arm64-gnu": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-gnu/-/lightningcss-linux-arm64-gnu-1.32.0.tgz",
+      "integrity": "sha512-0nnMyoyOLRJXfbMOilaSRcLH3Jw5z9HDNGfT/gwCPgaDjnx0i8w7vBzFLFR1f6CMLKF8gVbebmkUN3fa/kQJpQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-arm64-musl": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-musl/-/lightningcss-linux-arm64-musl-1.32.0.tgz",
+      "integrity": "sha512-UpQkoenr4UJEzgVIYpI80lDFvRmPVg6oqboNHfoH4CQIfNA+HOrZ7Mo7KZP02dC6LjghPQJeBsvXhJod/wnIBg==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-x64-gnu": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.32.0.tgz",
+      "integrity": "sha512-V7Qr52IhZmdKPVr+Vtw8o+WLsQJYCTd8loIfpDaMRWGUZfBOYEJeyJIkqGIDMZPwPx24pUMfwSxxI8phr/MbOA==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-linux-x64-musl": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.32.0.tgz",
+      "integrity": "sha512-bYcLp+Vb0awsiXg/80uCRezCYHNg1/l3mt0gzHnWV9XP1W5sKa5/TCdGWaR/zBM2PeF/HbsQv/j2URNOiVuxWg==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-win32-arm64-msvc": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.32.0.tgz",
+      "integrity": "sha512-8SbC8BR40pS6baCM8sbtYDSwEVQd4JlFTOlaD3gWGHfThTcABnNDBda6eTZeqbofalIJhFx0qKzgHJmcPTnGdw==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/lightningcss-win32-x64-msvc": {
+      "version": "1.32.0",
+      "resolved": "https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.32.0.tgz",
+      "integrity": "sha512-Amq9B/SoZYdDi1kFrojnoqPLxYhQ4Wo5XiL8EVJrVsB8ARoC1PWW6VGtT0WKCemjy8aC+louJnjS7U18x3b06Q==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MPL-2.0",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/parcel"
+      }
+    },
+    "node_modules/linebreak": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/linebreak/-/linebreak-1.1.0.tgz",
+      "integrity": "sha512-MHp03UImeVhB7XZtjd0E4n6+3xr5Dq/9xI/5FptGk5FrbDR3zagPa2DS6U8ks/3HjbKWG9Q1M2ufOzxV2qLYSQ==",
+      "license": "MIT",
+      "dependencies": {
+        "base64-js": "0.0.8",
+        "unicode-trie": "^2.0.0"
+      }
+    },
+    "node_modules/linebreak/node_modules/base64-js": {
+      "version": "0.0.8",
+      "resolved": "https://registry.npmjs.org/base64-js/-/base64-js-0.0.8.tgz",
+      "integrity": "sha512-3XSA2cR/h/73EzlXXdU6YNycmYI7+kicTxks4eJg2g39biHR84slg2+des+p7iHYhbRg/udIS4TD53WabcOUkw==",
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/locate-path": {
+      "version": "6.0.0",
+      "resolved": "https://registry.npmjs.org/locate-path/-/locate-path-6.0.0.tgz",
+      "integrity": "sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "p-locate": "^5.0.0"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/lodash.merge": {
+      "version": "4.6.2",
+      "resolved": "https://registry.npmjs.org/lodash.merge/-/lodash.merge-4.6.2.tgz",
+      "integrity": "sha512-0KpjqXRVvrYyCsX1swR/XTK0va6VQkQM6MNo7PqW77ByjAhoARA8EfrP1N4+KlKj8YS0ZUCtRT/YUuhyYDujIQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/loose-envify": {
+      "version": "1.4.0",
+      "resolved": "https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz",
+      "integrity": "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==",
+      "license": "MIT",
+      "dependencies": {
+        "js-tokens": "^3.0.0 || ^4.0.0"
+      },
+      "bin": {
+        "loose-envify": "cli.js"
+      }
+    },
+    "node_modules/lru-cache": {
+      "version": "5.1.1",
+      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz",
+      "integrity": "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "yallist": "^3.0.2"
+      }
+    },
+    "node_modules/lucide-react": {
+      "version": "0.475.0",
+      "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-0.475.0.tgz",
+      "integrity": "sha512-NJzvVu1HwFVeZ+Gwq2q00KygM1aBhy/ZrhY9FsAgJtpB+E4R7uxRk9M2iKvHa6/vNxZydIB59htha4c2vvwvVg==",
+      "license": "ISC",
+      "peerDependencies": {
+        "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+      }
+    },
+    "node_modules/magic-string": {
+      "version": "0.30.21",
+      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+      "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/sourcemap-codec": "^1.5.5"
+      }
+    },
+    "node_modules/math-intrinsics": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+      "integrity": "sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/media-engine": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/media-engine/-/media-engine-1.0.3.tgz",
+      "integrity": "sha512-aa5tG6sDoK+k70B9iEX1NeyfT8ObCKhNDs6lJVpwF6r8vhUfuKMslIcirq6HIUYuuUYLefcEQOn9bSBOvawtwg==",
+      "license": "MIT"
+    },
+    "node_modules/merge2": {
+      "version": "1.4.1",
+      "resolved": "https://registry.npmjs.org/merge2/-/merge2-1.4.1.tgz",
+      "integrity": "sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 8"
+      }
+    },
+    "node_modules/micromatch": {
+      "version": "4.0.8",
+      "resolved": "https://registry.npmjs.org/micromatch/-/micromatch-4.0.8.tgz",
+      "integrity": "sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "braces": "^3.0.3",
+        "picomatch": "^2.3.1"
+      },
+      "engines": {
+        "node": ">=8.6"
+      }
+    },
+    "node_modules/minimatch": {
+      "version": "3.1.5",
+      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz",
+      "integrity": "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "brace-expansion": "^1.1.7"
+      },
+      "engines": {
+        "node": "*"
+      }
+    },
+    "node_modules/minimist": {
+      "version": "1.2.8",
+      "resolved": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz",
+      "integrity": "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==",
+      "dev": true,
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/ms": {
+      "version": "2.1.3",
+      "resolved": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
+      "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/nanoid": {
+      "version": "3.3.18",
+      "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.18.tgz",
+      "integrity": "sha512-DTg4MJbGMWkfi6VZFdNt2/caMbQy4Ou+Op/hJQvGEWcnVfoA1QA+xzRKAzw9jD6+GVOOeYr/mIcuDSdug6F6+w==",
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/ai"
+        }
+      ],
+      "license": "MIT",
+      "bin": {
+        "nanoid": "bin/nanoid.cjs"
+      },
+      "engines": {
+        "node": "^10 || ^12 || ^13.7 || ^14 || >=15.0.1"
+      }
+    },
+    "node_modules/napi-postinstall": {
+      "version": "0.3.4",
+      "resolved": "https://registry.npmjs.org/napi-postinstall/-/napi-postinstall-0.3.4.tgz",
+      "integrity": "sha512-PHI5f1O0EP5xJ9gQmFGMS6IZcrVvTjpXjz7Na41gTE7eE2hK11lg04CECCYEEjdc17EV4DO+fkGEtt7TpTaTiQ==",
+      "dev": true,
+      "license": "MIT",
+      "bin": {
+        "napi-postinstall": "lib/cli.js"
+      },
+      "engines": {
+        "node": "^12.20.0 || ^14.18.0 || >=16.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/napi-postinstall"
+      }
+    },
+    "node_modules/natural-compare": {
+      "version": "1.4.0",
+      "resolved": "https://registry.npmjs.org/natural-compare/-/natural-compare-1.4.0.tgz",
+      "integrity": "sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/next": {
+      "version": "16.2.4",
+      "resolved": "https://registry.npmjs.org/next/-/next-16.2.4.tgz",
+      "integrity": "sha512-kPvz56wF5frc+FxlHI5qnklCzbq53HTwORaWBGdT0vNoKh1Aya9XC8aPauH4NJxqtzbWsS5mAbctm4cr+EkQ2Q==",
+      "license": "MIT",
+      "dependencies": {
+        "@next/env": "16.2.4",
+        "@swc/helpers": "0.5.15",
+        "baseline-browser-mapping": "^2.9.19",
+        "caniuse-lite": "^1.0.30001579",
+        "postcss": "8.4.31",
+        "styled-jsx": "5.1.6"
+      },
+      "bin": {
+        "next": "dist/bin/next"
+      },
+      "engines": {
+        "node": ">=20.9.0"
+      },
+      "optionalDependencies": {
+        "@next/swc-darwin-arm64": "16.2.4",
+        "@next/swc-darwin-x64": "16.2.4",
+        "@next/swc-linux-arm64-gnu": "16.2.4",
+        "@next/swc-linux-arm64-musl": "16.2.4",
+        "@next/swc-linux-x64-gnu": "16.2.4",
+        "@next/swc-linux-x64-musl": "16.2.4",
+        "@next/swc-win32-arm64-msvc": "16.2.4",
+        "@next/swc-win32-x64-msvc": "16.2.4",
+        "sharp": "^0.34.5"
+      },
+      "peerDependencies": {
+        "@opentelemetry/api": "^1.1.0",
+        "@playwright/test": "^1.51.1",
+        "babel-plugin-react-compiler": "*",
+        "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0",
+        "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0",
+        "sass": "^1.3.0"
+      },
+      "peerDependenciesMeta": {
+        "@opentelemetry/api": {
+          "optional": true
+        },
+        "@playwright/test": {
+          "optional": true
+        },
+        "babel-plugin-react-compiler": {
+          "optional": true
+        },
+        "sass": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/next/node_modules/@swc/helpers": {
+      "version": "0.5.15",
+      "resolved": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.15.tgz",
+      "integrity": "sha512-JQ5TuMi45Owi4/BIMAJBoSQoOJu12oOk/gADqlcUL9JEdHB8vyjUSsxqeNXnmXHjYKMi2WcYtezGEEhqUI/E2g==",
+      "license": "Apache-2.0",
+      "dependencies": {
+        "tslib": "^2.8.0"
+      }
+    },
+    "node_modules/next/node_modules/postcss": {
+      "version": "8.4.31",
+      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.4.31.tgz",
+      "integrity": "sha512-PS08Iboia9mts/2ygV3eLpY5ghnUcfLV/EXTOW1E2qYxJKGGBUtNjN76FYHnMs36RmARn41bC0AZmn+rR0OVpQ==",
+      "funding": [
+        {
+          "type": "opencollective",
+          "url": "https://opencollective.com/postcss/"
+        },
+        {
+          "type": "tidelift",
+          "url": "https://tidelift.com/funding/github/npm/postcss"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/ai"
+        }
+      ],
+      "license": "MIT",
+      "dependencies": {
+        "nanoid": "^3.3.6",
+        "picocolors": "^1.0.0",
+        "source-map-js": "^1.0.2"
+      },
+      "engines": {
+        "node": "^10 || ^12 || >=14"
+      }
+    },
+    "node_modules/node-exports-info": {
+      "version": "1.6.2",
+      "resolved": "https://registry.npmjs.org/node-exports-info/-/node-exports-info-1.6.2.tgz",
+      "integrity": "sha512-kXs9Go0cah0qHVV2v389IXQLdLCeE1xfFtjOAF+iobu0OIoG1pje8At2vMHyaPMiPMnG/LWP50twML21eMcAag==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "array.prototype.flatmap": "^1.3.3",
+        "es-errors": "^1.3.0",
+        "object.entries": "^1.1.9",
+        "semver": "^6.3.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/node-releases": {
+      "version": "2.0.53",
+      "resolved": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.53.tgz",
+      "integrity": "sha512-D9UOmYG3UH1V+ENW56t5QXBwJw1YEY18ruVeus89Rw+SyIgjPkCO84bRzO3uNIYosJbNwiabWVn48o3uJLjxFQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=18"
+      }
+    },
+    "node_modules/normalize-svg-path": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/normalize-svg-path/-/normalize-svg-path-1.1.0.tgz",
+      "integrity": "sha512-r9KHKG2UUeB5LoTouwDzBy2VxXlHsiM6fyLQvnJa0S5hrhzqElH/CH7TUGhT1fVvIYBIKf3OpY4YJ4CK+iaqHg==",
+      "license": "MIT",
+      "dependencies": {
+        "svg-arc-to-cubic-bezier": "^3.0.0"
+      }
+    },
+    "node_modules/object-assign": {
+      "version": "4.1.1",
+      "resolved": "https://registry.npmjs.org/object-assign/-/object-assign-4.1.1.tgz",
+      "integrity": "sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/object-inspect": {
+      "version": "1.13.4",
+      "resolved": "https://registry.npmjs.org/object-inspect/-/object-inspect-1.13.4.tgz",
+      "integrity": "sha512-W67iLl4J2EXEGTbfeHCffrjDfitvLANg0UlX3wFUUSTx92KXRFegMHUVgSqE+wvhAbi4WqjGg9czysTV2Epbew==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/object-keys": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/object-keys/-/object-keys-1.1.1.tgz",
+      "integrity": "sha512-NuAESUOUMrlIXOfHKzD6bpPu3tYt3xvjNdRIQ+FeT0lNb4K8WR70CaDxhuNguS2XG+GjkyMwOzsN5ZktImfhLA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/object.assign": {
+      "version": "4.1.7",
+      "resolved": "https://registry.npmjs.org/object.assign/-/object.assign-4.1.7.tgz",
+      "integrity": "sha512-nK28WOo+QIjBkDduTINE4JkF/UJJKyf2EJxvJKfblDpyg0Q+pkOHNTL0Qwy6NP6FhE/EnzV73BxxqcJaXY9anw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.3",
+        "define-properties": "^1.2.1",
+        "es-object-atoms": "^1.0.0",
+        "has-symbols": "^1.1.0",
+        "object-keys": "^1.1.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/object.entries": {
+      "version": "1.1.9",
+      "resolved": "https://registry.npmjs.org/object.entries/-/object.entries-1.1.9.tgz",
+      "integrity": "sha512-8u/hfXFRBD1O0hPUjioLhoWFHRmt6tKA4/vZPyckBr18l1KE9uHrFaFaUi8MDRTpi4uak2goyPTSNJLXX2k2Hw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.4",
+        "define-properties": "^1.2.1",
+        "es-object-atoms": "^1.1.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/object.fromentries": {
+      "version": "2.0.8",
+      "resolved": "https://registry.npmjs.org/object.fromentries/-/object.fromentries-2.0.8.tgz",
+      "integrity": "sha512-k6E21FzySsSK5a21KRADBd/NGneRegFO5pLHfdQLpRDETUNJueLXs3WCzyQ3tFRDYgbq3KHGXfTbi2bs8WQ6rQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.7",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.2",
+        "es-object-atoms": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/object.groupby": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/object.groupby/-/object.groupby-1.0.3.tgz",
+      "integrity": "sha512-+Lhy3TQTuzXI5hevh8sBGqbmurHbbIjAi0Z4S63nthVLmLxfbj4T54a4CfZrXIrt9iP4mVAPYMo/v99taj3wjQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.7",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/object.values": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/object.values/-/object.values-1.2.1.tgz",
+      "integrity": "sha512-gXah6aZrcUxjWg2zR2MwouP2eHlCBzdV4pygudehaKXSGW4v2AsRQUK+lwwXhii6KFZcunEnmSUoYp5CXibxtA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.3",
+        "define-properties": "^1.2.1",
+        "es-object-atoms": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/optionator": {
+      "version": "0.9.4",
+      "resolved": "https://registry.npmjs.org/optionator/-/optionator-0.9.4.tgz",
+      "integrity": "sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "deep-is": "^0.1.3",
+        "fast-levenshtein": "^2.0.6",
+        "levn": "^0.4.1",
+        "prelude-ls": "^1.2.1",
+        "type-check": "^0.4.0",
+        "word-wrap": "^1.2.5"
+      },
+      "engines": {
+        "node": ">= 0.8.0"
+      }
+    },
+    "node_modules/own-keys": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/own-keys/-/own-keys-1.0.2.tgz",
+      "integrity": "sha512-19YVAg7T+WTrxggPukVq7DjTv6+PJ867TmhCvBsYwmbFCsZd344rq2Ld1p0wo8f8Qrrhgp82c6FJRqdXWtSEhg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.4",
+        "get-intrinsic": "^1.3.0",
+        "object-keys": "^1.1.1",
+        "safe-push-apply": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/p-limit": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/p-limit/-/p-limit-3.1.0.tgz",
+      "integrity": "sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "yocto-queue": "^0.1.0"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/p-locate": {
+      "version": "5.0.0",
+      "resolved": "https://registry.npmjs.org/p-locate/-/p-locate-5.0.0.tgz",
+      "integrity": "sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "p-limit": "^3.0.2"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/pako": {
+      "version": "0.2.9",
+      "resolved": "https://registry.npmjs.org/pako/-/pako-0.2.9.tgz",
+      "integrity": "sha512-NUcwaKxUxWrZLpDG+z/xZaCgQITkA/Dv4V/T6bw7VON6l1Xz/VnrBqrYjZQ12TamKHzITTfOEIYUj48y2KXImA==",
+      "license": "MIT"
+    },
+    "node_modules/papaparse": {
+      "version": "5.6.0",
+      "resolved": "https://registry.npmjs.org/papaparse/-/papaparse-5.6.0.tgz",
+      "integrity": "sha512-N2vuNQAYGK1/4vs6HJX86+VYU6OkiSTgdJz3JQfTk1y51cFCO/U8gnaeTF4iNE4r57Tt0sV47dUua1/19pxO6Q==",
+      "license": "MIT"
+    },
+    "node_modules/parent-module": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/parent-module/-/parent-module-1.0.1.tgz",
+      "integrity": "sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "callsites": "^3.0.0"
+      },
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/parse-svg-path": {
+      "version": "0.1.2",
+      "resolved": "https://registry.npmjs.org/parse-svg-path/-/parse-svg-path-0.1.2.tgz",
+      "integrity": "sha512-JyPSBnkTJ0AI8GGJLfMXvKq42cj5c006fnLz6fXy6zfoVjJizi8BNTpu8on8ziI1cKy9d9DGNuY17Ce7wuejpQ==",
+      "license": "MIT"
+    },
+    "node_modules/path-exists": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz",
+      "integrity": "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/path-key": {
+      "version": "3.1.1",
+      "resolved": "https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz",
+      "integrity": "sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/path-parse": {
+      "version": "1.0.7",
+      "resolved": "https://registry.npmjs.org/path-parse/-/path-parse-1.0.7.tgz",
+      "integrity": "sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/picocolors": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+      "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
+      "license": "ISC"
+    },
+    "node_modules/picomatch": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+      "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8.6"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/jonschlinkert"
+      }
+    },
+    "node_modules/playwright": {
+      "version": "1.62.1",
+      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.62.1.tgz",
+      "integrity": "sha512-0M+L3LAD8/nm554LOla9Ayx0j0tmFZ0FBcoQ7F1VuVHpM/XpiC8RcDzBQB8W5+hA8L22THxELzeF+2WcUzvcLg==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "playwright-core": "1.62.1"
+      },
+      "bin": {
+        "playwright": "cli.js"
+      },
+      "engines": {
+        "node": ">=20"
+      },
+      "optionalDependencies": {
+        "fsevents": "2.3.2"
+      }
+    },
+    "node_modules/playwright-core": {
+      "version": "1.62.1",
+      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.62.1.tgz",
+      "integrity": "sha512-wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "bin": {
+        "playwright-core": "cli.js"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    },
+    "node_modules/png-js": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/png-js/-/png-js-2.0.0.tgz",
+      "integrity": "sha512-GdzJuUMc6ZSpxFJWVxtOH1bzYHym+TOnveqUjb+VJIbZWbZzyiRGFiKhbiielfpYbgMlhHVhsJ0FTazfuRFkMA==",
+      "dependencies": {
+        "fflate": "^0.8.2"
+      }
+    },
+    "node_modules/possible-typed-array-names": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/possible-typed-array-names/-/possible-typed-array-names-1.1.0.tgz",
+      "integrity": "sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/postcss": {
+      "version": "8.5.26",
+      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.26.tgz",
+      "integrity": "sha512-u82N74LFzG8ca+dD8puPnplTXoGH4fTPpVGuIbt36G3qvNlkvfD0lEAZSxaly3KX8TS/L1A1gsCEmvKmBcVbkQ==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "opencollective",
+          "url": "https://opencollective.com/postcss/"
+        },
+        {
+          "type": "tidelift",
+          "url": "https://tidelift.com/funding/github/npm/postcss"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/ai"
+        }
+      ],
+      "license": "MIT",
+      "dependencies": {
+        "nanoid": "^3.3.17",
+        "picocolors": "^1.1.1",
+        "source-map-js": "^1.2.1"
+      },
+      "engines": {
+        "node": "^10 || ^12 || >=14"
+      }
+    },
+    "node_modules/postcss-value-parser": {
+      "version": "4.2.0",
+      "resolved": "https://registry.npmjs.org/postcss-value-parser/-/postcss-value-parser-4.2.0.tgz",
+      "integrity": "sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==",
+      "license": "MIT"
+    },
+    "node_modules/prelude-ls": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz",
+      "integrity": "sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.8.0"
+      }
+    },
+    "node_modules/prop-types": {
+      "version": "15.8.1",
+      "resolved": "https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz",
+      "integrity": "sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==",
+      "license": "MIT",
+      "dependencies": {
+        "loose-envify": "^1.4.0",
+        "object-assign": "^4.1.1",
+        "react-is": "^16.13.1"
+      }
+    },
+    "node_modules/punycode": {
+      "version": "2.3.1",
+      "resolved": "https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz",
+      "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      }
+    },
+    "node_modules/queue": {
+      "version": "6.0.2",
+      "resolved": "https://registry.npmjs.org/queue/-/queue-6.0.2.tgz",
+      "integrity": "sha512-iHZWu+q3IdFZFX36ro/lKBkSvfkztY5Y7HMiPlOUjhupPcG2JMfst2KKEpu5XndviX/3UhFbRngUPNKtgvtZiA==",
+      "license": "MIT",
+      "dependencies": {
+        "inherits": "~2.0.3"
+      }
+    },
+    "node_modules/queue-microtask": {
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
+      "integrity": "sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/feross"
+        },
+        {
+          "type": "patreon",
+          "url": "https://www.patreon.com/feross"
+        },
+        {
+          "type": "consulting",
+          "url": "https://feross.org/support"
+        }
+      ],
+      "license": "MIT"
+    },
+    "node_modules/react": {
+      "version": "19.2.4",
+      "resolved": "https://registry.npmjs.org/react/-/react-19.2.4.tgz",
+      "integrity": "sha512-9nfp2hYpCwOjAN+8TZFGhtWEwgvWHXqESH8qT89AT/lWklpLON22Lc8pEtnpsZz7VmawabSU0gCjnj8aC0euHQ==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/react-dom": {
+      "version": "19.2.4",
+      "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.2.4.tgz",
+      "integrity": "sha512-AXJdLo8kgMbimY95O2aKQqsz2iWi9jMgKJhRBAxECE4IFxfcazB2LmzloIoibJI3C12IlY20+KFaLv+71bUJeQ==",
+      "license": "MIT",
+      "dependencies": {
+        "scheduler": "^0.27.0"
+      },
+      "peerDependencies": {
+        "react": "^19.2.4"
+      }
+    },
+    "node_modules/react-dom/node_modules/scheduler": {
+      "version": "0.27.0",
+      "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.27.0.tgz",
+      "integrity": "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q==",
+      "license": "MIT"
+    },
+    "node_modules/react-hot-toast": {
+      "version": "2.6.0",
+      "resolved": "https://registry.npmjs.org/react-hot-toast/-/react-hot-toast-2.6.0.tgz",
+      "integrity": "sha512-bH+2EBMZ4sdyou/DPrfgIouFpcRLCJ+HoCA32UoAYHn6T3Ur5yfcDCeSr5mwldl6pFOsiocmrXMuoCJ1vV8bWg==",
+      "license": "MIT",
+      "dependencies": {
+        "csstype": "^3.1.3",
+        "goober": "^2.1.16"
+      },
+      "engines": {
+        "node": ">=10"
+      },
+      "peerDependencies": {
+        "react": ">=16",
+        "react-dom": ">=16"
+      }
+    },
+    "node_modules/react-is": {
+      "version": "16.13.1",
+      "resolved": "https://registry.npmjs.org/react-is/-/react-is-16.13.1.tgz",
+      "integrity": "sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==",
+      "license": "MIT"
+    },
+    "node_modules/react-redux": {
+      "version": "9.3.0",
+      "resolved": "https://registry.npmjs.org/react-redux/-/react-redux-9.3.0.tgz",
+      "integrity": "sha512-KQopgqFo/p/fgmAs5qz6p5RWaNAzq40WAu7fJIXnQpYxFPbJYtsJPWvGeF2rOBaY/kEuV77AVsX8TsQzKm+A/g==",
+      "license": "MIT",
+      "dependencies": {
+        "@types/use-sync-external-store": "^0.0.6",
+        "use-sync-external-store": "^1.4.0"
+      },
+      "peerDependencies": {
+        "@types/react": "^18.2.25 || ^19",
+        "react": "^18.0 || ^19",
+        "redux": "^5.0.0"
+      },
+      "peerDependenciesMeta": {
+        "@types/react": {
+          "optional": true
+        },
+        "redux": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/recharts": {
+      "version": "3.10.1",
+      "resolved": "https://registry.npmjs.org/recharts/-/recharts-3.10.1.tgz",
+      "integrity": "sha512-QXFrvt6IVcw7eeZCoyXTwkIJAX3Dv1nyVhMicXJ47GsGDDpcN8z6o644DibE9XjpBTThtsomLKnTV6lc+cVFUA==",
+      "license": "MIT",
+      "workspaces": [
+        "www"
+      ],
+      "dependencies": {
+        "@reduxjs/toolkit": "^1.9.0 || 2.x.x",
+        "clsx": "^2.1.1",
+        "decimal.js-light": "^2.5.1",
+        "es-toolkit": "^1.39.3",
+        "eventemitter3": "^5.0.1",
+        "immer": "^11.1.8",
+        "react-redux": "8.x.x || 9.x.x",
+        "reselect": "5.2.0",
+        "tiny-invariant": "^1.3.3",
+        "use-sync-external-store": "^1.2.2",
+        "victory-vendor": "^37.0.2"
+      },
+      "engines": {
+        "node": ">=18"
+      },
+      "peerDependencies": {
+        "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+        "react-dom": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+        "react-is": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+      }
+    },
+    "node_modules/redux": {
+      "version": "5.0.1",
+      "resolved": "https://registry.npmjs.org/redux/-/redux-5.0.1.tgz",
+      "integrity": "sha512-M9/ELqF6fy8FwmkpnF0S3YKOqMyoWJ4+CS5Efg2ct3oY9daQvd/Pc71FpGZsVsbl3Cpb+IIcjBDUnnyBdQbq4w==",
+      "license": "MIT"
+    },
+    "node_modules/redux-thunk": {
+      "version": "3.1.0",
+      "resolved": "https://registry.npmjs.org/redux-thunk/-/redux-thunk-3.1.0.tgz",
+      "integrity": "sha512-NW2r5T6ksUKXCabzhL9z+h206HQw/NJkcLm1GPImRQ8IzfXwRGqjVhKJGauHirT0DAuyy6hjdnMZaRoAcy0Klw==",
+      "license": "MIT",
+      "peerDependencies": {
+        "redux": "^5.0.0"
+      }
+    },
+    "node_modules/reflect.getprototypeof": {
+      "version": "1.0.10",
+      "resolved": "https://registry.npmjs.org/reflect.getprototypeof/-/reflect.getprototypeof-1.0.10.tgz",
+      "integrity": "sha512-00o4I+DVrefhv+nX0ulyi3biSHCPDe+yLv5o/p6d/UVlirijB8E16FtfwSAi4g3tcqrQ4lRAqQSoFEZJehYEcw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.9",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.0.0",
+        "get-intrinsic": "^1.2.7",
+        "get-proto": "^1.0.1",
+        "which-builtin-type": "^1.2.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/regexp.prototype.flags": {
+      "version": "1.5.4",
+      "resolved": "https://registry.npmjs.org/regexp.prototype.flags/-/regexp.prototype.flags-1.5.4.tgz",
+      "integrity": "sha512-dYqgNSZbDwkaJ2ceRd9ojCGjBq+mOm9LmtXnAnEGyHhN/5R7iDW2TRw3h+o/jCFxus3P2LfWIIiwowAjANm7IA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "define-properties": "^1.2.1",
+        "es-errors": "^1.3.0",
+        "get-proto": "^1.0.1",
+        "gopd": "^1.2.0",
+        "set-function-name": "^2.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/require-from-string": {
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz",
+      "integrity": "sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/reselect": {
+      "version": "5.2.0",
+      "resolved": "https://registry.npmjs.org/reselect/-/reselect-5.2.0.tgz",
+      "integrity": "sha512-AgZ3UOZm3YndfrJ4OYjgrT7bmCm/1iqkjvEfH/oYjzh6PD2qw4QuT3jjnXIrpdt4MTpMXclMT3lXbmRY+XRakw==",
+      "license": "MIT"
+    },
+    "node_modules/resolve": {
+      "version": "2.0.0-next.7",
+      "resolved": "https://registry.npmjs.org/resolve/-/resolve-2.0.0-next.7.tgz",
+      "integrity": "sha512-tqt+NBWwyaMgw3zDsnygx4CByWjQEJHOPMdslYhppaQSJUtL/D4JO9CcBBlhPoI8lz9oJIDXkwXfhF4aWqP8xQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "is-core-module": "^2.16.2",
+        "node-exports-info": "^1.6.0",
+        "object-keys": "^1.1.1",
+        "path-parse": "^1.0.7",
+        "supports-preserve-symlinks-flag": "^1.0.0"
+      },
+      "bin": {
+        "resolve": "bin/resolve"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/resolve-from": {
+      "version": "4.0.0",
+      "resolved": "https://registry.npmjs.org/resolve-from/-/resolve-from-4.0.0.tgz",
+      "integrity": "sha512-pb/MYmXstAkysRFx8piNI1tGFNQIFA3vkE3Gq4EuA1dF6gHp/+vgZqsCGJapvy8N3Q+4o7FwvquPJcnZ7RYy4g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=4"
+      }
+    },
+    "node_modules/resolve-pkg-maps": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/resolve-pkg-maps/-/resolve-pkg-maps-1.0.0.tgz",
+      "integrity": "sha512-seS2Tj26TBVOC2NIc2rOe2y2ZO7efxITtLZcGSOnHHNOQ7CkiUBfw0Iw2ck6xkIhPwLhKNLS8BO+hEpngQlqzw==",
+      "dev": true,
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/privatenumber/resolve-pkg-maps?sponsor=1"
+      }
+    },
+    "node_modules/restructure": {
+      "version": "3.0.2",
+      "resolved": "https://registry.npmjs.org/restructure/-/restructure-3.0.2.tgz",
+      "integrity": "sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==",
+      "license": "MIT"
+    },
+    "node_modules/reusify": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/reusify/-/reusify-1.1.0.tgz",
+      "integrity": "sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "iojs": ">=1.0.0",
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/run-parallel": {
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/run-parallel/-/run-parallel-1.2.0.tgz",
+      "integrity": "sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/feross"
+        },
+        {
+          "type": "patreon",
+          "url": "https://www.patreon.com/feross"
+        },
+        {
+          "type": "consulting",
+          "url": "https://feross.org/support"
+        }
+      ],
+      "license": "MIT",
+      "dependencies": {
+        "queue-microtask": "^1.2.2"
+      }
+    },
+    "node_modules/safe-array-concat": {
+      "version": "1.1.4",
+      "resolved": "https://registry.npmjs.org/safe-array-concat/-/safe-array-concat-1.1.4.tgz",
+      "integrity": "sha512-wtZlHyOje6OZTGqAoaDKxFkgRtkF9CnHAVnCHKfuj200wAgL+bSJhdsCD2l0Qx/2ekEXjPWcyKkfGb5CPboslg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.9",
+        "call-bound": "^1.0.4",
+        "get-intrinsic": "^1.3.0",
+        "has-symbols": "^1.1.0",
+        "isarray": "^2.0.5"
+      },
+      "engines": {
+        "node": ">=0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/safe-buffer": {
+      "version": "5.2.1",
+      "resolved": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz",
+      "integrity": "sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==",
+      "funding": [
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/feross"
+        },
+        {
+          "type": "patreon",
+          "url": "https://www.patreon.com/feross"
+        },
+        {
+          "type": "consulting",
+          "url": "https://feross.org/support"
+        }
+      ],
+      "license": "MIT"
+    },
+    "node_modules/safe-push-apply": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/safe-push-apply/-/safe-push-apply-1.0.0.tgz",
+      "integrity": "sha512-iKE9w/Z7xCzUMIZqdBsp6pEQvwuEebH4vdpjcDWnyzaI6yl6O9FHvVpmGelvEHNsoY6wGblkxR6Zty/h00WiSA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "isarray": "^2.0.5"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/safe-regex-test": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/safe-regex-test/-/safe-regex-test-1.1.0.tgz",
+      "integrity": "sha512-x/+Cz4YrimQxQccJf5mKEbIa1NzeCRNI5Ecl/ekmlYaampdNLPalVyIcCZNNH3MvmqBugV5TMYZXv0ljslUlaw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "es-errors": "^1.3.0",
+        "is-regex": "^1.2.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/scheduler": {
+      "version": "0.25.0-rc-603e6108-20241029",
+      "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.25.0-rc-603e6108-20241029.tgz",
+      "integrity": "sha512-pFwF6H1XrSdYYNLfOcGlM28/j8CGLu8IvdrxqhjWULe2bPcKiKW4CV+OWqR/9fT52mywx65l7ysNkjLKBda7eA==",
+      "license": "MIT"
+    },
+    "node_modules/semver": {
+      "version": "6.3.1",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-6.3.1.tgz",
+      "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==",
+      "dev": true,
+      "license": "ISC",
+      "bin": {
+        "semver": "bin/semver.js"
+      }
+    },
+    "node_modules/set-function-length": {
+      "version": "1.2.2",
+      "resolved": "https://registry.npmjs.org/set-function-length/-/set-function-length-1.2.2.tgz",
+      "integrity": "sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "define-data-property": "^1.1.4",
+        "es-errors": "^1.3.0",
+        "function-bind": "^1.1.2",
+        "get-intrinsic": "^1.2.4",
+        "gopd": "^1.0.1",
+        "has-property-descriptors": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/set-function-name": {
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/set-function-name/-/set-function-name-2.0.2.tgz",
+      "integrity": "sha512-7PGFlmtwsEADb0WYyvCMa1t+yke6daIG4Wirafur5kcf+MhUnPms1UeR0CKQdTZD81yESwMHbtn+TR+dMviakQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "define-data-property": "^1.1.4",
+        "es-errors": "^1.3.0",
+        "functions-have-names": "^1.2.3",
+        "has-property-descriptors": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/set-proto": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/set-proto/-/set-proto-1.0.0.tgz",
+      "integrity": "sha512-RJRdvCo6IAnPdsvP/7m6bsQqNnn1FCBX5ZNtFL98MmFF/4xAIJTIg1YbHW5DC2W5SKZanrC6i4HsJqlajw/dZw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "dunder-proto": "^1.0.1",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/sharp": {
+      "version": "0.34.5",
+      "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.34.5.tgz",
+      "integrity": "sha512-Ou9I5Ft9WNcCbXrU9cMgPBcCK8LiwLqcbywW3t4oDV37n1pzpuNLsYiAV8eODnjbtQlSDwZ2cUEeQz4E54Hltg==",
+      "hasInstallScript": true,
+      "license": "Apache-2.0",
+      "optional": true,
+      "dependencies": {
+        "@img/colour": "^1.0.0",
+        "detect-libc": "^2.1.2",
+        "semver": "^7.7.3"
+      },
+      "engines": {
+        "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/libvips"
+      },
+      "optionalDependencies": {
+        "@img/sharp-darwin-arm64": "0.34.5",
+        "@img/sharp-darwin-x64": "0.34.5",
+        "@img/sharp-libvips-darwin-arm64": "1.2.4",
+        "@img/sharp-libvips-darwin-x64": "1.2.4",
+        "@img/sharp-libvips-linux-arm": "1.2.4",
+        "@img/sharp-libvips-linux-arm64": "1.2.4",
+        "@img/sharp-libvips-linux-ppc64": "1.2.4",
+        "@img/sharp-libvips-linux-riscv64": "1.2.4",
+        "@img/sharp-libvips-linux-s390x": "1.2.4",
+        "@img/sharp-libvips-linux-x64": "1.2.4",
+        "@img/sharp-libvips-linuxmusl-arm64": "1.2.4",
+        "@img/sharp-libvips-linuxmusl-x64": "1.2.4",
+        "@img/sharp-linux-arm": "0.34.5",
+        "@img/sharp-linux-arm64": "0.34.5",
+        "@img/sharp-linux-ppc64": "0.34.5",
+        "@img/sharp-linux-riscv64": "0.34.5",
+        "@img/sharp-linux-s390x": "0.34.5",
+        "@img/sharp-linux-x64": "0.34.5",
+        "@img/sharp-linuxmusl-arm64": "0.34.5",
+        "@img/sharp-linuxmusl-x64": "0.34.5",
+        "@img/sharp-wasm32": "0.34.5",
+        "@img/sharp-win32-arm64": "0.34.5",
+        "@img/sharp-win32-ia32": "0.34.5",
+        "@img/sharp-win32-x64": "0.34.5"
+      }
+    },
+    "node_modules/sharp/node_modules/semver": {
+      "version": "7.8.5",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
+      "license": "ISC",
+      "optional": true,
+      "bin": {
+        "semver": "bin/semver.js"
+      },
+      "engines": {
+        "node": ">=10"
+      }
+    },
+    "node_modules/shebang-command": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz",
+      "integrity": "sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "shebang-regex": "^3.0.0"
+      },
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/shebang-regex": {
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz",
+      "integrity": "sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/side-channel": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/side-channel/-/side-channel-1.1.1.tgz",
+      "integrity": "sha512-6x6dK6zJdpTzF4sQeNYxwtvBzf6Eg4GtlesS94HOvTudUeyK2WXAaIfmDgsyslYrRBeFIlsi54AYsFGUuhmvrQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "object-inspect": "^1.13.4",
+        "side-channel-list": "^1.0.1",
+        "side-channel-map": "^1.0.1",
+        "side-channel-weakmap": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/side-channel-list": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/side-channel-list/-/side-channel-list-1.0.1.tgz",
+      "integrity": "sha512-mjn/0bi/oUURjc5Xl7IaWi/OJJJumuoJFQJfDDyO46+hBWsfaVM65TBHq2eoZBhzl9EchxOijpkbRC8SVBQU0w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "object-inspect": "^1.13.4"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/side-channel-map": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/side-channel-map/-/side-channel-map-1.0.1.tgz",
+      "integrity": "sha512-VCjCNfgMsby3tTdo02nbjtM/ewra6jPHmpThenkTYh8pG9ucZ/1P8So4u4FGBek/BjpOVsDCMoLA/iuBKIFXRA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "es-errors": "^1.3.0",
+        "get-intrinsic": "^1.2.5",
+        "object-inspect": "^1.13.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/side-channel-weakmap": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/side-channel-weakmap/-/side-channel-weakmap-1.0.2.tgz",
+      "integrity": "sha512-WPS/HvHQTYnHisLo9McqBHOJk2FkHO/tlpvldyrnem4aeQp4hai3gythswg6p01oSoTl58rcpiFAjF2br2Ak2A==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "es-errors": "^1.3.0",
+        "get-intrinsic": "^1.2.5",
+        "object-inspect": "^1.13.3",
+        "side-channel-map": "^1.0.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/source-map-js": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.1.tgz",
+      "integrity": "sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==",
+      "license": "BSD-3-Clause",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/stable-hash": {
+      "version": "0.0.5",
+      "resolved": "https://registry.npmjs.org/stable-hash/-/stable-hash-0.0.5.tgz",
+      "integrity": "sha512-+L3ccpzibovGXFK+Ap/f8LOS0ahMrHTf3xu7mMLSpEGU0EO9ucaysSylKo9eRDFNhWve/y275iPmIZ4z39a9iA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/stop-iteration-iterator": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/stop-iteration-iterator/-/stop-iteration-iterator-1.1.0.tgz",
+      "integrity": "sha512-eLoXW/DHyl62zxY4SCaIgnRhuMr6ri4juEYARS8E6sCEqzKpOiE521Ucofdx+KnDZl5xmvGYaaKCk5FEOxJCoQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "es-errors": "^1.3.0",
+        "internal-slot": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/string_decoder": {
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/string_decoder/-/string_decoder-1.3.0.tgz",
+      "integrity": "sha512-hkRX8U1WjJFd8LsDJ2yQ/wWWxaopEsABU1XfkM8A+j0+85JAGppt16cr1Whg6KIbb4okU6Mql6BOj+uup/wKeA==",
+      "license": "MIT",
+      "dependencies": {
+        "safe-buffer": "~5.2.0"
+      }
+    },
+    "node_modules/string.prototype.includes": {
+      "version": "2.0.1",
+      "resolved": "https://registry.npmjs.org/string.prototype.includes/-/string.prototype.includes-2.0.1.tgz",
+      "integrity": "sha512-o7+c9bW6zpAdJHTtujeePODAhkuicdAryFsfVKwA+wGw89wJ4GTY484WTucM9hLtDEOpOvI+aHnzqnC5lHp4Rg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.7",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/string.prototype.matchall": {
+      "version": "4.0.12",
+      "resolved": "https://registry.npmjs.org/string.prototype.matchall/-/string.prototype.matchall-4.0.12.tgz",
+      "integrity": "sha512-6CC9uyBL+/48dYizRf7H7VAYCMCNTBeM78x/VTUe9bFEaxBepPJDa1Ow99LqI/1yF7kuy7Q3cQsYMrcjGUcskA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "call-bound": "^1.0.3",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.23.6",
+        "es-errors": "^1.3.0",
+        "es-object-atoms": "^1.0.0",
+        "get-intrinsic": "^1.2.6",
+        "gopd": "^1.2.0",
+        "has-symbols": "^1.1.0",
+        "internal-slot": "^1.1.0",
+        "regexp.prototype.flags": "^1.5.3",
+        "set-function-name": "^2.0.2",
+        "side-channel": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/string.prototype.repeat": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/string.prototype.repeat/-/string.prototype.repeat-1.0.0.tgz",
+      "integrity": "sha512-0u/TldDbKD8bFCQ/4f5+mNRrXwZ8hg2w7ZR8wa16e8z9XpePWl3eGEcUD0OXpEH/VJH/2G3gjUtR3ZOiBe2S/w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "define-properties": "^1.1.3",
+        "es-abstract": "^1.17.5"
+      }
+    },
+    "node_modules/string.prototype.trim": {
+      "version": "1.2.11",
+      "resolved": "https://registry.npmjs.org/string.prototype.trim/-/string.prototype.trim-1.2.11.tgz",
+      "integrity": "sha512-PwvK7BU+CMTJGYQCTZb5RWXIML92lftJLhQz1tBzgKiqGxJaMlBAa48POXaNAC2s4y8jr3EFqrkF9+44neS46w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.9",
+        "call-bound": "^1.0.4",
+        "define-data-property": "^1.1.4",
+        "define-properties": "^1.2.1",
+        "es-abstract": "^1.24.2",
+        "es-object-atoms": "^1.1.2",
+        "has-property-descriptors": "^1.0.2",
+        "safe-regex-test": "^1.1.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/string.prototype.trimend": {
+      "version": "1.0.10",
+      "resolved": "https://registry.npmjs.org/string.prototype.trimend/-/string.prototype.trimend-1.0.10.tgz",
+      "integrity": "sha512-2+3aDAOmPTmuFwjDnmJG2ctEkQKVki7vOSqaxkv42Mowj1V6PnvuwFCRrR5lChUux1TBskPjfkeTOhqczDMxTw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.9",
+        "call-bound": "^1.0.4",
+        "define-properties": "^1.2.1",
+        "es-object-atoms": "^1.1.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/string.prototype.trimstart": {
+      "version": "1.0.8",
+      "resolved": "https://registry.npmjs.org/string.prototype.trimstart/-/string.prototype.trimstart-1.0.8.tgz",
+      "integrity": "sha512-UXSH262CSZY1tfu3G3Secr6uGLCFVPMhIqHjlgCUtCCcgihYc/xKs9djMTMUOb2j1mVSeU8EU6NWc/iQKU6Gfg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.7",
+        "define-properties": "^1.2.1",
+        "es-object-atoms": "^1.0.0"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/strip-bom": {
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/strip-bom/-/strip-bom-3.0.0.tgz",
+      "integrity": "sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=4"
+      }
+    },
+    "node_modules/strip-json-comments": {
+      "version": "3.1.1",
+      "resolved": "https://registry.npmjs.org/strip-json-comments/-/strip-json-comments-3.1.1.tgz",
+      "integrity": "sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/styled-jsx": {
+      "version": "5.1.6",
+      "resolved": "https://registry.npmjs.org/styled-jsx/-/styled-jsx-5.1.6.tgz",
+      "integrity": "sha512-qSVyDTeMotdvQYoHWLNGwRFJHC+i+ZvdBRYosOFgC+Wg1vx4frN2/RG/NA7SYqqvKNLf39P2LSRA2pu6n0XYZA==",
+      "license": "MIT",
+      "dependencies": {
+        "client-only": "0.0.1"
+      },
+      "engines": {
+        "node": ">= 12.0.0"
+      },
+      "peerDependencies": {
+        "react": ">= 16.8.0 || 17.x.x || ^18.0.0-0 || ^19.0.0-0"
+      },
+      "peerDependenciesMeta": {
+        "@babel/core": {
+          "optional": true
+        },
+        "babel-plugin-macros": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/supports-color": {
+      "version": "7.2.0",
+      "resolved": "https://registry.npmjs.org/supports-color/-/supports-color-7.2.0.tgz",
+      "integrity": "sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "has-flag": "^4.0.0"
+      },
+      "engines": {
+        "node": ">=8"
+      }
+    },
+    "node_modules/supports-preserve-symlinks-flag": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/supports-preserve-symlinks-flag/-/supports-preserve-symlinks-flag-1.0.0.tgz",
+      "integrity": "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/svg-arc-to-cubic-bezier": {
+      "version": "3.2.0",
+      "resolved": "https://registry.npmjs.org/svg-arc-to-cubic-bezier/-/svg-arc-to-cubic-bezier-3.2.0.tgz",
+      "integrity": "sha512-djbJ/vZKZO+gPoSDThGNpKDO+o+bAeA4XQKovvkNCqnIS2t+S4qnLAGQhyyrulhCFRl1WWzAp0wUDV8PpTVU3g==",
+      "license": "ISC"
+    },
+    "node_modules/tailwindcss": {
+      "version": "4.3.3",
+      "resolved": "https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.3.3.tgz",
+      "integrity": "sha512-gOhV3P7ufE62QDGg1zVaTgCR+EtPv92k2nIhVcVKcLmxT1sUBsQGhnZj175j+MqRt4zLF7ic+sCYjfhxMxj7YQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/tapable": {
+      "version": "2.3.3",
+      "resolved": "https://registry.npmjs.org/tapable/-/tapable-2.3.3.tgz",
+      "integrity": "sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/webpack"
+      }
+    },
+    "node_modules/tiny-inflate": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/tiny-inflate/-/tiny-inflate-1.0.3.tgz",
+      "integrity": "sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==",
+      "license": "MIT"
+    },
+    "node_modules/tiny-invariant": {
+      "version": "1.3.3",
+      "resolved": "https://registry.npmjs.org/tiny-invariant/-/tiny-invariant-1.3.3.tgz",
+      "integrity": "sha512-+FbBPE1o9QAYvviau/qC5SE3caw21q3xkvWKBtja5vgqOWIHHJ3ioaq1VPfn/Szqctz2bU/oYeKd9/z5BL+PVg==",
+      "license": "MIT"
+    },
+    "node_modules/tinyglobby": {
+      "version": "0.2.17",
+      "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+      "integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "fdir": "^6.5.0",
+        "picomatch": "^4.0.4"
+      },
+      "engines": {
+        "node": ">=12.0.0"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/SuperchupuDev"
+      }
+    },
+    "node_modules/tinyglobby/node_modules/picomatch": {
+      "version": "4.0.5",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.5.tgz",
+      "integrity": "sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=12"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/jonschlinkert"
+      }
+    },
+    "node_modules/to-regex-range": {
+      "version": "5.0.1",
+      "resolved": "https://registry.npmjs.org/to-regex-range/-/to-regex-range-5.0.1.tgz",
+      "integrity": "sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "is-number": "^7.0.0"
+      },
+      "engines": {
+        "node": ">=8.0"
+      }
+    },
+    "node_modules/ts-api-utils": {
+      "version": "2.5.0",
+      "resolved": "https://registry.npmjs.org/ts-api-utils/-/ts-api-utils-2.5.0.tgz",
+      "integrity": "sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=18.12"
+      },
+      "peerDependencies": {
+        "typescript": ">=4.8.4"
+      }
+    },
+    "node_modules/tsconfig-paths": {
+      "version": "3.15.0",
+      "resolved": "https://registry.npmjs.org/tsconfig-paths/-/tsconfig-paths-3.15.0.tgz",
+      "integrity": "sha512-2Ac2RgzDe/cn48GvOe3M+o82pEFewD3UPbyoUHHdKasHwJKjds4fLXWf/Ux5kATBKN20oaFGu+jbElp1pos0mg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@types/json5": "^0.0.29",
+        "json5": "^1.0.2",
+        "minimist": "^1.2.6",
+        "strip-bom": "^3.0.0"
+      }
+    },
+    "node_modules/tsconfig-paths/node_modules/json5": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/json5/-/json5-1.0.2.tgz",
+      "integrity": "sha512-g1MWMLBiz8FKi1e4w0UyVL3w+iJceWAFBAaBnnGKOpNa5f8TLktkbre1+s6oICydWAm+HRUGTmI+//xv2hvXYA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "minimist": "^1.2.0"
+      },
+      "bin": {
+        "json5": "lib/cli.js"
+      }
+    },
+    "node_modules/tslib": {
+      "version": "2.8.1",
+      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz",
+      "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
+      "license": "0BSD"
+    },
+    "node_modules/type-check": {
+      "version": "0.4.0",
+      "resolved": "https://registry.npmjs.org/type-check/-/type-check-0.4.0.tgz",
+      "integrity": "sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "prelude-ls": "^1.2.1"
+      },
+      "engines": {
+        "node": ">= 0.8.0"
+      }
+    },
+    "node_modules/typed-array-buffer": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/typed-array-buffer/-/typed-array-buffer-1.0.3.tgz",
+      "integrity": "sha512-nAYYwfY3qnzX30IkA6AQZjVbtK6duGontcQm1WSG1MD94YLqK0515GNApXkoxKOWMusVssAHWLh9SeaoefYFGw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "es-errors": "^1.3.0",
+        "is-typed-array": "^1.1.14"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      }
+    },
+    "node_modules/typed-array-byte-length": {
+      "version": "1.0.3",
+      "resolved": "https://registry.npmjs.org/typed-array-byte-length/-/typed-array-byte-length-1.0.3.tgz",
+      "integrity": "sha512-BaXgOuIxz8n8pIq3e7Atg/7s+DpiYrxn4vdot3w9KbnBhcRQq6o3xemQdIfynqSeXeDrF32x+WvfzmOjPiY9lg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.8",
+        "for-each": "^0.3.3",
+        "gopd": "^1.2.0",
+        "has-proto": "^1.2.0",
+        "is-typed-array": "^1.1.14"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/typed-array-byte-offset": {
+      "version": "1.0.4",
+      "resolved": "https://registry.npmjs.org/typed-array-byte-offset/-/typed-array-byte-offset-1.0.4.tgz",
+      "integrity": "sha512-bTlAFB/FBYMcuX81gbL4OcpH5PmlFHqlCCpAl8AlEzMz5k53oNDvN8p1PNOWLEmI2x4orp3raOFB51tv9X+MFQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "available-typed-arrays": "^1.0.7",
+        "call-bind": "^1.0.8",
+        "for-each": "^0.3.3",
+        "gopd": "^1.2.0",
+        "has-proto": "^1.2.0",
+        "is-typed-array": "^1.1.15",
+        "reflect.getprototypeof": "^1.0.9"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/typed-array-length": {
+      "version": "1.0.8",
+      "resolved": "https://registry.npmjs.org/typed-array-length/-/typed-array-length-1.0.8.tgz",
+      "integrity": "sha512-phPGCwqr2+Qo0fwniCE8e4pKnGu/yFb5nD5Y8bf0EEeiI5GklnACYA9GFy/DrAeRrKHXvHn+1SUsOWgJp6RO+g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bind": "^1.0.9",
+        "for-each": "^0.3.5",
+        "gopd": "^1.2.0",
+        "is-typed-array": "^1.1.15",
+        "possible-typed-array-names": "^1.1.0",
+        "reflect.getprototypeof": "^1.0.10"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/typescript": {
+      "version": "5.9.3",
+      "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+      "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "bin": {
+        "tsc": "bin/tsc",
+        "tsserver": "bin/tsserver"
+      },
+      "engines": {
+        "node": ">=14.17"
+      }
+    },
+    "node_modules/typescript-eslint": {
+      "version": "8.67.0",
+      "resolved": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.67.0.tgz",
+      "integrity": "sha512-S2udFs8tCKEKffuJ4TB1idGUZiXdCPGi3IPBGWXarbLQ5UPXORV8QEVzJ4gCRduURMb5EkpNCdjbk0eDIuI8Yg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@typescript-eslint/eslint-plugin": "8.67.0",
+        "@typescript-eslint/parser": "8.67.0",
+        "@typescript-eslint/typescript-estree": "8.67.0",
+        "@typescript-eslint/utils": "8.67.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/typescript-eslint"
+      },
+      "peerDependencies": {
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      }
+    },
+    "node_modules/unbox-primitive": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/unbox-primitive/-/unbox-primitive-1.1.0.tgz",
+      "integrity": "sha512-nWJ91DjeOkej/TA8pXQ3myruKpKEYgqvpw9lz4OPHj/NWFNluYrjbz9j01CJ8yKQd2g4jFoOkINCTW2I5LEEyw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.3",
+        "has-bigints": "^1.0.2",
+        "has-symbols": "^1.1.0",
+        "which-boxed-primitive": "^1.1.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/undici-types": {
+      "version": "6.21.0",
+      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz",
+      "integrity": "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/unicode-properties": {
+      "version": "1.4.1",
+      "resolved": "https://registry.npmjs.org/unicode-properties/-/unicode-properties-1.4.1.tgz",
+      "integrity": "sha512-CLjCCLQ6UuMxWnbIylkisbRj31qxHPAurvena/0iwSVbQ2G1VY5/HjV0IRabOEbDHlzZlRdCrD4NhB0JtU40Pg==",
+      "license": "MIT",
+      "dependencies": {
+        "base64-js": "^1.3.0",
+        "unicode-trie": "^2.0.0"
+      }
+    },
+    "node_modules/unicode-trie": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/unicode-trie/-/unicode-trie-2.0.0.tgz",
+      "integrity": "sha512-x7bc76x0bm4prf1VLg79uhAzKw8DVboClSN5VxJuQ+LKDOVEW9CdH+VY7SP+vX7xCYQqzzgQpFqz15zeLvAtZQ==",
+      "license": "MIT",
+      "dependencies": {
+        "pako": "^0.2.5",
+        "tiny-inflate": "^1.0.0"
+      }
+    },
+    "node_modules/unrs-resolver": {
+      "version": "1.12.2",
+      "resolved": "https://registry.npmjs.org/unrs-resolver/-/unrs-resolver-1.12.2.tgz",
+      "integrity": "sha512-dmlRxBJJayXjqTwC+JtF1HhJmgf3ftQ3YejFcZrf4+KKtJv0qDsK1pjqaaVjG7wJ5NJ6UVP1OqRMQ71Z4C3rxQ==",
+      "dev": true,
+      "hasInstallScript": true,
+      "license": "MIT",
+      "dependencies": {
+        "napi-postinstall": "^0.3.4"
+      },
+      "funding": {
+        "url": "https://opencollective.com/unrs-resolver"
+      },
+      "optionalDependencies": {
+        "@unrs/resolver-binding-android-arm-eabi": "1.12.2",
+        "@unrs/resolver-binding-android-arm64": "1.12.2",
+        "@unrs/resolver-binding-darwin-arm64": "1.12.2",
+        "@unrs/resolver-binding-darwin-x64": "1.12.2",
+        "@unrs/resolver-binding-freebsd-x64": "1.12.2",
+        "@unrs/resolver-binding-linux-arm-gnueabihf": "1.12.2",
+        "@unrs/resolver-binding-linux-arm-musleabihf": "1.12.2",
+        "@unrs/resolver-binding-linux-arm64-gnu": "1.12.2",
+        "@unrs/resolver-binding-linux-arm64-musl": "1.12.2",
+        "@unrs/resolver-binding-linux-loong64-gnu": "1.12.2",
+        "@unrs/resolver-binding-linux-loong64-musl": "1.12.2",
+        "@unrs/resolver-binding-linux-ppc64-gnu": "1.12.2",
+        "@unrs/resolver-binding-linux-riscv64-gnu": "1.12.2",
+        "@unrs/resolver-binding-linux-riscv64-musl": "1.12.2",
+        "@unrs/resolver-binding-linux-s390x-gnu": "1.12.2",
+        "@unrs/resolver-binding-linux-x64-gnu": "1.12.2",
+        "@unrs/resolver-binding-linux-x64-musl": "1.12.2",
+        "@unrs/resolver-binding-openharmony-arm64": "1.12.2",
+        "@unrs/resolver-binding-wasm32-wasi": "1.12.2",
+        "@unrs/resolver-binding-win32-arm64-msvc": "1.12.2",
+        "@unrs/resolver-binding-win32-ia32-msvc": "1.12.2",
+        "@unrs/resolver-binding-win32-x64-msvc": "1.12.2"
+      }
+    },
+    "node_modules/update-browserslist-db": {
+      "version": "1.3.1",
+      "resolved": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.3.1.tgz",
+      "integrity": "sha512-ZZ61DsRsOnakl74HAmp3oSN4aXUmEWXf+i/yv0h7tIBfICc3VdrFErQKUUKPgu3AMsTUMbcongALEN4l6GSUrQ==",
+      "dev": true,
+      "funding": [
+        {
+          "type": "opencollective",
+          "url": "https://opencollective.com/browserslist"
+        },
+        {
+          "type": "tidelift",
+          "url": "https://tidelift.com/funding/github/npm/browserslist"
+        },
+        {
+          "type": "github",
+          "url": "https://github.com/sponsors/ai"
+        }
+      ],
+      "license": "MIT",
+      "dependencies": {
+        "escalade": "^3.2.0",
+        "picocolors": "^1.1.1"
+      },
+      "bin": {
+        "update-browserslist-db": "cli.js"
+      },
+      "peerDependencies": {
+        "browserslist": ">= 4.21.0"
+      }
+    },
+    "node_modules/uri-js": {
+      "version": "4.4.1",
+      "resolved": "https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz",
+      "integrity": "sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==",
+      "dev": true,
+      "license": "BSD-2-Clause",
+      "dependencies": {
+        "punycode": "^2.1.0"
+      }
+    },
+    "node_modules/use-sync-external-store": {
+      "version": "1.6.0",
+      "resolved": "https://registry.npmjs.org/use-sync-external-store/-/use-sync-external-store-1.6.0.tgz",
+      "integrity": "sha512-Pp6GSwGP/NrPIrxVFAIkOQeyw8lFenOHijQWkUTrDvrF4ALqylP2C/KCkeS9dpUM3KvYRQhna5vt7IL95+ZQ9w==",
+      "license": "MIT",
+      "peerDependencies": {
+        "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+      }
+    },
+    "node_modules/util-deprecate": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/util-deprecate/-/util-deprecate-1.0.2.tgz",
+      "integrity": "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==",
+      "license": "MIT"
+    },
+    "node_modules/victory-vendor": {
+      "version": "37.3.6",
+      "resolved": "https://registry.npmjs.org/victory-vendor/-/victory-vendor-37.3.6.tgz",
+      "integrity": "sha512-SbPDPdDBYp+5MJHhBCAyI7wKM3d5ivekigc2Dk2s7pgbZ9wIgIBYGVw4zGHBml/qTFbexrofXW6Gu4noGxrOwQ==",
+      "license": "MIT AND ISC",
+      "dependencies": {
+        "@types/d3-array": "^3.0.3",
+        "@types/d3-ease": "^3.0.0",
+        "@types/d3-interpolate": "^3.0.1",
+        "@types/d3-scale": "^4.0.2",
+        "@types/d3-shape": "^3.1.0",
+        "@types/d3-time": "^3.0.0",
+        "@types/d3-timer": "^3.0.0",
+        "d3-array": "^3.1.6",
+        "d3-ease": "^3.0.1",
+        "d3-interpolate": "^3.0.1",
+        "d3-scale": "^4.0.2",
+        "d3-shape": "^3.1.0",
+        "d3-time": "^3.0.0",
+        "d3-timer": "^3.0.1"
+      }
+    },
+    "node_modules/vite-compatible-readable-stream": {
+      "version": "3.6.1",
+      "resolved": "https://registry.npmjs.org/vite-compatible-readable-stream/-/vite-compatible-readable-stream-3.6.1.tgz",
+      "integrity": "sha512-t20zYkrSf868+j/p31cRIGN28Phrjm3nRSLR2fyc2tiWi4cZGVdv68yNlwnIINTkMTmPoMiSlc0OadaO7DXZaQ==",
+      "license": "MIT",
+      "dependencies": {
+        "inherits": "^2.0.3",
+        "string_decoder": "^1.1.1",
+        "util-deprecate": "^1.0.1"
+      },
+      "engines": {
+        "node": ">= 6"
+      }
+    },
+    "node_modules/which": {
+      "version": "2.0.2",
+      "resolved": "https://registry.npmjs.org/which/-/which-2.0.2.tgz",
+      "integrity": "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==",
+      "dev": true,
+      "license": "ISC",
+      "dependencies": {
+        "isexe": "^2.0.0"
+      },
+      "bin": {
+        "node-which": "bin/node-which"
+      },
+      "engines": {
+        "node": ">= 8"
+      }
+    },
+    "node_modules/which-boxed-primitive": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/which-boxed-primitive/-/which-boxed-primitive-1.1.1.tgz",
+      "integrity": "sha512-TbX3mj8n0odCBFVlY8AxkqcHASw3L60jIuF8jFP78az3C2YhmGvqbHBpAjTRH2/xqYunrJ9g1jSyjCjpoWzIAA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "is-bigint": "^1.1.0",
+        "is-boolean-object": "^1.2.1",
+        "is-number-object": "^1.1.1",
+        "is-string": "^1.1.1",
+        "is-symbol": "^1.1.1"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/which-builtin-type": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/which-builtin-type/-/which-builtin-type-1.2.1.tgz",
+      "integrity": "sha512-6iBczoX+kDQ7a3+YJBnh3T+KZRxM/iYNPXicqk66/Qfm1b93iu+yOImkg0zHbj5LNOcNv1TEADiZ0xa34B4q6Q==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "call-bound": "^1.0.2",
+        "function.prototype.name": "^1.1.6",
+        "has-tostringtag": "^1.0.2",
+        "is-async-function": "^2.0.0",
+        "is-date-object": "^1.1.0",
+        "is-finalizationregistry": "^1.1.0",
+        "is-generator-function": "^1.0.10",
+        "is-regex": "^1.2.1",
+        "is-weakref": "^1.0.2",
+        "isarray": "^2.0.5",
+        "which-boxed-primitive": "^1.1.0",
+        "which-collection": "^1.0.2",
+        "which-typed-array": "^1.1.16"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/which-collection": {
+      "version": "1.0.2",
+      "resolved": "https://registry.npmjs.org/which-collection/-/which-collection-1.0.2.tgz",
+      "integrity": "sha512-K4jVyjnBdgvc86Y6BkaLZEN933SwYOuBFkdmBu9ZfkcAbdVbpITnDmjvZ/aQjRXQrv5EPkTnD1s39GiiqbngCw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "is-map": "^2.0.3",
+        "is-set": "^2.0.3",
+        "is-weakmap": "^2.0.2",
+        "is-weakset": "^2.0.3"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/which-typed-array": {
+      "version": "1.1.22",
+      "resolved": "https://registry.npmjs.org/which-typed-array/-/which-typed-array-1.1.22.tgz",
+      "integrity": "sha512-fvO4ExWMFsqyhG3AiPAObMuY1lxaqgYcxbc49CNdWDDECOJNgQyvsOWVwbZc+qf3rzRtxojBK+CMEv0Ld5CYpw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "available-typed-arrays": "^1.0.7",
+        "call-bind": "^1.0.9",
+        "call-bound": "^1.0.4",
+        "for-each": "^0.3.5",
+        "get-proto": "^1.0.1",
+        "gopd": "^1.2.0",
+        "has-tostringtag": "^1.0.2"
+      },
+      "engines": {
+        "node": ">= 0.4"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/ljharb"
+      }
+    },
+    "node_modules/word-wrap": {
+      "version": "1.2.5",
+      "resolved": "https://registry.npmjs.org/word-wrap/-/word-wrap-1.2.5.tgz",
+      "integrity": "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "node_modules/yallist": {
+      "version": "3.1.1",
+      "resolved": "https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz",
+      "integrity": "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==",
+      "dev": true,
+      "license": "ISC"
+    },
+    "node_modules/yocto-queue": {
+      "version": "0.1.0",
+      "resolved": "https://registry.npmjs.org/yocto-queue/-/yocto-queue-0.1.0.tgz",
+      "integrity": "sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=10"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/sindresorhus"
+      }
+    },
+    "node_modules/yoga-layout": {
+      "version": "3.2.1",
+      "resolved": "https://registry.npmjs.org/yoga-layout/-/yoga-layout-3.2.1.tgz",
+      "integrity": "sha512-0LPOt3AxKqMdFBZA3HBAt/t/8vIKq7VaQYbuA8WxCgung+p9TVyKRYdpvCb80HcdTN2NkbIKbhNwKUfm3tQywQ==",
+      "license": "MIT"
+    },
+    "node_modules/zod": {
+      "version": "4.4.3",
+      "resolved": "https://registry.npmjs.org/zod/-/zod-4.4.3.tgz",
+      "integrity": "sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==",
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/colinhacks"
+      }
+    },
+    "node_modules/zod-validation-error": {
+      "version": "4.0.2",
+      "resolved": "https://registry.npmjs.org/zod-validation-error/-/zod-validation-error-4.0.2.tgz",
+      "integrity": "sha512-Q6/nZLe6jxuU80qb/4uJ4t5v2VEZ44lzQjPDhYJNztRQ4wyWc6VF3D3Kb/fAuPetZQnhS3hnajCf9CsWesghLQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=18.0.0"
+      },
+      "peerDependencies": {
+        "zod": "^3.25.0 || ^4.0.0"
+      }
+    }
+  }
+}
+
+```
+
+---
+
 ### <a id="📄-package-json"></a>📄 `package.json`
 
 **File Info:**
-- **Size**: 984 B
+- **Size**: 1005 B
 - **Extension**: `.json`
 - **Language**: `json`
 - **Location**: `package.json`
 - **Relative Path**: `root`
 - **Created**: 2026-08-20 09:38:25 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-24 09:18:00 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `421776984913fd24d58836d0f07ade06`
-- **SHA256**: `bc3ac9c847ae8f0eb3550d50f0e34b6b0a1bd40f5fddb8e786dfc897a768b7cf`
+- **Modified**: 2026-08-25 12:22:09 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `10da9b8364c584d251e7265254d6d537`
+- **SHA256**: `4097d47a3057054278c16f864d4bd238120a8c8f192a401825660970f2219c81`
 - **Encoding**: ASCII
 
 **File code content:**
@@ -43098,7 +52375,8 @@ export default nextConfig;
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hot-toast": "^2.6.0",
-    "recharts": "^3.8.1"
+    "recharts": "^3.8.1",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
@@ -43460,38 +52738,29 @@ export default defineConfig({
 ### <a id="📄-proxy-ts"></a>📄 `proxy.ts`
 
 **File Info:**
-- **Size**: 7.28 KB
+- **Size**: 5.3 KB
 - **Extension**: `.ts`
 - **Language**: `typescript`
 - **Location**: `proxy.ts`
 - **Relative Path**: `root`
 - **Created**: 2026-08-20 09:38:25 (Asia/Calcutta / GMT+06:30)
-- **Modified**: 2026-08-24 14:27:41 (Asia/Calcutta / GMT+06:30)
-- **MD5**: `f03d47d0332356afe744b8c757396167`
-- **SHA256**: `8c534290d8a4ab38ebf64d1f3a5078559966107111ceee05ead988f519ef2b8c`
+- **Modified**: 2026-08-25 12:53:40 (Asia/Calcutta / GMT+06:30)
+- **MD5**: `d3170b91ae79b614c0e73220b07433db`
+- **SHA256**: `c53021a9e8da592c026e807e9f3afe56a0f920a8d2af970b324ccfd8928e3476`
 - **Encoding**: UTF-8
 
 **File code content:**
 
 ```typescript
 // proxy.ts — Next.js 16 route-level auth proxy
-// No middleware.ts must exist alongside this file.
-//
-// Route matrix:
-//   Public      : /, /about, /faq, /contact (CMS pages), /portal, /login,
-//                 /login/student, /auth/**, /reset-password, /maintenance
-//   Superadmin  : /admin/superadmin/** (superadmin role only) + full /dashboard/admin/** access
-//   Admin       : /dashboard/admin/** (any active admin including superadmin)
-//   Student     : /dashboard/student/** (active students only)
-
 import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 
 function redirectTo(request: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, request.url))
 }
 
-// ── Known protected route prefixes ──────────────────────────────────────────
 const PROTECTED_PREFIXES = [
   '/dashboard/',
   '/admin/',
@@ -43501,7 +52770,6 @@ const PROTECTED_PREFIXES = [
   '/reset-password',
 ]
 
-// ── Always-public pathnames (exact or prefix) ────────────────────────────────
 function isAlwaysPublic(pathname: string): boolean {
   return (
     pathname === '/' ||
@@ -43514,53 +52782,47 @@ function isAlwaysPublic(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // ── Skip: API routes handle their own auth ──────────────────────────────
   if (pathname.startsWith('/api/')) return NextResponse.next()
 
-  // ── Skip: static assets ─────────────────────────────────────────────────
   if (
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/favicon') ||
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$/.test(pathname)
   ) return NextResponse.next()
 
-  // ── Always-public routes (includes CMS pages) ────────────────────────────
   if (isAlwaysPublic(pathname)) return NextResponse.next()
 
   let supabaseResponse = NextResponse.next({ request })
 
-  // ── 1. HARDENED: Fail-fast environment variables ──
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  if (!url || !key) {
+  if (!url || !key || !serviceKey) {
     throw new Error('Critical Error: Missing Supabase environment variables in proxy.ts')
   }
 
-  // ── Build Supabase client with correct cookie refresh ────────────────────
-  const supabase = createServerClient(
-    url,
-    key,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
-          supabaseResponse = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
+  // Standard client for cookie management
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll() { return request.cookies.getAll() },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+        supabaseResponse = NextResponse.next({ request })
+        cookiesToSet.forEach(({ name, value, options }) =>
+          supabaseResponse.cookies.set(name, value, options)
+        )
       },
-    }
-  )
+    },
+  })
 
-  // ── 2. SECURE: Token refresh & user verification ──
+  // Authenticate token validity
   const { data: { user } } = await supabase.auth.getUser()
+
+  // STRICT BYPASS: Use service client for routing authorization to prevent RLS recursion
+  const serviceClient = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  })
 
   const isPortal       = pathname === '/portal'
   const isAdminLogin   = pathname === '/login'
@@ -43571,11 +52833,10 @@ export async function proxy(request: NextRequest) {
   const isSuperAdminRoute = pathname.startsWith('/admin/superadmin')
   const isStudentRoute    = pathname.startsWith('/dashboard/student')
 
-  // ── Login pages: redirect already-logged-in users ────────────────────────
   if (isLoginPage) {
     if (!user) return supabaseResponse
 
-    const { data: adminRow } = await supabase
+    const { data: adminRow } = await serviceClient
       .from('admins')
       .select('role, is_active')
       .eq('auth_user_id', user.id)
@@ -43585,16 +52846,14 @@ export async function proxy(request: NextRequest) {
       return redirectTo(request, '/dashboard/admin')
     }
 
-    const { data: studentRow } = await supabase
+    const { data: studentRow } = await serviceClient
       .from('students')
       .select('account_status, is_login_enabled, must_change_password')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
     if (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled) {
-      const dest = studentRow.must_change_password
-        ? '/dashboard/student/change-password'
-        : '/dashboard/student'
+      const dest = studentRow.must_change_password ? '/dashboard/student/change-password' : '/dashboard/student'
       return redirectTo(request, dest)
     }
 
@@ -43602,42 +52861,33 @@ export async function proxy(request: NextRequest) {
     return redirectTo(request, '/portal?error=account_inactive')
   }
 
-  // ── Unauthenticated ──────────────────────────────────────────────────────
   if (!user) {
     const dest = isStudentRoute ? '/portal?tab=student' : '/portal?tab=admin'
     return redirectTo(request, dest)
   }
 
-  // ── Admin + Superadmin routes ─────────────────────────────────────────────
   if (isAdminRoute) {
-    const { data: adminRow } = await supabase
+    const { data: adminRow } = await serviceClient
       .from('admins')
       .select('id, role, is_active')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
-    // Not an admin at all — check if they're a student
     if (!adminRow) {
-      const { data: studentRow } = await supabase
+      const { data: studentRow } = await serviceClient
         .from('students')
         .select('id, account_status, is_login_enabled')
         .eq('auth_user_id', user.id)
         .maybeSingle()
 
-      return redirectTo(request,
-        (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled)
-          ? '/dashboard/student'
-          : '/portal'
-      )
+      return redirectTo(request, (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled) ? '/dashboard/student' : '/portal')
     }
 
-    // Suspended admin
     if (!adminRow.is_active) {
       await supabase.auth.signOut()
       return redirectTo(request, '/portal?error=access_denied')
     }
 
-    // Non-superadmin trying to hit /admin/superadmin
     if (isSuperAdminRoute && adminRow.role !== 'superadmin') {
       return redirectTo(request, '/dashboard/admin')
     }
@@ -43645,24 +52895,21 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse
   }
 
-  // ── Student routes ────────────────────────────────────────────────────────
   if (isStudentRoute) {
-    const { data: studentRow } = await supabase
+    const { data: studentRow } = await serviceClient
       .from('students')
       .select('id, account_status, is_login_enabled')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
     if (!studentRow) {
-      const { data: adminRow } = await supabase
+      const { data: adminRow } = await serviceClient
         .from('admins')
         .select('id, is_active')
         .eq('auth_user_id', user.id)
         .maybeSingle()
 
-      return redirectTo(request,
-        adminRow?.is_active ? '/dashboard/admin' : '/portal'
-      )
+      return redirectTo(request, adminRow?.is_active ? '/dashboard/admin' : '/portal')
     }
 
     if (studentRow.account_status !== 'ACTIVE' || !studentRow.is_login_enabled) {
@@ -43677,9 +52924,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 }
 ```
 

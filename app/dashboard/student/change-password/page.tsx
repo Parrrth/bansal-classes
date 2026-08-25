@@ -1,12 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 export default function ChangePasswordPage() {
   const { config } = useGlobalConfig()
   const accent = config?.secondary_color ?? '#059669'
+  const router = useRouter()
 
   const [current,  setCurrent]  = useState('')
   const [newPass,  setNewPass]  = useState('')
@@ -30,7 +32,7 @@ export default function ChangePasswordPage() {
     setLoading(true)
     try {
       const supabase = createClient()
-      // Re-authenticate with current password first
+      
       const { data: { user } } = await supabase.auth.getUser()
       if (!user?.email) throw new Error('Not authenticated')
 
@@ -40,30 +42,32 @@ export default function ChangePasswordPage() {
       })
       if (signInError) throw new Error('Current password is incorrect.')
 
-      // Now update to new password
       const { error: updateError } = await supabase.auth.updateUser({ password: newPass })
       if (updateError) throw updateError
 
-      // Clear force_password_reset flag on student record
       await fetch('/api/student/clear-password-reset', { method: 'POST' })
 
-      setMessage({ type: 'success', text: 'Password changed successfully!' })
-      setCurrent(''); setNewPass(''); setConfirm('')
+      setMessage({ type: 'success', text: 'Password changed successfully! Redirecting...' })
+      
+      // Force a full window reload to clear the StudentContext cache and unlock the UI
+      setTimeout(() => {
+        window.location.href = '/dashboard/student'
+      }, 1000)
+
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Failed to change password.' })
-    } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="max-w-md mx-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Change Password</h1>
-        <p className="text-sm text-gray-500 mt-1">Update your account password below.</p>
+    <div className="w-full max-w-md mx-auto">
+      <div className="mb-6 text-center">
+        <h1 className="text-2xl font-bold text-gray-900">Security Requirement</h1>
+        <p className="text-sm text-gray-500 mt-2">Your administrator requires you to update your default password before accessing your student portal.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
         {([
           { label: 'Current Password', value: current, setter: setCurrent },
           { label: 'New Password',     value: newPass, setter: setNewPass },
@@ -83,11 +87,15 @@ export default function ChangePasswordPage() {
         ))}
 
         {message && (
-          <div className={`text-sm px-4 py-3 rounded-xl ${
-            message.type === 'success'
-              ? 'bg-green-50 text-green-700 border border-green-200'
-              : 'bg-red-50 text-red-700 border border-red-200'
-          }`}>
+          <div 
+            role="alert" 
+            aria-live="assertive"
+            className={`text-sm px-4 py-3 rounded-xl ${
+              message.type === 'success'
+                ? 'bg-green-50 text-green-700 border border-green-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}
+          >
             {message.text}
           </div>
         )}
@@ -95,10 +103,10 @@ export default function ChangePasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
+          className="w-full py-3 mt-2 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
           style={{ background: accent }}
         >
-          {loading ? 'Updating…' : 'Update Password'}
+          {loading ? 'Updating Credentials…' : 'Update Password & Continue'}
         </button>
       </form>
     </div>
