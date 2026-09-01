@@ -8,7 +8,7 @@ export class StudentShellPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.attendanceLink = page.getByRole('link', { name: /attendance/i });
+    this.attendanceLink = page.getByRole('link', { name: /attend/i });
     this.feesLink = page.getByRole('link', { name: /fees/i });
     this.examsLink = page.getByRole('link', { name: /exams/i });
   }
