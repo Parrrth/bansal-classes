@@ -1,0 +1,243 @@
+=== LINT ===
+
+> bansal-classes@0.1.0 lint
+> eslint
+
+
+/Users/parth/Projects/bansal-classes/app/admin/cms/[pageId]/preview/page.tsx
+  22:9  warning  'secondaryColor' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/admin/cms/page.tsx
+    8:25  warning  'Loader2' is defined but never used              @typescript-eslint/no-unused-vars
+    8:47  warning  'Globe' is defined but never used                @typescript-eslint/no-unused-vars
+    9:3   warning  'FileText' is defined but never used             @typescript-eslint/no-unused-vars
+  183:19  warning  'StatusIcon' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/api/admin/announcements/route.ts
+  6:27  warning  'req' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/api/admin/check-duplicate-fee/route.ts
+  3:24  warning  'createServiceClient' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/api/admin/manage-exams/route.ts
+  29:24  warning  '_ignored' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  56:24  warning  '_ignored' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/api/auth/signout/route.ts
+   8:28  warning  'req' is defined but never used  @typescript-eslint/no-unused-vars
+  12:12  warning  '_' is defined but never used    @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/api/auth/verify-role/route.ts
+  7:10  warning  'createClient' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/dashboard/student/change-password/page.tsx
+  11:9  warning  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/layout.tsx
+  109:9  warning  'lang' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/page.tsx
+   28:31  warning  'Suspense' is defined but never used            @typescript-eslint/no-unused-vars
+   33:23  warning  'Settings' is defined but never used            @typescript-eslint/no-unused-vars
+   34:18  warning  'UserCheck' is defined but never used           @typescript-eslint/no-unused-vars
+   34:29  warning  'LayoutDashboard' is defined but never used     @typescript-eslint/no-unused-vars
+   35:3   warning  'ChevronRight' is defined but never used        @typescript-eslint/no-unused-vars
+  241:24  warning  'color' is defined but never used               @typescript-eslint/no-unused-vars
+  294:9   warning  'aboutText' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/portal/_client.tsx
+  97:14  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/register/page.tsx
+  44:9  warning  'router' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/app/sitemap.ts
+  31:12  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/components/PublicNav.tsx
+  45:3  warning  'color' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/components/admin/FeeInstallmentModals.tsx
+  6:7  warning  'PAYMENT_METHODS' is assigned a value but never used        @typescript-eslint/no-unused-vars
+  7:7  warning  'PAYMENT_METHOD_LABELS' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/components/cms/BlockRenderer.tsx
+  104:3  warning  'secondaryColor' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/parth/Projects/bansal-classes/components/pdf/FeeReceiptDocument.tsx
+    7:50  warning  'Canvas' is defined but never used                                                                           @typescript-eslint/no-unused-vars
+  359:17  warning  Image elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+/Users/parth/Projects/bansal-classes/lib/requireAdmin.ts
+  40:36  warning  '_req' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 31 problems (0 errors, 31 warnings)
+
+=== BUILD ===
+
+> bansal-classes@0.1.0 build
+> next build
+
+▲ Next.js 16.2.4 (Turbopack)
+- Environments: .env.local
+- Experiments (use with caution):
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.0s
+  Running TypeScript ...
+  Finished TypeScript in 7.3s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/113) ...
+  Generating static pages using 7 workers (28/113) 
+  Generating static pages using 7 workers (56/113) 
+  Generating static pages using 7 workers (84/113) 
+✓ Generating static pages using 7 workers (113/113) in 639ms
+  Finalizing page optimization ...
+
+Route (app)                                                Revalidate  Expire
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /[slug]
+├ ƒ /admin/announcements
+├ ƒ /admin/cms
+├ ƒ /admin/cms/[pageId]
+├ ƒ /admin/cms/[pageId]/history
+├ ƒ /admin/cms/[pageId]/preview
+├ ƒ /admin/settings
+├ ƒ /admin/superadmin
+├ ƒ /admin/superadmin/create-institute
+├ ƒ /admin/team
+├ ƒ /api/admin/add-fee-installment
+├ ƒ /api/admin/announcements
+├ ƒ /api/admin/announcements/[id]
+├ ƒ /api/admin/apply-fee-template
+├ ƒ /api/admin/bulk-update-fees
+├ ƒ /api/admin/check-duplicate-fee
+├ ƒ /api/admin/cms/[pageId]
+├ ƒ /api/admin/cms/[pageId]/preview
+├ ƒ /api/admin/cms/[pageId]/publish
+├ ƒ /api/admin/cms/[pageId]/rollback
+├ ƒ /api/admin/cms/[pageId]/save
+├ ƒ /api/admin/cms/pages
+├ ƒ /api/admin/cms/upload-image
+├ ƒ /api/admin/create-student
+├ ƒ /api/admin/create-student-auth
+├ ƒ /api/admin/delete-fee-installment
+├ ƒ /api/admin/delete-student
+├ ƒ /api/admin/edit-fee-installment
+├ ƒ /api/admin/enquiries
+├ ƒ /api/admin/fees/concessions
+├ ƒ /api/admin/fees/concessions/[id]
+├ ƒ /api/admin/fees/receipt/[installmentId]
+├ ƒ /api/admin/generate-batch-fees
+├ ƒ /api/admin/get-all-timetables
+├ ƒ /api/admin/get-settings
+├ ƒ /api/admin/grievances
+├ ƒ /api/admin/import-marks
+├ ƒ /api/admin/import-students
+├ ƒ /api/admin/invite
+├ ƒ /api/admin/manage-batch-students
+├ ƒ /api/admin/manage-exam-subjects
+├ ƒ /api/admin/manage-exams
+├ ƒ /api/admin/manage-marks
+├ ƒ /api/admin/manage-subjects
+├ ƒ /api/admin/manage-timetable
+├ ƒ /api/admin/me
+├ ƒ /api/admin/rbac/[adminId]/permissions
+├ ƒ /api/admin/rbac/[adminId]/role
+├ ƒ /api/admin/rbac/me
+├ ƒ /api/admin/remove
+├ ƒ /api/admin/reset-student-password
+├ ƒ /api/admin/resources/delete
+├ ƒ /api/admin/resources/folders
+├ ƒ /api/admin/resources/rename
+├ ƒ /api/admin/resources/upload
+├ ƒ /api/admin/save-attendance
+├ ƒ /api/admin/settings
+├ ƒ /api/admin/students/bulk-import
+├ ƒ /api/admin/superadmin/activity
+├ ƒ /api/admin/superadmin/admins
+├ ƒ /api/admin/superadmin/admins/[adminId]/disable
+├ ƒ /api/admin/superadmin/admins/[adminId]/reset-password
+├ ƒ /api/admin/superadmin/admins/create
+├ ƒ /api/admin/superadmin/institutes/setup
+├ ƒ /api/admin/sync-overdue-fees
+├ ƒ /api/admin/team
+├ ƒ /api/admin/update-fee-installment
+├ ƒ /api/admin/update-settings
+├ ƒ /api/admin/upload-asset
+├ ƒ /api/admin/upload-logo
+├ ƒ /api/admin/urgent-announcements
+├ ƒ /api/admin/urgent-announcements/[id]
+├ ƒ /api/announcements
+├ ƒ /api/attendance/bulk
+├ ƒ /api/auth/signout
+├ ƒ /api/auth/student-login
+├ ƒ /api/auth/verify-role
+├ ƒ /api/config
+├ ƒ /api/marks/bulk
+├ ○ /api/public/cms-nav-slugs                                      1m      1y
+├ ƒ /api/public/enquiry
+├ ƒ /api/public/open-batches
+├ ƒ /api/public/register
+├ ƒ /api/public/register-status
+├ ƒ /api/student/announcements
+├ ƒ /api/student/cancel-payment-request
+├ ƒ /api/student/profile
+├ ƒ /api/student/request-payment
+├ ƒ /api/student/upcoming-exams
+├ ƒ /api/students/[id]
+├ ƒ /api/urgent-announcements
+├ ƒ /auth/callback
+├ ƒ /dashboard
+├ ƒ /dashboard/admin
+├ ƒ /dashboard/admin/announcements
+├ ƒ /dashboard/admin/announcements/urgent
+├ ƒ /dashboard/admin/attendance
+├ ƒ /dashboard/admin/attendance/history
+├ ƒ /dashboard/admin/batches
+├ ƒ /dashboard/admin/batches/[batchId]/edit
+├ ƒ /dashboard/admin/enquiries
+├ ƒ /dashboard/admin/exams
+├ ƒ /dashboard/admin/exams/[examId]/edit
+├ ƒ /dashboard/admin/exams/[examId]/marks
+├ ƒ /dashboard/admin/fees
+├ ƒ /dashboard/admin/fees/concessions
+├ ƒ /dashboard/admin/fees/defaulters
+├ ƒ /dashboard/admin/fees/templates
+├ ƒ /dashboard/admin/grievances
+├ ƒ /dashboard/admin/resources
+├ ƒ /dashboard/admin/settings
+├ ƒ /dashboard/admin/student-accounts
+├ ƒ /dashboard/admin/students
+├ ƒ /dashboard/admin/students/[studentId]/edit
+├ ƒ /dashboard/admin/students/create
+├ ƒ /dashboard/admin/students/import
+├ ƒ /dashboard/admin/subjects
+├ ƒ /dashboard/admin/timetable
+├ ƒ /dashboard/student
+├ ƒ /dashboard/student/announcements
+├ ƒ /dashboard/student/attendance
+├ ƒ /dashboard/student/change-password
+├ ƒ /dashboard/student/exams
+├ ƒ /dashboard/student/fees
+├ ƒ /dashboard/student/grievances
+├ ƒ /dashboard/student/profile
+├ ƒ /dashboard/student/resources
+├ ƒ /dashboard/student/timetable
+├ ƒ /login
+├ ƒ /login/student
+├ ƒ /maintenance
+├ ƒ /portal
+├ ƒ /register
+├ ƒ /reset-password
+├ ƒ /reset-password/request
+└ ƒ /sitemap.xml
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
