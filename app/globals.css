@@ -46,7 +46,8 @@ body {
 
 /* Page entrance animation */
 .page-fade-in {
-  animation: pageFadeIn 0.35s ease-out both;
+  /* backwards: a retained transform breaks position:fixed descendants */
+  animation: pageFadeIn 0.35s ease-out backwards;
 }
 
 @keyframes pageFadeIn {

@@ -49,6 +49,9 @@ export async function GET() {
     const { data, error } = await service
       .from('tenant_settings')
       .select(SAFE_FIELDS.join(','))
+      // Oldest tenant owns the public site; without limit(1) this errors once a second institute exists
+      .order('created_at', { ascending: true })
+      .limit(1)
       .maybeSingle()
 
     if (error) throw error

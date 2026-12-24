@@ -1,6 +1,7 @@
 // app/api/admin/fees/concessions/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireAdmin } from '@/lib/requireAdmin'
 
 const sb = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -10,6 +11,12 @@ const sb = () => createClient(
 
 // GET — list concessions OR students for the form dropdown
 export async function GET(req: NextRequest) {
+  const { admin, error: authError } = await requireAdmin(req)
+  if (authError || !admin)
+    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  if (!admin.tenant_id)
+    return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
+
   const resource = req.nextUrl.searchParams.get('resource')
   const supabase = sb()
 
@@ -17,6 +24,7 @@ export async function GET(req: NextRequest) {
     const { data, error } = await supabase
       .from('students')
       .select('id, name, student_code, batches(name)')
+      .eq('tenant_id', admin.tenant_id)
       .eq('is_active', true)
       .order('name')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -37,6 +45,7 @@ export async function GET(req: NextRequest) {
       applies_to, is_active, notes, created_at,
       students(name, student_code, batches(name))
     `)
+    .eq('tenant_id', admin.tenant_id)
     .order('created_at', { ascending: false })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -62,6 +71,12 @@ export async function GET(req: NextRequest) {
 
 // POST — create a new concession
 export async function POST(req: NextRequest) {
+  const { admin, error: authError } = await requireAdmin(req)
+  if (authError || !admin)
+    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  if (!admin.tenant_id)
+    return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
+
   const body = await req.json()
   const { student_id, label, concession_type, amount, percentage, applies_to, notes, is_active } = body
 
@@ -71,19 +86,20 @@ export async function POST(req: NextRequest) {
 
   const supabase = sb()
 
-  // Resolve tenant_id from the student's admin session — use service role so we can read students
+  // The student must belong to the admin's institute
   const { data: student } = await supabase
     .from('students')
-    .select('tenant_id')
+    .select('id')
     .eq('id', student_id)
+    .eq('tenant_id', admin.tenant_id)
     .maybeSingle()
-
-  const tenant_id = student?.tenant_id ?? null
+  if (!student) return NextResponse.json({ error: 'Student not found.' }, { status: 404 })
 
   const { data, error } = await supabase
     .from('fee_concessions')
     .insert({
-      tenant_id,
+      tenant_id:  admin.tenant_id,
+      created_by: admin.id,
       student_id,
       label,
       concession_type,

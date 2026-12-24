@@ -60,9 +60,11 @@ export default function AdminStudentAccountsPage() {
     return map;
   }, [batches]);
 
-  const loadData = async () => {
+  // `silent` refreshes in place. Showing the loading state unmounts the table,
+  // which collapses the page and throws the admin back to the top of the list.
+  const loadData = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setMessage('');
 
       const batchResult = await supabase
@@ -200,7 +202,7 @@ export default function AdminStudentAccountsPage() {
         return;
       }
 
-      await loadData();
+      await loadData({ silent: true });
       setMessage(`Student account updated for ${student.name || 'student'}.`);
     } catch (err) {
       console.error(err);
@@ -230,7 +232,7 @@ export default function AdminStudentAccountsPage() {
         return;
       }
 
-      await loadData();
+      await loadData({ silent: true });
       setMessage(`Student auth link removed for ${student.name || 'student'}.`);
     } catch (err) {
       console.error(err);
@@ -266,7 +268,7 @@ export default function AdminStudentAccountsPage() {
       if (!response.ok) { setMessage(result?.error || 'Failed to reset password.'); return; }
 
       setTempPasswordMap((prev) => ({ ...prev, [student.id]: '' }));
-      await loadData();
+      await loadData({ silent: true });
       setMessage(`Temporary password reset for ${student.name || 'student'}.`);
     } catch (error) {
       console.error(error);
@@ -303,7 +305,7 @@ export default function AdminStudentAccountsPage() {
       if (!response.ok) { setMessage(result?.error || 'Failed to create auth user.'); return; }
 
       setTempPasswordMap((prev) => ({ ...prev, [student.id]: '' }));
-      await loadData();
+      await loadData({ silent: true });
       setMessage(`Auth user created for ${student.name || 'student'}.`);
     } catch (error) {
       console.error(error);
@@ -323,7 +325,7 @@ export default function AdminStudentAccountsPage() {
       </div>
 
       {message && (
-        <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
+        <div role="status" className="sticky top-2 z-20 rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
           {message}
         </div>
       )}

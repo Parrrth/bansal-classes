@@ -61,8 +61,12 @@ export default function CmsPagesListPage() {
 
   useEffect(() => {
     fetch('/api/admin/cms/pages')
-      .then(r => r.json())
-      .then(d => { setPages(d.pages ?? []); setLoading(false) })
+      .then(async r => {
+        const d = await r.json()
+        if (!r.ok) throw new Error(d.error ?? 'Failed to load pages')
+        setPages(d.pages ?? [])
+        setLoading(false)
+      })
       .catch(e => { setError(e.message); setLoading(false) })
   }, [])
 

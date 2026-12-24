@@ -98,7 +98,9 @@ function DashboardMock({
           to   { opacity: 1; transform: translateY(0); }
         }
         .page-fade-in {
-          animation: pageFadeIn 0.4s ease-out forwards;
+          /* backwards, not forwards: a retained transform would make position:fixed
+             children anchor to the page instead of the viewport */
+          animation: pageFadeIn 0.4s ease-out backwards;
         }
       `}</style>
 

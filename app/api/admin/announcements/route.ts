@@ -1,151 +1,76 @@
 // app/api/admin/announcements/route.ts
+// GET  — list the institute's notices (the `announcements` table students read).
+// POST — create a notice.
+// Emergency banners are a separate feature: /api/admin/urgent-announcements.
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/requireAdmin'
+import { getAdminTenantId } from '@/lib/tenantHelper'
 import { appendAuditLog } from '@/lib/auditLog'
+import { parseAnnouncement, batchBelongsToTenant } from '@/lib/announcements'
 
-export async function GET(req: NextRequest) {
+export async function GET() {
+  const { admin, error: authError } = await requireAdmin()
+  if (authError || !admin)
+    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const service = createServiceClient()
-    const { data, error } = await service
+    const tenantId = await getAdminTenantId(admin)
+    const { data, error } = await createServiceClient()
       .from('announcements')
-      .select('*')
-      .eq('tenant_id', adminRow.tenant_id)
+      .select('id, title, body, target_role, target_batch_id, is_pinned, is_draft, expires_at, created_at, batches(name)')
+      .eq('tenant_id', tenantId)
+      .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    return NextResponse.json({ announcements: data })
+    return NextResponse.json({ announcements: data ?? [] })
   } catch (err) {
     console.error('[announcements GET]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
   }
 }
 
 export async function POST(req: NextRequest) {
+  const { admin, error: authError } = await requireAdmin(req)
+  if (authError || !admin)
+    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { values, error: invalid } = parseAnnouncement(await req.json().catch(() => null))
+    if (invalid || !values) return NextResponse.json({ error: invalid }, { status: 400 })
+    if (!values.title || !values.body)
+      return NextResponse.json({ error: 'Title and message are required.' }, { status: 400 })
 
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const body = await req.json()
-    const { title, content, type, expires_at, target_audience } = body
-
-    if (!title?.trim())
-      return NextResponse.json({ error: 'Title is required' }, { status: 400 })
-
+    const tenantId = await getAdminTenantId(admin)
     const service = createServiceClient()
-    const { data: newAnn, error } = await service
+
+    if (values.target_batch_id && !(await batchBelongsToTenant(service, values.target_batch_id, tenantId)))
+      return NextResponse.json({ error: 'Batch not found.' }, { status: 400 })
+
+    const { data: created, error } = await service
       .from('announcements')
-      .insert({
-        title:           title.trim(),
-        content:         content?.trim() || null,
-        type:            type || 'info',
-        expires_at:      expires_at || null,
-        target_audience: target_audience || 'all',
-        created_by:      adminRow.id,
-        tenant_id:       adminRow.tenant_id,
-      })
+      .insert({ ...values, created_by: admin.id, tenant_id: tenantId })
       .select('id')
       .single()
 
-    if (error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // ── Audit log ───────────────────────────────────────────
-    void appendAuditLog({
-      tenant_id:      adminRow.tenant_id,
-      actor_admin_id: adminRow.id,
+    await appendAuditLog({
+      tenant_id:      tenantId,
+      actor_admin_id: admin.id,
       action_type:    'announcement_created',
       target_type:    'announcement',
-      target_id:      newAnn?.id ?? undefined,
-      target_label:   title.trim(),
-      metadata: { type: type || 'info', target_audience: target_audience || 'all', expires_at: expires_at || null },
+      target_id:      created.id,
+      target_label:   values.title,
+      metadata:       { target_batch_id: values.target_batch_id ?? null, expires_at: values.expires_at ?? null },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
       user_agent: req.headers.get('user-agent') ?? undefined,
     })
 
-    return NextResponse.json({ success: true, id: newAnn?.id }, { status: 201 })
+    return NextResponse.json({ success: true, id: created.id }, { status: 201 })
   } catch (err) {
     console.error('[announcements POST]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
-  }
-}
-
-export async function DELETE(req: NextRequest) {
-  try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const { id } = await req.json()
-    if (!id)
-      return NextResponse.json({ error: 'Announcement id is required' }, { status: 400 })
-
-    const service = createServiceClient()
-
-    // Fetch for audit label before deleting — scoped to tenant
-    const { data: annRow } = await service
-      .from('announcements')
-      .select('title')
-      .eq('id', id)
-      .eq('tenant_id', adminRow.tenant_id)
-      .single()
-
-    if (!annRow)
-      return NextResponse.json({ error: 'Announcement not found' }, { status: 404 })
-
-    const { error } = await service
-      .from('announcements')
-      .delete()
-      .eq('id', id)
-      .eq('tenant_id', adminRow.tenant_id)
-
-    if (error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-
-    // ── Audit log ───────────────────────────────────────────
-    void appendAuditLog({
-      tenant_id:      adminRow.tenant_id,
-      actor_admin_id: adminRow.id,
-      action_type:    'announcement_deleted',
-      target_type:    'announcement',
-      target_id:      id,
-      target_label:   annRow?.title ?? id,
-      metadata:       {},
-      ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
-      user_agent: req.headers.get('user-agent') ?? undefined,
-    })
-
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error('[announcements DELETE]', err)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
   }
 }

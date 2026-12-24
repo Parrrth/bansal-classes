@@ -94,24 +94,9 @@ export default function AdminGrievancesPage() {
       return
     }
 
-    // ── Notify the student via announcement when a new reply is written ──
-    if (hasNewReply) {
-      const shortSubject = selected.subject.length > 60
-        ? selected.subject.slice(0, 57) + '…'
-        : selected.subject
-      await supabase.from('announcements').insert({
-        title: `Reply to your grievance: "${shortSubject}"`,
-        content: replyText.trim(),
-        target_batch_id: null,          // null = all students (RLS will scope per student portal)
-        target_student_id: selected.student_id,  // if column exists; ignored if not
-        is_urgent: false,
-        published: true,
-        created_at: new Date().toISOString(),
-      })
-      // Silently ignore insert errors — grievance save already succeeded
-    }
-
-    setSaveMsg({ type: 'success', text: hasNewReply ? 'Reply saved. Student has been notified.' : 'Status updated.' })
+    // The student sees the reply on their own Grievances page (live-updating).
+    // Never post it as an announcement: those are visible to every student.
+    setSaveMsg({ type: 'success', text: hasNewReply ? 'Reply saved. The student can see it on their Grievances page.' : 'Status updated.' })
     load()
     setSelected(prev => prev ? { ...prev, ...updates, admin_reply: updates.admin_reply as string ?? prev.admin_reply } : null)
     setSaving(false)

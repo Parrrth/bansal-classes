@@ -3,7 +3,9 @@ import type { AdminRecord } from '@/lib/requireAdmin'
 
 /**
  * Utility to resolve the tenantId for a given admin record.
- * Superadmins MUST explicitly pass a requestedTenantId to mutate records.
+ * Superadmins act on requestedTenantId when given, otherwise on the tenant their
+ * own admin row is assigned to. A superadmin with neither is rejected — we never
+ * guess a tenant.
  */
 export async function getAdminTenantId(
   admin: AdminRecord, 
@@ -14,10 +16,10 @@ export async function getAdminTenantId(
     return admin.tenant_id
   }
 
-  // Superadmin boundary enforcement: Do not allow random fallbacks.
-  if (!requestedTenantId) {
-    throw new Error('Superadmin Operations Error: You must explicitly provide a requestedTenantId to perform this action.')
+  const tenantId = requestedTenantId || admin.tenant_id
+  if (!tenantId) {
+    throw new Error('Superadmin Operations Error: this account is not assigned to an institute, so a requestedTenantId is required.')
   }
 
-  return requestedTenantId
+  return tenantId
 }

@@ -28,9 +28,14 @@ export async function GET() {
     return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
   }
 
+  if (!admin.tenant_id) {
+    return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
+  }
+
   const { data, error: fetchErr } = await svc
     .from('urgent_announcements')
     .select('*')
+    .eq('tenant_id', admin.tenant_id)
     .order('created_at', { ascending: false })
 
   if (fetchErr) {
@@ -68,6 +73,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `target must be one of: ${VALID_TARGETS.join(', ')}` }, { status: 400 })
   }
 
+  if (!admin.tenant_id) {
+    return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
+  }
+
   const payload: UrgentAnnouncementInsert & { created_by: string; tenant_id: string } = {
     title:          title.trim(),
     body:           msgBody.trim(),
@@ -77,7 +86,7 @@ export async function POST(req: NextRequest) {
     is_dismissible: is_dismissible ?? true,
     expires_at:     expires_at     ?? null,
     created_by:     admin.id,
-    tenant_id:      admin.tenant_id ?? '',
+    tenant_id:      admin.tenant_id,
   }
 
   const { data: created, error: insertErr } = await svc

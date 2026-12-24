@@ -11,7 +11,7 @@ type Resource = {
   id: string
   title: string
   description: string | null
-  file_url: string
+  file_url: string | null
   file_type: string | null
   subject: string | null
   category: string | null
@@ -32,9 +32,8 @@ const FILE_ICONS: Record<string, string> = {
   xls: '📈', xlsx: '📈', zip: '🗜️', mp4: '🎬', mp3: '🎵',
 }
 
-function getFileIcon(url: string, fileType?: string | null): string {
-  const ext = (fileType ?? url.split('.').pop() ?? '').toLowerCase()
-  return FILE_ICONS[ext] ?? '📎'
+function getFileIcon(fileType: string | null): string {
+  return FILE_ICONS[(fileType ?? '').toLowerCase()] ?? '📎'
 }
 
 function formatSize(kb: number | null): string {
@@ -163,7 +162,7 @@ export default function ResourcesContent() {
             </div>
           ))}
         </div>
-      ) : (
+      ) : error ? null : (
         <div className="flex flex-col items-center py-20 text-center">
           <span className="text-5xl mb-4">📚</span>
           <h3 className="text-base font-semibold text-gray-800">
@@ -183,7 +182,7 @@ export default function ResourcesContent() {
 }
 
 function ResourceRow({ resource: r, accent }: { resource: Resource; accent: string }) {
-  const icon   = getFileIcon(r.file_url, r.file_type)
+  const icon   = getFileIcon(r.file_type)
   const catCls = r.category ? (CATEGORY_COLORS[r.category] ?? CATEGORY_COLORS.other) : CATEGORY_COLORS.other
   const date   = new Date(r.created_at).toLocaleDateString('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric',
@@ -211,15 +210,15 @@ function ResourceRow({ resource: r, accent }: { resource: Resource; accent: stri
           )}
         </div>
       </div>
-      <a
+      {r.file_url && <a
         href={r.file_url}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold text-white rounded-lg transition-opacity opacity-0 group-hover:opacity-100"
+        className="flex-shrink-0 px-3 py-1.5 text-xs font-semibold text-white rounded-lg transition-opacity hover:opacity-90"
         style={{ backgroundColor: accent }}
       >
         Download
-      </a>
+      </a>}
     </div>
   )
 }
