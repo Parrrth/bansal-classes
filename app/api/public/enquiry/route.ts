@@ -2,6 +2,7 @@
 // Public endpoint — no auth required. Accepts admission enquiry form submissions.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getPublicTenantId } from '@/lib/publicTenant'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -19,6 +20,9 @@ export async function POST(req: NextRequest) {
     if (!/^[\d\s\+\-\(\)]{7,15}$/.test(phone.trim())) {
       return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
     }
+
+    // enquiries.tenant_id is NOT NULL, and the admin inbox filters on it.
+    let tenantId = await getPublicTenantId(supabase)
 
     // If a batch was selected, verify it is still open (prevent stale form submissions)
     if (batch_id) {
@@ -42,6 +46,19 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         )
       }
+
+      // A batch's own tenant is authoritative over the site default.
+      const { data: owner } = await supabase
+        .from('batches')
+        .select('tenant_id')
+        .eq('id', batch_id)
+        .maybeSingle()
+      tenantId = owner?.tenant_id ?? tenantId
+    }
+
+    if (!tenantId) {
+      console.error('[enquiry] could not resolve tenant')
+      return NextResponse.json({ error: 'Failed to submit enquiry. Please try again.' }, { status: 500 })
     }
 
     const { error } = await supabase.from('enquiries').insert({
@@ -53,6 +70,7 @@ export async function POST(req: NextRequest) {
       batch_name: batch_name?.trim() || null,
       message: message?.trim() || null,
       source: 'website',
+      tenant_id: tenantId,
     })
 
     if (error) {

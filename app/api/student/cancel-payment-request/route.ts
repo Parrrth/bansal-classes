@@ -1,6 +1,6 @@
 // app/api/student/cancel-payment-request/route.ts
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export async function POST(req: Request) {
   const supabase = await createClient()
@@ -34,7 +34,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No active request to cancel' }, { status: 400 })
   }
 
-  const { error: upErr } = await supabase
+  // Ownership and state verified above; service role matches request-payment.
+  const { error: upErr } = await createServiceClient()
     .from('fee_installments')
     .update({
       payment_request_status: 'NONE',

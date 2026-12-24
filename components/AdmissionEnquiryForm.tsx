@@ -8,6 +8,7 @@
 //  - No hardcoded class names — all driven by actual DB batches
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 interface BatchOption {
@@ -99,21 +100,25 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
     }
   }
 
+  // Rendered through a portal so no ancestor's transform/filter can turn
+  // `position: fixed` into page-relative positioning.
+
   // Loading state
   if (batchLoading) {
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 text-center">
           <div className="animate-spin h-8 w-8 border-4 border-gray-200 rounded-full mx-auto mb-3" style={{ borderTopColor: color }} />
           <p className="text-sm text-gray-500">Loading admission details…</p>
         </div>
-      </div>
+      </div>,
+      document.body
     )
   }
 
   // Admissions closed / form hidden
   if (gateData && (!gateData.admissionOpen || !gateData.showForm)) {
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden">
           <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${color}, ${secondary})` }} />
@@ -132,11 +137,12 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     )
   }
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden max-h-[90vh] flex flex-col">
 
@@ -280,6 +286,7 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

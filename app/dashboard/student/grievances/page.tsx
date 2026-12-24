@@ -102,11 +102,13 @@ export default function GrievancesPage() {
     const supabase = createClient()
     const { error: insertErr } = await supabase.from('grievances').insert({
       student_id:  student.id,
+      tenant_id:   student.tenant_id,
       category,
       subject:     subject.trim(),
       description: description.trim(),
     })
     if (insertErr) {
+      console.error('[grievances] insert error:', insertErr.message)
       setFormMsg({ type: 'error', text: 'Could not submit. Please try again.' })
     } else {
       setFormMsg({ type: 'success', text: 'Grievance submitted successfully. The admin will review it shortly.' })

@@ -32,6 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
   ACTIVE:    'bg-green-50 text-green-700 border-green-100',
   SUSPENDED: 'bg-red-50 text-red-700 border-red-100',
   LEFT:      'bg-gray-100 text-gray-500 border-gray-200',
+  PENDING:   'bg-amber-50 text-amber-700 border-amber-200',
 }
 
 const CSV_HEADERS = [
@@ -266,7 +267,10 @@ export default function StudentsListPage() {
         s.class_level?.toString(), s.stream, s.phone, s.batch_name, s.school_name,
       ].some(v => v?.toLowerCase().includes(q))
       const matchBatch  = !filterBatch  || s.batch_id === filterBatch
-      const matchStatus = !filterStatus || s.account_status === filterStatus
+      const status = s.account_status ?? 'ACTIVE'
+      const matchStatus = !filterStatus || (filterStatus === 'PENDING'
+        ? !['ACTIVE', 'SUSPENDED', 'LEFT'].includes(status)
+        : status === filterStatus)
       return matchSearch && matchBatch && matchStatus
     })
     list = [...list].sort((a, b) => {
@@ -286,6 +290,9 @@ export default function StudentsListPage() {
   const activeCount    = students.filter(s => (s.account_status ?? 'ACTIVE') === 'ACTIVE').length
   const suspendedCount = students.filter(s => s.account_status === 'SUSPENDED').length
   const leftCount      = students.filter(s => s.account_status === 'LEFT').length
+  // Self-registered students awaiting approval, plus any unrecognised status,
+  // so the cards always add up to Total.
+  const pendingCount   = students.length - activeCount - suspendedCount - leftCount
 
   const allSelected  = filtered.length > 0 && selected.size === filtered.length
   const someSelected = selected.size > 0
@@ -328,7 +335,7 @@ export default function StudentsListPage() {
 
       {/* ── Summary Bar ── */}
       {!loading && students.length > 0 && (
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
             <p className="text-xs text-gray-500 font-medium">Total</p>
             <p className="text-2xl font-bold text-gray-900 mt-0.5">{students.length}</p>
@@ -356,6 +363,14 @@ export default function StudentsListPage() {
             }`}>
             <p className="text-xs text-gray-500 font-medium">Left</p>
             <p className="text-2xl font-bold text-gray-600 mt-0.5">{leftCount}</p>
+          </div>
+          <div
+            onClick={() => setFilterStatus(filterStatus === 'PENDING' ? '' : 'PENDING')}
+            className={`bg-white border rounded-xl px-4 py-3 cursor-pointer transition hover:shadow-sm ${
+              filterStatus === 'PENDING' ? 'border-amber-400 bg-amber-50' : 'border-gray-200'
+            }`}>
+            <p className="text-xs text-amber-600 font-medium">Pending</p>
+            <p className="text-2xl font-bold text-amber-700 mt-0.5">{pendingCount}</p>
           </div>
         </div>
       )}
@@ -417,6 +432,7 @@ export default function StudentsListPage() {
             <option value="ACTIVE">Active</option>
             <option value="SUSPENDED">Suspended</option>
             <option value="LEFT">Left</option>
+            <option value="PENDING">Pending</option>
           </select>
         </div>
       </div>
@@ -550,6 +566,9 @@ export default function StudentsListPage() {
                         <option value="ACTIVE">ACTIVE</option>
                         <option value="SUSPENDED">SUSPENDED</option>
                         <option value="LEFT">LEFT</option>
+                        {s.account_status && !['ACTIVE', 'SUSPENDED', 'LEFT'].includes(s.account_status) && (
+                          <option value={s.account_status}>{s.account_status}</option>
+                        )}
                       </select>
                     </td>
 

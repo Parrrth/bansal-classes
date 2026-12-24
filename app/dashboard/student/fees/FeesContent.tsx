@@ -127,29 +127,51 @@ export default function FeesContent() {
   }, [student?.id, studentLoaded])
 
   /* ── Payment actions ── */
+  // Go through the API routes: they verify ownership/state and write the audit log.
+  async function postPaymentAction(url: string, body: Record<string, unknown>, okText: string) {
+    try {
+      const res  = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const json = await res.json()
+      if (!res.ok) { showToast(json.error ?? 'Something went wrong. Please try again.', 'error'); return false }
+      showToast(okText)
+      return true
+    } catch {
+      showToast('Network error. Please try again.', 'error')
+      return false
+    }
+  }
+
+  function patchInstallment(id: string, changes: Partial<Installment>) {
+    setInstallments(prev => prev.map(i => i.id === id ? { ...i, ...changes } : i))
+  }
+
   async function requestPayment(installmentId: string, note: string) {
-    const supabase = createClient()
     setRequesting(installmentId)
-    const { error } = await supabase
-      .from('fee_installments')
-      .update({ payment_request_status: 'requested', payment_request_note: note || null })
-      .eq('id', installmentId)
-    if (error) showToast('Could not submit payment request. Please try again.', 'error')
-    else showToast('Payment request submitted. Admin will review shortly.')
+    const ok = await postPaymentAction(
+      '/api/student/request-payment',
+      { installment_id: installmentId, payment_request_note: note || null },
+      'Payment request submitted. Admin will review shortly.',
+    )
+    if (ok) {
+      patchInstallment(installmentId, { payment_request_status: 'REQUESTED', payment_request_note: note || null })
+      setNoteModal(null)
+      setNoteText('')
+    }
     setRequesting(null)
-    setNoteModal(null)
-    setNoteText('')
   }
 
   async function cancelRequest(installmentId: string) {
-    const supabase = createClient()
     setCancelling(installmentId)
-    const { error } = await supabase
-      .from('fee_installments')
-      .update({ payment_request_status: 'none', payment_request_note: null })
-      .eq('id', installmentId)
-    if (error) showToast('Could not cancel request. Please try again.', 'error')
-    else showToast('Payment request cancelled.')
+    const ok = await postPaymentAction(
+      '/api/student/cancel-payment-request',
+      { installment_id: installmentId },
+      'Payment request cancelled.',
+    )
+    if (ok) patchInstallment(installmentId, { payment_request_status: 'NONE', payment_request_note: null })
     setCancelling(null)
   }
 
@@ -166,9 +188,9 @@ export default function FeesContent() {
 
   function reqBadge(s: string) {
     switch (s) {
-      case 'requested': return 'bg-amber-50 text-amber-700 border-amber-200'
-      case 'approved':  return 'bg-green-50 text-green-700 border-green-200'
-      case 'rejected':  return 'bg-red-50 text-red-700 border-red-200'
+      case 'REQUESTED': return 'bg-amber-50 text-amber-700 border-amber-200'
+      case 'APPROVED':  return 'bg-green-50 text-green-700 border-green-200'
+      case 'REJECTED':  return 'bg-red-50 text-red-700 border-red-200'
       default:          return ''
     }
   }
@@ -250,7 +272,7 @@ export default function FeesContent() {
             const isOverdue = inst.status === 'pending' && inst.due_date < today
             const effectiveStatus = isOverdue ? 'overdue' : inst.status
             const isPaid  = inst.status === 'paid' || inst.status === 'waived'
-            const hasReq  = inst.payment_request_status && inst.payment_request_status !== 'none'
+            const hasReq  = inst.payment_request_status && inst.payment_request_status !== 'NONE'
 
             return (
               <div key={inst.id} className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
@@ -267,7 +289,7 @@ export default function FeesContent() {
                       </span>
                       {hasReq && (
                         <span className={`text-xs px-2 py-0.5 rounded-full border font-medium capitalize ${reqBadge(inst.payment_request_status)}`}>
-                          {inst.payment_request_status === 'requested' ? '⏳ Pending review' : inst.payment_request_status}
+                          {inst.payment_request_status === 'REQUESTED' ? '⏳ Pending review' : inst.payment_request_status.toLowerCase()}
                         </span>
                       )}
                     </div>
@@ -334,7 +356,7 @@ export default function FeesContent() {
 
                   {/* Payment request actions for pending/overdue */}
                   {(inst.status === 'pending' || effectiveStatus === 'overdue') && (
-                    inst.payment_request_status === 'requested' ? (
+                    inst.payment_request_status === 'REQUESTED' ? (
                       <button
                         onClick={() => cancelRequest(inst.id)}
                         disabled={cancelling === inst.id}
@@ -342,7 +364,7 @@ export default function FeesContent() {
                       >
                         {cancelling === inst.id ? 'Cancelling…' : 'Cancel Request'}
                       </button>
-                    ) : inst.payment_request_status !== 'approved' ? (
+                    ) : inst.payment_request_status !== 'APPROVED' ? (
                       <button
                         onClick={() => setNoteModal(inst.id)}
                         disabled={requesting === inst.id}
@@ -386,7 +408,8 @@ export default function FeesContent() {
               </button>
               <button
                 onClick={() => requestPayment(noteModal, noteText)}
-                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 transition"
+                disabled={requesting === noteModal}
+                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 transition disabled:opacity-60"
               >
                 Submit Request
               </button>

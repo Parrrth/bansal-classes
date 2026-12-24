@@ -49,9 +49,9 @@ export default function AnnouncementsPage() {
 
   async function fetchAll() {
     setLoading(true)
-    const res  = await fetch('/api/admin/announcements')
+    const res  = await fetch('/api/admin/urgent-announcements')
     const json = await res.json()
-    setList(json.data ?? [])
+    setList(json.announcements ?? [])
     setLoading(false)
   }
 
@@ -78,6 +78,7 @@ export default function AnnouncementsPage() {
 
   async function handleSave() {
     if (!form.title.trim()) { setError('Title is required'); return }
+    if (!form.body.trim()) { setError('Message is required'); return }
     setSaving(true); setError('')
     const payload = {
       ...form,
@@ -85,12 +86,12 @@ export default function AnnouncementsPage() {
     }
     let res: Response
     if (editing) {
-      res = await fetch(`/api/admin/announcements/${editing.id}`, {
+      res = await fetch(`/api/admin/urgent-announcements/${editing.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
     } else {
-      res = await fetch('/api/admin/announcements', {
+      res = await fetch('/api/admin/urgent-announcements', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
@@ -103,7 +104,7 @@ export default function AnnouncementsPage() {
   }
 
   async function toggleActive(a: Announcement) {
-    await fetch(`/api/admin/announcements/${a.id}`, {
+    await fetch(`/api/admin/urgent-announcements/${a.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ is_active: !a.is_active }),
     })
@@ -112,7 +113,7 @@ export default function AnnouncementsPage() {
 
   async function handleDelete() {
     if (!deleteId) return
-    await fetch(`/api/admin/announcements/${deleteId}`, { method: 'DELETE' })
+    await fetch(`/api/admin/urgent-announcements/${deleteId}`, { method: 'DELETE' })
     setDeleteId(null)
     fetchAll()
   }
@@ -246,10 +247,10 @@ export default function AnnouncementsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">Message</label>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Message *</label>
                 <textarea value={form.body}
                   onChange={e => setForm(f => ({ ...f, body: e.target.value }))}
-                  placeholder="Optional details..."
+                  placeholder="Details..."
                   rows={3}
                   className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-offset-1 resize-none" />
               </div>

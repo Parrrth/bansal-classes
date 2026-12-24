@@ -23,6 +23,9 @@ export async function GET() {
     const { data: settings, error: sErr } = await supabase
       .from('tenant_settings')
       .select('admission_open, show_admission_form, admission_closed_message')
+      // Oldest tenant owns the public site; without limit(1) this errors once a second institute exists
+      .order('created_at', { ascending: true })
+      .limit(1)
       .maybeSingle()
 
     if (sErr || !settings) {

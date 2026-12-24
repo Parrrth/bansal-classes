@@ -15,7 +15,7 @@ export async function GET() {
     // Resolve student row
     const { data: studentRow } = await service
       .from('students')
-      .select('id, batch_id')
+      .select('id, batch_id, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -30,9 +30,12 @@ export async function GET() {
     const { data: announcements, error } = await service
       .from('announcements')
       .select('id, title, body, is_pinned, created_at, target_role, target_batch_id, created_by, admins:created_by(name)')
+      .eq('tenant_id', studentRow.tenant_id)
       .eq('is_draft', false)
       .in('target_role', ['all', 'student'])
-      .or(`target_batch_id.is.null,target_batch_id.eq.${studentRow.batch_id}`)
+      .or(studentRow.batch_id
+        ? `target_batch_id.is.null,target_batch_id.eq.${studentRow.batch_id}`
+        : 'target_batch_id.is.null')
       .or(`expires_at.is.null,expires_at.gte.${now}`)
       .lte('publish_at', now)
       .order('is_pinned', { ascending: false })
@@ -51,6 +54,7 @@ export async function GET() {
       const reads = items.map(a => ({
         announcement_id: a.id,
         student_id:      studentRow.id,
+        tenant_id:       studentRow.tenant_id,
         read_at:         now,
       }))
 
@@ -65,6 +69,8 @@ export async function GET() {
     // Flatten the joined admin name
     const formatted = items.map(a => ({
       ...a,
+      body: a.body ?? '',
+      target_audience: a.target_batch_id ? 'batch' : 'all',
       admin: Array.isArray(a.admins)
         ? (a.admins[0] ?? null)
         : (a.admins ?? null),
