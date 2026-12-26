@@ -4,6 +4,7 @@
 //      client with no tenant filter, exposing all tenants' enquiries).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function GET() {
   const supabase = await createClient()
@@ -31,15 +32,8 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id, status } = await req.json()
   if (!id || !status) return NextResponse.json({ error: 'id and status required' }, { status: 400 })
@@ -57,15 +51,8 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id } = await req.json()
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })

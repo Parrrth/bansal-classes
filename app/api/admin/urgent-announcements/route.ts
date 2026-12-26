@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient }              from '@supabase/supabase-js'
-import { requireAdmin }              from '@/lib/requireAdmin'
+import { requireAdmin, requirePermission } from '@/lib/requireAdmin'
 import { appendAuditLog }           from '@/lib/auditLog'
 import type {
   UrgentAnnouncementInsert,
@@ -48,10 +48,8 @@ export async function GET() {
 
 // ─── POST ────────────────────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const { admin, error } = await requireAdmin(req)
-  if (error || !admin) {
-    return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
-  }
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_announcements', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object') {

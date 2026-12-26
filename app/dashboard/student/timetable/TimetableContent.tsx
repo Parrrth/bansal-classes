@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 
 type Slot = {
   id: string; day_of_week: string; start_time: string; end_time: string
@@ -31,7 +32,7 @@ function duration(start: string, end: string) {
 export default function TimetableContent() {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = studentAccent(config)
 
   const [slots, setSlots]     = useState<Slot[]>([])
   const [loading, setLoading] = useState(true)

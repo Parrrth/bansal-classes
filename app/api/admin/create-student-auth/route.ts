@@ -1,40 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { hasPermission, AdminRole } from '@/lib/rbac'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
+import { createStudentLogin } from '@/lib/studentLogin'
+import { dbId, loginEmail, validationMessage } from '@/lib/validation'
 import { appendAuditLog } from '@/lib/auditLog'
 import { z } from 'zod'
 
 const AuthPayloadSchema = z.object({
-  studentId: z.string().uuid("Valid Student ID required"),
-  email: z.string().email("Valid email required").transform(e => e.trim().toLowerCase()),
+  studentId: dbId('Valid student ID required'),
+  email: loginEmail(),
   tempPassword: z.string().trim().optional(),
-  password: z.string().trim().optional()
+  password: z.string().trim().optional(),
 });
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id, role, permissions')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-      
-    if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_manage_students', adminRow.permissions || {});
-    if (!isAllowed) {
-      return NextResponse.json({ error: 'Forbidden: Insufficient permissions.' }, { status: 403 });
-    }
-
-    const rawBody = await req.json()
-    const parsedResult = AuthPayloadSchema.safeParse(rawBody)
-    
+    const parsedResult = AuthPayloadSchema.safeParse(await req.json())
     if (!parsedResult.success) {
-      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: validationMessage(parsedResult.error) }, { status: 400 })
     }
 
     const { studentId, email: resolvedEmail, tempPassword, password } = parsedResult.data
@@ -42,49 +28,25 @@ export async function POST(req: NextRequest) {
 
     const { data: studentRow } = await service
       .from('students')
-      .select('student_code, name')
+      .select('student_code, name, tenant_id, auth_user_id')
       .eq('id', studentId)
       .eq('tenant_id', adminRow.tenant_id)
-      .single()
+      .maybeSingle()
 
-    const resolvedPassword = tempPassword || password || studentRow?.student_code || ''
+    if (!studentRow) return NextResponse.json({ error: 'Student not found.' }, { status: 404 })
+    if (studentRow.auth_user_id) {
+      return NextResponse.json({ error: 'This student already has a login. Use Reset Password instead.' }, { status: 409 })
+    }
 
+    const resolvedPassword = tempPassword || password || studentRow.student_code || ''
     if (resolvedPassword.length < 6) {
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
     }
 
-    const { data: authData, error: createError } = await service.auth.admin.createUser({
-        email: resolvedEmail,
-        password: resolvedPassword,
-        email_confirm: true,
-      })
-
-    if (createError || !authData.user) {
-      return NextResponse.json({ error: createError?.message ?? 'Failed to create auth user' }, { status: 400 })
-    }
-
-    const authUserId = authData.user.id
-
-    const { error: updateError } = await service
-      .from('students')
-      .update({
-        auth_user_id: authUserId,
-        login_email: resolvedEmail,
-        must_change_password: true,
-        is_login_enabled: true,
-        account_status: 'ACTIVE',
-      })
-      .eq('id', studentId)
-      .eq('tenant_id', adminRow.tenant_id)
-
-    if (updateError) {
-      await service.auth.admin.deleteUser(authUserId)
-      return NextResponse.json({ error: updateError.message }, { status: 500 })
-    }
-
-    if (studentRow?.student_code) {
-      await service.auth.admin.updateUserById(authUserId, { password: studentRow.student_code })
-    }
+    const { authUserId, error: loginError } = await createStudentLogin(service, {
+      studentId, tenantId: studentRow.tenant_id, email: resolvedEmail, password: resolvedPassword,
+    })
+    if (loginError) return NextResponse.json({ error: loginError }, { status: 400 })
 
     await appendAuditLog({
       tenant_id: adminRow.tenant_id,
@@ -92,7 +54,7 @@ export async function POST(req: NextRequest) {
       action_type: 'student_updated',
       target_type: 'student',
       target_id: studentId,
-      target_label: studentRow?.name || 'Unknown',
+      target_label: studentRow.name || 'Unknown',
       metadata: { action: 'auth_linked', email: resolvedEmail },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
       user_agent: req.headers.get('user-agent') ?? undefined,

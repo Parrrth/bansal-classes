@@ -1,79 +1,64 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { hasPermission, AdminRole } from '@/lib/rbac'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
+import { dbId, validationMessage } from '@/lib/validation'
 import { appendAuditLog } from '@/lib/auditLog'
 import { z } from 'zod'
 
 const ResetPayloadSchema = z.object({
-  studentId: z.string().uuid("Valid Student ID required").optional(),
-  authUserId: z.string().uuid("Valid Auth ID required").optional(),
-  newPassword: z.string().min(6, "Password must be at least 6 characters").trim()
-}).refine(data => data.studentId || data.authUserId, {
-  message: "Either studentId or authUserId must be provided"
+  studentId: dbId('Valid student ID required'),
+  newPassword: z.string().trim().min(6, 'Password must be at least 6 characters'),
 });
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_reset_student_passwords')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id, role, permissions')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-      
-    if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-
-    const isAllowed = hasPermission(adminRow.role as AdminRole, 'can_reset_student_passwords', adminRow.permissions || {});
-    if (!isAllowed) {
-      return NextResponse.json({ error: 'Forbidden: Insufficient permissions.' }, { status: 403 });
-    }
-
-    const rawBody = await req.json()
-    const parsedResult = ResetPayloadSchema.safeParse(rawBody)
-
+    const parsedResult = ResetPayloadSchema.safeParse(await req.json())
     if (!parsedResult.success) {
-      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: validationMessage(parsedResult.error) }, { status: 400 })
     }
 
-    const { newPassword: password, authUserId, studentId } = parsedResult.data
+    const { newPassword: password, studentId } = parsedResult.data
     const service = createServiceClient()
 
-    let resolvedAuthId: string | null = authUserId || null
-    let targetStudentName = 'Unknown Student'
+    // The account always comes from the student's own record. Accepting an auth id
+    // from the browser would let any admin reset any account, superadmin included.
+    const { data: studentRow } = await service
+      .from('students')
+      .select('auth_user_id, name')
+      .eq('id', studentId)
+      .eq('tenant_id', adminRow.tenant_id)
+      .maybeSingle()
+    if (!studentRow) return NextResponse.json({ error: 'Student not found.' }, { status: 404 })
 
-    if (!resolvedAuthId && studentId) {
-      const { data: studentRow } = await service
-        .from('students')
-        .select('auth_user_id, name')
-        .eq('id', studentId)
-        .eq('tenant_id', adminRow.tenant_id)
-        .single()
-      resolvedAuthId = studentRow?.auth_user_id ?? null
-      targetStudentName = studentRow?.name ?? 'Unknown Student'
+    const resolvedAuthId = studentRow.auth_user_id
+    const targetStudentName = studentRow.name ?? 'Unknown Student'
+    if (!resolvedAuthId) return NextResponse.json({ error: 'This student has no login yet. Create one first.' }, { status: 400 })
+
+    // Accounts can be linked by pasting an id, so make sure it is not an admin's
+    const { data: adminAccount } = await service
+      .from('admins').select('id').eq('auth_user_id', resolvedAuthId).maybeSingle()
+    if (adminAccount) {
+      return NextResponse.json({ error: 'This student is linked to an admin account. Remove the link and create a student login.' }, { status: 409 })
     }
-
-    if (!resolvedAuthId) return NextResponse.json({ error: 'Could not find auth user ID' }, { status: 400 })
 
     const { error: resetError } = await service.auth.admin.updateUserById(resolvedAuthId, { password })
     if (resetError) return NextResponse.json({ error: resetError.message }, { status: 400 })
 
-    if (studentId) {
-      await service
-        .from('students')
-        .update({ must_change_password: true })
-        .eq('id', studentId)
-        .eq('tenant_id', adminRow.tenant_id)
-    }
+    await service
+      .from('students')
+      .update({ must_change_password: true })
+      .eq('id', studentId)
+      .eq('tenant_id', adminRow.tenant_id)
 
     await appendAuditLog({
       tenant_id: adminRow.tenant_id,
       actor_admin_id: adminRow.id,
       action_type: 'student_password_reset',
       target_type: 'student',
-      target_id: studentId || resolvedAuthId,
+      target_id: studentId,
       target_label: targetStudentName,
       metadata: { action: 'admin_forced_reset' },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,

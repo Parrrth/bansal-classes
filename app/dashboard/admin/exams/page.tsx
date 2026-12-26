@@ -2,6 +2,8 @@
 'use client'
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -12,7 +14,7 @@ type Exam           = { id: string; name: string; batch_id: string; date: string
 type ExamSubjectRow = { id: string; exam_id: string; subject_id: string; max_marks: number; subject_name: string }
 type Student        = { id: string; name: string; student_code: string | null }
 type MarksStatus    = Record<string, number>
-type View           = 'list' | 'detail' | 'marks'
+type View           = 'list' | 'detail'
 
 // CSV preview row — one entry per student
 type PreviewRow = {
@@ -64,6 +66,9 @@ function parseCSV(text: string): string[][] {
 }
 
 export default function ExamsPage() {
+  const router = useRouter()
+  // Subjects chosen while creating an exam: subject id -> max marks as typed
+  const [formSubjects, setFormSubjects] = useState<Record<string, string>>({})
   const [batches,      setBatches]      = useState<Batch[]>([])
   const [subjects,     setSubjects]     = useState<Subject[]>([])
   const [exams,        setExams]        = useState<Exam[]>([])
@@ -73,9 +78,6 @@ export default function ExamsPage() {
   const [selExam,      setSelExam]      = useState<Exam | null>(null)
   const [examSubjects, setExamSubjects] = useState<ExamSubjectRow[]>([])
   const [students,     setStudents]     = useState<Student[]>([])
-  const [selExamSub,   setSelExamSub]   = useState<ExamSubjectRow | null>(null)
-  const [marksMap,     setMarksMap]     = useState<Record<string, string>>({})
-  const [absentSet,    setAbsentSet]    = useState<Set<string>>(new Set())
   const [showExamForm, setShowExamForm] = useState(false)
   const [editExam,     setEditExam]     = useState<Exam | null>(null)
   const [examForm,     setExamForm]     = useState(EMPTY_EXAM)
@@ -83,7 +85,6 @@ export default function ExamsPage() {
   const [newSubjectMax,    setNewSubjectMax]    = useState('100')
   const [showSubjectForm,  setShowSubjectForm]  = useState(false)
   const [saving,       setSaving]       = useState(false)
-  const [savingMarks,  setSavingMarks]  = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [msg, setMsg] = useState<{ type: 'success' | 'error' | 'warn'; text: string } | null>(null)
 
@@ -137,17 +138,26 @@ export default function ExamsPage() {
     setShowCsvPanel(false); setCsvPreview(null); setCsvErrors([]); setCsvFilename('')
     setView('detail')
     const [{ data: es }, { data: stds }] = await Promise.all([
-      supabase.from('exam_subjects').select('id,exam_id,subject_id,max_marks').eq('exam_id', exam.id),
+      supabase.from('exam_subjects').select('id,exam_id,subject_id,max_marks,subjects(name)').eq('exam_id', exam.id),
       supabase.from('students').select('id,name,student_code').eq('batch_id', exam.batch_id).eq('is_active', true).order('name'),
     ])
     const rows: ExamSubjectRow[] = (es ?? []).map(row => ({
-      ...row,
-      subject_name: subjects.find(s => s.id === row.subject_id)?.name ?? '—',
+      id: row.id, exam_id: row.exam_id, subject_id: row.subject_id, max_marks: Number(row.max_marks),
+      subject_name: (row.subjects as unknown as { name: string } | null)?.name ?? '—',
     }))
     setExamSubjects(rows)
     setStudents(stds ?? [])
     setDetailLoading(false)
   }
+
+  // Coming back from the marks sheet (?exam=<id>) reopens that exam
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('exam')
+    if (!id) return
+    window.history.replaceState(null, '', window.location.pathname)
+    supabase.from('exams').select('id,name,batch_id,date,max_marks').eq('id', id).maybeSingle()
+      .then(({ data }) => { if (data) openExam(data) })
+  }, [])
 
   // ── Subject total warning ─────────────────────────────────────────────────
   const subjectTotal = useMemo(() =>
@@ -289,42 +299,34 @@ export default function ExamsPage() {
     await loadExams()
   }
 
-  // ── Open mark entry ───────────────────────────────────────────────────────
-  async function openMarkEntry(es: ExamSubjectRow) {
-    setSelExamSub(es); setMsg(null)
-    const { data } = await supabase
-      .from('marks').select('student_id,marks_obtained')
-      .eq('exam_id', es.exam_id).eq('subject_id', es.subject_id)
-    const map: Record<string, string> = {}
-    for (const r of data ?? []) map[r.student_id] = String(r.marks_obtained ?? '')
-    setMarksMap(map)
-    setAbsentSet(new Set())
-    setView('marks')
-  }
-
   // ── Save exam ─────────────────────────────────────────────────────────────
   async function saveExam() {
     if (!examForm.name || !examForm.batch_id || !examForm.date) {
       showMsg('error', 'Name, batch and date are required'); return
+    }
+    const chosen = Object.entries(formSubjects).map(([subject_id, max]) => ({ subject_id, max_marks: Number(max) }))
+    if (!editExam && chosen.some(c => !(c.max_marks > 0))) {
+      showMsg('error', 'Enter max marks above 0 for every selected subject'); return
     }
     setSaving(true)
     const payload = {
       name:      examForm.name.trim(),
       batch_id:  examForm.batch_id,
       date:      examForm.date,
-      max_marks: examForm.max_marks ? Number(examForm.max_marks) : null,
+      // Left blank, the overall maximum is the total of the chosen subjects
+      max_marks: Number(examForm.max_marks) || (editExam ? 0 : chosen.reduce((t, c) => t + c.max_marks, 0)) || null,
     }
     const res = await fetch('/api/admin/manage-exams', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(editExam
         ? { action: 'update', examId: editExam.id, exam: payload }
-        : { action: 'create', exam: payload }),
+        : { action: 'create', exam: { ...payload, subjects: chosen } }),
     })
     const json = await res.json()
     setSaving(false)
     if (!res.ok) { showMsg('error', json.error ?? 'Failed'); return }
     showMsg('success', editExam ? 'Exam updated!' : 'Exam created!')
-    setShowExamForm(false); setEditExam(null); setExamForm(EMPTY_EXAM)
+    setShowExamForm(false); setEditExam(null); setExamForm(EMPTY_EXAM); setFormSubjects({})
     await loadExams()
   }
 
@@ -363,126 +365,6 @@ export default function ExamsPage() {
     if (selExam) await openExam(selExam)
   }
 
-  // ── Save marks (manual) ───────────────────────────────────────────────────
-  async function saveMarks() {
-    if (!selExamSub) return
-    for (const s of students) {
-      if (absentSet.has(s.id)) continue
-      const val = marksMap[s.id]
-      if (val === '' || val === undefined) continue
-      const num = parseFloat(val)
-      if (!isNaN(num) && num > selExamSub.max_marks) {
-        showMsg('error', `${s.name}: marks (${num}) exceed max (${selExamSub.max_marks})`); return
-      }
-    }
-    setSavingMarks(true)
-    const marksArr = students.map(s => ({
-      studentId:     s.id,
-      marksObtained: absentSet.has(s.id) ? null : (marksMap[s.id] ? Number(marksMap[s.id]) : null),
-      isAbsent:      absentSet.has(s.id),
-    }))
-    const res = await fetch('/api/admin/manage-marks', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ examId: selExamSub.exam_id, subjectId: selExamSub.subject_id, marks: marksArr }),
-    })
-    const json = await res.json()
-    setSavingMarks(false)
-    if (!res.ok) { showMsg('error', json.error ?? 'Failed to save marks'); return }
-    showMsg('success', `Saved ${json.saved} marks.${json.absent > 0 ? ` ${json.absent} absent.` : ''}`)
-    await loadExams()
-  }
-
-  // ────────────────────────────────────────────────────────────────────────
-  // MARKS VIEW (manual entry per subject)
-  // ────────────────────────────────────────────────────────────────────────
-  if (view === 'marks' && selExamSub) {
-    const enteredCount = students.filter(s =>
-      absentSet.has(s.id) || (marksMap[s.id] !== '' && marksMap[s.id] !== undefined)
-    ).length
-    const pendingCount = students.length - enteredCount
-    return (
-      <div className="max-w-3xl mx-auto space-y-5">
-        <button onClick={() => setView('detail')}
-          className="text-sm text-blue-600 hover:underline cursor-pointer">← Back to exam</button>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Enter Marks</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {selExam?.name} · {selExamSub.subject_name}
-              <span className="ml-2 text-xs bg-gray-100 px-2 py-0.5 rounded-full">Max: {selExamSub.max_marks}</span>
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            {pendingCount > 0 && (
-              <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg font-medium">⏳ {pendingCount} pending</span>
-            )}
-            <button onClick={saveMarks} disabled={savingMarks}
-              className="px-5 py-2 bg-teal-600 text-white text-sm font-semibold rounded-lg hover:bg-teal-700 disabled:opacity-60 cursor-pointer transition">
-              {savingMarks ? <span className="flex items-center gap-2"><span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />Saving…</span> : 'Save All Marks'}
-            </button>
-          </div>
-        </div>
-        {msg && (
-          <div className={`px-4 py-3 rounded-lg text-sm border ${
-            msg.type === 'success' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100'
-          }`}>{msg.text}</div>
-        )}
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Student</th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Absent</th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Marks / {selExamSub.max_marks}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {students.map(s => {
-                const isAbsent = absentSet.has(s.id)
-                const val = marksMap[s.id] ?? ''
-                const num = parseFloat(val)
-                const overMax = !isNaN(num) && num > selExamSub.max_marks
-                return (
-                  <tr key={s.id} className={`hover:bg-gray-50 transition ${isAbsent ? 'opacity-50' : ''}`}>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-gray-900">{s.name}</p>
-                      {s.student_code && <p className="text-xs text-gray-400">{s.student_code}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <input type="checkbox" checked={isAbsent}
-                        onChange={e => {
-                          const next = new Set(absentSet)
-                          if (e.target.checked) {
-                            next.add(s.id)
-                          } else {
-                            next.delete(s.id)
-                          }
-                          setAbsentSet(next)
-                          if (e.target.checked) setMarksMap(p => { const n = {...p}; delete n[s.id]; return n })
-                        }}
-                        className="w-4 h-4 accent-teal-600 cursor-pointer" />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <input type="number" min={0} max={selExamSub.max_marks} step={0.5}
-                        disabled={isAbsent}
-                        value={isAbsent ? '' : val}
-                        onChange={e => setMarksMap(p => ({...p, [s.id]: e.target.value}))}
-                        className={`w-24 text-right border rounded-lg px-3 py-1.5 text-sm tabular-nums
-                          focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-30 disabled:cursor-not-allowed transition
-                          ${overMax ? 'border-red-400 bg-red-50 text-red-700' : 'border-gray-300'}`}
-                        placeholder="—" />
-                      {overMax && <p className="text-xs text-red-500 mt-0.5">Exceeds max</p>}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    )
-  }
-
   // ────────────────────────────────────────────────────────────────────────
   // DETAIL VIEW
   // ────────────────────────────────────────────────────────────────────────
@@ -506,8 +388,13 @@ export default function ExamsPage() {
               {selExam.max_marks && <span className="ml-2 text-xs bg-gray-100 px-2 py-0.5 rounded-full">Total: {selExam.max_marks}</span>}
             </p>
           </div>
-          {/* CSV import toggle */}
           {examSubjects.length > 0 && students.length > 0 && (
+            <div className="flex gap-2 flex-wrap">
+            <button onClick={() => router.push(`/dashboard/admin/exams/${selExam.id}/marks`)}
+              className="text-sm font-semibold px-4 py-2 rounded-lg bg-teal-600 text-white hover:bg-teal-700 cursor-pointer transition">
+              Enter marks
+            </button>
+            {/* CSV import toggle */}
             <button
               onClick={() => { setShowCsvPanel(v => !v); setCsvPreview(null); setCsvErrors([]); setCsvFilename('') }}
               className={`flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg border cursor-pointer transition ${
@@ -518,6 +405,7 @@ export default function ExamsPage() {
             >
               📤 {showCsvPanel ? 'Close CSV Import' : 'Import CSV'}
             </button>
+            </div>
           )}
         </div>
 
@@ -738,10 +626,6 @@ export default function ExamsPage() {
                     <p className="text-xs text-gray-400">Max: {es.max_marks}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <button onClick={() => openMarkEntry(es)}
-                      className="text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer transition">
-                      Enter Marks
-                    </button>
                     <button onClick={() => removeSubject(es.id)}
                       className="text-xs text-red-500 hover:text-red-700 cursor-pointer transition">Remove</button>
                   </div>
@@ -780,7 +664,7 @@ export default function ExamsPage() {
           <p className="text-sm text-gray-500 mt-0.5">{exams.length} exam{exams.length !== 1 ? 's' : ''}</p>
         </div>
         <button
-          onClick={() => { setShowExamForm(true); setEditExam(null); setExamForm(EMPTY_EXAM) }}
+          onClick={() => { setShowExamForm(true); setEditExam(null); setExamForm(EMPTY_EXAM); setFormSubjects({}) }}
           disabled={saving}
           className="px-4 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-50 cursor-pointer transition">
           + New Exam
@@ -823,6 +707,39 @@ export default function ExamsPage() {
                 placeholder="e.g. 300" className={INPUT} disabled={saving} min={1} />
             </div>
           </div>
+          {!editExam && (
+            <fieldset disabled={saving}>
+              <legend className="text-sm font-medium text-gray-700 mb-2">Subjects and max marks</legend>
+              {subjects.length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  No subjects yet. <Link href="/dashboard/admin/subjects" className="text-blue-600 hover:underline">Add subjects first</Link>, or create the exam now and add them later.
+                </p>
+              ) : (
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {subjects.map(s => {
+                    const on = s.id in formSubjects
+                    return (
+                      <div key={s.id} className={`flex items-center justify-between gap-3 rounded-lg border px-3 min-h-11 ${on ? 'border-blue-300 bg-blue-50' : 'border-gray-200'}`}>
+                        <label className="flex flex-1 items-center gap-2 py-2 text-sm text-gray-800 cursor-pointer">
+                          <input type="checkbox" checked={on} onChange={() => setFormSubjects(prev => {
+                            const next = { ...prev }
+                            if (on) delete next[s.id]; else next[s.id] = '100'
+                            return next
+                          })} />
+                          {s.name}
+                        </label>
+                        {on && (
+                          <input type="number" min={1} value={formSubjects[s.id]} aria-label={`Max marks for ${s.name}`}
+                            onChange={e => setFormSubjects(prev => ({ ...prev, [s.id]: e.target.value }))}
+                            className="w-20 px-2 py-1 border border-gray-300 rounded-md text-sm text-right bg-white" />
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </fieldset>
+          )}
           <div className="flex gap-3 pt-1">
             <button onClick={saveExam} disabled={saving}
               className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 cursor-pointer transition">

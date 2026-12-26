@@ -2,20 +2,12 @@
 // POST { action: 'create'|'update'|'delete', slot, slotId? }
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow)
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_timetable')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { action, slot, slotId } = await req.json()
   const service = createServiceClient()

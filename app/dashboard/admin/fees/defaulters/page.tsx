@@ -1,9 +1,11 @@
 // app/dashboard/admin/fees/defaulters/page.tsx
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { Fragment, useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { loadAdminFees, isOverdue } from '@/lib/feesClient'
+import { downloadCsv } from '@/lib/csv'
 
 const supabase = createClient()
 
@@ -22,6 +24,7 @@ type DefaulterStudent = {
 export default function DefaultersPage() {
   const [defaulters, setDefaulters]   = useState<DefaulterStudent[]>([])
   const [loading, setLoading]         = useState(true)
+  const [error, setError]             = useState('')
   const [filterBatch, setFilterBatch] = useState('all')
   const [batches, setBatches]         = useState<{ id: string; name: string }[]>([])
   const [expandedId, setExpandedId]   = useState<string | null>(null)
@@ -29,22 +32,17 @@ export default function DefaultersPage() {
 
   useEffect(() => {
     async function load() {
-      const [{ data: batchData }, { data: feeData }] = await Promise.all([
+      const [{ data: batchData }, fees] = await Promise.all([
         supabase.from('batches').select('id, name').order('name'),
-        supabase
-          .from('fee_installments')
-          .select(`id, student_id, installment_no, label, due_date, amount,
-            students(name, student_code, batch_id, batches(name))`)
-          .eq('status', 'pending')
-          .lt('due_date', new Date().toISOString().split('T')[0])
-          .order('due_date', { ascending: true }),
+        loadAdminFees().catch((e: Error) => { setError(e.message); return [] }),
       ])
 
       setBatches(batchData ?? [])
 
       // Group by student
       const map: Record<string, DefaulterStudent> = {}
-      ;(feeData ?? []).forEach((f: any) => {
+      const now = new Date().toISOString().split('T')[0]
+      fees.filter(f => isOverdue(f, now) && f.net > 0).forEach(f => {
         const sid = f.student_id
         if (!map[sid]) {
           map[sid] = {
@@ -60,11 +58,11 @@ export default function DefaultersPage() {
           }
         }
         map[sid].overdue_count++
-        map[sid].overdue_amount += Number(f.amount)
+        map[sid].overdue_amount += f.net
         if (f.due_date < map[sid].oldest_due_date) map[sid].oldest_due_date = f.due_date
         map[sid].installments.push({
           id: f.id, installment_no: f.installment_no,
-          label: f.label, due_date: f.due_date, amount: Number(f.amount),
+          label: f.label, due_date: f.due_date, amount: f.net,
         })
       })
 
@@ -86,23 +84,13 @@ export default function DefaultersPage() {
   }
 
   function exportCSV() {
-    const rows = [
-      ['Student', 'Code', 'Batch', 'Overdue #', 'Overdue Amount (₹)', 'Oldest Due Date', 'Days Overdue'].join(','),
+    downloadCsv(`defaulters_${today}.csv`, [
+      ['Student', 'Code', 'Batch', 'Overdue #', 'Overdue Amount', 'Oldest Due Date', 'Days Overdue'],
       ...filtered.map(d => [
-        `"${d.student_name}"`,
-        d.student_code ?? '',
-        `"${d.batch_name ?? ''}"`,
-        d.overdue_count,
-        d.overdue_amount,
-        d.oldest_due_date,
-        daysOverdue(d.oldest_due_date),
-      ].join(','))
-    ].join('\n')
-    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `defaulters_${today}.csv`
-    a.click()
+        d.student_name, d.student_code, d.batch_name, d.overdue_count, d.overdue_amount,
+        d.oldest_due_date, daysOverdue(d.oldest_due_date),
+      ]),
+    ])
   }
 
   if (loading) {
@@ -159,7 +147,9 @@ export default function DefaultersPage() {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {error ? (
+        <p className="bg-red-50 border border-red-200 rounded-xl px-5 py-4 text-sm text-red-700">Could not load fees: {error}</p>
+      ) : filtered.length === 0 ? (
         <div className="bg-white border border-gray-200 rounded-xl px-6 py-16 text-center">
           <p className="text-3xl mb-2">🎉</p>
           <p className="text-sm font-medium text-gray-600">No defaulters{filterBatch !== 'all' ? ' in this batch' : ''}!</p>
@@ -180,8 +170,8 @@ export default function DefaultersPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filtered.map(d => (
-                <>
-                  <tr key={d.student_id}
+                <Fragment key={d.student_id}>
+                  <tr
                     className={`hover:bg-red-50/30 transition cursor-pointer ${
                       expandedId === d.student_id ? 'bg-red-50/40' : ''
                     }`}
@@ -244,7 +234,7 @@ export default function DefaultersPage() {
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

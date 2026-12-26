@@ -3,7 +3,7 @@
 //      client with no auth check and no tenant filter — any caller could
 //      modify/delete concessions belonging to any tenant).
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 
 const service = () => createServiceClient(
@@ -12,25 +12,13 @@ const service = () => createServiceClient(
   { auth: { persistSession: false } }
 )
 
-async function getAdmin(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  const { data } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  return data ?? null
-}
-
 // PATCH — update an existing concession
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await createClient()
-  const admin = await getAdmin(supabase)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_fees')
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id } = await params
   const body = await req.json()
@@ -64,9 +52,8 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await createClient()
-  const admin = await getAdmin(supabase)
-  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_fees')
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id } = await params
   const { error } = await service()

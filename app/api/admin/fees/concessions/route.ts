@@ -1,7 +1,7 @@
 // app/api/admin/fees/concessions/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { requireAdmin } from '@/lib/requireAdmin'
+import { requireAdmin, requirePermission } from '@/lib/requireAdmin'
 
 const sb = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -12,8 +12,7 @@ const sb = () => createClient(
 // GET — list concessions OR students for the form dropdown
 export async function GET(req: NextRequest) {
   const { admin, error: authError } = await requireAdmin(req)
-  if (authError || !admin)
-    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  if (!admin) return NextResponse.json({ error: authError }, { status: authError === 'Unauthorized' ? 401 : 403 })
   if (!admin.tenant_id)
     return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
 
@@ -71,9 +70,8 @@ export async function GET(req: NextRequest) {
 
 // POST — create a new concession
 export async function POST(req: NextRequest) {
-  const { admin, error: authError } = await requireAdmin(req)
-  if (authError || !admin)
-    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_fees', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
   if (!admin.tenant_id)
     return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
 

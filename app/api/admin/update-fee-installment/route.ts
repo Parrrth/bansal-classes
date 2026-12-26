@@ -1,27 +1,18 @@
 // app/api/admin/update-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
+import { concessionColumns, isMissingColumn, loadStudentFees, MIGRATION_HINT } from '@/lib/studentFees'
 
 const VALID_STATUSES = ['pending', 'paid', 'overdue', 'waived']
 const VALID_REQUEST_STATUSES = ['NONE', 'REQUESTED', 'APPROVED', 'REJECTED']
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_fees')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
     const service = createServiceClient()
-
-    const { data: adminRow } = await service
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-      
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden. Admin access required.' }, { status: 403 })
 
     const body = await req.json()
     const id = String(body?.id || '').trim()
@@ -71,6 +62,24 @@ export async function POST(req: NextRequest) {
     if (body?.label          !== undefined) update.label          = body.label          || null
     if (body?.amount         !== undefined) update.amount         = Number(body.amount)
 
+    // Reverting a settled installment starts it afresh. Leaving the old request as
+    // APPROVED would stop the student from ever sending a new one.
+    const wasSettled = existing.status === 'paid' || existing.status === 'waived'
+    if (wasSettled && (update.status === 'pending' || update.status === 'overdue')) {
+      update.payment_request_status = 'NONE'
+      update.payment_request_note   = null
+      update.payment_requested_at   = null
+      update.payment_method         = null
+      update.rejection_reason       = null
+    }
+
+    // A paid installment records the concession it was paid with; reverting releases it
+    if (update.status && update.status !== existing.status && existing.student_id) {
+      const fees = await loadStudentFees(service, existing.tenant_id, [existing.student_id])
+      const fee  = fees.find(f => f.id === id)
+      if (fee) Object.assign(update, concessionColumns(fee, update.status as string))
+    }
+
     // 1. Await the primary update
     const { error } = await service
       .from('fee_installments')
@@ -78,7 +87,7 @@ export async function POST(req: NextRequest) {
       .eq('id', id)
       .eq('tenant_id', adminRow.tenant_id)
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return NextResponse.json({ error: isMissingColumn(error) ? MIGRATION_HINT : error.message }, { status: 500 })
 
     // 2. Format Financial Log
     const note = [

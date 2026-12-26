@@ -357,7 +357,7 @@ export default function FeeReceiptDocument({ data }: { data: FeeReceiptData }) {
           <View style={S.logoBox}>
             {d.logoBuffer
               ? <Image src={d.logoBuffer} style={S.logoImg} />
-              : <Text style={{ fontSize: 22, color: '#ffffff' }}>🎓</Text>
+              : <Text style={{ fontSize: 22, color: '#ffffff' }}>{d.instituteName.charAt(0)}</Text>
             }
           </View>
 
@@ -398,7 +398,7 @@ export default function FeeReceiptDocument({ data }: { data: FeeReceiptData }) {
             </View>
             <View style={[S.metaBox, { alignItems: 'flex-end' }]}>
               <Text style={S.metaLabel}>Status</Text>
-              <Text style={[S.metaValue, { color: '#16a34a' }]}>✓ PAID</Text>
+              <Text style={[S.metaValue, { color: '#16a34a' }]}>PAID</Text>
             </View>
           </View>
 

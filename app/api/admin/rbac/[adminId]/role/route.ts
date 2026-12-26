@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient }              from '@supabase/supabase-js'
 import { requireRole }               from '@/lib/requireAdmin'
-import { canAssignRole, isRoleAtLeast, type AdminRole } from '@/lib/rbac'
+import { canAssignRole, hasPermission, isRoleAtLeast, rolePermissions, type AdminRole } from '@/lib/rbac'
 import { appendAuditLog }            from '@/lib/auditLog'
 
 const VALID_ROLES: AdminRole[] = [
@@ -26,6 +26,10 @@ export async function PATCH(
   const { admin: actor, error } = await requireRole('owner_admin', req)
   if (error || !actor) {
     return NextResponse.json({ error: error ?? 'Forbidden' }, { status: 403 })
+  }
+
+  if (!hasPermission(actor.role, 'can_manage_admins', actor.permissions ?? {})) {
+    return NextResponse.json({ error: 'Forbidden: requires can_manage_admins.' }, { status: 403 })
   }
 
   const { adminId } = await params
@@ -82,6 +86,8 @@ export async function PATCH(
     .from('admins')
     .update({
       role:                 newRole,
+      // A new role starts from its own defaults; old exceptions must not carry over
+      permissions:          rolePermissions(newRole),
       last_role_changed_at: new Date().toISOString(),
       last_role_changed_by: actor.id,
     })

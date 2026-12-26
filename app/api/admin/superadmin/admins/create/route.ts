@@ -5,6 +5,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { appendAuditLog } from '@/lib/auditLog'
+import { rolePermissions } from '@/lib/rbac'
 
 const VALID_ROLES = ['owner_admin', 'content_admin', 'ops_admin', 'read_only'] as const
 
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
         email:        email.trim().toLowerCase(),
         role,
         is_active:    true,
-        permissions:  {},
+        permissions:  rolePermissions(role),
       })
 
     if (insertErr) {

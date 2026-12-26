@@ -1,7 +1,7 @@
 // app/api/admin/resources/rename/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { createClient as createServerClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -10,11 +10,8 @@ const adminSupabase = createClient(
 )
 
 export async function PATCH(req: NextRequest) {
-  const serverClient = await createServerClient()
-  const { data: { user } } = await serverClient.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const { data: adminRow } = await serverClient.from('admins').select('id, tenant_id').eq('auth_user_id', user.id).single()
-  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_resources')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id, title } = await req.json()
   const { error } = await adminSupabase

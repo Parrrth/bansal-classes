@@ -1,21 +1,13 @@
 // app/api/admin/save-attendance/route.ts
 // Live attendance table unique constraint: (student_id, date, lecture_slot)
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow)
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_attendance')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { batch_id, date, subject, lecture_slot, records } = await req.json()
 

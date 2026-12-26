@@ -18,7 +18,8 @@ interface AdminRow {
   role:                 AdminRole
   is_active:            boolean
   last_role_changed_at: string | null
-  permissions:          Record<string, boolean>
+  permissions:          Record<PermissionKey, boolean>  // what this admin can actually do
+  role_defaults:        Record<PermissionKey, boolean>
 }
 
 const ALL_ROLES: AdminRole[] = [
@@ -72,7 +73,6 @@ export default function AdminTeamPage() {
 
   // ── Fetch ────────────────────────────────────────────────────────────────
   const fetchAdmins = useCallback(async () => {
-    setLoading(true)
     setError(null)
     try {
       const res = await fetch('/api/admin/team')
@@ -165,7 +165,7 @@ export default function AdminTeamPage() {
       <div className="p-8 text-center">
         <p className="text-red-600 text-sm">{error}</p>
         <button
-          onClick={fetchAdmins}
+          onClick={() => { setLoading(true); fetchAdmins() }}
           className="mt-3 text-indigo-600 underline text-sm"
         >
           Retry
@@ -180,7 +180,7 @@ export default function AdminTeamPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-gray-900">Admin Team</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Manage roles and permission overrides for staff accounts.
+          Manage roles and permissions for staff accounts.
           You can only modify admins with a role below yours.
         </p>
       </div>
@@ -307,9 +307,9 @@ export default function AdminTeamPage() {
                         className="bg-gray-50 px-6 py-5"
                       >
                         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                          Permission Overrides
-                          <span className="ml-2 font-normal normal-case text-gray-400">
-                            (blue&nbsp;= granted beyond role default &nbsp;·&nbsp; red&nbsp;= revoked below role default)
+                          Permissions
+                          <span className="ml-2 font-normal normal-case text-gray-500">
+                            Ticked = allowed. Blue was added to the role, red was taken away. Changing the role resets these.
                           </span>
                         </p>
 
@@ -320,30 +320,33 @@ export default function AdminTeamPage() {
                               string,
                             ][]
                           ).map(([key, label]) => {
-                            const overrideValue = admin.permissions?.[key]
-                            const hasOverride   = key in (admin.permissions ?? {})
+                            const allowed   = admin.permissions[key]
+                            const isDefault = allowed === admin.role_defaults[key]
+                            // Nobody can hand out a permission they do not have
+                            const locked    = !allowed && !myPerms?.[key]
                             return (
                               <label
                                 key={key}
                                 className={`flex items-center gap-2 rounded-md
                                   px-3 py-2 cursor-pointer text-sm border
                                   transition-colors ${
-                                  hasOverride && overrideValue === true
+                                  !isDefault && allowed
                                     ? 'bg-blue-50 border-blue-200 text-blue-800'
-                                    : hasOverride && overrideValue === false
+                                    : !isDefault && !allowed
                                     ? 'bg-red-50 border-red-200 text-red-700'
                                     : 'bg-white border-gray-200 text-gray-700'
                                 }`}
                               >
                                 <input
                                   type="checkbox"
-                                  checked={!!overrideValue}
-                                  disabled={isSaving}
+                                  checked={allowed}
+                                  disabled={isSaving || locked}
+                                  title={locked ? 'You do not have this permission yourself' : undefined}
                                   onChange={() =>
                                     togglePermission(
                                       admin.id,
                                       key,
-                                      !!overrideValue,
+                                      allowed,
                                     )
                                   }
                                   className="rounded border-gray-300 text-indigo-600

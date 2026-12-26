@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 import { StudentProvider, useStudentContext } from '@/context/StudentContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 import {
@@ -40,7 +41,7 @@ function getInitials(name: string) {
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent   = config?.secondary_color ?? '#059669'
+  const accent   = studentAccent(config)
   const pathname = usePathname()
   const router   = useRouter()
   const [open, setOpen] = useState(false)

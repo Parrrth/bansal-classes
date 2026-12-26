@@ -4,7 +4,7 @@
 // Creates a new draft version. Does NOT publish.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireRole } from '@/lib/requireAdmin'
+import { requirePermission } from '@/lib/requireAdmin'
 import { saveDraft } from '@/lib/cms/cmsData'
 import { getAdminTenantId } from '@/lib/tenantHelper'
 import type { CmsBlock } from '@/lib/cms/blockTypes'
@@ -15,7 +15,7 @@ export async function POST(
 ) {
   const { pageId } = await params
 
-  const { admin, error } = await requireRole('content_admin')
+  const { admin, error } = await requirePermission('can_edit_cms')
   if (error || !admin) return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 403 })
 
   try {

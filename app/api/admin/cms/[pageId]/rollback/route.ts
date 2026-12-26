@@ -6,7 +6,7 @@
 // immediately without a separate refetch.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireRole } from '@/lib/requireAdmin'
+import { requirePermission } from '@/lib/requireAdmin'
 import { rollbackToVersion } from '@/lib/cms/cmsData'
 import { appendAuditLog } from '@/lib/auditLog'
 import { getAdminTenantId } from '@/lib/tenantHelper'
@@ -17,7 +17,7 @@ export async function POST(
 ) {
   const { pageId } = await params
 
-  const { admin, error } = await requireRole('content_admin')
+  const { admin, error } = await requirePermission('can_publish_cms')
   if (error || !admin) {
     return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 403 })
   }

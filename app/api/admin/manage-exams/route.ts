@@ -2,21 +2,13 @@
 // Schema: exams(id, name, batch_id, subject_id, date, max_marks, tenant_id)
 // Related: exam_subjects(exam_id, subject_id, max_marks, tenant_id), marks(exam_id, subject_id, student_id, tenant_id)
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow)
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_exams')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { action, exam, examId } = await req.json()
   const service = createServiceClient()
@@ -26,13 +18,37 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'name, batch_id, date required' }, { status: 400 })
 
     // Strip any client-supplied tenant_id; always use server-verified adminRow.tenant_id
-    const { tenant_id: _ignored, ...examFields } = exam
+    const { tenant_id: _ignored, subjects: rawSubjects, ...examFields } = exam
+    const subjects = (Array.isArray(rawSubjects) ? rawSubjects : [])
+      .map((s: { subject_id?: string; max_marks?: number }) => ({ subject_id: String(s?.subject_id ?? ''), max_marks: Number(s?.max_marks) }))
+    if (subjects.some(s => !s.subject_id || !(s.max_marks > 0)))
+      return NextResponse.json({ error: 'Every subject needs max marks above 0.' }, { status: 400 })
+    const subjectIds = subjects.map(s => s.subject_id)
+    if (new Set(subjectIds).size !== subjectIds.length)
+      return NextResponse.json({ error: 'The same subject was added twice.' }, { status: 400 })
+    if (subjectIds.length > 0) {
+      const { data: known } = await service.from('subjects').select('id').in('id', subjectIds).eq('tenant_id', adminRow.tenant_id)
+      if ((known ?? []).length !== subjectIds.length)
+        return NextResponse.json({ error: 'One of the subjects was not found.' }, { status: 400 })
+    }
+
     const { data, error } = await service
       .from('exams')
       .insert({ ...examFields, tenant_id: adminRow.tenant_id })
       .select('id')
       .single()
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    if (subjects.length > 0) {
+      const { error: subjectError } = await service
+        .from('exam_subjects')
+        .insert(subjects.map(s => ({ ...s, exam_id: data.id, tenant_id: adminRow.tenant_id })))
+      if (subjectError) {
+        // Do not leave a half-created exam behind
+        await service.from('exams').delete().eq('id', data.id).eq('tenant_id', adminRow.tenant_id)
+        return NextResponse.json({ error: subjectError.message }, { status: 500 })
+      }
+    }
 
     void appendAuditLog({
       tenant_id:      adminRow.tenant_id,
@@ -53,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (!examId) return NextResponse.json({ error: 'examId required' }, { status: 400 })
 
     // Scope update to admin's tenant — prevents cross-tenant modification
-    const { tenant_id: _ignored, ...examFields } = exam ?? {}
+    const { tenant_id: _ignored, subjects: _subjects, ...examFields } = exam ?? {}
     const { error } = await service
       .from('exams')
       .update({ ...examFields, tenant_id: adminRow.tenant_id })

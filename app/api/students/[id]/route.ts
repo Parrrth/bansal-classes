@@ -2,7 +2,8 @@
 // Next.js 15: params is a Promise — must be awaited before use.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 type RouteParams = {
   params: Promise<{ id: string }>
@@ -20,42 +21,8 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     )
   }
 
-  // ── Auth + admin check ──────────────────────────────────────
-  const supabase = await createClient()
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser()
-
-  if (userError) {
-    console.error('auth.getUser error:', userError)
-    return NextResponse.json(
-      { error: 'Failed to verify user' },
-      { status: 500 },
-    )
-  }
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  const { data: adminRow, error: adminError } = await supabase
-    .from('admins')
-    .select('id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-
-  if (adminError) {
-    console.error('admins lookup error:', adminError)
-    return NextResponse.json(
-      { error: 'Failed to verify admin' },
-      { status: 500 },
-    )
-  }
-
-  if (!adminRow) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  }
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   // ── Parse and whitelist body ────────────────────────────────
   let body: unknown
@@ -114,6 +81,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     .from('students')
     .update(update)
     .eq('id', id)
+    .eq('tenant_id', admin.tenant_id)
 
   if (updateError) {
     console.error('students update error:', updateError)

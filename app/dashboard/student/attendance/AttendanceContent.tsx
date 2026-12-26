@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
 // Admin saves status as UPPERCASE ('PRESENT' / 'ABSENT' / 'LATE').
@@ -50,7 +51,7 @@ function firstDayOfMonth(year: number, month: number) {
 export default function AttendanceContent() {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'  // R06
+  const accent = studentAccent(config)  // R06
 
   const [rows, setRows]       = useState<AttRow[]>([])
   const [loading, setLoading] = useState(true)

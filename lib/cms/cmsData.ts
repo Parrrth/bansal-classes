@@ -114,6 +114,31 @@ export async function createCmsPage(input: {
 }
 
 /**
+ * Permanently delete a page and its version history.
+ * System pages are refused. Returns the deleted page, or null if it does not exist.
+ */
+export async function deleteCmsPage(tenantId: string, pageId: string): Promise<CmsPage | null> {
+  const sb = serviceClient()
+  const { data: page, error } = await sb
+    .from('cms_pages').select('*').eq('tenant_id', tenantId).eq('id', pageId).maybeSingle()
+  if (error) throw new Error(`deleteCmsPage: ${error.message}`)
+  if (!page) return null
+  if (page.is_system_page) throw new Error('This is a system page and cannot be deleted.')
+
+  // The page and its versions reference each other, so unlink before deleting
+  const steps = [
+    () => sb.from('cms_pages').update({ current_version_id: null, status: 'archived' }).eq('id', pageId).eq('tenant_id', tenantId),
+    () => sb.from('cms_page_versions').delete().eq('page_id', pageId).eq('tenant_id', tenantId),
+    () => sb.from('cms_pages').delete().eq('id', pageId).eq('tenant_id', tenantId),
+  ]
+  for (const step of steps) {
+    const { error: stepError } = await step()
+    if (stepError) throw new Error(`deleteCmsPage: ${stepError.message}`)
+  }
+  return page as CmsPage
+}
+
+/**
  * Get a single page with its current version joined.
  */
 export async function getCmsPage(

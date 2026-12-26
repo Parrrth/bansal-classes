@@ -1,21 +1,14 @@
 // app/api/admin/import-marks/route.ts
 // Accepts JSON body: { examId, subjects: [{subject_id, subject_name, max_marks}], rows: [{studentId, marks: {subject_id: number|null}, isAbsent: {subject_id: boolean}}] }
-// For each subject: upsert present marks, delete absent rows
+// For each subject: upsert marks; absent students are stored as is_absent = true with 0 marks
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_exams')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { examId, subjects, rows } = await req.json()
   if (!examId || !Array.isArray(subjects) || !Array.isArray(rows))
@@ -26,14 +19,15 @@ export async function POST(req: NextRequest) {
   let totalAbsent = 0
 
   for (const subj of subjects as { subject_id: string; max_marks: number }[]) {
-    const presentRecords: {
+    const records: {
       exam_id: string
       subject_id: string
       student_id: string
       marks_obtained: number
-      tenant_id: string
+      is_absent: boolean
+      tenant_id: string | null
     }[] = []
-    const absentIds: string[] = []
+    let absent = 0
 
     for (const row of rows as {
       studentId: string
@@ -41,39 +35,37 @@ export async function POST(req: NextRequest) {
       isAbsent: Record<string, boolean>
     }[]) {
       if (row.isAbsent?.[subj.subject_id]) {
-        absentIds.push(row.studentId)
+        absent++
+        records.push({
+          exam_id:        examId,
+          subject_id:     subj.subject_id,
+          student_id:     row.studentId,
+          marks_obtained: 0,
+          is_absent:      true,
+          tenant_id:      adminRow.tenant_id,
+        })
       } else if (
         row.marks?.[subj.subject_id] !== null &&
         row.marks?.[subj.subject_id] !== undefined
       ) {
-        presentRecords.push({
+        records.push({
           exam_id:        examId,
           subject_id:     subj.subject_id,
           student_id:     row.studentId,
           marks_obtained: Number(row.marks[subj.subject_id]),
+          is_absent:      false,
           tenant_id:      adminRow.tenant_id,
         })
       }
     }
 
-    if (presentRecords.length > 0) {
+    if (records.length > 0) {
       const { error } = await service
         .from('marks')
-        .upsert(presentRecords, { onConflict: 'exam_id,subject_id,student_id', ignoreDuplicates: false })
+        .upsert(records, { onConflict: 'exam_id,subject_id,student_id', ignoreDuplicates: false })
       if (error) return NextResponse.json({ error: `${subj.subject_id}: ${error.message}` }, { status: 500 })
-      totalSaved += presentRecords.length
-    }
-
-    if (absentIds.length > 0) {
-      const { error } = await service
-        .from('marks')
-        .delete()
-        .eq('exam_id', examId)
-        .eq('subject_id', subj.subject_id)
-        .eq('tenant_id', adminRow.tenant_id)
-        .in('student_id', absentIds)
-      if (error) return NextResponse.json({ error: `delete absent: ${error.message}` }, { status: 500 })
-      totalAbsent += absentIds.length
+      totalSaved += records.length - absent
+      totalAbsent += absent
     }
   }
 

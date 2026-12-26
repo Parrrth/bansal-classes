@@ -4,6 +4,8 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import ReceiptModal from '@/components/admin/ReceiptModal'
+import { loadAdminFees, isOverdue } from '@/lib/feesClient'
+import { downloadCsv } from '@/lib/csv'
 import {
   EditInstallmentModal,
   DeleteInstallmentModal,
@@ -24,6 +26,8 @@ type FeeRecord = {
   label: string | null
   due_date: string
   amount: number
+  discount: number
+  net: number
   status: string
   payment_request_status: string
   payment_requested_at: string | null
@@ -31,6 +35,7 @@ type FeeRecord = {
   payment_method: string | null
   paid_at: string | null
   approval_note: string | null
+  notes: string | null
 }
 
 type Batch = { id: string; name: string }
@@ -83,11 +88,7 @@ export default function AdminFeesPage() {
   const [actioning, setActioning]       = useState(false)
 
   /* ── Receipt modal ── */
-  const [receiptData, setReceiptData]   = useState<null | {
-    student_name: string; student_code?: string | null; batch_name?: string | null;
-    installment_no: number; label?: string | null; amount: number;
-    paid_at?: string | null; payment_method?: string | null; approval_note?: string | null;
-  }>(null)
+  const [receiptId, setReceiptId]       = useState<string | null>(null)
 
   /* ── Add single installment ── */
   const [showAddForm, setShowAddForm]   = useState(false)
@@ -137,24 +138,18 @@ export default function AdminFeesPage() {
     // Silently flush pending→overdue rows before rendering; fire-and-forget
     fetch('/api/admin/sync-overdue-fees', { method: 'POST' }).catch(() => {})
 
-    const [{ data: batchData }, { data: studentData }, { data: feeData, error }] = await Promise.all([
+    const [{ data: batchData }, { data: studentData }, feeData] = await Promise.all([
       supabase.from('batches').select('id, name').order('name'),
       supabase.from('students').select('id, name, batch_id').eq('account_status', 'ACTIVE').order('name'),
-      supabase
-        .from('fee_installments')
-        .select(`id, student_id, installment_no, label, due_date, amount,
-          status, payment_request_status, payment_requested_at,
-          payment_request_note, payment_method, paid_at, approval_note,
-          students(name, student_code, batch_id, batches(name))`)
-        .order('due_date', { ascending: false }),
+      loadAdminFees().catch((e: Error) => { showToast(`Could not load fees: ${e.message}`, 'error'); return null }),
     ])
 
-    if (error) { console.error(error); setLoading(false); return }
+    if (!feeData) { setLoading(false); return }
 
     setBatches(batchData ?? [])
     setAllStudents((studentData ?? []).map((s:any) => ({ id: s.id, name: s.name, batch_id: s.batch_id })))
 
-    const mapped: FeeRecord[] = (feeData ?? []).map((f:any) => ({
+    const mapped: FeeRecord[] = feeData.map(f => ({
       id: f.id,
       student_id: f.student_id,
       student_name: f.students?.name ?? '—',
@@ -165,6 +160,8 @@ export default function AdminFeesPage() {
       label: f.label,
       due_date: f.due_date,
       amount: Number(f.amount),
+      discount: f.discount,
+      net: f.net,
       status: f.status ?? 'pending',
       payment_request_status: (f.payment_request_status ?? 'NONE').toUpperCase(),
       payment_requested_at: f.payment_requested_at,
@@ -172,6 +169,7 @@ export default function AdminFeesPage() {
       payment_method: f.payment_method,
       paid_at: f.paid_at,
       approval_note: f.approval_note,
+      notes: f.notes,
     }))
     setFees(mapped)
     setLoading(false)
@@ -182,7 +180,7 @@ export default function AdminFeesPage() {
   /* ─── Derived ────────────────────────────────────────────────────────────── */
   const filtered = useMemo(() => {
     return fees.filter(f => {
-      const eff = f.status === 'pending' && f.due_date < today ? 'overdue' : f.status
+      const eff = isOverdue(f, today) ? 'overdue' : f.status
       if (filterStatus  !== 'all' && eff !== filterStatus) return false
       if (filterRequest !== 'all' && f.payment_request_status !== filterRequest) return false
       if (filterBatch   !== 'all' && f.batch_id !== filterBatch) return false
@@ -194,12 +192,13 @@ export default function AdminFeesPage() {
   }, [fees, filterStatus, filterRequest, filterBatch, search, drillStudent, today])
 
   const stats = useMemo(() => ({
-    total:     fees.reduce((s,f) => s + f.amount, 0),
-    collected: fees.filter(f => f.status==='paid').reduce((s,f) => s+f.amount, 0),
-    waived:    fees.filter(f => f.status==='waived').reduce((s,f) => s+f.amount, 0),
-    pending:   fees.filter(f => f.status!=='paid'&&f.status!=='waived').reduce((s,f) => s+f.amount, 0),
+    total:     fees.reduce((s,f) => s + f.net, 0),
+    collected: fees.filter(f => f.status==='paid').reduce((s,f) => s+f.net, 0),
+    waived:    fees.filter(f => f.status==='waived').reduce((s,f) => s+f.net, 0),
+    pending:   fees.filter(f => f.status!=='paid'&&f.status!=='waived').reduce((s,f) => s+f.net, 0),
+    concession: fees.reduce((s,f) => s + f.discount, 0),
     requests:  fees.filter(f => f.payment_request_status==='REQUESTED').length,
-    overdue:   fees.filter(f => f.status==='pending' && f.due_date<today).length,
+    overdue:   fees.filter(f => isOverdue(f, today)).length,
   }), [fees, today])
 
   const batchBreakdown = useMemo(() => {
@@ -208,21 +207,21 @@ export default function AdminFeesPage() {
       const key = f.batch_id ?? '__none__'
       const name = f.batch_name ?? 'No Batch'
       if (!map[key]) map[key] = { name, paid:0, waived:0, pending:0, total:0 }
-      map[key].total += f.amount
-      if (f.status==='paid')        map[key].paid   += f.amount
-      else if (f.status==='waived') map[key].waived += f.amount
-      else                          map[key].pending += f.amount
+      map[key].total += f.net
+      if (f.status==='paid')        map[key].paid   += f.net
+      else if (f.status==='waived') map[key].waived += f.net
+      else                          map[key].pending += f.net
     })
     return Object.values(map).sort((a,b) => b.total - a.total)
   }, [fees])
 
   const overdueByBatch = useMemo(() => {
     const map: Record<string,{name:string;count:number;amount:number}> = {}
-    fees.filter(f => f.status==='pending' && f.due_date<today).forEach(f => {
+    fees.filter(f => isOverdue(f, today)).forEach(f => {
       const key = f.batch_id ?? '__none__'
       if (!map[key]) map[key] = { name: f.batch_name??'No Batch', count:0, amount:0 }
       map[key].count++
-      map[key].amount += f.amount
+      map[key].amount += f.net
     })
     return Object.values(map).sort((a,b) => b.amount - a.amount)
   }, [fees, today])
@@ -288,17 +287,8 @@ export default function AdminFeesPage() {
         showToast(json?.error ?? 'Action failed','error')
       } else {
         if (type === 'approve' || type === 'mark_paid') {
-          setReceiptData({
-            student_name:   fee.student_name,
-            student_code:   fee.student_code,
-            batch_name:     fee.batch_name,
-            installment_no: fee.installment_no,
-            label:          fee.label,
-            amount:         fee.amount,
-            paid_at:        nowISO,
-            payment_method: actionMethod,
-            approval_note:  actionNote || null,
-          })
+          setReceiptId(fee.id)
+          showToast('✅ Fee marked as paid')
         } else {
           showToast(type==='reject'?'❌ Request rejected':'✅ Done')
         }
@@ -315,7 +305,7 @@ export default function AdminFeesPage() {
       label:    fee.label ?? '',
       due_date: fee.due_date,
       amount:   String(fee.amount),
-      notes:    fee.approval_note ?? '',
+      notes:    fee.notes ?? '',
     })
   }
 
@@ -327,7 +317,7 @@ export default function AdminFeesPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          id:       editModal.id,
+          installmentId: editModal.id,
           label:    editForm.label || null,
           due_date: editForm.due_date,
           amount:   Number(editForm.amount),
@@ -349,7 +339,7 @@ export default function AdminFeesPage() {
       const res = await fetch('/api/admin/delete-fee-installment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: deleteModal.id }),
+        body: JSON.stringify({ installmentId: deleteModal.id }),
       })
       const json = await res.json()
       if (!res.ok) showToast(json?.error ?? 'Delete failed', 'error')
@@ -470,26 +460,14 @@ export default function AdminFeesPage() {
 
   /* ─── Export CSV ─────────────────────────────────────────────────────────── */
   function exportCSV() {
-    const rows = [
-      ['Student','Code','Batch','Installment #','Label','Due Date','Amount','Status','Request Status','Paid At','Payment Method','Notes'].join(','),
+    downloadCsv(`fees_${today}.csv`, [
+      ['Student','Code','Batch','Installment #','Label','Due Date','Fee','Concession','Net Amount','Status','Request Status','Paid At','Payment Method','Notes'],
       ...filtered.map(f => [
-        `"${f.student_name}"`,
-        f.student_code ?? '',
-        `"${f.batch_name ?? ''}"`,
-        f.installment_no,
-        `"${f.label ?? ''}"`,
-        f.due_date,
-        f.amount,
-        f.status,
-        f.payment_request_status,
-        f.paid_at ?? '',
-        f.payment_method ?? '',
-        `"${f.approval_note ?? ''}"`,
-      ].join(','))
-    ].join('\n')
-    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob)
-    a.download = `fees_${today}.csv`; a.click()
+        f.student_name, f.student_code, f.batch_name, f.installment_no, f.label, f.due_date,
+        f.amount, f.discount, f.net, isOverdue(f, today) ? 'overdue' : f.status,
+        f.payment_request_status, f.paid_at, f.payment_method, f.approval_note,
+      ]),
+    ])
   }
 
   /* ─── Drill-down student info ─────────────────────────────────────────────── */
@@ -498,11 +476,11 @@ export default function AdminFeesPage() {
     if (!drillStudent) return null
     const sf = fees.filter(f=>f.student_id===drillStudent)
     return {
-      total:   sf.reduce((s,f)=>s+f.amount,0),
-      paid:    sf.filter(f=>f.status==='paid').reduce((s,f)=>s+f.amount,0),
-      waived:  sf.filter(f=>f.status==='waived').reduce((s,f)=>s+f.amount,0),
-      due:     sf.filter(f=>f.status!=='paid'&&f.status!=='waived').reduce((s,f)=>s+f.amount,0),
-      overdue: sf.filter(f=>f.status==='pending'&&f.due_date<today).length,
+      total:   sf.reduce((s,f)=>s+f.net,0),
+      paid:    sf.filter(f=>f.status==='paid').reduce((s,f)=>s+f.net,0),
+      waived:  sf.filter(f=>f.status==='waived').reduce((s,f)=>s+f.net,0),
+      due:     sf.filter(f=>f.status!=='paid'&&f.status!=='waived').reduce((s,f)=>s+f.net,0),
+      overdue: sf.filter(f=>isOverdue(f, today)).length,
       count:   sf.length,
     }
   }, [drillStudent, fees, today])
@@ -526,12 +504,7 @@ export default function AdminFeesPage() {
     <div className="space-y-5 max-w-full">
 
       {/* ── Modals ── */}
-      {receiptData && (
-        <ReceiptModal
-          data={receiptData}
-          onClose={() => { setReceiptData(null); showToast('✅ Fee marked as paid') }}
-        />
-      )}
+      {receiptId && <ReceiptModal installmentId={receiptId} onClose={() => setReceiptId(null)} />}
       {editModal && (
         <EditInstallmentModal
           fee={editModal}
@@ -578,7 +551,7 @@ export default function AdminFeesPage() {
         <div className="flex gap-2 flex-wrap">
           <a href="/dashboard/admin/fees/concessions"
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
-            🎗 Concession Report
+            🎗 Concessions
           </a>
           <a href="/dashboard/admin/fees/defaulters"
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-red-200 bg-red-50 text-red-700 text-sm font-medium rounded-lg hover:bg-red-100 transition">
@@ -615,6 +588,9 @@ export default function AdminFeesPage() {
               <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${collectionRate}%` }} />
             </div>
             <p className="text-[10px] text-gray-400 mt-0.5">{collectionRate}% collected</p>
+            {stats.concession > 0 && (
+              <p className="text-[10px] text-teal-700">after ₹{stats.concession.toLocaleString('en-IN')} concession</p>
+            )}
           </div>
           {showBatchTooltip && batchBreakdown.length > 0 && (
             <div className="absolute left-0 top-full mt-2 z-30 w-80 bg-white border border-gray-200 rounded-xl shadow-xl p-4 space-y-3">
@@ -933,7 +909,10 @@ export default function AdminFeesPage() {
             </h2>
             <div className="bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-700 space-y-1">
               <p><strong>{actionModal.fee.student_name}</strong> {actionModal.fee.student_code && <span className="text-gray-400">· {actionModal.fee.student_code}</span>}</p>
-              <p>Installment #{actionModal.fee.installment_no}{actionModal.fee.label ? ` — ${actionModal.fee.label}` : ''} · ₹{actionModal.fee.amount.toLocaleString('en-IN')}</p>
+              <p>Installment #{actionModal.fee.installment_no}{actionModal.fee.label ? ` — ${actionModal.fee.label}` : ''} · <strong>₹{actionModal.fee.net.toLocaleString('en-IN')}</strong></p>
+              {actionModal.fee.discount > 0 && (
+                <p className="text-xs text-teal-700">₹{actionModal.fee.amount.toLocaleString('en-IN')} fee less ₹{actionModal.fee.discount.toLocaleString('en-IN')} concession</p>
+              )}
             </div>
             {(actionModal.type==='approve'||actionModal.type==='mark_paid') && (
               <div>
@@ -1029,7 +1008,7 @@ export default function AdminFeesPage() {
                   </td>
                 </tr>
               ) : filtered.map(fee => {
-                const effStatus = fee.status === 'pending' && fee.due_date < today ? 'overdue' : fee.status
+                const effStatus = isOverdue(fee, today) ? 'overdue' : fee.status
                 return (
                   <tr key={fee.id} className={`hover:bg-gray-50 transition ${selected.has(fee.id)?'bg-blue-50':''}`}>
                     <td className="px-4 py-3">
@@ -1050,7 +1029,12 @@ export default function AdminFeesPage() {
                     </td>
                     <td className="px-4 py-3 text-gray-600 text-xs tabular-nums">{fee.due_date}</td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums text-gray-900">
-                      ₹{fee.amount.toLocaleString('en-IN')}
+                      ₹{fee.net.toLocaleString('en-IN')}
+                      {fee.discount > 0 && (
+                        <p className="text-[10px] font-normal text-teal-700 whitespace-nowrap">
+                          <span className="line-through text-gray-400">₹{fee.amount.toLocaleString('en-IN')}</span> −₹{fee.discount.toLocaleString('en-IN')} concession
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${STATUS_COLORS[effStatus] ?? 'bg-gray-100 text-gray-600 border-gray-200'}`}>
@@ -1108,17 +1092,7 @@ export default function AdminFeesPage() {
                           </button>
                         )}
                         {(fee.status==='paid'||fee.status==='waived') && (
-                          <button onClick={() => setReceiptData({
-                            student_name:   fee.student_name,
-                            student_code:   fee.student_code,
-                            batch_name:     fee.batch_name,
-                            installment_no: fee.installment_no,
-                            label:          fee.label,
-                            amount:         fee.amount,
-                            paid_at:        fee.paid_at,
-                            payment_method: fee.payment_method,
-                            approval_note:  fee.approval_note,
-                          })}
+                          <button onClick={() => setReceiptId(fee.id)}
                             className="px-2 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg text-xs font-medium hover:bg-purple-100 transition">
                             🧾 Receipt
                           </button>

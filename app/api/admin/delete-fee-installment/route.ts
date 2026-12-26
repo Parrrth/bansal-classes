@@ -1,21 +1,13 @@
 // app/api/admin/delete-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_fees')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
     const { installmentId } = await req.json()
     if (!installmentId)
@@ -26,13 +18,22 @@ export async function POST(req: NextRequest) {
     // Fetch label for audit before deleting — scoped to admin's tenant
     const { data: feeRow } = await service
       .from('fee_installments')
-      .select('label, amount, student_id')
+      .select('label, amount, status, paid_at, student_id')
       .eq('id', installmentId)
       .eq('tenant_id', adminRow.tenant_id)
       .single()
 
     if (!feeRow)
       return NextResponse.json({ error: 'Installment not found' }, { status: 404 })
+
+    // Payment logs point at the installment, so they have to go first
+    const { error: logError } = await service
+      .from('fee_payment_logs')
+      .delete()
+      .eq('fee_installment_id', installmentId)
+      .eq('tenant_id', adminRow.tenant_id)
+    if (logError)
+      return NextResponse.json({ error: logError.message }, { status: 500 })
 
     const { error } = await service
       .from('fee_installments')
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest) {
       metadata: {
         student_id: feeRow?.student_id ?? null,
         amount:     feeRow?.amount ?? null,
+        status:     feeRow?.status ?? null,
+        paid_at:    feeRow?.paid_at ?? null,
       },
       ip_address: req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? undefined,
       user_agent: req.headers.get('user-agent') ?? undefined,

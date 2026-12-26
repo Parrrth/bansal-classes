@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse }  from 'next/server'
 import { createClient }               from '@supabase/supabase-js'
-import { requireAdmin }               from '@/lib/requireAdmin'
+import { requirePermission } from '@/lib/requireAdmin'
 import { appendAuditLog }            from '@/lib/auditLog'
 import type {
   UrgentAnnouncementPatch,
@@ -29,10 +29,8 @@ type RouteCtx = { params: Promise<{ id: string }> }
 
 // ─── PATCH ───────────────────────────────────────────────────────────────────────────
 export async function PATCH(req: NextRequest, ctx: RouteCtx) {
-  const { admin, error } = await requireAdmin(req)
-  if (error || !admin) {
-    return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
-  }
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_announcements', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id } = await ctx.params
   if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
@@ -93,10 +91,8 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
 
 // ─── DELETE ──────────────────────────────────────────────────────────────────────────
 export async function DELETE(req: NextRequest, ctx: RouteCtx) {
-  const { admin, error } = await requireAdmin(req)
-  if (error || !admin) {
-    return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 401 })
-  }
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_announcements', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id } = await ctx.params
   if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })

@@ -1,6 +1,6 @@
 // app/api/attendance/bulk/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/requireAdmin'
+import { requirePermission } from '@/lib/requireAdmin'
 import { createClient } from '@supabase/supabase-js'
 
 const service = createClient(
@@ -10,10 +10,8 @@ const service = createClient(
 )
 
 export async function POST(req: NextRequest) {
-  const { admin, error: adminError } = await requireAdmin(req)
-  if (adminError || !admin) {
-    return NextResponse.json({ error: adminError ?? 'Unauthorized' }, { status: 403 })
-  }
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_attendance', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { records } = await req.json()
   if (!Array.isArray(records) || records.length === 0) {

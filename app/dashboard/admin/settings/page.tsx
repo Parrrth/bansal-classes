@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { createClient } from '@/lib/supabase/client'
+import ReceiptSettingsTab from '@/components/admin/ReceiptSettingsTab'
 
-type Tab = 'identity' | 'branding' | 'portal' | 'admissions' | 'contact' | 'academic' | 'features' | 'seo' | 'system'
+type Tab = 'identity' | 'branding' | 'portal' | 'admissions' | 'contact' | 'academic' | 'receipt' | 'features' | 'seo' | 'system'
 
 type BatchOption = { id: string; name: string }
 
@@ -78,6 +80,7 @@ interface Settings {
   maintenance_message: string
   onboarding_completed: boolean
   onboarding_step: number
+  receipt_settings?: unknown
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -117,7 +120,7 @@ export default function SettingsPage() {
   useEffect(() => {
     Promise.all([
       fetch('/api/admin/get-settings').then(r => r.json()),
-      fetch('/api/admin/batches').then(r => r.json()).catch(() => ({ batches: [] })),
+      createClient().from('batches').select('*').eq('is_active', true).order('name').then(r => r.data ?? []),
     ]).then(([data, bData]) => {
       if (data && !data.error) {
         if (typeof data.working_days === 'string') {
@@ -143,12 +146,7 @@ export default function SettingsPage() {
         if (data.show_admission_form === undefined || data.show_admission_form === null) data.show_admission_form = true
         setSettings(data)
       }
-      const bArr: BatchOption[] = Array.isArray(bData)
-        ? bData
-        : Array.isArray(bData?.batches)
-          ? bData.batches
-          : []
-      setAllBatches(bArr)
+      setAllBatches(bData as BatchOption[])
     }).catch(err => console.error('[Settings] load error:', err))
     .finally(() => setLoading(false))
   }, [])
@@ -250,6 +248,7 @@ export default function SettingsPage() {
     { id: 'admissions', label: 'Admissions',         icon: '📋' },
     { id: 'contact',    label: 'Contact & Social',   icon: '🌐' },
     { id: 'academic',   label: 'Academic',           icon: '📅' },
+    { id: 'receipt',    label: 'Fee Receipt',        icon: '🧾' },
     { id: 'features',   label: 'Features',           icon: '🔧' },
     { id: 'seo',        label: 'SEO',                icon: '🔍' },
     { id: 'system',     label: 'System',             icon: '⚠️' },
@@ -289,13 +288,14 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
           <p className="text-sm text-gray-500 mt-1">Manage your institute configuration</p>
         </div>
-        <button
+        {/* The receipt tab saves separately */}
+        {activeTab !== 'receipt' && <button
           onClick={save}
           disabled={saving}
           className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {saving ? 'Saving…' : 'Save Changes'}
-        </button>
+        </button>}
       </div>
 
       {saveMsg && (
@@ -327,6 +327,22 @@ export default function SettingsPage() {
 
       {/* Tab Content */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
+
+        {/* ── TAB: FEE RECEIPT (has its own save button) ── */}
+        {activeTab === 'receipt' && (
+          <>
+            <SectionTitle>Fee Receipt</SectionTitle>
+            <ReceiptSettingsTab
+              initial={settings.receipt_settings}
+              institute={{
+                name: settings.name, tagline: settings.tagline, address: settings.address, phone: settings.phone,
+                email: settings.email, logo_url: settings.logo_url, primary_color: settings.primary_color,
+                currency_symbol: settings.fee_currency_symbol || '₹',
+              }}
+              onSaved={value => setSettings(prev => prev ? { ...prev, receipt_settings: value } : prev)}
+            />
+          </>
+        )}
 
         {/* ── TAB: IDENTITY ── */}
         {activeTab === 'identity' && (

@@ -1,23 +1,15 @@
 // app/api/admin/add-fee-installment/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
+import { concessionColumns, isMissingColumn, loadStudentFees, MIGRATION_HINT } from '@/lib/studentFees'
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_fees')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
     const service = createServiceClient()
-
-    const { data: adminRow } = await service
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden. Admin access required.' }, { status: 403 })
 
     const body = await req.json()
 
@@ -42,7 +34,9 @@ export async function POST(req: NextRequest) {
     if (Number.isNaN(amount) || amount < 0)
       return NextResponse.json({ error: 'Amount must be a valid number.' }, { status: 400 })
 
-    const paid_at = status === 'paid' ? new Date().toISOString() : null
+    const { data: student } = await service
+      .from('students').select('id').eq('id', student_id).eq('tenant_id', adminRow.tenant_id).maybeSingle()
+    if (!student) return NextResponse.json({ error: 'Student not found.' }, { status: 404 })
 
     const { data: newFee, error } = await service
       .from('fee_installments')
@@ -52,8 +46,7 @@ export async function POST(req: NextRequest) {
         label,
         due_date,
         amount,
-        status,
-        paid_at,
+        status: 'pending',
         notes,
         tenant_id: adminRow.tenant_id,
         payment_request_status: 'NONE',
@@ -63,6 +56,21 @@ export async function POST(req: NextRequest) {
 
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // Added as already paid: settle it now that its concession can be worked out
+    if (status === 'paid') {
+      const fee = (await loadStudentFees(service, adminRow.tenant_id!, [student_id])).find(f => f.id === newFee.id)
+      const { error: paidError } = await service
+        .from('fee_installments')
+        .update({ status: 'paid', paid_at: new Date().toISOString(), ...(fee ? concessionColumns(fee, 'paid') : {}) })
+        .eq('id', newFee.id)
+        .eq('tenant_id', adminRow.tenant_id)
+      if (paidError) {
+        return NextResponse.json({
+          error: `Installment added as pending, but it could not be marked paid. ${isMissingColumn(paidError) ? MIGRATION_HINT : paidError.message}`,
+        }, { status: 500 })
+      }
+    }
 
     // ── fee_payment_logs: record installment creation ───────────────────────
     const logNote = [

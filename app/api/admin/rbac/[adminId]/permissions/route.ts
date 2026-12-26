@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient }              from '@supabase/supabase-js'
 import { requireRole }               from '@/lib/requireAdmin'
-import { canAssignRole, isRoleAtLeast, type AdminRole, type PermissionKey } from '@/lib/rbac'
+import { canAssignRole, hasPermission, isRoleAtLeast, resolvePermissions, type AdminRole, type PermissionKey } from '@/lib/rbac'
 import { appendAuditLog }            from '@/lib/auditLog'
 
 const VALID_PERMISSION_KEYS: PermissionKey[] = [
@@ -29,6 +29,9 @@ export async function PATCH(
   const { admin: actor, error } = await requireRole('owner_admin', req)
   if (error || !actor) {
     return NextResponse.json({ error: error ?? 'Forbidden' }, { status: 403 })
+  }
+  if (!hasPermission(actor.role, 'can_manage_admins', actor.permissions ?? {})) {
+    return NextResponse.json({ error: 'Forbidden: requires can_manage_admins.' }, { status: 403 })
   }
 
   const { adminId } = await params
@@ -86,8 +89,15 @@ export async function PATCH(
     )
   }
 
-  const existingPermissions = (target.permissions ?? {}) as Record<string, boolean>
-  const mergedPermissions   = { ...existingPermissions, ...overrides }
+  const notHeld = Object.keys(overrides).filter(
+    k => overrides[k] && !hasPermission(actor.role, k as PermissionKey, actor.permissions ?? {})
+  )
+  if (notHeld.length > 0) {
+    return NextResponse.json({ error: 'You cannot grant a permission you do not have yourself.' }, { status: 403 })
+  }
+
+  // Store the complete list, so the database shows exactly what this admin can do
+  const mergedPermissions = resolvePermissions(target.role as AdminRole, { ...(target.permissions ?? {}), ...overrides })
 
   const { error: updateErr } = await serviceSupabase
     .from('admins')
