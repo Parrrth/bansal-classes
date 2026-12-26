@@ -44,6 +44,30 @@ body {
   line-height: 1.6;
 }
 
+/* Tailwind 4 leaves buttons with the arrow cursor. In the base layer so cursor-* classes still win. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* Button that rises slightly on hover. Only transform moves, so it stays smooth. */
+.btn-lift {
+  position: relative;
+  will-change: transform;
+  transition: transform 0.15s ease-out, background-color 0.15s ease-out;
+}
+/* Keeps the pointer over the button when it rises; otherwise it flickers at the bottom edge */
+.btn-lift::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -4px;
+}
+@media (hover: hover) {
+  .btn-lift:hover { transform: translateY(-2px); }
+}
+
 /* Page entrance animation */
 .page-fade-in {
   /* backwards: a retained transform breaks position:fixed descendants */

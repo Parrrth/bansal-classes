@@ -24,6 +24,7 @@ import type {
 } from '@/lib/cms/blockTypes'
 import { BLOCK_TYPE_META } from '@/lib/cms/blockTypes'
 import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 // ─── Normalize a raw block from DB so it always has `visible` ─────────────────
 // DB blocks may store `hidden: true/false` instead of `visible: true/false`.
@@ -760,6 +761,7 @@ function PublishConfirmModal({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+      <CloseOnEscape onClose={onCancel} />
       <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-sm p-6">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-xl bg-[var(--primary,#01696f)]/10 flex items-center justify-center flex-shrink-0">

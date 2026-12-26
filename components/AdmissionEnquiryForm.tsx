@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 interface BatchOption {
   id: string
@@ -106,7 +107,8 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
   // Loading state
   if (batchLoading) {
     return createPortal(
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+        <CloseOnEscape onClose={onClose} />
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 text-center">
           <div className="animate-spin h-8 w-8 border-4 border-gray-200 rounded-full mx-auto mb-3" style={{ borderTopColor: color }} />
           <p className="text-sm text-gray-500">Loading admission details…</p>
@@ -119,7 +121,8 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
   // Admissions closed / form hidden
   if (gateData && (!gateData.admissionOpen || !gateData.showForm)) {
     return createPortal(
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+        <CloseOnEscape onClose={onClose} />
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden">
           <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${color}, ${secondary})` }} />
           <div className="px-6 py-8 text-center space-y-4">
@@ -143,7 +146,8 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+      <CloseOnEscape onClose={onClose} />
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden max-h-[90vh] flex flex-col">
 
         <div className="h-1.5 shrink-0" style={{ background: `linear-gradient(90deg, ${color}, ${secondary})` }} />
@@ -155,6 +159,7 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="text-gray-400 hover:text-gray-600 transition text-xl leading-none mt-0.5 ml-4 shrink-0"
           >✕</button>
         </div>

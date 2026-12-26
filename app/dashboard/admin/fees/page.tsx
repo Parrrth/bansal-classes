@@ -11,6 +11,7 @@ import {
   DeleteInstallmentModal,
   MarkUnpaidModal,
 } from '@/components/admin/FeeInstallmentModals'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 const supabase = createClient()
 
@@ -862,6 +863,7 @@ export default function AdminFeesPage() {
       {/* ── Bulk action modal ── */}
       {bulkModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <CloseOnEscape onClose={() => { setBulkModal(null); setBulkNote(''); setBulkMethod('cash') }} />
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-base font-bold text-gray-900">
               {bulkModal==='mark_paid'?'✅ Mark Paid':bulkModal==='waive'?'🎗 Waive':'❌ Reject'} — {selected.size} installments
@@ -901,6 +903,7 @@ export default function AdminFeesPage() {
       {/* ── Single action modal ── */}
       {actionModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <CloseOnEscape onClose={() => { setActionModal(null); setActionNote(''); setActionMethod('cash') }} />
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-base font-bold text-gray-900">
               {actionModal.type==='approve'?'✅ Approve Payment':

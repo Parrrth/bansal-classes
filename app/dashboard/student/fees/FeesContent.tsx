@@ -7,6 +7,7 @@ import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { useStudentContext } from '@/context/StudentContext'
 import ReceiptModal from '@/components/admin/ReceiptModal'
 import { isOverdue } from '@/lib/feesClient'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type Installment = {
@@ -366,6 +367,7 @@ export default function FeesContent() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30"
           onClick={() => setNoteModal(null)}
         >
+          <CloseOnEscape onClose={() => setNoteModal(null)} />
           <div
             className="bg-white rounded-2xl shadow-xl border border-gray-200 p-5 w-full max-w-md space-y-4"
             onClick={e => e.stopPropagation()}

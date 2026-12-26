@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 const supabase = createClient()
 
@@ -206,6 +207,7 @@ export default function AdminGrievancesPage() {
       {/* Detail / Reply Modal */}
       {selected && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <CloseOnEscape onClose={() => setSelected(null)} />
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
             {/* Modal header */}
             <div className="px-6 py-4 border-b border-gray-100 flex items-start justify-between gap-3">

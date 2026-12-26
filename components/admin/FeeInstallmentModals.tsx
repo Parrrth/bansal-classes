@@ -3,6 +3,8 @@
 // Import once into fees/page.tsx and pass the required state + setters.
 'use client'
 
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
+
 const PAYMENT_METHODS = ['cash','upi','bank_transfer','cheque','dd','online','other']
 const PAYMENT_METHOD_LABELS: Record<string,string> = {
   cash:'Cash', upi:'UPI', bank_transfer:'Bank Transfer',
@@ -42,6 +44,7 @@ export function EditInstallmentModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <CloseOnEscape onClose={onClose} />
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div>
@@ -134,6 +137,7 @@ export function DeleteInstallmentModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <CloseOnEscape onClose={onClose} />
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <h2 className="text-base font-bold text-gray-900">🗑 Delete Installment</h2>
@@ -217,6 +221,7 @@ export function MarkUnpaidModal({
 }) {
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <CloseOnEscape onClose={onClose} />
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div>

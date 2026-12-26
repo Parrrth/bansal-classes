@@ -8,6 +8,7 @@ import {
   Clock, Archive, Plus, Loader2, AlertCircle, Globe,
   FileText, Search, X, Sparkles, Trash2,
 } from 'lucide-react'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 interface PageRow {
   id: string
@@ -349,6 +350,7 @@ function NewPageModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <CloseOnEscape onClose={onClose} />
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
         <div className="h-1" style={{ background: primaryColor }} />
         <div className="px-6 pt-5 pb-2 flex items-center justify-between">
