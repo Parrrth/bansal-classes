@@ -6,7 +6,7 @@
 import { NextResponse }     from 'next/server'
 import { createClient }     from '@supabase/supabase-js'
 import { requireAdmin }     from '@/lib/requireAdmin'
-import { hasPermission, isRoleAtLeast } from '@/lib/rbac'
+import { hasPermission, isRoleAtLeast, resolvePermissions, rolePermissions } from '@/lib/rbac'
 
 const serviceSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -44,5 +44,10 @@ export async function GET() {
     return NextResponse.json({ error: 'Failed to load admin team.' }, { status: 500 })
   }
 
-  return NextResponse.json(data ?? [])
+  // Send what each admin can actually do, plus the role defaults to compare against
+  return NextResponse.json((data ?? []).map(a => ({
+    ...a,
+    permissions:   resolvePermissions(a.role, a.permissions ?? {}),
+    role_defaults: rolePermissions(a.role),
+  })))
 }

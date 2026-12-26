@@ -3,6 +3,10 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/requireAdmin';
 import { appendAuditLog } from '@/lib/auditLog';
 import { hasPermission, AdminRole } from '@/lib/rbac';
+import { createServiceClient } from '@/lib/supabase/server';
+import { getAdminTenantId } from '@/lib/tenantHelper';
+import { createStudentLogin } from '@/lib/studentLogin';
+import { dbId, validationMessage } from '@/lib/validation';
 import { z } from 'zod';
 
 // Pre-processor to safely extract UUIDs from React-Select objects or raw strings
@@ -28,6 +32,8 @@ const StudentPayloadSchema = z.object({
   must_change_password: z.coerce.boolean().optional(),
   account_status: z.string().trim().optional(),
   email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
+  temp_password: z.string().trim().optional(),
+  parent_phone: z.string().trim().optional(),
   login_email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
   phone: z.string().trim().optional(),
   student_phone: z.string().trim().optional(),
@@ -37,9 +43,9 @@ const StudentPayloadSchema = z.object({
   address: z.string().trim().optional(),
   school_name: z.string().trim().optional(),
   stream: z.string().trim().optional(),
-  batch_id: z.preprocess(extractId, z.string().uuid("Invalid Batch ID").optional()),
+  batch_id: z.preprocess(extractId, dbId('Invalid Batch ID').optional()),
   dob: z.string().trim().optional(),
-  tenant_id: z.preprocess(extractId, z.string().uuid("Invalid Tenant ID").optional()),
+  tenant_id: z.preprocess(extractId, dbId('Invalid Tenant ID').optional()),
 });
 
 export async function POST(req: Request) {
@@ -62,26 +68,18 @@ export async function POST(req: Request) {
     // 2. Validate payload using Zod
     const parsedResult = StudentPayloadSchema.safeParse(rawBody);
     if (!parsedResult.success) {
-      return NextResponse.json({ error: 'Validation failed', details: parsedResult.error.flatten() }, { status: 400 });
+      return NextResponse.json({ error: validationMessage(parsedResult.error) }, { status: 400 });
     }
     
     const body = parsedResult.data;
 
     // 3. Resolve Tenant ID securely
-    let tenantId = body.tenant_id || admin.tenant_id;
+    // Only a superadmin may choose the institute; everyone else gets their own
+    const tenantId = await getAdminTenantId(admin, body.tenant_id);
 
-    if (!tenantId) {
-      const { data: fallbackTenant } = await supabase
-        .from('tenant_settings')
-        .select('id')
-        .limit(1)
-        .single();
-      
-      if (fallbackTenant?.id) {
-        tenantId = fallbackTenant.id;
-      } else {
-        return NextResponse.json({ error: 'Tenant context could not be resolved.' }, { status: 400 });
-      }
+    const loginAddress = body.login_email || body.email;
+    if (body.create_login && (!loginAddress || (body.temp_password ?? '').length < 6)) {
+      return NextResponse.json({ error: 'A login email and a password of at least 6 characters are required.' }, { status: 400 });
     }
 
     // 4. Construct mapped payload for the database
@@ -90,13 +88,13 @@ export async function POST(req: Request) {
       student_code: body.student_code || `STU-${Date.now()}`,
       class_level: body.class_level || body.class || 1,
       admission_date: body.admission_date || new Date().toISOString().split('T')[0],
-      is_login_enabled: body.is_login_enabled ?? body.create_login ?? false,
+      is_login_enabled: body.create_login ? body.is_login_enabled ?? true : false,
       must_change_password: body.must_change_password ?? true,
-      account_status: body.account_status || 'Active',
-      login_email: body.email || body.login_email || null,
+      account_status: (body.account_status || 'ACTIVE').toUpperCase(),
+      login_email: (body.login_email || body.email)?.toLowerCase() || null,
       email: body.email || body.login_email || null,
       phone: body.phone || body.student_phone || null,
-      parent_phone_whatsapp: body.parent_phone_whatsapp || body.parent_whatsapp || null,
+      parent_phone_whatsapp: body.parent_phone_whatsapp || body.parent_whatsapp || body.parent_phone || null,
       gender: body.gender || null,
       address: body.address || null,
       school_name: body.school_name || null,
@@ -134,7 +132,20 @@ export async function POST(req: Request) {
       user_agent: req.headers.get('user-agent') ?? undefined,
     });
 
-    return NextResponse.json({ success: true, data }, { status: 201 });
+    // 7. Create and link the login in the same step, so Student Accounts shows it straight away
+    let loginError: string | null = null;
+    if (body.create_login) {
+      ({ error: loginError } = await createStudentLogin(createServiceClient(), {
+        studentId: data.id,
+        tenantId,
+        email: loginAddress!.toLowerCase(),
+        password: body.temp_password!,
+        mustChangePassword: body.must_change_password,
+        loginEnabled: body.is_login_enabled,
+      }));
+    }
+
+    return NextResponse.json({ success: true, data, loginError }, { status: 201 });
   } catch (err: any) {
     console.error("API Catch Error:", err);
     return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });

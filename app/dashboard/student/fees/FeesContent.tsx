@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { useStudentContext } from '@/context/StudentContext'
 import ReceiptModal from '@/components/admin/ReceiptModal'
+import { isOverdue } from '@/lib/feesClient'
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type Installment = {
@@ -14,6 +15,8 @@ type Installment = {
   label: string | null
   due_date: string
   amount: number
+  discount: number
+  net: number
   status: string
   paid_at: string | null
   payment_method: string | null
@@ -22,18 +25,6 @@ type Installment = {
   payment_request_note: string | null
   rejection_reason: string | null
   notes: string | null
-}
-
-type ReceiptPayload = {
-  student_name: string
-  student_code?: string | null
-  batch_name?: string | null
-  installment_no: number
-  label?: string | null
-  amount: number
-  paid_at?: string | null
-  payment_method?: string | null
-  approval_note?: string | null
 }
 
 const METHOD_LABELS: Record<string, string> = {
@@ -59,7 +50,7 @@ export default function FeesContent() {
   const [toast,      setToast]          = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   // ISSUE-005: receipt state
-  const [receiptData, setReceiptData] = useState<ReceiptPayload | null>(null)
+  const [receiptId, setReceiptId] = useState<string | null>(null)
 
   const today = new Date().toISOString().split('T')[0]
 
@@ -67,10 +58,10 @@ export default function FeesContent() {
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>['channel']> | null>(null)
 
   /* ── Derived totals ── */
-  const totalAmount = installments.reduce((s, i) => s + Number(i.amount), 0)
-  const totalPaid   = installments.filter(i => i.status === 'paid' || i.status === 'waived').reduce((s, i) => s + Number(i.amount), 0)
-  const totalDue    = installments.filter(i => i.status !== 'paid' && i.status !== 'waived').reduce((s, i) => s + Number(i.amount), 0)
-  const overdue     = installments.filter(i => i.status === 'pending' && i.due_date < today).length
+  const totalAmount = installments.reduce((s, i) => s + i.net, 0)
+  const totalPaid   = installments.filter(i => i.status === 'paid' || i.status === 'waived').reduce((s, i) => s + i.net, 0)
+  const totalDue    = installments.filter(i => i.status !== 'paid' && i.status !== 'waived').reduce((s, i) => s + i.net, 0)
+  const overdue     = installments.filter(i => isOverdue(i, today)).length
 
   /* ── Toast helper ── */
   function showToast(text: string, type: 'success' | 'error' = 'success') {
@@ -92,17 +83,15 @@ export default function FeesContent() {
     const studentId = student.id
 
     async function load() {
-      setLoading(true); setError(null)
-      // ISSUE-006 + 007: add payment_method + approval_note to SELECT
-      const { data, error: fErr } = await supabase
-        .from('fee_installments')
-        .select('id, installment_no, label, due_date, amount, status, paid_at, payment_method, approval_note, payment_request_status, payment_request_note, rejection_reason, notes')
-        .eq('student_id', studentId)
-        .order('installment_no')
-      if (fErr) {
+      setError(null)
+      try {
+        // Server route: concessions are not readable from the browser as a student
+        const res  = await fetch('/api/student/fees', { cache: 'no-store' })
+        const json = await res.json()
+        if (!res.ok) throw new Error(json.error)
+        setInstallments(json.installments)
+      } catch {
         setError('Could not load fee details. Please refresh.')
-      } else {
-        setInstallments(data ?? [])
       }
       setLoading(false)
     }
@@ -214,13 +203,7 @@ export default function FeesContent() {
   return (
     <div className="max-w-3xl mx-auto space-y-5">
 
-      {/* ISSUE-005: ReceiptModal — reuses the admin component directly */}
-      {receiptData && (
-        <ReceiptModal
-          data={receiptData}
-          onClose={() => setReceiptData(null)}
-        />
-      )}
+      {receiptId && <ReceiptModal installmentId={receiptId} onClose={() => setReceiptId(null)} />}
 
       {/* Toast */}
       {toast && (
@@ -258,7 +241,7 @@ export default function FeesContent() {
         </div>
       )}
 
-      {installments.length === 0 ? (
+      {installments.length === 0 ? !error && (
         <div className="flex flex-col items-center py-16 text-center">
           <span className="text-5xl mb-4">💳</span>
           <h3 className="text-base font-semibold text-gray-800">No fee installments</h3>
@@ -269,10 +252,11 @@ export default function FeesContent() {
       ) : (
         <div className="space-y-3">
           {installments.map(inst => {
-            const isOverdue = inst.status === 'pending' && inst.due_date < today
-            const effectiveStatus = isOverdue ? 'overdue' : inst.status
+            const effectiveStatus = isOverdue(inst, today) ? 'overdue' : inst.status
             const isPaid  = inst.status === 'paid' || inst.status === 'waived'
+            // APPROVED on an unpaid installment is left over from a payment that was reverted
             const hasReq  = inst.payment_request_status && inst.payment_request_status !== 'NONE'
+              && (isPaid || inst.payment_request_status !== 'APPROVED')
 
             return (
               <div key={inst.id} className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
@@ -327,27 +311,22 @@ export default function FeesContent() {
                     )}
                   </div>
 
-                  <p className="text-lg font-bold tabular-nums text-gray-900 flex-shrink-0">
-                    {fmt(inst.amount)}
-                  </p>
+                  <div className="flex-shrink-0 text-right">
+                    <p className="text-lg font-bold tabular-nums text-gray-900">{fmt(inst.net)}</p>
+                    {inst.discount > 0 && (
+                      <p className="text-xs text-teal-700 tabular-nums">
+                        <span className="line-through text-gray-400">{fmt(inst.amount)}</span> {fmt(inst.discount)} concession
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Action row */}
                 <div className="px-5 pb-4 flex items-center gap-2 flex-wrap">
                   {/* ISSUE-005: receipt button for paid/waived rows */}
-                  {isPaid && student && (
+                  {isPaid && (
                     <button
-                      onClick={() => setReceiptData({
-                        student_name:   student.name,
-                        student_code:   student.student_code,
-                        batch_name:     student.batch_name,
-                        installment_no: inst.installment_no,
-                        label:          inst.label,
-                        amount:         inst.amount,
-                        paid_at:        inst.paid_at,
-                        payment_method: inst.payment_method,
-                        approval_note:  inst.approval_note,
-                      })}
+                      onClick={() => setReceiptId(inst.id)}
                       className="text-xs px-3 py-1.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition"
                     >
                       🧾 View Receipt
@@ -364,7 +343,7 @@ export default function FeesContent() {
                       >
                         {cancelling === inst.id ? 'Cancelling…' : 'Cancel Request'}
                       </button>
-                    ) : inst.payment_request_status !== 'APPROVED' ? (
+                    ) : (
                       <button
                         onClick={() => setNoteModal(inst.id)}
                         disabled={requesting === inst.id}
@@ -372,7 +351,7 @@ export default function FeesContent() {
                       >
                         {requesting === inst.id ? 'Requesting…' : 'Request Payment Confirmation'}
                       </button>
-                    ) : null
+                    )
                   )}
                 </div>
               </div>

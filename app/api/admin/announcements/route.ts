@@ -4,7 +4,7 @@
 // Emergency banners are a separate feature: /api/admin/urgent-announcements.
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/requireAdmin'
+import { requireAdmin, requirePermission } from '@/lib/requireAdmin'
 import { getAdminTenantId } from '@/lib/tenantHelper'
 import { appendAuditLog } from '@/lib/auditLog'
 import { parseAnnouncement, batchBelongsToTenant } from '@/lib/announcements'
@@ -32,9 +32,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const { admin, error: authError } = await requireAdmin(req)
-  if (authError || !admin)
-    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_announcements', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   try {
     const { values, error: invalid } = parseAnnouncement(await req.json().catch(() => null))

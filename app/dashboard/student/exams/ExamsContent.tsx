@@ -5,10 +5,11 @@ import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 
 type Subject = { id: string; name: string }
 type ExamSubject = { id: string; subject_id: string; max_marks: number; subjects: Subject }
-type Mark = { subject_id: string; marks_obtained: number | null }
+type Mark = { subject_id: string; marks_obtained: number | null; is_absent: boolean }
 type Exam = { id: string; name: string; date: string | null; type: string | null; exam_subjects: ExamSubject[]; marks: Mark[] }
 type UpcomingExam = { id: string; name: string; date: string; type: string | null }
 
@@ -30,7 +31,7 @@ function parseLocalDate(dateStr: string) {
 export default function ExamsContent() {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = studentAccent(config)
 
   const [exams, setExams]       = useState<Exam[]>([])
   const [upcoming, setUpcoming] = useState<UpcomingExam[]>([])
@@ -59,7 +60,7 @@ export default function ExamsContent() {
             .order('date', { ascending: false }),
           supabase
             .from('marks')
-            .select('exam_id, subject_id, marks_obtained')
+            .select('exam_id, subject_id, marks_obtained, is_absent')
             .eq('student_id', s.id),
         ])
 
@@ -75,9 +76,10 @@ export default function ExamsContent() {
           ...exam,
           marks: marksData
             .filter((m: { exam_id: string }) => m.exam_id === exam.id)
-            .map((m: { subject_id: string; marks_obtained: number | null }) => ({
+            .map((m: Mark) => ({
               subject_id: m.subject_id,
               marks_obtained: m.marks_obtained,
+              is_absent: m.is_absent,
             })),
         }))
 
@@ -105,6 +107,8 @@ export default function ExamsContent() {
   }, [loaded, student])
 
   function getScore(exam: Exam) {
+    // Nothing entered yet, or absent throughout, is not a score of 0%
+    if (exam.marks.every(m => m.is_absent)) return null
     const totalMax = exam.exam_subjects.reduce((s, es) => s + es.max_marks, 0)
     const totalObt = exam.marks.reduce((s, m) => s + (m.marks_obtained ?? 0), 0)
     return totalMax > 0 ? Math.round((totalObt / totalMax) * 100) : null
@@ -231,7 +235,7 @@ export default function ExamsContent() {
                   <div className="flex items-center gap-3 flex-shrink-0">
                     {score !== null
                       ? <p className={`text-lg font-bold tabular-nums ${score >= 75 ? 'text-emerald-600' : score >= 50 ? 'text-amber-600' : 'text-red-600'}`}>{score}%</p>
-                      : <span className="text-xs text-gray-400">No marks</span>}
+                      : <span className="text-xs text-gray-400">{exam.marks.length > 0 ? 'Absent' : 'No marks'}</span>}
                     <span className="text-gray-400">{isOpen ? '▲' : '▼'}</span>
                   </div>
                 </button>
@@ -239,7 +243,7 @@ export default function ExamsContent() {
                   <div className="border-t border-gray-100 divide-y divide-gray-50">
                     {exam.exam_subjects.map(es => {
                       const mark = exam.marks.find(m => m.subject_id === es.subject_id)
-                      const obt  = mark?.marks_obtained ?? null
+                      const obt  = mark?.is_absent ? null : mark?.marks_obtained ?? null
                       const pct  = obt !== null ? Math.round((obt / es.max_marks) * 100) : null
                       return (
                         <div key={es.id} className="flex items-center justify-between px-5 py-3">
@@ -255,7 +259,7 @@ export default function ExamsContent() {
                               />
                             </div>
                             <span className="text-sm font-medium text-gray-800 tabular-nums w-16 text-right">
-                              {obt !== null ? `${obt} / ${es.max_marks}` : '—'}
+                              {obt !== null ? `${obt} / ${es.max_marks}` : mark?.is_absent ? 'Absent' : '—'}
                             </span>
                           </div>
                         </div>

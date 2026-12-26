@@ -4,6 +4,7 @@
 //      returned all grievances across every tenant).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient()
@@ -50,15 +51,8 @@ export async function PATCH(req: NextRequest) {
   const supabase = await createClient()
 
   // ── Auth ───────────────────────────────────────────────────────────────────
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   let body: { id?: string; status?: string; admin_reply?: string }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 }) }

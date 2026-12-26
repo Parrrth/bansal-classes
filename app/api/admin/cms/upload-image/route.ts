@@ -13,7 +13,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient }       from '@/lib/supabase/server'
-import { requireRole }               from '@/lib/requireAdmin'
+import { requirePermission }               from '@/lib/requireAdmin'
 
 const BUCKET = 'institute-assets'
 
@@ -30,7 +30,7 @@ function randomId(): string {
 
 export async function POST(req: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
-  const { admin, error: authErr } = await requireRole('content_admin')
+  const { admin, error: authErr } = await requirePermission('can_edit_cms')
   if (authErr || !admin)
     return NextResponse.json({ error: authErr ?? 'Unauthorized' }, { status: 403 })
 

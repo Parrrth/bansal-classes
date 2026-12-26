@@ -4,8 +4,9 @@
 // Returns: { inserted, updated, skipped, errors[] }
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createServerClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
 
 type IncomingRow = {
   student_code:    string
@@ -25,24 +26,10 @@ type IncomingRow = {
 }
 
 export async function POST(req: NextRequest) {
-  const supabase = await createServerClient()
 
   // ── Auth check ──────────────────────────────────────────────────────────────
-  const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  // Verify admin role
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, role, tenant_id')
-    .eq('auth_user_id', user.id)
-    .single()
-
-  if (!adminRow) {
-    return NextResponse.json({ error: 'Forbidden: admin access required' }, { status: 403 })
-  }
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   // ── Parse body ──────────────────────────────────────────────────────────────
   let rows: IncomingRow[]

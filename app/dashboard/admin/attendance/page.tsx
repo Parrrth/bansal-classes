@@ -20,7 +20,6 @@ export default function AttendancePage() {
   const [batches, setBatches] = useState<Batch[]>([])
   const [selectedBatch, setSelectedBatch] = useState('')
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
-  const [subject, setSubject] = useState('')
   const [rows, setRows] = useState<AttendanceRow[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -48,13 +47,15 @@ export default function AttendancePage() {
 
     if (sErr) { setError(sErr.message); setLoading(false); return }
 
-    const subjectKey = subject.trim() || 'General'
-    const { data: existing } = await supabase
+    const { data: existing, error: exErr } = await supabase
       .from('attendance')
       .select('student_id, status')
       .eq('batch_id', selectedBatch)
       .eq('date', date)
-      .eq('subject', subjectKey)
+      .eq('lecture_slot', 'default')
+
+    // Without this, a failed load would show everyone as present and could be saved over real records
+    if (exErr) { setError(exErr.message); setRows([]); setLoading(false); return }
 
     const existingMap = new Map(
       (existing ?? []).map(r => [r.student_id, (r.status as string).toUpperCase() as AttendanceStatus])
@@ -69,7 +70,7 @@ export default function AttendancePage() {
       }))
     )
     setLoading(false)
-  }, [selectedBatch, date, subject]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedBatch, date]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadStudents() }, [loadStudents])
 
@@ -85,7 +86,6 @@ export default function AttendancePage() {
     if (!selectedBatch || rows.length === 0) return
     setSaving(true)
     setError('')
-    const subjectKey = subject.trim() || 'General'
 
     // FIX: POST to the server API route which resolves tenant_id via the SSR
     // Supabase client (cookie-based session). The browser client cannot read
@@ -96,7 +96,7 @@ export default function AttendancePage() {
       body: JSON.stringify({
         batch_id:     selectedBatch,
         date,
-        subject:      subjectKey,
+        subject:      'General',
         lecture_slot: 'default',
         records:      rows.map(r => ({
           student_id: r.studentId,
@@ -130,7 +130,7 @@ export default function AttendancePage() {
       {/* Filters */}
       <div className="bg-white border border-gray-200 rounded-xl px-6 py-5">
         <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">Select Session</h2>
-        <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Batch *</label>
             <select value={selectedBatch} onChange={e => setSelectedBatch(e.target.value)} className={INPUT}>
@@ -142,11 +142,6 @@ export default function AttendancePage() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
             <input type="date" value={date} max={new Date().toISOString().split('T')[0]}
               onChange={e => setDate(e.target.value)} className={INPUT} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Subject <span className="text-gray-400 font-normal">(optional)</span></label>
-            <input type="text" value={subject} onChange={e => setSubject(e.target.value)}
-              placeholder="e.g. Physics" className={INPUT} />
           </div>
         </div>
       </div>
@@ -253,7 +248,7 @@ export default function AttendancePage() {
         <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
           <p className="text-4xl mb-3">✅</p>
           <p className="text-gray-500 text-sm font-medium">Select a batch to begin</p>
-          <p className="text-gray-400 text-xs mt-1">Choose batch, date and subject above</p>
+          <p className="text-gray-400 text-xs mt-1">Choose a batch and date above</p>
         </div>
       )}
     </div>

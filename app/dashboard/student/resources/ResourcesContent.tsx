@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 
 type Resource = {
   id: string
@@ -45,7 +46,7 @@ function formatSize(kb: number | null): string {
 export default function ResourcesContent() {
   const { student, loaded } = useStudentContext()
   const { config }          = useGlobalConfig()
-  const accent              = config?.secondary_color ?? '#059669'
+  const accent              = studentAccent(config)
 
   const [items, setItems]                 = useState<Resource[]>([])
   const [loading, setLoading]             = useState(true)

@@ -16,7 +16,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient }       from '@supabase/supabase-js'
 import { cookies }            from 'next/headers'
 import { NextRequest }        from 'next/server'
-import type { AdminRole }     from './rbac'
+import { hasPermission, type AdminRole, type PermissionKey } from './rbac'
 
 export type AdminRecord = {
   id:           string
@@ -116,4 +116,22 @@ export async function requireRole(
   }
 
   return result
+}
+
+/**
+ * Guard for a single permission (role default plus any per-admin change).
+ * `status` is ready to use in the response: 401 signed out, 403 not allowed.
+ */
+export async function requirePermission(
+  key: PermissionKey,
+  req?: NextRequest
+): Promise<{ admin: AdminRecord; error: null; status: 200 } | { admin: null; error: string; status: 401 | 403 }> {
+  const { admin, error } = await requireAdmin(req)
+  if (!admin) {
+    return { admin: null, error: error ?? 'Unauthorized', status: error === 'Unauthorized' ? 401 : 403 }
+  }
+  if (!hasPermission(admin.role, key, admin.permissions ?? {})) {
+    return { admin: null, error: 'You do not have permission to do this. Ask your superadmin for access.', status: 403 }
+  }
+  return { admin, error: null, status: 200 }
 }

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 import { createClient } from '@supabase/supabase-js'
+import { requirePermission } from '@/lib/requireAdmin'
 
 function createServiceClient() {
   return createClient(
@@ -29,8 +28,8 @@ const JSONB_FIELDS   = new Set([
 ])
 const ARRAY_FIELDS   = new Set(['working_days'])
 
-// Read-only fields that must never be updated via this route.
-const READONLY_FIELDS = new Set(['id', 'created_at', 'updated_at', 'slug'])
+// Never updated via this route. receipt_settings has its own route and tab.
+const READONLY_FIELDS = new Set(['id', 'created_at', 'updated_at', 'slug', 'receipt_settings'])
 
 /**
  * Sanitises a raw settings body so every value matches its Postgres column
@@ -98,61 +97,12 @@ function sanitiseSettings(raw: Record<string, unknown>): Record<string, unknown>
   return out
 }
 
-export async function GET() {
-  try {
-    const serviceClient = createServiceClient()
-    const { data, error } = await serviceClient
-      .from('tenant_settings')
-      .select('*')
-      .single()
-
-    if (error) {
-      console.error('[settings GET] error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-    return NextResponse.json(data)
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[settings GET] unexpected:', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
-  }
-}
-
 export async function PUT(req: Request) {
   try {
-    // 1. Verify admin session
-    const cookieStore = await cookies()
-    const userClient = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return cookieStore.getAll() },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
-          },
-        },
-      }
-    )
-
-    const { data: { user }, error: authError } = await userClient.auth.getUser()
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
-
+    // 1. Verify the admin may edit settings
+    const { admin, error: authError, status: authStatus } = await requirePermission('can_edit_branding')
+    if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
     const serviceClient = createServiceClient()
-
-    const { data: adminRow } = await serviceClient
-      .from('admins')
-      .select('id')
-      .eq('auth_user_id', user.id)
-      .single()
-
-    if (!adminRow) {
-      return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
-    }
 
     // 2. Parse + sanitise
     const body = await req.json()
@@ -160,9 +110,10 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
     }
 
-    const id = body.id
+    // Admins can only ever change their own institute, whatever id the browser sends
+    const id = admin.tenant_id ?? (admin.role === 'superadmin' ? body.id : null)
     if (!id) {
-      return NextResponse.json({ error: 'Missing settings id.' }, { status: 400 })
+      return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
     }
 
     const updateFields = sanitiseSettings(body as Record<string, unknown>)

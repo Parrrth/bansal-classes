@@ -2,7 +2,7 @@
 // PATCH — edit a notice. DELETE — remove a notice (and its read receipts).
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/requireAdmin'
+import { requirePermission } from '@/lib/requireAdmin'
 import { getAdminTenantId } from '@/lib/tenantHelper'
 import { appendAuditLog } from '@/lib/auditLog'
 import { parseAnnouncement, batchBelongsToTenant } from '@/lib/announcements'
@@ -10,9 +10,8 @@ import { parseAnnouncement, batchBelongsToTenant } from '@/lib/announcements'
 type RouteCtx = { params: Promise<{ id: string }> }
 
 export async function PATCH(req: NextRequest, { params }: RouteCtx) {
-  const { admin, error: authError } = await requireAdmin(req)
-  if (authError || !admin)
-    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_announcements', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   try {
     const { id } = await params
@@ -45,9 +44,8 @@ export async function PATCH(req: NextRequest, { params }: RouteCtx) {
 }
 
 export async function DELETE(req: NextRequest, { params }: RouteCtx) {
-  const { admin, error: authError } = await requireAdmin(req)
-  if (authError || !admin)
-    return NextResponse.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
+  const { admin, error: authError, status: authStatus } = await requirePermission('can_manage_announcements', req)
+  if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
 
   try {
     const { id } = await params

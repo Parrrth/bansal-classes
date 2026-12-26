@@ -1,144 +1,68 @@
 // components/admin/ReceiptModal.tsx
 'use client'
 
-import { useEffect } from 'react'
-import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { receiptHtml, type FullReceipt } from '@/lib/receipt'
 
-type ReceiptData = {
-  student_name: string
-  student_code?: string | null
-  batch_name?: string | null
-  installment_no: number
-  label?: string | null
-  amount: number
-  paid_at?: string | null
-  payment_method?: string | null
-  approval_note?: string | null
-  receipt_no?: string
-}
+/** Preview and print a receipt. The preview is the exact page that gets printed. */
+export default function ReceiptModal({ installmentId, onClose }: { installmentId: string; onClose: () => void }) {
+  const [receipt, setReceipt] = useState<FullReceipt | null>(null)
+  const [error, setError]     = useState('')
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const html = useMemo(() => receipt && receiptHtml(receipt), [receipt])
 
-const METHOD_LABELS: Record<string, string> = {
-  cash: 'Cash', upi: 'UPI', bank_transfer: 'Bank Transfer',
-  cheque: 'Cheque', dd: 'Demand Draft', online: 'Online', other: 'Other',
-}
+  useEffect(() => {
+    let cancelled = false
+    fetch(`/api/receipts/${installmentId}`)
+      .then(async res => {
+        const json = await res.json()
+        if (!res.ok) throw new Error(json.error ?? 'Could not load the receipt.')
+        if (!cancelled) setReceipt(json)
+      })
+      .catch(e => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [installmentId])
 
-export default function ReceiptModal({
-  data,
-  onClose,
-  instituteName: propInstituteName,
-}: {
-  data: ReceiptData
-  onClose: () => void
-  /** Optional override — if not passed, falls back to GlobalConfigContext */
-  instituteName?: string
-}) {
-  // Use GlobalConfigContext (already loaded by AppLoadingGate) instead of
-  // making a separate DB query to app_settings on every receipt open.
-  const config = useGlobalConfig()
-  const cfg = (config as any)?.config ?? config
-
-  const instituteName   = propInstituteName ?? cfg?.name ?? 'Institute'
-  const instituteTagline = cfg?.tagline ?? ''
-
-  // Close on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onClose])
 
-  const paidDate = data.paid_at
-    ? new Date(data.paid_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
-    : new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
-
-  const receiptNo = data.receipt_no ??
-    `RCP-${Date.now().toString().slice(-6)}`
+  function print() {
+    // Prints only the receipt document, never the dashboard behind it
+    const frame = frameRef.current?.contentWindow
+    if (!frame) return
+    frame.focus()
+    frame.print()
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-
-        {/* Actions bar (hidden when printing) */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 print:hidden">
+      <div role="dialog" aria-modal="true" aria-label="Fee receipt"
+        className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-full flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
           <h2 className="text-sm font-semibold text-gray-700">Fee Receipt</h2>
           <div className="flex gap-2">
-            <button
-              onClick={() => window.print()}
-              className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">
-              🖨 Print
+            <button onClick={print} disabled={!html}
+              className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 disabled:opacity-50 transition">
+              Print / Save PDF
             </button>
-            <button
-              onClick={onClose}
+            <button onClick={onClose}
               className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50">
-              ✕ Close
+              Close
             </button>
           </div>
         </div>
-
-        {/* Receipt body */}
-        <div id="receipt-print-area" className="p-6 space-y-4">
-
-          {/* Institute header — driven by GlobalConfigContext / tenantsettings */}
-          <div className="text-center border-b border-dashed border-gray-300 pb-4">
-            <p className="text-lg font-bold text-gray-900">
-              {instituteName}
-            </p>
-            {instituteTagline && (
-              <p className="text-xs text-gray-400 mt-0.5">{instituteTagline}</p>
-            )}
-            <p className="text-xs text-gray-500 mt-1">Fee Payment Receipt</p>
-          </div>
-
-          {/* Receipt meta */}
-          <div className="flex justify-between text-xs text-gray-500">
-            <span>Receipt No: <strong className="text-gray-800">{receiptNo}</strong></span>
-            <span>Date: <strong className="text-gray-800">{paidDate}</strong></span>
-          </div>
-
-          {/* Student info */}
-          <div className="bg-gray-50 rounded-xl p-4 space-y-1.5">
-            <Row label="Student Name" value={data.student_name} />
-            {data.student_code && <Row label="Student ID" value={data.student_code} />}
-            {data.batch_name && <Row label="Batch" value={data.batch_name} />}
-          </div>
-
-          {/* Fee details */}
-          <div className="bg-gray-50 rounded-xl p-4 space-y-1.5">
-            <Row
-              label="Installment"
-              value={`#${data.installment_no}${data.label ? ` — ${data.label}` : ''}`}
-            />
-            <Row
-              label="Payment Method"
-              value={data.payment_method ? (METHOD_LABELS[data.payment_method] ?? data.payment_method) : 'Cash'}
-            />
-            {data.approval_note && <Row label="Note" value={data.approval_note} />}
-          </div>
-
-          {/* Amount */}
-          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-5 py-4">
-            <span className="text-sm font-semibold text-emerald-800">Amount Paid</span>
-            <span className="text-2xl font-bold text-emerald-700 tabular-nums">
-              ₹{data.amount.toLocaleString('en-IN')}
-            </span>
-          </div>
-
-          {/* Footer */}
-          <div className="text-center text-xs text-gray-400 border-t border-dashed border-gray-200 pt-4">
-            <p>This is a computer-generated receipt.</p>
-            <p className="mt-0.5">Thank you for your payment!</p>
-          </div>
-        </div>
+        {error ? (
+          <p className="p-8 text-sm text-center text-red-700">{error}</p>
+        ) : html ? (
+          <iframe ref={frameRef} title="Receipt" srcDoc={html} sandbox="allow-same-origin allow-modals"
+            className="w-full h-[70vh] border-0" />
+        ) : (
+          <p className="p-8 text-sm text-center text-gray-500">Loading receipt…</p>
+        )}
       </div>
-    </div>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between text-sm">
-      <span className="text-gray-500">{label}</span>
-      <span className="font-medium text-gray-900 text-right max-w-[60%]">{value}</span>
     </div>
   )
 }

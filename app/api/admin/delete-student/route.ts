@@ -1,22 +1,13 @@
 // app/api/admin/delete-student/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const { data: adminRow } = await supabase
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_students')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
     const { studentId } = await req.json()
     if (!studentId)
@@ -39,6 +30,14 @@ export async function POST(req: NextRequest) {
     // cross-tenant data loss if a student_id collides across tenants
     await service.from('attendance').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
     await service.from('marks').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
+    // Payment logs, concessions, grievances and read receipts all point at the
+    // student or their installments, and would otherwise block the deletion.
+    const { data: fees } = await service
+      .from('fee_installments').select('id').eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
+    if (fees?.length) await service.from('fee_payment_logs').delete().in('fee_installment_id', fees.map(f => f.id))
+    await service.from('fee_concessions').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
+    await service.from('grievances').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
+    await service.from('announcement_reads').delete().eq('student_id', studentId)
     await service.from('fee_installments').delete().eq('student_id', studentId).eq('tenant_id', adminRow.tenant_id)
 
     const { error: deleteStudentError } = await service
@@ -51,7 +50,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: deleteStudentError.message }, { status: 500 })
 
     // Delete from auth.users (non-fatal if already gone)
-    if (studentRow?.auth_user_id) {
+    // Never when the record was linked to an admin's account by mistake.
+    const { data: adminAccount } = studentRow.auth_user_id
+      ? await service.from('admins').select('id').eq('auth_user_id', studentRow.auth_user_id).maybeSingle()
+      : { data: null }
+    if (studentRow.auth_user_id && !adminAccount) {
       await service.auth.admin.deleteUser(studentRow.auth_user_id)
     }
 

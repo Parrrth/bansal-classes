@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 
 export default function ChangePasswordPage() {
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = studentAccent(config)
   const router = useRouter()
 
   const [current,  setCurrent]  = useState('')

@@ -4,8 +4,9 @@
 // Kept separate from upload-asset for backwards compatibility.
 
 import { NextRequest, NextResponse }                                  from 'next/server'
-import { createClient, createServiceClient }                          from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { deleteStorageFile }                                          from '@/lib/storage/deleteStorageFile'
+import { requirePermission } from '@/lib/requireAdmin'
 
 const BUCKET = 'institute-assets'
 
@@ -14,19 +15,9 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: NextRequest) {
   try {
     // ── Auth ──────────────────────────────────────────────────────────────
-    const supabase = await createClient()
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    if (authError || !user)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
+    const { admin, error: authError, status: authStatus } = await requirePermission('can_edit_branding')
+    if (!admin) return NextResponse.json({ error: authError }, { status: authStatus })
     const serviceClient = createServiceClient()
-    const { data: admin } = await serviceClient
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-    if (!admin)
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
     // ── Validate ──────────────────────────────────────────────────────────
     const formData = await req.formData()

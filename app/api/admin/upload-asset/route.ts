@@ -13,8 +13,9 @@
 //      accumulating duplicates.
 
 import { NextResponse }                                               from 'next/server'
-import { createClient as createServerUserClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { deleteStorageFile }                                          from '@/lib/storage/deleteStorageFile'
+import { requirePermission } from '@/lib/requireAdmin'
 
 const BUCKET = 'institute-assets'
 
@@ -29,19 +30,9 @@ const TYPE_FOLDER: Record<string, string> = {
 export async function POST(req: Request) {
   try {
     // ── Auth ─────────────────────────────────────────────────────────────
-    const userClient = await createServerUserClient()
-    const { data: { user }, error: authError } = await userClient.auth.getUser()
-    if (authError || !user)
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-
+    const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_edit_branding')
+    if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
     const serviceClient = createServiceClient()
-    const { data: adminRow } = await serviceClient
-      .from('admins')
-      .select('id, tenant_id')
-      .eq('auth_user_id', user.id)
-      .single()
-    if (!adminRow)
-      return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
 
     // ── Validate input ────────────────────────────────────────────────────────
     const formData = await req.formData()

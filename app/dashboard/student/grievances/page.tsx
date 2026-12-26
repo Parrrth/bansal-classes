@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 
 // FIX: supabase client was at module level (stale auth). Moved inside effects.
 
@@ -39,7 +40,7 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; dot: string }>
 export default function GrievancesPage() {
   const { student, loaded } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = studentAccent(config)
 
   const [grievances, setGrievances] = useState<Grievance[]>([])
   const [loading, setLoading]       = useState(true)

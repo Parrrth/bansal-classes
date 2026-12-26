@@ -191,6 +191,66 @@ function SetupWizardCard() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
+function SetPasswordModal({ admin, onClose, onDone }: { admin: AdminRow; onClose: () => void; onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const [confirm,  setConfirm]  = useState('')
+  const [saving,   setSaving]   = useState(false)
+  const [err,      setErr]      = useState<string | null>(null)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (password.length < 8)  { setErr('Use at least 8 characters.'); return }
+    if (password !== confirm) { setErr('The passwords do not match.'); return }
+    setSaving(true); setErr(null)
+    try {
+      const res = await fetch(`/api/admin/superadmin/admins/${admin.id}/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newPassword: password }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error)
+      onDone()
+    } catch (e: unknown) {
+      setErr(e instanceof Error && e.message ? e.message : 'Could not change the password.')
+      setSaving(false)
+    }
+  }
+
+  const input = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="set-pw-title"
+        className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+        <div>
+          <h2 id="set-pw-title" className="text-base font-semibold text-gray-900">Set a new password</h2>
+          <p className="mt-1 text-sm text-gray-500 break-words">
+            For {admin.name ?? admin.email}. Their old password stops working. Share the new one with them yourself.
+          </p>
+        </div>
+        <label className="block text-sm font-medium text-gray-700">
+          New password
+          <input autoFocus type="password" autoComplete="new-password" value={password}
+            onChange={e => setPassword(e.target.value)} className={input} />
+        </label>
+        <label className="block text-sm font-medium text-gray-700">
+          Type it again
+          <input type="password" autoComplete="new-password" value={confirm}
+            onChange={e => setConfirm(e.target.value)} className={input} />
+        </label>
+        {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
+          <button type="submit" disabled={saving}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+            {saving ? 'Saving…' : 'Set password'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
 export default function SuperadminCommandCenter() {
   const { role: myRole, loading: meLoading } = useAdminPermissions()
 
@@ -200,6 +260,7 @@ export default function SuperadminCommandCenter() {
   const [loading,  setLoading] = useState(true)
   const [toast,    setToast]   = useState<{ msg: string; ok: boolean } | null>(null)
   const [busyId,   setBusyId]  = useState<string | null>(null)
+  const [pwAdmin,  setPwAdmin] = useState<AdminRow | null>(null)
 
   function showToast(msg: string, ok = true) {
     setToast({ msg, ok })
@@ -406,7 +467,14 @@ export default function SuperadminCommandCenter() {
                                   border-indigo-200 text-indigo-700 hover:bg-indigo-50
                                   transition-colors disabled:opacity-50"
                               >
-                                {isBusy ? '…' : '🔑 Reset PW'}
+                                {isBusy ? '…' : 'Email reset link'}
+                              </button>
+                              <button disabled={isBusy} onClick={() => setPwAdmin(admin)}
+                                className="text-xs font-medium px-3 py-1.5 rounded-lg border
+                                  border-indigo-200 text-indigo-700 hover:bg-indigo-50
+                                  transition-colors disabled:opacity-50"
+                              >
+                                Set password
                               </button>
                             </div>
                           )}
@@ -419,6 +487,18 @@ export default function SuperadminCommandCenter() {
             </table>
           )}
         </div>
+      )}
+
+      {pwAdmin && (
+        <SetPasswordModal
+          admin={pwAdmin}
+          onClose={() => setPwAdmin(null)}
+          onDone={() => {
+            showToast(`Password changed for ${pwAdmin.name ?? pwAdmin.email}.`)
+            setPwAdmin(null)
+            fetchActivity()
+          }}
+        />
       )}
 
       {tab === 'activity' && (

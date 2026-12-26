@@ -243,10 +243,9 @@ export default function AdminStudentAccountsPage() {
   };
 
   const handleResetPassword = async (student: Student) => {
-    const authUserId  = String(formMap[student.id]?.auth_user_id ?? '').trim();
     const newPassword = String(tempPasswordMap[student.id] ?? '').trim();
 
-    if (!authUserId)  { setMessage('Auth user id is required before resetting password.'); return; }
+    if (!student.auth_user_id) { setMessage('This student has no login yet. Create one first.'); return; }
     if (!newPassword) { setMessage('Please enter a temporary password first.'); return; }
     if (newPassword.length < 6) { setMessage('Temporary password must be at least 6 characters.'); return; }
 
@@ -261,7 +260,7 @@ export default function AdminStudentAccountsPage() {
       const response = await fetch('/api/admin/reset-student-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ studentId: student.id, authUserId, newPassword }),
+        body: JSON.stringify({ studentId: student.id, newPassword }),
       });
 
       const result = await response.json();

@@ -7,11 +7,12 @@
 import { useEffect, useState } from 'react'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 import Link from 'next/link'
 import {
   CalendarCheck2, ClipboardList, IndianRupee, BookOpen,
   Megaphone, ChevronRight, GraduationCap, FileText,
-  TrendingUp, Bell, LayoutGrid, User,
+  Bell, LayoutGrid, User,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -21,14 +22,15 @@ type LiveStats = {
   attendancePct: number | null
   totalClasses: number
   presentClasses: number
-  // ISSUE-001/003 FIX: correct column names from DB schema (title, exam_date — not name/date)
-  upcomingExams: { id: string; title: string; exam_date: string }[]
+  upcomingExams: { id: string; name: string; date: string }[]
   feeDue: number
   feeDueDate: string | null
   latestAnnouncement: { id: string; title: string; created_at: string } | null
   unreadAnnouncements: number
   resourceCount: number
 }
+
+type OpenFee = { net: number; due_date: string; status: string }
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -211,7 +213,7 @@ function QuickAction({
 export default function StudentDashboardHome() {
   const { student, loaded } = useStudentContext()
   const { config, featureFlags } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = studentAccent(config)
 
   const [stats, setStats] = useState<LiveStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -225,19 +227,18 @@ export default function StudentDashboardHome() {
       const supabase = createClient()
       const sid = student!.id
 
-      // ISSUE-001/003 FIX: select 'title,exam_date' — not 'name,date'
       // ISSUE-002 FIX: scope to student's batch_id (guard null → skip if no batch)
       // ISSUE-005 FIX: scope resources count to tenant_id
 
       const examQuery = student!.batch_id
         ? supabase
             .from('exams')
-            .select('id,title,exam_date')
-            .gte('exam_date', todayISO)
+            .select('id,name,date')
+            .gte('date', todayISO)
             .eq('batch_id', student!.batch_id)
-            .order('exam_date', { ascending: true })
+            .order('date', { ascending: true })
             .limit(3)
-        : Promise.resolve({ data: [] as { id: string; title: string; exam_date: string }[] })
+        : Promise.resolve({ data: [] as { id: string; name: string; date: string }[] })
 
       const resourceQuery = student!.tenant_id
         ? supabase
@@ -260,20 +261,17 @@ export default function StudentDashboardHome() {
       const [
         { data: attRows },
         { data: examRows },
-        { data: feeRows },
+        fees,
         { data: annoRows },
         unreadResult,
         resourceResult,
       ] = await Promise.all([
         supabase.from('attendance').select('status').eq('student_id', sid),
         examQuery,
-        supabase
-          .from('fee_installments')
-          .select('amount,due_date')
-          .eq('student_id', sid)
-          .eq('status', 'pending')
-          .order('due_date', { ascending: true })
-          .limit(1),
+        // Server route, so the amount due already has any concession taken off
+        fetch('/api/student/fees', { cache: 'no-store' })
+          .then(async r => (r.ok ? (await r.json()).installments as OpenFee[] : []))
+          .catch(() => [] as OpenFee[]),
         supabase
           .from('announcements')
           .select('id,title,created_at')
@@ -283,7 +281,11 @@ export default function StudentDashboardHome() {
         resourceQuery,
       ])
 
-      const present = (attRows ?? []).filter((r) => r.status === 'present').length
+      // Saved in upper case; late counts as attended, as on the Attendance page
+      const present = (attRows ?? []).filter((r) => ['present', 'late'].includes(String(r.status).toLowerCase())).length
+      const nextFee = fees
+        .filter((f) => f.status !== 'paid' && f.status !== 'waived' && f.net > 0)
+        .sort((a, b) => a.due_date.localeCompare(b.due_date))[0]
       const total = (attRows ?? []).length
       const latestAnno = annoRows?.[0] ?? null
       // ISSUE-004: safe unread count — use 0 if error or table missing
@@ -294,10 +296,9 @@ export default function StudentDashboardHome() {
         attendancePct: total > 0 ? Math.round((present / total) * 100) : null,
         totalClasses: total,
         presentClasses: present,
-        // ISSUE-001/003 FIX: correct field names
-        upcomingExams: (examRows ?? []) as { id: string; title: string; exam_date: string }[],
-        feeDue: feeRows?.[0]?.amount ?? 0,
-        feeDueDate: feeRows?.[0]?.due_date ?? null,
+        upcomingExams: (examRows ?? []) as { id: string; name: string; date: string }[],
+        feeDue: nextFee?.net ?? 0,
+        feeDueDate: nextFee?.due_date ?? null,
         latestAnnouncement: latestAnno
           ? { id: latestAnno.id, title: latestAnno.title, created_at: latestAnno.created_at }
           : null,
@@ -481,7 +482,7 @@ export default function StudentDashboardHome() {
                   value={String(stats?.upcomingExams.length ?? 0)}
                   sub={
                     stats?.upcomingExams[0]
-                      ? `Next: ${stats.upcomingExams[0].title}`
+                      ? `Next: ${stats.upcomingExams[0].name}`
                       : 'No exams scheduled'
                   }
                   accent={accent}
@@ -537,7 +538,7 @@ export default function StudentDashboardHome() {
             ) : stats?.upcomingExams.length ? (
               <ul className="divide-y divide-gray-50">
                 {stats.upcomingExams.map((e) => {
-                  const days = daysUntil(e.exam_date)
+                  const days = daysUntil(e.date)
                   const urgency =
                     days <= 2 ? { bg: '#fee2e2', text: '#dc2626', label: days === 0 ? 'Today!' : days === 1 ? 'Tomorrow' : `${days}d` }
                     : days <= 7 ? { bg: '#fef3c7', text: '#d97706', label: `${days}d` }
@@ -550,16 +551,16 @@ export default function StudentDashboardHome() {
                         style={{ background: urgency.bg }}
                       >
                         <span className="text-xs font-bold leading-none" style={{ color: urgency.text }}>
-                          {new Date(e.exam_date).toLocaleDateString('en-IN', { day: '2-digit' })}
+                          {new Date(e.date).toLocaleDateString('en-IN', { day: '2-digit' })}
                         </span>
                         <span className="text-[10px] font-medium leading-none mt-0.5" style={{ color: urgency.text }}>
-                          {new Date(e.exam_date).toLocaleDateString('en-IN', { month: 'short' })}
+                          {new Date(e.date).toLocaleDateString('en-IN', { month: 'short' })}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-gray-800 truncate">{e.title}</p>
+                        <p className="text-sm font-semibold text-gray-800 truncate">{e.name}</p>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          {new Date(e.exam_date).toLocaleDateString('en-IN', {
+                          {new Date(e.date).toLocaleDateString('en-IN', {
                             weekday: 'short', day: 'numeric', month: 'long',
                           })}
                         </p>
@@ -659,9 +660,6 @@ export default function StudentDashboardHome() {
             )}
             {featureFlags?.resources && (
               <QuickAction icon={BookOpen} label="Resources" href="/dashboard/student/resources" accent={accent} />
-            )}
-            {featureFlags?.exams && (
-              <QuickAction icon={TrendingUp} label="Results" href="/dashboard/student/results" accent={accent} />
             )}
             {featureFlags?.announcements && (
               <QuickAction icon={Megaphone} label="Notices" href="/dashboard/student/announcements" accent={accent} />

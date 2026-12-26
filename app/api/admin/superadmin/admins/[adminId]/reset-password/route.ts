@@ -1,80 +1,72 @@
 // app/api/admin/superadmin/admins/[adminId]/reset-password/route.ts
-// Step 10 — Superadmin: send a password reset email to an admin
-// POST — no body required.
+// Superadmin only.
+// POST {}              — email the admin a reset link
+// POST { newPassword } — set the password directly, no email needed
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { createClient } from '@supabase/supabase-js'
-import { cookies } from 'next/headers'
+import { requireRole } from '@/lib/requireAdmin'
+import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
 
 type Params = { params: Promise<{ adminId: string }> }
 
+const MIN_PASSWORD = 8
+
 export async function POST(request: NextRequest, { params }: Params) {
   try {
+    const { admin: caller, error } = await requireRole('superadmin', request)
+    if (!caller) return NextResponse.json({ error }, { status: error === 'Unauthorized' ? 401 : 403 })
+
     const { adminId } = await params
+    const body = await request.json().catch(() => ({}))
+    const direct = body?.newPassword !== undefined
+    const newPassword = String(body?.newPassword ?? '')
 
-    // Verify caller is superadmin
-    const cookieStore = await cookies()
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll()   { return cookieStore.getAll() },
-          setAll(cs) { cs.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) },
-        },
-      }
-    )
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 })
-
-    const { data: caller } = await supabase
-      .from('admins')
-      .select('id, role, tenant_id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle()
-
-    if (!caller || caller.role !== 'superadmin') {
-      return NextResponse.json({ error: 'Forbidden — superadmin only.' }, { status: 403 })
+    if (direct && newPassword.trim().length < MIN_PASSWORD) {
+      return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD} characters.` }, { status: 400 })
     }
 
-    const svc = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    )
-
-    // Fetch the target admin
-    const { data: target } = await svc
+    const service = createServiceClient()
+    // Superadmins manage admins of every institute, as in the Team and Superadmin lists
+    const { data: target } = await service
       .from('admins')
-      .select('id, email, role, tenant_id')
+      .select('id, name, email, role, tenant_id, auth_user_id')
       .eq('id', adminId)
-      .eq('tenant_id', caller.tenant_id)
       .maybeSingle()
 
-    if (!target || !target.email) {
-      return NextResponse.json({ error: 'Admin not found or has no email.' }, { status: 404 })
+    if (!target) return NextResponse.json({ error: 'Admin not found.' }, { status: 404 })
+    if (target.role === 'superadmin') {
+      return NextResponse.json({ error: 'A superadmin password cannot be reset from here.' }, { status: 403 })
     }
 
-    // Send password reset email via Supabase Auth
-    const { error: resetErr } = await svc.auth.resetPasswordForEmail(target.email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/portal?tab=admin&reset=1`,
-    })
+    if (direct) {
+      if (!target.auth_user_id) {
+        return NextResponse.json({ error: 'This admin has no login account.' }, { status: 400 })
+      }
+      const { error: updateError } = await service.auth.admin.updateUserById(target.auth_user_id, { password: newPassword })
+      if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 })
+    } else {
+      if (!target.email) return NextResponse.json({ error: 'This admin has no email address.' }, { status: 400 })
+      const { error: emailError } = await service.auth.resetPasswordForEmail(target.email, {
+        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/portal?tab=admin&reset=1`,
+      })
+      if (emailError) return NextResponse.json({ error: emailError.message }, { status: 500 })
+    }
 
-    if (resetErr) return NextResponse.json({ error: resetErr.message }, { status: 500 })
-
-    // FIX: import from @/lib/auditLog, snake_case params, correct action_type
     await appendAuditLog({
-      tenant_id:      caller.tenant_id,
+      tenant_id:      target.tenant_id,
       actor_admin_id: caller.id,
-      actor_type:     'admin',
+      actor_type:     'superadmin',
       action_type:    'admin_password_reset',
       target_type:    'admin',
       target_id:      adminId,
-      metadata:       { email: target.email },
+      target_label:   target.name ?? target.email ?? adminId,
+      metadata:       { method: direct ? 'set_by_superadmin' : 'email_link' },
     })
 
-    return NextResponse.json({ success: true, message: `Password reset email sent to ${target.email}.` })
+    return NextResponse.json({
+      success: true,
+      message: direct ? 'Password changed.' : `Password reset email sent to ${target.email}.`,
+    })
   } catch (err) {
     console.error('[superadmin/admins/reset-password]', err)
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 })

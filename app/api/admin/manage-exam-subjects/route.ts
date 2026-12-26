@@ -2,20 +2,12 @@
 // Live schema: exam_subjects(id, exam_id, subject_id, max_marks, tenant_id, created_at)
 // subject_id is a FK to subjects(id) — NOT a subject_name text field
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .maybeSingle()
-  if (!adminRow)
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_exams')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { action, subject, subjectId } = await req.json()
   const service = createServiceClient()

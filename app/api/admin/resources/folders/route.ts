@@ -1,7 +1,7 @@
 // app/api/admin/resources/folders/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { createClient as createServerClient } from '@/lib/supabase/server'
+import { requirePermission } from '@/lib/requireAdmin'
 
 const adminSupabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,22 +9,9 @@ const adminSupabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 )
 
-async function verifyAdmin() {
-  const serverClient = await createServerClient()
-  const { data: { user } } = await serverClient.auth.getUser()
-  if (!user) return null
-  const { data } = await serverClient
-    .from('admins')
-    .select('id, tenant_id')
-    .eq('auth_user_id', user.id)
-    .single()
-  return data ? { user, adminRow: data } : null
-}
-
 export async function POST(req: NextRequest) {
-  const result = await verifyAdmin()
-  if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  const { adminRow } = result
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_resources')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const body = await req.json()
   const { error, data } = await adminSupabase
@@ -43,9 +30,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const result = await verifyAdmin()
-  if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  const { adminRow } = result
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_resources')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id, name } = await req.json()
   const { error } = await adminSupabase
@@ -59,9 +45,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const result = await verifyAdmin()
-  if (!result) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  const { adminRow } = result
+  const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_resources')
+  if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
   const { id } = await req.json()
   await adminSupabase

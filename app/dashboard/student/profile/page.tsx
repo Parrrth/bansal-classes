@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 import { createClient } from '@/lib/supabase/client'
 
 // ─── helpers ───────────────────────────────────────────────────────────────────
@@ -64,7 +65,7 @@ function SectionCard({
 export default function ProfilePage() {
   const { student, loaded, error, reload } = useStudentContext()
   const { config } = useGlobalConfig()
-  const accent = config?.secondary_color ?? '#059669'
+  const accent = studentAccent(config)
 
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)

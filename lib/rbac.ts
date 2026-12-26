@@ -146,4 +146,9 @@ export function canAssignRole(
   return ROLE_RANK[actorRole] > ROLE_RANK[targetRole]
 }
 
+/** The full permission list a role starts with, as stored in admins.permissions. */
+export function rolePermissions(role: AdminRole): Record<PermissionKey, boolean> {
+  return resolvePermissions(role)
+}
+
 export { ROLE_DEFAULT_PERMISSIONS }

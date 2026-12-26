@@ -6,7 +6,7 @@ import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import {
   LayoutTemplate, ExternalLink, Edit3, CheckCircle,
   Clock, Archive, Plus, Loader2, AlertCircle, Globe,
-  FileText, Search, X, Sparkles,
+  FileText, Search, X, Sparkles, Trash2,
 } from 'lucide-react'
 
 interface PageRow {
@@ -58,6 +58,25 @@ export default function CmsPagesListPage() {
   const [error, setError]     = useState<string | null>(null)
   const [query, setQuery]     = useState('')
   const [showNew, setShowNew] = useState(false)
+  const [deletingId, setDeletingId]   = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  async function deletePage(page: PageRow) {
+    const live = page.status === 'published' ? ' It is live now and will disappear from the website.' : ''
+    if (!window.confirm(`Delete "${page.title}" and its version history?${live} This cannot be undone.`)) return
+    setDeletingId(page.id)
+    setDeleteError(null)
+    try {
+      const res  = await fetch(`/api/admin/cms/${page.id}`, { method: 'DELETE' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Failed to delete page')
+      setPages(prev => prev.filter(p => p.id !== page.id))
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Failed to delete page')
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   useEffect(() => {
     fetch('/api/admin/cms/pages')
@@ -179,6 +198,10 @@ export default function CmsPagesListPage() {
         </div>
       )}
 
+      {deleteError && (
+        <p role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{deleteError}</p>
+      )}
+
       {/* Card grid */}
       {!loading && !error && filtered.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -238,6 +261,16 @@ export default function CmsPagesListPage() {
                       >
                         <ExternalLink size={13} />
                       </a>
+                    )}
+                    {!page.is_system_page && (
+                      <button
+                        onClick={() => deletePage(page)}
+                        disabled={deletingId === page.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold
+                          text-red-700 border border-red-200 hover:bg-red-50 disabled:opacity-50 transition"
+                      >
+                        <Trash2 size={11} strokeWidth={2.5} /> {deletingId === page.id ? 'Deleting…' : 'Delete'}
+                      </button>
                     )}
                     <button
                       onClick={() => router.push(`/admin/cms/${page.id}`)}

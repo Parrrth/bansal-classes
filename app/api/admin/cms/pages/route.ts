@@ -3,7 +3,7 @@
 // POST /api/admin/cms/pages  — create a new custom page
 
 import { NextRequest, NextResponse } from 'next/server'
-import { requireRole } from '@/lib/requireAdmin'
+import { requireRole, requirePermission } from '@/lib/requireAdmin'
 import { listCmsPages, createCmsPage } from '@/lib/cms/cmsData'
 import { getAdminTenantId } from '@/lib/tenantHelper'
 
@@ -24,7 +24,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const { admin, error } = await requireRole('owner_admin')
+  const { admin, error } = await requirePermission('can_edit_cms')
   if (error || !admin) return NextResponse.json({ error: error ?? 'Unauthorized' }, { status: 403 })
 
   try {

@@ -28,6 +28,7 @@ export default function CreateStudentPage() {
   const [batches, setBatches] = useState<Batch[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [created, setCreated] = useState(false)
   const [step, setStep] = useState<1 | 2>(1)
 
   const [form, setForm] = useState({
@@ -93,6 +94,13 @@ export default function CreateStudentPage() {
       const result = await res.json()
       if (!res.ok) {
         setError(result?.error ?? 'Failed to create student.')
+        setSaving(false)
+        return
+      }
+      if (result.loginError) {
+        // The record exists, so submitting again would add the student twice
+        setCreated(true)
+        setError(`Student added, but the login could not be created: ${result.loginError} You can create it from Student Accounts.`)
         setSaving(false)
         return
       }
@@ -225,7 +233,7 @@ export default function CreateStudentPage() {
             ) : (
               <>
                 <button type="button" onClick={() => setStep(1)} className="text-sm text-gray-500 hover:text-gray-700">← Back</button>
-                <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 transition">
+                <button type="submit" disabled={saving || created} className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 transition">
                   {saving ? (<><svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>Creating…</>) : 'Create Student'}
                 </button>
               </>

@@ -58,6 +58,7 @@ export type AuditActionType =
   // ── CMS ──────────────────────────────────────────────────
   | 'cms_publish'
   | 'cms_rollback'
+  | 'cms_page_deleted'
   | 'cms_page_published'      // legacy alias kept for DB compatibility
   | 'cms_page_rolled_back'    // legacy alias kept for DB compatibility
   // ── Banners ──────────────────────────────────────────────
