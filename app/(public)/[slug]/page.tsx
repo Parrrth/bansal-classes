@@ -2,9 +2,7 @@
 // Public CMS page renderer.
 //
 // ✅ React Server Component — no 'use client' directive.
-// ✅ ISR: revalidate = 60  (edits go live within ~1 min, no full rebuild)
-// ✅ generateStaticParams: pre-generates all known published slugs at build
-//    time so ISR works correctly without a cold-start 404 flash.
+// ✅ Rendered per request, so edits, publishes and deletes show immediately.
 //
 // NEXT.JS 15 NOTE:
 //   params is a Promise and MUST be awaited before accessing its properties.
@@ -13,7 +11,6 @@
 //   The DB stores slugs with a leading slash: '/about', '/faq', '/contact'.
 //   Next.js [slug] param strips the leading slash → params gives 'about'.
 //   Fix: normalise the incoming slug by prepending '/' before the DB query.
-//   generateStaticParams strips the leading slash so Next.js route gen works.
 //
 // FK JOIN FIX (critical):
 //   The PostgREST join hint MUST match the exact FK constraint name in Postgres.
@@ -141,27 +138,6 @@ async function getPublicPage(rawSlug: string): Promise<PageData | null> {
   }
 }
 
-// ── generateStaticParams ───────────────────────────────────────────────────────────
-// Return slugs WITHOUT leading slash so Next.js maps them correctly to
-// the [slug] segment (i.e. 'about' → /about, NOT '//about').
-export async function generateStaticParams() {
-  const tenant = await getFirstTenant()
-  if (!tenant) return []
-
-  const sb = anonClient()
-  const { data: pages } = await sb
-    .from('cms_pages')
-    .select('slug')
-    .eq('tenant_id', tenant.id)
-    .eq('status', 'published')
-    .order('sort_order')
-
-  return (pages ?? []).map((p: { slug: string }) => ({
-    // Strip leading '/' so Next.js gets 'about', 'faq', 'contact' etc.
-    slug: p.slug.replace(/^\//, ''),
-  }))
-}
-
 // ── Metadata ──────────────────────────────────────────────────────────────────
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }
@@ -203,5 +179,6 @@ export default async function PublicCmsPage(
   )
 }
 
-// ISR: revalidate every 60 seconds.
-export const revalidate = 60
+// Render on every request. The root not-found page reads cookies, so this route
+// cannot be static: it returned a 500 whenever no page was published at build time.
+export const dynamic = 'force-dynamic'

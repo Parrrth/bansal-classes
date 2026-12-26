@@ -1,7 +1,7 @@
 // app/api/admin/cms/[pageId]/route.ts
 // GET /api/admin/cms/:pageId          — returns page + current version content
 // GET /api/admin/cms/:pageId?versions=true — also returns version history list
-// DELETE /api/admin/cms/:pageId       — permanently deletes a custom page
+// DELETE /api/admin/cms/:pageId       — permanently deletes a page
 
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
@@ -60,6 +60,6 @@ export async function DELETE(
     return NextResponse.json({ success: true })
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Failed to delete page'
-    return NextResponse.json({ error: message }, { status: message.includes('system page') ? 400 : 500 })
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }
