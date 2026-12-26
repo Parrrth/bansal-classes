@@ -85,14 +85,8 @@ function DashboardMock({
           from { opacity: 0; transform: rotateY(-8deg) rotateX(4deg) translateY(32px); }
           to   { opacity: 1; transform: rotateY(-6deg) rotateX(3deg) translateY(0); }
         }
-        @keyframes floatBob {
-          0%, 100% { transform: rotateY(-6deg) rotateX(3deg) translateY(0px); }
-          50%       { transform: rotateY(-6deg) rotateX(3deg) translateY(-8px); }
-        }
-        .dash-mock {
-          animation: floatIn 0.9s ease-out forwards, floatBob 5s ease-in-out 0.9s infinite;
-          transform-style: preserve-3d;
-        }
+        /* Plays once. An endless float here redrew the hero constantly and made scrolling lag. */
+        .dash-mock { animation: floatIn 0.9s ease-out forwards; }
         @keyframes pageFadeIn {
           from { opacity: 0; transform: translateY(8px); }
           to   { opacity: 1; transform: translateY(0); }
@@ -106,14 +100,13 @@ function DashboardMock({
 
       {/* Glow behind the card */}
       <div
-        className="absolute -inset-6 rounded-3xl blur-3xl opacity-30 pointer-events-none"
-        style={{ background: `radial-gradient(ellipse at 60% 40%, ${color}, transparent 70%)` }}
+        className="absolute -inset-12 opacity-30 pointer-events-none"
+        style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }}
       />
 
       {/* Browser chrome + card */}
       <div
-        className="dash-mock relative rounded-2xl overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.35)]"
-        style={{ transformStyle: 'preserve-3d' }}
+        className="dash-mock relative rounded-2xl overflow-hidden shadow-[0_24px_48px_rgba(0,0,0,0.3)]"
       >
         {/* Browser chrome bar */}
         <div className="bg-[#1e2330] px-4 py-2.5 flex items-center gap-2.5">
@@ -361,7 +354,7 @@ export default function LandingPage() {
       )}
 
       {/* ─── NAVBAR ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-gray-100">
+      <header className="sticky top-0 z-50 bg-white border-b border-gray-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {logoUrl ? (
@@ -394,7 +387,7 @@ export default function LandingPage() {
                 </span>
                 <button
                   onClick={handleApplyClick}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white transition hover:opacity-90 hover:-translate-y-0.5"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white btn-lift"
                   style={{ background: secondary }}
                 >
                   Apply Now
@@ -404,7 +397,7 @@ export default function LandingPage() {
             {demoHref && (
               <a
                 href={demoHref}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg border-2 transition hover:-translate-y-0.5"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg border-2 btn-lift"
                 style={{ borderColor: color, color }}
               >
                 <CalendarCheck size={14} strokeWidth={2.5} />
@@ -478,14 +471,14 @@ export default function LandingPage() {
             <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
               <Link
                 href="/portal?tab=student"
-                className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
+                className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md btn-lift"
                 style={{ color }}
               >
                 {heroCta} →
               </Link>
               <Link
                 href="/portal?tab=admin"
-                className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm hover:-translate-y-0.5 transition"
+                className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm btn-lift"
               >
                 Admin Portal →
               </Link>
@@ -659,7 +652,7 @@ export default function LandingPage() {
             </p>
             <a
               href={demoHref}
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
+              className="inline-flex items-center gap-2 px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md btn-lift"
               style={{ color }}
             >
               <CalendarCheck size={16} strokeWidth={2} />

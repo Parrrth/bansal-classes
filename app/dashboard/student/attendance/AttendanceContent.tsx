@@ -7,6 +7,7 @@ import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { studentAccent } from '@/lib/studentAccent'
 import type { RealtimeChannel } from '@supabase/supabase-js'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 // Admin saves status as UPPERCASE ('PRESENT' / 'ABSENT' / 'LATE').
 // We normalise to lowercase on fetch so STATUS_COLORS map always matches.
@@ -397,6 +398,7 @@ export default function AttendanceContent() {
               className="fixed inset-0 z-40 flex items-center justify-center p-4"
               onClick={() => setPopover(null)}
             >
+              <CloseOnEscape onClose={() => setPopover(null)} />
               <div
                 className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 w-64 space-y-2"
                 onClick={e => e.stopPropagation()}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 type Announcement = {
   id: string
@@ -227,6 +228,7 @@ export default function AnnouncementsPage() {
       {/* Create / Edit Modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+          <CloseOnEscape onClose={() => setShowForm(false)} />
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
             <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
               <h2 className="text-base font-bold text-gray-900">
@@ -318,6 +320,7 @@ export default function AnnouncementsPage() {
       {/* Delete Confirm Modal */}
       {deleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+          <CloseOnEscape onClose={() => setDeleteId(null)} />
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
             <span className="text-4xl">🗑️</span>
             <h2 className="text-base font-bold text-gray-900 mt-3 mb-1">Delete Announcement?</h2>

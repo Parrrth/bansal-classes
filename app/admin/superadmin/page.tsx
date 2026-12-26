@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useAdminPermissions }  from '@/hooks/useAdminPermissions'
 import { RoleBadge }            from '@/components/admin/RoleBadge'
 import type { AdminRole }       from '@/lib/rbac'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -220,6 +221,7 @@ function SetPasswordModal({ admin, onClose, onDone }: { admin: AdminRow; onClose
   const input = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <CloseOnEscape onClose={onClose} />
       <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="set-pw-title"
         className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl">
         <div>

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { receiptHtml, type FullReceipt } from '@/lib/receipt'
+import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 /** Preview and print a receipt. The preview is the exact page that gets printed. */
 export default function ReceiptModal({ installmentId, onClose }: { installmentId: string; onClose: () => void }) {
@@ -23,11 +24,10 @@ export default function ReceiptModal({ installmentId, onClose }: { installmentId
     return () => { cancelled = true }
   }, [installmentId])
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
+  // After printing or clicking the preview, key presses go to the iframe's own document
+  function closeOnFrameEscape() {
+    frameRef.current?.contentDocument?.addEventListener('keydown', e => { if (e.key === 'Escape') onClose() })
+  }
 
   function print() {
     // Prints only the receipt document, never the dashboard behind it
@@ -39,6 +39,7 @@ export default function ReceiptModal({ installmentId, onClose }: { installmentId
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <CloseOnEscape onClose={onClose} />
       <div role="dialog" aria-modal="true" aria-label="Fee receipt"
         className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-full flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100">
@@ -57,7 +58,7 @@ export default function ReceiptModal({ installmentId, onClose }: { installmentId
         {error ? (
           <p className="p-8 text-sm text-center text-red-700">{error}</p>
         ) : html ? (
-          <iframe ref={frameRef} title="Receipt" srcDoc={html} sandbox="allow-same-origin allow-modals"
+          <iframe ref={frameRef} title="Receipt" onLoad={closeOnFrameEscape} srcDoc={html} sandbox="allow-same-origin allow-modals"
             className="w-full h-[70vh] border-0" />
         ) : (
           <p className="p-8 text-sm text-center text-gray-500">Loading receipt…</p>
