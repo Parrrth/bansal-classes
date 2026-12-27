@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { studentAccent } from '@/lib/studentAccent'
 import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 interface BatchOption {
@@ -26,13 +27,14 @@ interface OpenBatchesResponse {
   admissionOpen: boolean
   showForm: boolean
   closedMessage: string | null
+  note?: string | null
   batches: BatchOption[]
 }
 
 export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void }) {
   const { config } = useGlobalConfig()
   const color     = config?.primary_color   ?? '#01696f'
-  const secondary = config?.secondary_color ?? '#059669'
+  const secondary = studentAccent(config)
 
   const [gateData, setGateData]   = useState<OpenBatchesResponse | null>(null)
   const [batchLoading, setBatchLoading] = useState(true)
@@ -180,6 +182,9 @@ export default function AdmissionEnquiryForm({ onClose }: { onClose: () => void 
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="px-6 pb-6 pt-1 space-y-4">
+              {gateData?.note && (
+                <p className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800 whitespace-pre-line">{gateData.note}</p>
+              )}
               {error && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
                   ❌ {error}

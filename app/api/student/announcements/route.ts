@@ -3,6 +3,7 @@
 // bulk read-receipt for every announcement returned (upsert — safe to call repeatedly).
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export async function GET() {
   try {
@@ -21,6 +22,8 @@ export async function GET() {
 
     if (!studentRow)
       return NextResponse.json({ error: 'Student record not found.' }, { status: 403 })
+    const blocked = await studentBlocked(service, studentRow.tenant_id, 'announcements')
+    if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status })
 
     const now = new Date().toISOString()
 

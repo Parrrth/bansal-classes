@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
 import { requirePermission } from '@/lib/requireAdmin'
+import { ownsAll } from '@/lib/tenantAccess'
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'installments array is required' }, { status: 400 })
 
     const service = createServiceClient()
+    if (!(await ownsAll(service, 'students', studentIds, adminRow.tenant_id)))
+      return NextResponse.json({ error: 'A student was not found in your institute.' }, { status: 404 })
 
     const rows = studentIds.flatMap((sid: string) =>
       installments.map((inst: Record<string, unknown>) => ({

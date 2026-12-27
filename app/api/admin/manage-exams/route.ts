@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
 import { requirePermission } from '@/lib/requireAdmin'
+import { ownsAll } from '@/lib/tenantAccess'
 
 export async function POST(req: NextRequest) {
   const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_exams')
@@ -12,6 +13,9 @@ export async function POST(req: NextRequest) {
 
   const { action, exam, examId } = await req.json()
   const service = createServiceClient()
+
+  if (exam?.batch_id && !(await ownsAll(service, 'batches', [exam.batch_id], adminRow.tenant_id)))
+    return NextResponse.json({ error: 'Batch not found.' }, { status: 404 })
 
   if (action === 'create') {
     if (!exam?.name || !exam?.batch_id || !exam?.date)

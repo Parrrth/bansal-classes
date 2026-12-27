@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requirePermission } from '@/lib/requireAdmin'
+import { ownsAll } from '@/lib/tenantAccess'
 
 export async function POST(req: NextRequest) {
   const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_exams')
@@ -43,6 +44,9 @@ export async function POST(req: NextRequest) {
   const max = Number(examSubject.max_marks)
   if (records.some(r => !(r.marks_obtained >= 0 && r.marks_obtained <= max)))
     return NextResponse.json({ error: `Marks must be between 0 and ${max}.` }, { status: 400 })
+
+  if (!(await ownsAll(service, 'students', records.map(r => r.student_id), adminRow.tenant_id)))
+    return NextResponse.json({ error: 'A student was not found in your institute.' }, { status: 404 })
 
   if (records.length > 0) {
     const { error } = await service

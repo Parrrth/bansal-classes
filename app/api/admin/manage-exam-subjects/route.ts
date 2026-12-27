@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requirePermission } from '@/lib/requireAdmin'
+import { ownsAll } from '@/lib/tenantAccess'
 
 export async function POST(req: NextRequest) {
   const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_exams')
@@ -15,6 +16,9 @@ export async function POST(req: NextRequest) {
   if (action === 'create') {
     if (!subject?.exam_id || !subject?.subject_id || subject?.max_marks == null)
       return NextResponse.json({ error: 'exam_id, subject_id, max_marks required' }, { status: 400 })
+    if (!(await ownsAll(service, 'exams', [subject.exam_id], adminRow.tenant_id)) ||
+        !(await ownsAll(service, 'subjects', [subject.subject_id], adminRow.tenant_id)))
+      return NextResponse.json({ error: 'Exam or subject not found.' }, { status: 404 })
     const { data, error } = await service
       .from('exam_subjects')
       .insert({

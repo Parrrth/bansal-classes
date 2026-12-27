@@ -4,6 +4,7 @@
 // captures student-initiated actions, not just admin ones.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
     if (!studentRow)
       return NextResponse.json({ error: 'Student record not found.' }, { status: 403 })
+    const blocked = await studentBlocked(service, studentRow.tenant_id, 'fees')
+    if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status })
 
     const body = await req.json()
     const installment_id       = String(body?.installment_id || '').trim()

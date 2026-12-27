@@ -37,17 +37,13 @@ import {
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 import AdmissionEnquiryForm from '@/components/AdmissionEnquiryForm'
+import type { FeatureCard, Testimonial } from '@/components/admin/LandingEditors'
+import { accentColor, textOn } from '@/lib/colors'
+import { studentAccent } from '@/lib/studentAccent'
 
 function str(v: string | null | undefined): string | null {
   if (!v || v.trim() === '') return null
   return v.trim()
-}
-
-type Testimonial = {
-  name: string
-  role?: string
-  text: string
-  rating?: number
 }
 
 // ─── Dashboard Mock ────────────────────────────────────────────────────────────
@@ -288,14 +284,16 @@ export default function LandingPage() {
   const footerText  = str(config?.footer_text)
   const aboutText   = str(config?.about_text)
   const color       = str(config?.primary_color)     ?? '#01696f'
-  const secondary   = str(config?.secondary_color)   ?? '#059669'
+  const secondary   = studentAccent(config) // never white on white
+  const accent      = accentColor(config, color)
 
   const heroTitle    = str(config?.landing_hero_title)    ?? name
   const heroSubtitle = str(config?.landing_hero_subtitle) ?? 'From attendance and exams to fees and resources — fully digital, fully in your control.'
-  const heroCta      = str(config?.landing_hero_cta_text) ?? 'Student Portal'
 
   const admissionOpen    = config?.admission_open ?? false
-  const admissionFormUrl = str(config?.admission_form_url as string | null | undefined)
+  const admissionFormUrl = str(config?.admission_form_url)
+  const canApply         = admissionOpen && (!!admissionFormUrl || config?.show_admission_form !== false)
+  const closedMessage    = str(config?.admission_closed_message) ?? 'Admissions are currently closed. Please check back later.'
 
   const instagramUrl = str(config?.instagram_url)
   const youtubeUrl   = str(config?.youtube_url)
@@ -312,6 +310,9 @@ export default function LandingPage() {
   const testimonials: Testimonial[] = Array.isArray(config?.testimonials_json)
     ? (config.testimonials_json as Testimonial[]).filter(t => t?.name && t?.text)
     : []
+  const customCards: FeatureCard[] = Array.isArray(config?.landing_features_json)
+    ? (config.landing_features_json as FeatureCard[]).filter(c => c?.title?.trim())
+    : []
 
   const showAttendance    = featureFlags.attendance
   const showExams         = featureFlags.exams
@@ -319,7 +320,6 @@ export default function LandingPage() {
   const showTimetable     = featureFlags.timetable
   const showResources     = featureFlags.resources
   const showAnnouncements = featureFlags.announcements
-  const showGrievances    = (config?.feature_flags as Record<string, boolean> | null | undefined)?.['grievances'] ?? true
 
   const ALL_FEATURES = [
     { show: showAttendance,    Icon: ClipboardList,        title: 'Attendance Tracking',   benefit: 'Never chase attendance sheets again',          desc: 'Mark daily attendance batch-wise. Students see their own record in real time.' },
@@ -328,14 +328,14 @@ export default function LandingPage() {
     { show: showTimetable,     Icon: CalendarDays,         title: 'Timetable',              benefit: 'One schedule, always up to date for everyone',  desc: 'Publish weekly schedules per batch. Always visible to students and staff.' },
     { show: showResources,     Icon: FolderOpen,           title: 'Study Resources',        benefit: 'All notes and PDFs in one organised place',     desc: 'Upload PDFs, notes, and study material. Students download anytime.' },
     { show: showAnnouncements, Icon: Megaphone,            title: 'Announcements',          benefit: 'Reach every student instantly',                 desc: 'Post notices and updates instantly. Every student sees them on their dashboard.' },
-    { show: showGrievances,    Icon: MessageSquareWarning, title: 'Grievance Management',   benefit: 'Students raise concerns, admins resolve them',  desc: 'A structured channel for student complaints and queries. No more missed messages.' },
+    { show: true,              Icon: MessageSquareWarning, title: 'Grievance Management',   benefit: 'Students raise concerns, admins resolve them',  desc: 'A structured channel for student complaints and queries. No more missed messages.' },
   ]
   const visibleFeatures = ALL_FEATURES.filter(f => f.show)
   const featuredCard    = visibleFeatures[0] ?? null
   const gridCards       = visibleFeatures.slice(1)
   const enabledModules  = visibleFeatures.length
   const hasSocials      = instagramUrl || youtubeUrl || facebookUrl || whatsappHref
-  const hasContact      = phone || email || whatsappHref
+  const hasContact      = phone || email || website
 
   function handleApplyClick() {
     if (admissionFormUrl) {
@@ -346,7 +346,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white page-fade-in">
+    <div className="min-h-screen flex flex-col bg-white page-bg page-fade-in">
 
       {/* Built-in enquiry form modal */}
       {showEnquiryForm && (
@@ -385,17 +385,20 @@ export default function LandingPage() {
                   <span className="h-1.5 w-1.5 rounded-full inline-block" style={{ background: secondary }} />
                   Admissions Open
                 </span>
-                <button
-                  onClick={handleApplyClick}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white btn-lift"
-                  style={{ background: secondary }}
-                >
-                  Apply Now
-                </button>
+                {canApply && (
+                  <button
+                    onClick={handleApplyClick}
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg btn-lift"
+                    style={{ background: secondary, color: textOn(secondary) }}
+                  >
+                    Apply Now
+                  </button>
+                )}
               </>
             )}
             {demoHref && (
               <a
+                data-section="demo"
                 href={demoHref}
                 className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg border-2 btn-lift"
                 style={{ borderColor: color, color }}
@@ -455,27 +458,27 @@ export default function LandingPage() {
               {heroSubtitle}
             </p>
 
+            {config && !admissionOpen && (
+              <p className="mt-5 inline-block px-4 py-2 bg-white/15 border border-white/30 rounded-2xl text-sm font-medium whitespace-pre-line">
+                {closedMessage}
+              </p>
+            )}
             {admissionOpen && (
               <div className="mt-5 inline-flex items-center gap-3 px-4 py-2 bg-white/15 border border-white/30 rounded-full text-sm font-medium">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
-                Admissions Open —{' '}
-                <button
-                  onClick={handleApplyClick}
-                  className="underline font-semibold hover:text-white/70 transition bg-transparent border-0 p-0 cursor-pointer"
-                >
-                  Apply Now →
-                </button>
+                Admissions Open
+                {canApply && (
+                  <button
+                    onClick={handleApplyClick}
+                    className="underline font-semibold hover:text-white/70 transition bg-transparent border-0 p-0 cursor-pointer"
+                  >
+                    Apply Now →
+                  </button>
+                )}
               </div>
             )}
 
             <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
-              <Link
-                href="/portal?tab=student"
-                className="px-8 py-3.5 bg-white font-semibold rounded-xl text-sm shadow-md btn-lift"
-                style={{ color }}
-              >
-                {heroCta} →
-              </Link>
               <Link
                 href="/portal?tab=admin"
                 className="px-8 py-3.5 bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold rounded-xl text-sm btn-lift"
@@ -485,7 +488,10 @@ export default function LandingPage() {
             </div>
 
             <div className="mt-8 flex flex-wrap gap-2 justify-center lg:justify-start">
-              {['Attendance', 'Exams & Marks', 'Fee Tracking', 'Timetable', 'Study Resources'].map(chip => (
+              {[
+                showAttendance && 'Attendance', showExams && 'Exams & Marks', showFees && 'Fee Tracking',
+                showTimetable && 'Timetable', showResources && 'Study Resources',
+              ].filter((chip): chip is string => !!chip).map(chip => (
                 <span key={chip} className="text-xs px-3 py-1 bg-white/15 border border-white/20 rounded-full font-medium">
                   ✓ {chip}
                 </span>
@@ -493,7 +499,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="hidden lg:flex items-center justify-end pr-0 py-10">
+          <div data-section="mock" className="hidden lg:flex items-center justify-end pr-0 py-10">
             <DashboardMock
               color={color}
               instName={name}
@@ -503,9 +509,19 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ─── ABOUT ─────────────────────────────────────────── */}
+      {aboutText && (
+        <section id="about" data-section="about" className="py-16 sm:py-20 bg-white page-section">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">About {name}</h2>
+            <p className="text-gray-600 leading-relaxed whitespace-pre-line">{aboutText}</p>
+          </div>
+        </section>
+      )}
+
       {/* ─── STATS BAR ─────────────────────────────────────── */}
       {enabledModules > 0 && (
-        <div className="bg-white border-b border-gray-100">
+        <div data-section="stats" className="bg-white border-b border-gray-100">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x sm:divide-gray-100">
               {[
@@ -525,8 +541,8 @@ export default function LandingPage() {
       )}
 
       {/* ─── FEATURES ──────────────────────────────────────── */}
-      {visibleFeatures.length > 0 && (
-        <section className="py-16 sm:py-20 bg-gray-50">
+      {(customCards.length > 0 || visibleFeatures.length > 0) && (
+        <section data-section="features" className="py-16 sm:py-20 bg-gray-50 page-section">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-12">
               <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
@@ -536,15 +552,28 @@ export default function LandingPage() {
                 Built specifically for coaching centres. No bloat. No missing pieces.
               </p>
             </div>
-            {featuredCard && (() => {
+            {customCards.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {customCards.map((card, i) => (
+                  <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+                    {card.icon?.trim() && (
+                      <div className="h-11 w-11 rounded-xl flex items-center justify-center mb-4 text-xl" style={{ background: `${accent}18` }}>{card.icon}</div>
+                    )}
+                    <h3 className="font-semibold text-gray-900 mb-1.5 leading-snug">{card.title}</h3>
+                    {card.description && <p className="text-sm text-gray-500 leading-relaxed whitespace-pre-line">{card.description}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {customCards.length === 0 && featuredCard && (() => {
               const { Icon, title, benefit, desc } = featuredCard
               return (
                 <div className="mb-5 bg-white rounded-2xl border border-gray-100 p-8 shadow-sm flex flex-col sm:flex-row items-start gap-6">
                   <div
                     className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0"
-                    style={{ background: `${color}18` }}
+                    style={{ background: `${accent}18` }}
                   >
-                    <Icon size={26} style={{ color }} strokeWidth={1.75} />
+                    <Icon size={26} style={{ color: accent }} strokeWidth={1.75} />
                   </div>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color }}>{title}</p>
@@ -554,12 +583,12 @@ export default function LandingPage() {
                 </div>
               )
             })()}
-            {gridCards.length > 0 && (
+            {customCards.length === 0 && gridCards.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {gridCards.map(({ Icon, title, benefit, desc }) => (
                   <div key={title} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition">
-                    <div className="h-11 w-11 rounded-xl flex items-center justify-center mb-4" style={{ background: `${color}18` }}>
-                      <Icon size={22} style={{ color }} strokeWidth={1.75} />
+                    <div className="h-11 w-11 rounded-xl flex items-center justify-center mb-4" style={{ background: `${accent}18` }}>
+                      <Icon size={22} style={{ color: accent }} strokeWidth={1.75} />
                     </div>
                     <p className="text-xs font-semibold uppercase tracking-widest mb-1 text-gray-400">{title}</p>
                     <h3 className="font-semibold text-gray-900 mb-1.5 leading-snug">{benefit}</h3>
@@ -573,7 +602,7 @@ export default function LandingPage() {
       )}
 
       {/* ─── HOW IT WORKS ──────────────────────────────────── */}
-      <section className="py-16 sm:py-20 bg-white">
+      <section data-section="how" className="py-16 sm:py-20 bg-white page-section">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
@@ -606,22 +635,22 @@ export default function LandingPage() {
 
       {/* ─── TESTIMONIALS ──────────────────────────────────── */}
       {testimonials.length > 0 && (
-        <section className="py-16 sm:py-20 bg-gray-50">
+        <section data-section="testimonials" className="py-16 sm:py-20 bg-gray-50 page-section">
           <div className="max-w-5xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-10">
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">What institutes say</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">What people say about us</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {testimonials.map((t, i) => (
                 <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-                  {t.rating && (
+                  {!!t.rating && (
                     <div className="flex gap-0.5 mb-3">
                       {Array.from({ length: 5 }).map((_, j) => (
                         <Star
                           key={j}
                           size={14}
                           strokeWidth={0}
-                          fill={j < t.rating! ? color : '#e5e7eb'}
+                          fill={j < t.rating! ? accent : '#e5e7eb'}
                         />
                       ))}
                     </div>
@@ -641,6 +670,7 @@ export default function LandingPage() {
       {/* ─── DEMO CTA ──────────────────────────────────────── */}
       {demoHref && (
         <section
+          data-section="demo"
           className="py-16 sm:py-20"
           style={{ background: `linear-gradient(135deg, ${color}f0 0%, ${color}b0 100%)` }}
         >
@@ -753,11 +783,11 @@ export default function LandingPage() {
         >
           Student Login
         </Link>
-        {admissionOpen ? (
+        {canApply ? (
           <button
             onClick={handleApplyClick}
-            className="flex-1 py-2.5 text-sm font-semibold text-center text-white rounded-lg transition hover:opacity-90"
-            style={{ background: secondary }}
+            className="flex-1 py-2.5 text-sm font-semibold text-center rounded-lg transition hover:opacity-90"
+            style={{ background: secondary, color: textOn(secondary) }}
           >
             Apply Now
           </button>

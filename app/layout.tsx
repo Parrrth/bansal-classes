@@ -13,32 +13,20 @@
 import './globals.css'
 import { Inter }               from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
-import { GlobalConfigProvider }  from '@/context/GlobalConfigContext'
+import { GlobalConfigProvider, type TenantConfig } from '@/context/GlobalConfigContext'
+import { getPublicConfig, siteUrl } from '@/lib/tenantConfig'
+import { brandAttributes, safeCss } from '@/lib/branding'
 import { AppLoadingGate }        from '@/components/AppLoadingGate'
 
 const inter = Inter({ subsets: ['latin'] })
 
+/** Read straight from the database. Fetching our own URL fails on protected deployments, which left
+ *  search engines with placeholder text instead of what was saved in Settings. */
 async function fetchInstituteConfig() {
   try {
-    const baseUrl =
-      process.env.NEXT_PUBLIC_SITE_URL ??
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-
-    const res = await fetch(`${baseUrl}/api/config`, {
-      next: { revalidate: 60 },
-    })
-    if (!res.ok) return null
-    return await res.json() as {
-      name:            string
-      tagline:         string | null
-      seo_title:       string | null
-      seo_description: string | null
-      og_image_url:    string | null
-      favicon_url:     string | null
-      primary_color:   string | null
-      language:        string | null
-    }
-  } catch {
+    return await getPublicConfig() as unknown as TenantConfig
+  } catch (err) {
+    console.error('[layout] settings unavailable:', err)
     return null
   }
 }
@@ -46,13 +34,14 @@ async function fetchInstituteConfig() {
 export async function generateMetadata(): Promise<Metadata> {
   const cfg = await fetchInstituteConfig()
 
-  const siteName    = cfg?.name            ?? 'Institute Portal'
-  const title       = cfg?.seo_title       ?? siteName
-  const description = cfg?.seo_description ?? (cfg?.tagline ?? 'Student management and learning portal.')
-  const ogImage     = cfg?.og_image_url    ?? undefined
-  const faviconUrl  = cfg?.favicon_url     ?? undefined
+  const siteName    = cfg?.name            || 'Institute Portal'
+  const title       = cfg?.seo_title       || siteName
+  const description = cfg?.seo_description || (cfg?.tagline || 'Student management and learning portal.')
+  const ogImage     = cfg?.og_image_url    || undefined
+  const faviconUrl  = cfg?.favicon_url     || undefined
 
   return {
+    metadataBase: new URL(siteUrl()),
     title: {
       default: title,
       template: `%s | ${siteName}`,
@@ -106,18 +95,19 @@ export default async function RootLayout({
   // M-10: Fetch language server-side so the html lang attribute is set
   // correctly on first render — before any client JS runs.
   const cfg  = await fetchInstituteConfig()
-  const lang = cfg?.language ?? 'en'
+  const lang = cfg?.language || 'en'
 
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang={lang} data-scroll-behavior="smooth" suppressHydrationWarning {...brandAttributes(cfg)}>
       <body className={inter.className}>
+        <style id="tenant-custom-css" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: safeCss(cfg?.custom_css) }} />
         {/* L-5: noscript fallback — required for basic accessibility compliance */}
         <noscript>
           <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'sans-serif' }}>
             This application requires JavaScript to be enabled.
           </div>
         </noscript>
-        <GlobalConfigProvider>
+        <GlobalConfigProvider initialConfig={cfg}>
           <AppLoadingGate>{children}</AppLoadingGate>
         </GlobalConfigProvider>
       </body>

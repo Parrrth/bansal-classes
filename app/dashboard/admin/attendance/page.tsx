@@ -9,6 +9,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { dayName, workingDays } from '@/lib/workingDays'
 
 type Batch = { id: string; name: string }
 type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE'
@@ -20,6 +22,8 @@ export default function AttendancePage() {
   const [batches, setBatches] = useState<Batch[]>([])
   const [selectedBatch, setSelectedBatch] = useState('')
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const { config } = useGlobalConfig()
+  const isHoliday = !!date && !workingDays(config?.working_days).includes(dayName(date))
   const [rows, setRows] = useState<AttendanceRow[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -149,7 +153,12 @@ export default function AttendancePage() {
       {error && <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</div>}
       {saved  && <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3">✅ Attendance saved.</div>}
 
-      {selectedBatch ? (
+      {isHoliday ? (
+        <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
+          <p className="text-gray-700 text-sm font-medium">{dayName(date)} is not a working day</p>
+          <p className="text-gray-400 text-xs mt-1">Pick another date, or change working days in Settings → Academic. Earlier records stay in History.</p>
+        </div>
+      ) : selectedBatch ? (
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
           {/* Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50">

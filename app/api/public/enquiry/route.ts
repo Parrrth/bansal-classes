@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getPublicTenantId } from '@/lib/publicTenant'
+import { admissionsOpen } from '@/lib/tenantConfig'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,7 +23,13 @@ export async function POST(req: NextRequest) {
     }
 
     // enquiries.tenant_id is NOT NULL, and the admin inbox filters on it.
-    let tenantId = await getPublicTenantId(supabase)
+    const tenantId = await getPublicTenantId(supabase)
+    const { data: settings } = tenantId
+      ? await supabase.from('tenant_settings').select('*').eq('id', tenantId).maybeSingle()
+      : { data: null }
+    if (settings && !admissionsOpen(settings)) {
+      return NextResponse.json({ error: settings.admission_closed_message || 'Admissions are currently closed.' }, { status: 409 })
+    }
 
     // If a batch was selected, verify it is still open (prevent stale form submissions)
     if (batch_id) {
@@ -47,13 +54,15 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // A batch's own tenant is authoritative over the site default.
+      // The batch must belong to the institute that owns this website
       const { data: owner } = await supabase
         .from('batches')
         .select('tenant_id')
         .eq('id', batch_id)
         .maybeSingle()
-      tenantId = owner?.tenant_id ?? tenantId
+      if (owner?.tenant_id !== tenantId) {
+        return NextResponse.json({ error: 'This batch was not found. Please refresh and try again.' }, { status: 409 })
+      }
     }
 
     if (!tenantId) {

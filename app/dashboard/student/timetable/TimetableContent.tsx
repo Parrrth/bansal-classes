@@ -5,14 +5,13 @@ import { useEffect, useState, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { WEEK_DAYS as DAYS_ORDER, workingDays } from '@/lib/workingDays'
 import { studentAccent } from '@/lib/studentAccent'
 
 type Slot = {
   id: string; day_of_week: string; start_time: string; end_time: string
   subject: string; faculty_name: string | null; room: string | null; notes: string | null
 }
-
-const DAYS_ORDER = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 
 function fmtTime(t: string) {
   const [h, m] = t.split(':').map(Number)
@@ -34,7 +33,11 @@ export default function TimetableContent() {
   const { config } = useGlobalConfig()
   const accent = studentAccent(config)
 
-  const [slots, setSlots]     = useState<Slot[]>([])
+  const [savedSlots, setSlots] = useState<Slot[]>([])
+  const slots = useMemo(() => {
+    const days = workingDays(config?.working_days)
+    return savedSlots.filter(s => days.includes(s.day_of_week))
+  }, [savedSlots, config?.working_days])
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState<string | null>(null)
 

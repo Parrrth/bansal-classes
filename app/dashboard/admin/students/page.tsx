@@ -4,6 +4,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { statusChange } from '@/lib/studentStatus'
 import CloseOnEscape from '@/components/ui/CloseOnEscape'
 
 const supabase = createClient()
@@ -125,9 +126,10 @@ export default function StudentsListPage() {
   // ── Inline status toggle ─────────────────────────────────────────────────────
   async function handleStatusChange(id: string, status: string) {
     setStatusUpdating(id)
-    const { error } = await supabase.from('students').update({ account_status: status }).eq('id', id)
+    const changes = statusChange(students.find(s => s.id === id)?.account_status, status)
+    const { error } = await supabase.from('students').update(changes).eq('id', id)
     if (error) showMsg('error', `Status update failed: ${error.message}`)
-    else setStudents(prev => prev.map(s => s.id === id ? { ...s, account_status: status } : s))
+    else setStudents(prev => prev.map(s => s.id === id ? { ...s, ...changes } : s))
     setStatusUpdating(null)
   }
 
@@ -168,11 +170,18 @@ export default function StudentsListPage() {
   async function bulkSetStatus(status: string) {
     setBulkLoading(true)
     const ids = [...selected]
-    const { error } = await supabase.from('students').update({ account_status: status }).in('id', ids)
+    // Pending students also need their login opened, so they are saved separately
+    const pending = ids.filter(id => students.find(s => s.id === id)?.account_status === 'PENDING')
+    const others  = ids.filter(id => !pending.includes(id))
+    const results = await Promise.all([
+      pending.length > 0 ? supabase.from('students').update(statusChange('PENDING', status)).in('id', pending) : null,
+      others.length  > 0 ? supabase.from('students').update({ account_status: status }).in('id', others) : null,
+    ])
+    const error = results.find(r => r?.error)?.error
     if (error) showMsg('error', `Status update failed: ${error.message}`)
     else {
       showMsg('success', `${ids.length} student(s) set to ${status}.`)
-      setStudents(prev => prev.map(s => ids.includes(s.id) ? { ...s, account_status: status } : s))
+      setStudents(prev => prev.map(s => ids.includes(s.id) ? { ...s, ...statusChange(s.account_status, status) } : s))
       setSelected(new Set())
     }
     setBulkLoading(false)

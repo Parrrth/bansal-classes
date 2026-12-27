@@ -17,6 +17,8 @@ import { createClient }       from '@supabase/supabase-js'
 import { cookies }            from 'next/headers'
 import { NextRequest }        from 'next/server'
 import { hasPermission, type AdminRole, type PermissionKey } from './rbac'
+import { featureBlocked } from './tenantAccess'
+import type { FeatureKey } from './features'
 
 export type AdminRecord = {
   id:           string
@@ -118,6 +120,12 @@ export async function requireRole(
   return result
 }
 
+/** Permissions that belong to a feature an institute can switch off. */
+const PERMISSION_FEATURE: Partial<Record<PermissionKey, FeatureKey>> = {
+  can_manage_fees: 'fees', can_manage_exams: 'exams', can_manage_attendance: 'attendance',
+  can_manage_timetable: 'timetable', can_manage_resources: 'resources', can_manage_announcements: 'announcements',
+}
+
 /**
  * Guard for a single permission (role default plus any per-admin change).
  * `status` is ready to use in the response: 401 signed out, 403 not allowed.
@@ -132,6 +140,13 @@ export async function requirePermission(
   }
   if (!hasPermission(admin.role, key, admin.permissions ?? {})) {
     return { admin: null, error: 'You do not have permission to do this. Ask your superadmin for access.', status: 403 }
+  }
+  const feature = PERMISSION_FEATURE[key]
+  if (feature) {
+    const svc = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } })
+    const blocked = await featureBlocked(svc, admin.tenant_id, feature)
+    if (blocked) return { admin: null, error: blocked.error, status: 403 }
   }
   return { admin, error: null, status: 200 }
 }

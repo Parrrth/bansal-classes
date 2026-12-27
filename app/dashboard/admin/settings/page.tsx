@@ -4,6 +4,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { createClient } from '@/lib/supabase/client'
 import ReceiptSettingsTab from '@/components/admin/ReceiptSettingsTab'
+import AppearanceEditor from '@/components/admin/AppearanceEditor'
+import { FeatureCardsEditor, TestimonialsEditor, type FeatureCard, type Testimonial } from '@/components/admin/LandingEditors'
+import { accentColor, pageColors } from '@/lib/colors'
+import { WEEK_DAYS, workingDays } from '@/lib/workingDays'
 
 type Tab = 'identity' | 'branding' | 'portal' | 'admissions' | 'contact' | 'academic' | 'receipt' | 'features' | 'seo' | 'system'
 
@@ -40,16 +44,13 @@ interface Settings {
   landing_page_enabled: boolean
   landing_hero_title: string
   landing_hero_subtitle: string
-  landing_hero_cta_text: string
-  landing_features_json: any[]
-  testimonials_json: any[]
+  landing_features_json: FeatureCard[]
+  testimonials_json: Testimonial[]
   // Contact
   address: string
   phone: string
   email: string
   website: string
-  contact_phone: string
-  contact_email: string
   footer_text: string
   instagram_url: string
   youtube_url: string
@@ -83,8 +84,6 @@ interface Settings {
   receipt_settings?: unknown
 }
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
 const DATE_FORMATS = [
   { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY — 21/05/2026 (India default)' },
   { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY — 05/21/2026 (US)' },
@@ -115,7 +114,6 @@ export default function SettingsPage() {
   const [uploadingFavicon, setUploadingFavicon] = useState(false)
   const [uploadingOgImage, setUploadingOgImage] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [jsonErrors, setJsonErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     Promise.all([
@@ -126,7 +124,7 @@ export default function SettingsPage() {
         if (typeof data.working_days === 'string') {
           try { data.working_days = JSON.parse(data.working_days) } catch { data.working_days = [] }
         }
-        if (!Array.isArray(data.working_days)) data.working_days = []
+        data.working_days = workingDays(data.working_days)
         if (typeof data.landing_features_json === 'string') {
           try { data.landing_features_json = JSON.parse(data.landing_features_json) } catch { data.landing_features_json = [] }
         }
@@ -159,7 +157,7 @@ export default function SettingsPage() {
     if (!settings) return
     const current = settings.working_days || []
     const next = current.includes(day) ? current.filter(d => d !== day) : [...current, day]
-    update('working_days', next)
+    if (next.length > 0) update('working_days', workingDays(next)) // at least one day, in week order
   }
 
   const toggleOpenBatch = (id: string) => {
@@ -169,20 +167,14 @@ export default function SettingsPage() {
     update('admission_open_batches', next)
   }
 
-  const updateJson = (key: 'landing_features_json' | 'testimonials_json', raw: string) => {
-    try {
-      const parsed = JSON.parse(raw)
-      update(key, parsed)
-      setJsonErrors(prev => { const n = { ...prev }; delete n[key]; return n })
-    } catch {
-      setJsonErrors(prev => ({ ...prev, [key]: 'Invalid JSON — fix before saving' }))
-    }
-  }
-
   const save = async () => {
     if (!settings) return
-    if (Object.keys(jsonErrors).length > 0) {
-      setSaveMsg({ type: 'error', text: 'Fix JSON errors before saving.' })
+    if (settings.landing_features_json.some(c => !c.title?.trim())) {
+      setSaveMsg({ type: 'error', text: 'Landing Page: every feature card needs a title. Fill it in or remove the card.' })
+      return
+    }
+    if (settings.testimonials_json.some(t => !t.name?.trim() || !t.text?.trim())) {
+      setSaveMsg({ type: 'error', text: 'Landing Page: every testimonial needs a name and what they said.' })
       return
     }
     setSaving(true)
@@ -354,7 +346,7 @@ export default function SettingsPage() {
             <Field label="Tagline" hint="Short description shown below the institute name">
               <input className={inputCls} value={settings.tagline || ''} onChange={e => update('tagline', e.target.value)} placeholder="Excellence in Education" />
             </Field>
-            <Field label="About Text" hint="Shown on landing page 'About Us' section">
+            <Field label="About Text" hint="Shown in the About section of the landing page. Leave blank to hide the section.">
               <textarea className={inputCls + ' h-28 resize-none'} value={settings.about_text || ''} onChange={e => update('about_text', e.target.value)} placeholder="Tell students about your institute…" />
             </Field>
             <Field label="Institute Logo" hint="Recommended: 200×60px PNG or SVG">
@@ -412,45 +404,53 @@ export default function SettingsPage() {
           <>
             <SectionTitle>Branding &amp; Appearance</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Primary Color" hint="Main accent color used for buttons and highlights">
+              <Field label="Primary Color" hint="Header buttons, hero background and the admin menu">
                 <div className="flex items-center gap-3">
                   <input type="color" value={settings.primary_color || '#2563eb'} onChange={e => update('primary_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
                   <input className={inputCls + ' font-mono'} value={settings.primary_color || ''} onChange={e => update('primary_color', e.target.value)} placeholder="#2563eb" />
                 </div>
               </Field>
-              <Field label="Secondary Color" hint="Used for secondary buttons and accents">
+              <Field label="Secondary Color" hint="Apply Now button and the whole student portal">
                 <div className="flex items-center gap-3">
                   <input type="color" value={settings.secondary_color || '#64748b'} onChange={e => update('secondary_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
                   <input className={inputCls + ' font-mono'} value={settings.secondary_color || ''} onChange={e => update('secondary_color', e.target.value)} placeholder="#64748b" />
                 </div>
               </Field>
-              <Field label="Accent Color" hint="3rd brand color — used for CTAs, badges, and highlights">
+              <Field label="Accent Color" hint="Landing page icons, testimonial stars and the scrolling notice">
                 <div className="flex items-center gap-3">
                   <input type="color" value={settings.accent_color || '#f59e0b'} onChange={e => update('accent_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
                   <input className={inputCls + ' font-mono'} value={settings.accent_color || ''} onChange={e => update('accent_color', e.target.value)} placeholder="#f59e0b" />
                 </div>
               </Field>
-              <Field label="Text Color" hint="Default body text color across the app">
+              <Field label="Text Color" hint="Headings and main text on every page">
                 <div className="flex items-center gap-3">
                   <input type="color" value={settings.text_color || '#111827'} onChange={e => update('text_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
                   <input className={inputCls + ' font-mono'} value={settings.text_color || ''} onChange={e => update('text_color', e.target.value)} placeholder="#111827" />
                 </div>
               </Field>
-              <Field label="Background Color" hint="Main page background color">
+              <Field label="Background Color" hint="Page background on the landing page, login page and dashboards. Cards stay white.">
                 <div className="flex items-center gap-3">
                   <input type="color" value={settings.background_color || '#f9fafb'} onChange={e => update('background_color', e.target.value)} className="h-10 w-16 rounded border border-gray-300 cursor-pointer" />
                   <input className={inputCls + ' font-mono'} value={settings.background_color || ''} onChange={e => update('background_color', e.target.value)} placeholder="#f9fafb" />
                 </div>
               </Field>
             </div>
-            <Field label="Custom CSS" hint="Advanced: inject custom styles into the app. Use with caution.">
-              <textarea
-                className={inputCls + ' h-40 resize-y font-mono text-xs'}
-                value={settings.custom_css || ''}
-                onChange={e => update('custom_css', e.target.value)}
-                placeholder="/* your custom CSS here */"
-              />
-            </Field>
+            {(() => {
+              const used = pageColors(settings)
+              const ignored = [
+                settings.accent_color && accentColor(settings, '') === '' && 'Accent color is too light to see on white, so the primary color is used instead.',
+                settings.text_color && !used.text && 'Text color is too light to read on white cards, so the standard dark text is used.',
+                settings.background_color && !used.background && 'Background color is too close to the text color to read, so the standard background is used.',
+              ].filter(Boolean)
+              return ignored.length > 0 && (
+                <ul className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800 space-y-1">
+                  {ignored.map(text => <li key={String(text)}>{text}</li>)}
+                </ul>
+              )
+            })()}
+            <hr className="border-gray-100" />
+            <SectionTitle>Look &amp; Layout</SectionTitle>
+            <AppearanceEditor css={settings.custom_css || ''} onChange={css => update('custom_css', css)} />
           </>
         )}
 
@@ -464,7 +464,7 @@ export default function SettingsPage() {
                 <p className="text-sm font-semibold text-blue-900">This tab controls your public landing page (/)</p>
                 <p className="text-xs text-blue-700 mt-0.5">
                   Hero text, features, testimonials, and admission banner are all managed here.
-                  The <strong>Website CMS</strong> is used for separate pages like About, FAQ, and Contact.
+                  The <strong>Page Editor</strong> is used for separate pages like About, FAQ, and Contact.
                 </p>
               </div>
             </div>
@@ -478,55 +478,25 @@ export default function SettingsPage() {
             <Field label="Hero Subtitle">
               <input className={inputCls} value={settings.landing_hero_subtitle || ''} onChange={e => update('landing_hero_subtitle', e.target.value)} placeholder="Premier coaching for competitive exams" />
             </Field>
-            <Field label="Hero CTA Button Text">
-              <input className={inputCls} value={settings.landing_hero_cta_text || ''} onChange={e => update('landing_hero_cta_text', e.target.value)} placeholder="Student Login" />
-            </Field>
-
             <hr className="border-gray-100" />
             <SectionTitle>Feature Cards</SectionTitle>
-            <Field
-              label="Features (JSON)"
-              hint='Array of cards shown in the features section. Each: { "icon": "📚", "title": "Exams", "description": "Track your results" }'
-            >
-              <textarea
-                className={`${inputCls} h-36 resize-y font-mono text-xs ${
-                  jsonErrors.landing_features_json ? 'border-red-400 ring-1 ring-red-400' : ''
-                }`}
-                defaultValue={JSON.stringify(settings.landing_features_json || [], null, 2)}
-                onChange={e => updateJson('landing_features_json', e.target.value)}
-              />
-              {jsonErrors.landing_features_json && (
-                <p className="text-xs text-red-500 mt-1">{jsonErrors.landing_features_json}</p>
-              )}
-            </Field>
+            <p className="text-xs text-gray-400">Your own cards replace the standard ones on the landing page.</p>
+            <FeatureCardsEditor items={settings.landing_features_json} onChange={v => update('landing_features_json', v)} />
 
             <hr className="border-gray-100" />
             <SectionTitle>Testimonials</SectionTitle>
-            <Field
-              label="Testimonials (JSON)"
-              hint='Each: { "name": "Ravi K.", "text": "Great coaching!", "rating": 5 }'
-            >
-              <textarea
-                className={`${inputCls} h-36 resize-y font-mono text-xs ${
-                  jsonErrors.testimonials_json ? 'border-red-400 ring-1 ring-red-400' : ''
-                }`}
-                defaultValue={JSON.stringify(settings.testimonials_json || [], null, 2)}
-                onChange={e => updateJson('testimonials_json', e.target.value)}
-              />
-              {jsonErrors.testimonials_json && (
-                <p className="text-xs text-red-500 mt-1">{jsonErrors.testimonials_json}</p>
-              )}
-            </Field>
+            <TestimonialsEditor items={settings.testimonials_json} onChange={v => update('testimonials_json', v)} />
 
             <hr className="border-gray-100" />
-            <SectionTitle>Student Portal Notices</SectionTitle>
-            <Field label="Student Login Screen Message" hint="Shown below the login form on the student login page">
+            <SectionTitle>Student Portal Messages</SectionTitle>
+            <p className="text-xs text-gray-400">The first is on the login page. The other two appear only after a student signs in.</p>
+            <Field label="Student Login Screen Message" hint="Login page, Student tab, below the form">
               <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_login_message || ''} onChange={e => update('student_login_message', e.target.value)} placeholder="Welcome back! Login to access your portal." />
             </Field>
-            <Field label="Student Portal Notice" hint="Persistent banner shown inside the student dashboard">
+            <Field label="Student Portal Notice" hint="After sign-in: a yellow box at the top of every student page">
               <textarea className={inputCls + ' h-20 resize-none'} value={settings.student_portal_notice || ''} onChange={e => update('student_portal_notice', e.target.value)} placeholder="e.g. Exams starting from 15th June — stay prepared!" />
             </Field>
-            <Field label="Marquee / Ticker Text" hint="Scrolling announcement shown at top of student portal">
+            <Field label="Marquee / Ticker Text" hint="After sign-in: scrolling text across the top of every student page. Turn on Enable to show it.">
               <div className="flex gap-3 items-start">
                 <textarea className={inputCls + ' h-16 resize-none flex-1'} value={settings.marquee_text || ''} onChange={e => update('marquee_text', e.target.value)} placeholder="Important notice: Fee due date is 30th May" />
                 <Toggle label="Enable" checked={settings.marquee_enabled} onChange={v => update('marquee_enabled', v)} />
@@ -718,7 +688,7 @@ export default function SettingsPage() {
         {activeTab === 'contact' && (
           <>
             <SectionTitle>Primary Contact Information</SectionTitle>
-            <p className="text-xs text-gray-400">Used in the admin panel header and system emails.</p>
+            <p className="text-xs text-gray-400">Phone, email, website and address are shown in the website footer and on fee receipts.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Field label="Address">
                 <textarea className={inputCls + ' h-20 resize-none'} value={settings.address || ''} onChange={e => update('address', e.target.value)} placeholder="123, Education Hub, Your City" />
@@ -738,18 +708,6 @@ export default function SettingsPage() {
             <Field label="Footer Text" hint="Shown in the website footer">
               <input className={inputCls} value={settings.footer_text || ''} onChange={e => update('footer_text', e.target.value)} placeholder="© 2026 Your Institute. All rights reserved." />
             </Field>
-
-            <hr className="border-gray-100" />
-            <SectionTitle>Public / Landing Page Contact</SectionTitle>
-            <p className="text-xs text-gray-400 mb-4">These are shown on your public landing page contact section — can differ from internal admin contact above.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Public Phone" hint="Displayed to prospective students on the landing page">
-                <input className={inputCls} value={settings.contact_phone || ''} onChange={e => update('contact_phone', e.target.value)} placeholder="+91 98765 43210" />
-              </Field>
-              <Field label="Public Email" hint="Displayed to prospective students on the landing page">
-                <input className={inputCls} type="email" value={settings.contact_email || ''} onChange={e => update('contact_email', e.target.value)} placeholder="admissions@yourinstitute.com" />
-              </Field>
-            </div>
 
             <hr className="border-gray-100" />
             <SectionTitle>Social Links</SectionTitle>
@@ -799,9 +757,9 @@ export default function SettingsPage() {
 
             <hr className="border-gray-100" />
             <SectionTitle>Working Days</SectionTitle>
-            <p className="text-sm text-gray-500 mb-3">Select the days your institute operates. Used for timetable generation and attendance tracking.</p>
+            <p className="text-sm text-gray-500 mb-3">Select the days your institute operates. Other days are removed from the timetable, and attendance cannot be marked on them. Anything saved earlier is kept and comes back if you select the day again.</p>
             <div className="flex flex-wrap gap-2">
-              {DAYS.map(day => {
+              {WEEK_DAYS.map(day => {
                 const active = (settings.working_days || []).includes(day)
                 return (
                   <button
@@ -858,8 +816,8 @@ export default function SettingsPage() {
               onChange={v => update('allow_student_self_register', v)}
             />
             <p className="text-xs text-gray-400">
-              When enabled, a self-registration form will be available for students to create their own account.
-              Admin must approve/activate each registration before the student can log in.
+              When enabled, a self-registration form will be linked from the student login page (address: /register).
+              New students are listed as PENDING in Students. Change the status to ACTIVE to approve them and open their login.
             </p>
           </>
         )}
@@ -868,7 +826,7 @@ export default function SettingsPage() {
         {activeTab === 'features' && (
           <>
             <SectionTitle>Feature Flags</SectionTitle>
-            <p className="text-sm text-gray-500 mb-4">Toggle modules on or off. Disabled modules are completely hidden from students and staff.</p>
+            <p className="text-sm text-gray-500 mb-4">A module that is off disappears for students and staff and cannot be opened by link. Its data is kept and returns when you turn it on.</p>
             <div className="space-y-4">
               {[
                 { key: 'feature_attendance'    as const, label: 'Attendance Tracking',   desc: 'Daily batch-wise attendance marking and history' },
@@ -966,7 +924,7 @@ export default function SettingsPage() {
                   </p>
                   <p className="text-sm text-gray-500 mt-0.5">
                     {settings.maintenance_mode
-                      ? 'Your public landing page is showing a maintenance notice. Only admins can access the dashboard.'
+                      ? 'Visitors and students see a maintenance notice and students cannot sign in. Only admins can use the dashboard.'
                       : 'Site is live. Toggle on to show a maintenance page to visitors.'}
                   </p>
                 </div>

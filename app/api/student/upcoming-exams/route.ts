@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export async function GET() {
   try {
@@ -15,6 +16,8 @@ export async function GET() {
       .maybeSingle()
 
     if (!student) return NextResponse.json({ error: 'Student not found' }, { status: 404 })
+    const blocked = await studentBlocked(createServiceClient(), student.tenant_id, 'exams')
+    if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status })
 
     const today = new Date().toISOString().split('T')[0]
     const twoWeeks = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]

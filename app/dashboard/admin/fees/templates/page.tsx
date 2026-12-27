@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import Link from 'next/link'
 
 const supabase = createClient()
@@ -29,6 +30,7 @@ type Batch = { id: string; name: string }
 // Note: fee_templates and fee_template_installments tables need to be created.
 // SQL is shown in the info banner on this page for the admin to run once.
 export default function FeeTemplatesPage() {
+  const { config } = useGlobalConfig()
   const [templates, setTemplates]   = useState<FeeTemplate[]>([])
   const [batches, setBatches]       = useState<Batch[]>([])
   const [loading, setLoading]       = useState(true)
@@ -94,7 +96,7 @@ export default function FeeTemplatesPage() {
       // Insert template
       const { data: tpl, error: tplErr } = await supabase
         .from('fee_templates')
-        .insert({ name: form.name, description: form.description || null, batch_id: form.batch_id || null })
+        .insert({ name: form.name, description: form.description || null, batch_id: form.batch_id || null, tenant_id: config?.id })
         .select('id')
         .single()
 
@@ -107,7 +109,7 @@ export default function FeeTemplatesPage() {
       // Insert installment rows
       const { error: rowErr } = await supabase
         .from('fee_template_installments')
-        .insert(installmentRows.map(r => ({ ...r, template_id: tpl.id })))
+        .insert(installmentRows.map(r => ({ ...r, template_id: tpl.id, tenant_id: config?.id })))
 
       if (rowErr) {
         showToast(rowErr.message, 'error')

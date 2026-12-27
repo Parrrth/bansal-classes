@@ -15,26 +15,21 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
-// Routes that should NEVER be blocked by the loading gate
-const PUBLIC_PATHS = ['/', '/login', '/login/student', '/reset-password']
-
-function isPublicPath(pathname: string) {
-  if (PUBLIC_PATHS.includes(pathname)) return true
-  if (pathname.startsWith('/auth/'))       return true
-  if (pathname.startsWith('/portal'))      return true   // portal handles its own loading
-  if (pathname.startsWith('/maintenance')) return true
-  return false
+// Only the dashboards wait for settings. Holding back anything else would show search engines
+// a loading screen instead of the page.
+function isDashboard(pathname: string) {
+  return /^\/(dashboard|admin)(\/|$)/.test(pathname)
 }
 
 export function AppLoadingGate({ children }: { children: React.ReactNode }) {
   const { config, loading } = useGlobalConfig()
   const pathname = usePathname()
 
-  // Update tab title as soon as config arrives (client-side navigation)
+  // Dashboards show the institute name. Public pages keep the title from Settings → SEO.
   useEffect(() => {
     const name = config?.name
-    if (name) document.title = name
-  }, [config?.name])
+    if (name && isDashboard(pathname)) document.title = name
+  }, [config?.name, pathname])
 
   // While config is still loading, replace any raw deployment-URL title
   // (e.g. "abc123.vercel.app") with a neutral "Loading…" placeholder.
@@ -53,7 +48,7 @@ export function AppLoadingGate({ children }: { children: React.ReactNode }) {
   }, [])
 
   // Never block public pages — they handle their own state
-  if (isPublicPath(pathname)) return <>{children}</>
+  if (!isDashboard(pathname)) return <>{children}</>
 
   // Only block dashboard/protected routes while config is loading
   if (loading) {
@@ -70,7 +65,7 @@ export function AppLoadingGate({ children }: { children: React.ReactNode }) {
             className="h-10 w-10 rounded-full border-4 border-gray-200 animate-spin"
             style={{ borderTopColor: 'var(--primary, #01696f)' }}
           />
-          <p className="text-sm text-gray-400 font-medium">Loading\u2026</p>
+          <p className="text-sm text-gray-400 font-medium">Loading…</p>
         </div>
       </div>
     )

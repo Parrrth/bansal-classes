@@ -22,39 +22,15 @@
 //   silently break the page.
 
 import { notFound } from 'next/navigation'
-import { createClient } from '@supabase/supabase-js'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getPublicConfig } from '@/lib/tenantConfig'
 import BlockRenderer from '@/components/cms/BlockRenderer'
 import type { CmsBlock } from '@/lib/cms/blockTypes'
 import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
 import type { Metadata } from 'next'
 
-// ── Anon Supabase client ─────────────────────────────────────────────────────
-function anonClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
-  return createClient(url, key)
-}
-
-// ── Tenant resolver ───────────────────────────────────────────────────────────
-async function getFirstTenant(): Promise<{
-  id: string
-  primary_color: string
-  secondary_color: string
-} | null> {
-  const sb = anonClient()
-  try {
-    const { data } = await sb
-      .from('tenant_settings')
-      .select('id, primary_color, secondary_color')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .single()
-    return data ?? null
-  } catch {
-    return null
-  }
-}
-
+// Settings and tenant come from the same place as the rest of the public site, and every
+// query below names the tenant, so row security for anonymous visitors is not relied on.
 // ── Slug normaliser ─────────────────────────────────────────────────────────────
 // DB stores slugs as '/about'. Next.js [slug] param gives 'about'.
 // Always query with a leading slash so the pattern matches.
@@ -72,10 +48,10 @@ interface PageData {
 }
 
 async function getPublicPage(rawSlug: string): Promise<PageData | null> {
-  const tenant = await getFirstTenant()
-  if (!tenant) return null
+  const tenant = await getPublicConfig() as { id: string | null; primary_color: string | null; secondary_color: string | null }
+  if (!tenant.id) return null
 
-  const sb = anonClient()
+  const sb = createServiceClient()
   const slug = normaliseSlug(rawSlug)
 
   // ── Step 1: Fetch the cms_page row ──────────────────────────────────────────
@@ -112,6 +88,7 @@ async function getPublicPage(rawSlug: string): Promise<PageData | null> {
     .from('cms_page_versions')
     .select('*')
     .eq('id', page.current_version_id)
+    .eq('tenant_id', tenant.id)
     .maybeSingle()
 
   if (versionErr) {
@@ -167,7 +144,7 @@ export default async function PublicCmsPage(
   const { page, blocks, primaryColor, secondaryColor } = data!
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white page-bg">
       <h1 className="sr-only">{page.seo_title ?? page.title}</h1>
       <BlockRenderer
         blocks={blocks}

@@ -458,7 +458,7 @@ export default function CreateInstitutePage() {
 
         <div className="flex gap-3 justify-center">
           <button
-            onClick={() => router.push('/admin/settings')}
+            onClick={() => router.push('/dashboard/admin/settings')}
             className="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium
               hover:bg-teal-700 transition-colors"
           >

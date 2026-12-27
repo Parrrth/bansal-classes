@@ -1,44 +1,27 @@
 // app/sitemap.ts
-// H-5: Dynamic sitemap — generates the XML that search engines use.
-// Only public-facing pages are listed.
-// CMS pages (/(public)/[slug]) are fetched from the DB so new pages
-// auto-appear in the sitemap without code changes.
-
-import { MetadataRoute } from 'next'
-import { createClient } from '@/lib/supabase/server'
+// Public pages for search engines: the home page plus this institute's published CMS pages.
+import type { MetadataRoute } from 'next'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getPublicTenantId } from '@/lib/publicTenant'
+import { siteUrl } from '@/lib/tenantConfig'
 
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-
-  // Fetch published CMS pages
-  let cmsPages: MetadataRoute.Sitemap = []
-  try {
-    const supabase = await createClient()
-    const { data } = await supabase
-      .from('cms_pages')
-      .select('slug, updated_at')
-      .eq('status', 'published')
-    cmsPages = (data ?? []).map((p: { slug: string; updated_at: string }) => ({
-      url: `${baseUrl}/${p.slug}`,
-      lastModified: new Date(p.updated_at),
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    }))
-  } catch (_) {
-    // Silently skip CMS pages if DB is unavailable during build
-  }
+  const base = siteUrl()
+  const service = createServiceClient()
+  const tenantId = await getPublicTenantId(service)
+  const { data } = tenantId
+    ? await service.from('cms_pages').select('slug, updated_at').eq('tenant_id', tenantId).eq('status', 'published')
+    : { data: [] }
 
   return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 1.0,
-    },
-    ...cmsPages,
+    { url: base, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 },
+    ...(data ?? []).map((p: { slug: string; updated_at: string }) => ({
+      url: `${base}/${p.slug.replace(/^\//, '')}`, // slugs are stored with a leading slash
+      lastModified: new Date(p.updated_at),
+      changeFrequency: 'weekly' as const,
+      priority: 0.6,
+    })),
   ]
 }

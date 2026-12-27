@@ -7,6 +7,10 @@ import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { studentAccent } from '@/lib/studentAccent'
 import { StudentProvider, useStudentContext } from '@/context/StudentContext'
+import FeatureGate from '@/components/FeatureGate'
+import Ticker from '@/components/Ticker'
+import { accentColor, textOn } from '@/lib/colors'
+import { featureForPath, isFeatureOn } from '@/lib/features'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 import {
   LayoutDashboard, CalendarCheck, FileText, CreditCard,
@@ -15,16 +19,16 @@ import {
 } from 'lucide-react'
 
 const ALL_NAV_ITEMS = [
-  { href: '/dashboard/student',               label: 'Home',            Icon: LayoutDashboard, key: 'home',          featureKey: null },
-  { href: '/dashboard/student/attendance',    label: 'Attendance',      Icon: CalendarCheck,   key: 'attendance',    featureKey: 'feature_attendance' },
-  { href: '/dashboard/student/exams',         label: 'Exams',           Icon: FileText,        key: 'exams',         featureKey: 'feature_exams' },
-  { href: '/dashboard/student/fees',          label: 'Fees',            Icon: CreditCard,      key: 'fees',          featureKey: 'feature_fees' },
-  { href: '/dashboard/student/timetable',     label: 'Timetable',       Icon: CalendarDays,    key: 'timetable',     featureKey: 'feature_timetable' },
-  { href: '/dashboard/student/resources',     label: 'Resources',       Icon: BookOpen,        key: 'resources',     featureKey: 'feature_resources' },
-  { href: '/dashboard/student/announcements', label: 'Announcements',   Icon: Bell,            key: 'announcements', featureKey: 'feature_announcements' },
-  { href: '/dashboard/student/grievances',    label: 'Grievances',      Icon: MessageSquare,   key: 'grievances',    featureKey: null },
-  { href: '/dashboard/student/profile',       label: 'My Profile',      Icon: User,            key: 'profile',       featureKey: null },
-  { href: '/dashboard/student/change-password', label: 'Change Password', Icon: Lock,           key: 'password',      featureKey: null },
+  { href: '/dashboard/student',               label: 'Home',            Icon: LayoutDashboard, key: 'home' },
+  { href: '/dashboard/student/attendance',    label: 'Attendance',      Icon: CalendarCheck,   key: 'attendance' },
+  { href: '/dashboard/student/exams',         label: 'Exams',           Icon: FileText,        key: 'exams' },
+  { href: '/dashboard/student/fees',          label: 'Fees',            Icon: CreditCard,      key: 'fees' },
+  { href: '/dashboard/student/timetable',     label: 'Timetable',       Icon: CalendarDays,    key: 'timetable' },
+  { href: '/dashboard/student/resources',     label: 'Resources',       Icon: BookOpen,        key: 'resources' },
+  { href: '/dashboard/student/announcements', label: 'Announcements',   Icon: Bell,            key: 'announcements' },
+  { href: '/dashboard/student/grievances',    label: 'Grievances',      Icon: MessageSquare,   key: 'grievances' },
+  { href: '/dashboard/student/profile',       label: 'My Profile',      Icon: User,            key: 'profile' },
+  { href: '/dashboard/student/change-password', label: 'Change Password', Icon: Lock,           key: 'password' },
 ]
 
 const BOTTOM_TABS = [
@@ -40,7 +44,7 @@ function getInitials(name: string) {
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const { student, loaded } = useStudentContext()
-  const { config } = useGlobalConfig()
+  const { config, loading: configLoading } = useGlobalConfig()
   const accent   = studentAccent(config)
   const pathname = usePathname()
   const router   = useRouter()
@@ -77,11 +81,18 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
     }
   }, [loaded, student, router])
 
-  const navItems = ALL_NAV_ITEMS.filter(item => {
-    if (!item.featureKey) return true
-    const flag = config?.[item.featureKey as keyof typeof config]
-    return flag !== false
-  })
+  // Maintenance switched on while a student is already inside
+  useEffect(() => {
+    if (!configLoading && config?.maintenance_mode) window.location.href = '/maintenance'
+  }, [configLoading, config?.maintenance_mode])
+
+  const isOn = ({ href }: { href: string }) => {
+    const feature = featureForPath(href)
+    return !feature || isFeatureOn(config, feature)
+  }
+  const navItems = ALL_NAV_ITEMS.filter(isOn)
+  const ticker = config?.marquee_enabled ? config.marquee_text?.trim() : ''
+  const tickerColor = accentColor(config, accent)
 
   function isActive(href: string) {
     return href === '/dashboard/student' ? pathname === href : pathname.startsWith(href)
@@ -145,7 +156,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex">
+    <div className="min-h-screen bg-[#f8fafc] page-bg flex">
 
       {open && <div className="fixed inset-0 bg-black/30 z-30 lg:hidden backdrop-blur-sm" onClick={() => setOpen(false)} />}
 
@@ -244,6 +255,8 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
 
+        {ticker && <Ticker text={ticker} background={tickerColor} color={textOn(tickerColor)} />}
+
         {/* Portal notice */}
         {portalNotice && !noticeDismissed && (
           <div className="mx-4 mt-4 lg:mx-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
@@ -260,13 +273,13 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
         <AnnouncementBanner context="students" className="mx-4 mt-4 lg:mx-6" />
 
         <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
-          {children}
+          <FeatureGate>{children}</FeatureGate>
         </main>
       </div>
 
       {/* Mobile bottom tabs */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 flex">
-        {BOTTOM_TABS.map(tab => {
+        {BOTTOM_TABS.filter(isOn).map(tab => {
           const active = isActive(tab.href)
           const { Icon } = tab
           return (
