@@ -3,10 +3,11 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { workingDays } from '@/lib/workingDays'
 
 const supabase = createClient()
 
-const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const DAY_SHORT: Record<string,string> = {
   Monday:'Mon',Tuesday:'Tue',Wednesday:'Wed',Thursday:'Thu',
   Friday:'Fri',Saturday:'Sat',Sunday:'Sun',
@@ -19,7 +20,8 @@ type Slot    = {
   start_time: string; end_time: string; subject: string
   faculty_name: string|null; room: string|null; notes: string|null; is_active: boolean
 }
-type CellEdit = { slotId: string; subject: string; faculty_name: string; room: string }
+// slotId is null for a day that has no saved period yet
+type CellEdit = { slotId: string|null; day: string; start: string; end: string; subject: string; faculty_name: string; room: string }
 
 const PALETTE = [
   {bg:'bg-blue-100',   text:'text-blue-800',   border:'border-blue-200',   dot:'bg-blue-500'},
@@ -60,14 +62,18 @@ const INPUT = 'w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm fo
 export default function TimetablePage() {
   const [batches,setBatches]   = useState<Batch[]>([])
   const [subjects,setSubjects] = useState<Subject[]>([])
-  const [allSlots,setAllSlots] = useState<Slot[]>([])
+  const [savedSlots,setAllSlots] = useState<Slot[]>([])
+  const { config } = useGlobalConfig()
+  const days     = useMemo(()=>workingDays(config?.working_days),[config?.working_days])
+  // Periods on non-working days are kept, just not shown
+  const allSlots = useMemo(()=>savedSlots.filter(s=>days.includes(s.day_of_week)),[savedSlots,days])
   const [loading,setLoading]   = useState(true)
   const [selBatch,setSelBatch] = useState<string|null>(null)
   const [toast,setToast]       = useState<{msg:string;type:'ok'|'err'}|null>(null)
   const [hovBatch,setHovBatch] = useState<string|null>(null)
   const hoverRef               = useRef<ReturnType<typeof setTimeout>|null>(null)
 
-  // Add-time-period form (no day — creates all 7 days)
+  // Add-time-period form (no day — creates every working day)
   const [showAdd,setShowAdd]   = useState(false)
   const [addStart,setAddStart] = useState('09:00')
   const [addEnd,setAddEnd]     = useState('10:00')
@@ -108,7 +114,7 @@ export default function TimetablePage() {
   const selSlots   = selBatch ? (slotsByBatch[selBatch]??[]) : []
   const selBatchName = batches.find(b=>b.id===selBatch)?.name??''
 
-  // ── Add time period: create 7 slots (one per day), all blank ──
+  // ── Add time period: create one slot per working day, all blank ──
   async function handleAddPeriod(){
     if(!selBatch) return
     if(addStart>=addEnd){toast_('End time must be after start time','err');return}
@@ -117,9 +123,8 @@ export default function TimetablePage() {
       toast_('⚠️ This time overlaps an existing period. Please choose a different time.','err'); return
     }
     setSaving(true)
-    // Fire 7 creates in parallel, one per day
     const results = await Promise.all(
-      DAYS.map(day =>
+      days.map(day =>
         fetch('/api/admin/manage-timetable',{
           method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
           body:JSON.stringify({action:'create',slot:{
@@ -132,7 +137,7 @@ export default function TimetablePage() {
     )
     const anyFailed = results.some(r=>!r.ok)
     if(anyFailed){toast_('Something went wrong adding some days','err')}
-    else{toast_('✅ Time period added for all 7 days — click any cell to fill subject, teacher, room')}
+    else{toast_('✅ Time period added for all working days — click any cell to fill subject, teacher, room')}
     setShowAdd(false)
     await loadAll()
     setSaving(false)
@@ -143,7 +148,8 @@ export default function TimetablePage() {
     if(!confirm(`Delete the ${start}–${end} period for all days?`)) return
     const rowKey = `${start}|${end}`
     setDelRow(rowKey)
-    const slotsToDelete = selSlots.filter(s=>fmt(s.start_time)===start&&fmt(s.end_time)===end)
+    // Includes hidden days, so the period does not come back when a day is switched on again
+    const slotsToDelete = savedSlots.filter(s=>s.batch_id===selBatch).filter(s=>fmt(s.start_time)===start&&fmt(s.end_time)===end)
     await Promise.all(
       slotsToDelete.map(s=>
         fetch('/api/admin/manage-timetable',{
@@ -158,12 +164,12 @@ export default function TimetablePage() {
   }
 
   // ── Open inline cell edit ──
-  function openCellEdit(s:Slot){
+  function openCellEdit(s:Slot|undefined, day:string, start:string, end:string){
     setCellEdit({
-      slotId:s.id,
-      subject: s.subject,           // keep as-is (may be empty string)
-      faculty_name: s.faculty_name??'',
-      room: s.room??'',
+      slotId:s?.id??null, day, start, end,
+      subject: s?.subject??'',
+      faculty_name: s?.faculty_name??'',
+      room: s?.room??'',
     })
     // Scroll edit panel into view
     setTimeout(()=>document.getElementById('cell-edit-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'}),50)
@@ -175,7 +181,8 @@ export default function TimetablePage() {
     setCellSaving(true)
     const res = await fetch('/api/admin/manage-timetable',{
       method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include',
-      body:JSON.stringify({action:'update',slotId:cellEdit.slotId,slot:{
+      body:JSON.stringify({action:cellEdit.slotId?'update':'create',slotId:cellEdit.slotId,slot:{
+        ...(cellEdit.slotId?{}:{batch_id:selBatch,day_of_week:cellEdit.day,start_time:cellEdit.start,end_time:cellEdit.end,is_active:true}),
         subject: cellEdit.subject.trim(),         // blank is fine — shows as empty cell
         faculty_name: cellEdit.faculty_name.trim()||null,
         room: cellEdit.room.trim()||null,
@@ -327,7 +334,7 @@ export default function TimetablePage() {
                           <p className="text-gray-400 text-xs">{bSlots.length} periods</p>
                         </div>
                         <div className="overflow-x-auto">
-                          <WeekGrid slots={bSlots} today={today} readonly />
+                          <WeekGrid days={days} slots={bSlots} today={today} readonly />
                         </div>
                       </div>
                     )}
@@ -348,7 +355,7 @@ export default function TimetablePage() {
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-sm font-bold text-gray-900">➕ Add Time Period</h2>
-                    <p className="text-xs text-gray-400 mt-0.5">Creates an empty row for all 7 days. Fill each cell individually.</p>
+                    <p className="text-xs text-gray-400 mt-0.5">Creates an empty row for every working day. Fill each cell individually.</p>
                   </div>
                   <button onClick={()=>setShowAdd(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
                 </div>
@@ -448,6 +455,7 @@ export default function TimetablePage() {
                 </div>
               ) : (
                 <WeekGrid
+                  days={days}
                   slots={selSlots}
                   today={today}
                   editingId={cellEdit?.slotId??null}
@@ -468,12 +476,12 @@ export default function TimetablePage() {
    WeekGrid
    ══════════════════════════════════════════════════════════════ */
 function WeekGrid({
-  slots, today, readonly=false,
+  days, slots, today, readonly=false,
   editingId=null, onCellClick, onDeleteRow, delRow,
 }:{
-  slots:Slot[]; today:string; readonly?:boolean
+  days:string[]; slots:Slot[]; today:string; readonly?:boolean
   editingId?:string|null
-  onCellClick?:(s:Slot)=>void
+  onCellClick?:(s:Slot|undefined,day:string,start:string,end:string)=>void
   onDeleteRow?:(start:string,end:string)=>void
   delRow?:string|null
 }) {
@@ -493,7 +501,7 @@ function WeekGrid({
         <thead>
           <tr>
             <th className="border border-gray-200 bg-gray-50 px-3 py-2.5 text-left text-gray-500 font-semibold w-24">Time</th>
-            {DAYS.map(d=>(
+            {days.map(d=>(
               <th key={d} className={`border border-gray-200 px-3 py-2.5 text-center font-semibold ${
                 d===today ? 'bg-blue-600 text-white' : 'bg-gray-50 text-gray-600'
               }`}>
@@ -515,8 +523,7 @@ function WeekGrid({
                   <div className="font-semibold text-[11px]">{start}</div>
                   <div className="text-gray-400 text-[10px]">{end}</div>
                 </td>
-                {/* 7 day cells */}
-                {DAYS.map(day=>{
+                {days.map(day=>{
                   const s = slots.find(sl=>sl.day_of_week===day&&fmt(sl.start_time)===start&&fmt(sl.end_time)===end)
                   const isToday  = day===today
                   const live     = !!(s&&isToday&&isLive(s)&&s.subject)
@@ -525,16 +532,16 @@ function WeekGrid({
                   const c        = s&&s.subject ? sColor(s.subject) : null
                   return (
                     <td key={day}
-                      onClick={()=>{ if(s&&!readonly) onCellClick?.(s) }}
-                      title={!readonly&&s ? 'Click to edit' : ''}
+                      onClick={()=>{ if(!readonly) onCellClick?.(s,day,start,end) }}
+                      title={!readonly ? 'Click to edit' : ''}
                       className={`border border-gray-200 px-2 py-1.5 align-middle ${
                         isToday?'bg-blue-50/30':''
                       } ${
-                        !readonly&&s?'cursor-pointer hover:bg-blue-50/50':''
+                        !readonly?'cursor-pointer hover:bg-blue-50/50':''
                       }`}
                     >
                       {!s ? (
-                        /* No slot exists for this day (shouldn't happen with 7-day create, but guard) */
+                        /* No slot yet, e.g. a day that was switched on after this period was added */
                         <div className="text-center text-gray-200 select-none text-base">—</div>
                       ) : empty ? (
                         /* Slot exists but no subject = blank / no class */

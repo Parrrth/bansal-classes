@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { getPublicTenantId } from '@/lib/publicTenant'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,15 +46,15 @@ export async function POST(req: NextRequest) {
     // ── 1. Check feature flag
     const { data: settings, error: settingsError } = await supabase
       .from('tenant_settings')
-      .select('id, allow_student_self_register')
-      .limit(1)
+      .select('id, allow_student_self_register, maintenance_mode')
+      .eq('id', await getPublicTenantId(supabase))
       .single()
 
     if (settingsError || !settings) {
       return NextResponse.json({ error: 'Institute configuration not found.' }, { status: 500 })
     }
 
-    if (!settings.allow_student_self_register) {
+    if (!settings.allow_student_self_register || settings.maintenance_mode) {
       return NextResponse.json({ error: 'Student self-registration is not currently open.' }, { status: 403 })
     }
 
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
     })
 
     if (authError || !authData.user) {
-      if (authError?.message?.toLowerCase().includes('already registered')) {
+      if (authError?.code === 'email_exists' || /already (been )?registered/i.test(authError?.message ?? '')) {
         return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 })
       }
       return NextResponse.json({ error: authError?.message ?? 'Failed to create account.' }, { status: 500 })

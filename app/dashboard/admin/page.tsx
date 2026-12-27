@@ -11,6 +11,8 @@ import {
   TrendingUp, ArrowRight, Users, BarChart2,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { featureForPath, isFeatureOn } from '@/lib/features'
 import { loadAdminFees, isOverdue } from '@/lib/feesClient'
 
 const supabase = createClient()
@@ -41,6 +43,11 @@ const QUICK_ACTIONS = [
 ]
 
 export default function AdminDashboardPage() {
+  const { config, featureFlags: { fees: showFees, exams: showExams } } = useGlobalConfig()
+  const quickActions = QUICK_ACTIONS.filter(a => {
+    const feature = featureForPath(a.href)
+    return !feature || isFeatureOn(config, feature)
+  })
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const today = new Date().toLocaleDateString('en-IN', {
@@ -70,7 +77,7 @@ export default function AdminDashboardPage() {
         supabase.from('exams').select('id, name, date, batches(name)')
           .gte('date', todayISO)
           .order('date', { ascending: true }).limit(5),
-        loadAdminFees().catch(() => []),
+        showFees ? loadAdminFees().catch(() => []) : [],
       ])
 
       const openFees    = fees.filter(f => f.status !== 'paid' && f.status !== 'waived')
@@ -119,7 +126,7 @@ export default function AdminDashboardPage() {
       setLoading(false)
     }
     loadStats()
-  }, [todayISO])
+  }, [todayISO, showFees])
 
   if (loading) {
     return (
@@ -142,7 +149,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Overdue alert banner */}
-      {stats && stats.overdueCount > 0 && (
+      {showFees && stats && stats.overdueCount > 0 && (
         <div className="flex items-center justify-between bg-red-50 border border-red-200 rounded-xl px-5 py-4">
           <div className="flex items-center gap-3">
             <AlertTriangle size={18} className="text-red-600 flex-shrink-0" />
@@ -195,7 +202,7 @@ export default function AdminDashboardPage() {
           emptyCta="Create a batch →"
           alert={false}
         />
-        <StatCard
+        {showFees && <StatCard
           label="Fees Pending"
           value={stats?.feesPendingCount ?? 0}
           Icon={IndianRupee}
@@ -204,8 +211,8 @@ export default function AdminDashboardPage() {
           emptyLabel="All fees paid"
           emptyCta="View fee records →"
           alert={(stats?.feesPendingCount ?? 0) > 0}
-        />
-        <StatCard
+        />}
+        {showExams && <StatCard
           label="Upcoming Exams"
           value={stats?.upcomingExams?.length ?? 0}
           Icon={ClipboardList}
@@ -214,11 +221,11 @@ export default function AdminDashboardPage() {
           emptyLabel="No upcoming exams"
           emptyCta="Schedule an exam →"
           alert={false}
-        />
+        />}
       </div>
 
       {/* Monthly fee chart */}
-      {stats && stats.monthlyData.length > 0 && (
+      {showFees && stats && stats.monthlyData.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
@@ -275,7 +282,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Monthly chart empty state */}
-      {stats && stats.monthlyData.length === 0 && (
+      {showFees && stats && stats.monthlyData.length === 0 && (
         <div className="bg-white border border-gray-200 rounded-xl p-8 flex flex-col items-center gap-3 text-center">
           <div className="h-12 w-12 rounded-2xl bg-gray-100 flex items-center justify-center">
             <TrendingUp size={22} className="text-gray-300" strokeWidth={1.5} />
@@ -297,7 +304,7 @@ export default function AdminDashboardPage() {
       <div>
         <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Quick Actions</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {QUICK_ACTIONS.map(({ href, label, Icon, color }) => (
+          {quickActions.map(({ href, label, Icon, color }) => (
             <Link key={href} href={href}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-center font-medium transition hover:shadow-sm hover:-translate-y-0.5 ${color}`}>
               <Icon size={20} strokeWidth={1.8} />
@@ -355,7 +362,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Upcoming exams */}
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {showExams && <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
             <div className="flex items-center gap-2">
               <ClipboardList size={14} className="text-gray-500" />
@@ -392,11 +399,11 @@ export default function AdminDashboardPage() {
               ))}
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Overdue fee list */}
-      {stats && stats.overdueFees.length > 0 && (
+      {showFees && stats && stats.overdueFees.length > 0 && (
         <div className="bg-white rounded-xl border border-red-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-red-100 bg-red-50">
             <div className="flex items-center gap-2">

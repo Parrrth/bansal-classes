@@ -4,7 +4,8 @@
 // and queries under the user's identity (not anon), which satisfies RLS.
 // Falls back to service client if cookie-based lookup returns nothing.
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export async function POST(req: NextRequest) {
   try {
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     } else {
       const { data: student, error } = await supabase
         .from('students')
-        .select('id, account_status, is_login_enabled, must_change_password')
+        .select('id, tenant_id, account_status, is_login_enabled, must_change_password')
         .eq('auth_user_id', user.id)
         .maybeSingle()
 
@@ -72,6 +73,9 @@ export async function POST(req: NextRequest) {
       if (student.account_status !== 'ACTIVE' || !student.is_login_enabled) {
         return NextResponse.json({ error: 'account_inactive' }, { status: 403 })
       }
+
+      const maintenance = await studentBlocked(supabase, student.tenant_id)
+      if (maintenance) return NextResponse.json({ error: 'maintenance', message: maintenance.error }, { status: maintenance.status })
 
       const redirectTo = student.must_change_password
         ? '/dashboard/student/change-password'

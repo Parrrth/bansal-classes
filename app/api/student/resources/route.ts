@@ -4,6 +4,7 @@
 // The restriction can sit on the resource itself or on its folder.
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +28,8 @@ export async function GET() {
       .maybeSingle()
     if (!student)
       return NextResponse.json({ error: 'Student record not found.' }, { status: 403 })
+    const blocked = await studentBlocked(service, student.tenant_id, 'resources')
+    if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status })
 
     const { data, error } = await service
       .from('resources')

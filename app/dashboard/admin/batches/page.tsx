@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 const supabase = createClient()
 
@@ -60,6 +61,7 @@ const INPUT = `w-full px-3 py-2 border border-gray-300 rounded-lg text-sm
   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition`
 
 export default function BatchesPage() {
+  const { config } = useGlobalConfig()
   const [batches, setBatches] = useState<Batch[]>([])
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
@@ -181,7 +183,7 @@ export default function BatchesPage() {
     if (currentEditId) {
       ;({ error } = await supabase.from('batches').update(payload).eq('id', currentEditId))
     } else {
-      ;({ error } = await supabase.from('batches').insert(payload))
+      ;({ error } = await supabase.from('batches').insert({ ...payload, tenant_id: config?.id }))
     }
 
     if (error) {

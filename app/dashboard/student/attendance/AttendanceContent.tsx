@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useStudentContext } from '@/context/StudentContext'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { dayName, WEEK_DAYS, workingDays } from '@/lib/workingDays'
 import { studentAccent } from '@/lib/studentAccent'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import CloseOnEscape from '@/components/ui/CloseOnEscape'
@@ -172,6 +173,13 @@ export default function AttendanceContent() {
 
   const totalDays   = daysInMonth(calYear, calMonth)
   const startOffset = firstDayOfMonth(calYear, calMonth)
+  // Working days only, plus any other day that already has a record this month
+  const monthPrefix  = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`
+  const recordedDays = Object.keys(byDate).filter(d => d.startsWith(monthPrefix)).map(dayName)
+  const calDays      = WEEK_DAYS.filter(d => workingDays(config?.working_days).includes(d) || recordedDays.includes(d))
+  const calGrid      = { gridTemplateColumns: `repeat(${calDays.length}, minmax(0, 1fr))` }
+  const daysBefore   = calDays.filter(d => WEEK_DAYS.indexOf(d) < startOffset).length
+  const leadingBlanks = daysBefore === calDays.length ? 0 : daysBefore
   // P4-001 FIX: todayStr must be local date string, not UTC
   const todayStr = [
     now.getFullYear(),
@@ -334,17 +342,17 @@ export default function AttendanceContent() {
               </div>
 
               {/* Day-of-week headers */}
-              <div className="grid grid-cols-7 border-b border-gray-100">
-                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+              <div className="grid border-b border-gray-100" style={calGrid}>
+                {calDays.map(d => (
                   <div key={d} className="text-center py-2 text-xs font-semibold text-gray-400">
-                    {d}
+                    {d.slice(0, 3)}
                   </div>
                 ))}
               </div>
 
               {/* Calendar cells */}
-              <div className="grid grid-cols-7">
-                {Array.from({ length: startOffset }).map((_, i) => (
+              <div className="grid" style={calGrid}>
+                {Array.from({ length: leadingBlanks }).map((_, i) => (
                   <div key={`e${i}`} />
                 ))}
                 {Array.from({ length: totalDays }).map((_, i) => {
@@ -354,6 +362,7 @@ export default function AttendanceContent() {
                     String(calMonth + 1).padStart(2, '0'),
                     String(day).padStart(2, '0'),
                   ].join('-')
+                  if (!calDays.includes(dayName(dateStr))) return null
                   const cellStatus = getCellStatus(dateStr)
                   const sc = cellStatus ? STATUS_COLORS[cellStatus] : null
                   const isToday = dateStr === todayStr

@@ -4,6 +4,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { createClient } from '@/lib/supabase/client'
+import FeatureGate from '@/components/FeatureGate'
 import Sidebar, { NavItem } from '@/components/layout/Sidebar'
 
 const supabase = createClient()
@@ -95,7 +96,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-gray-50 page-bg overflow-hidden">
       <Sidebar
         instituteName={instituteName}
         logoUrl={logoUrl}
@@ -145,7 +146,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          {children}
+          <FeatureGate>{children}</FeatureGate>
         </main>
       </div>
     </div>

@@ -2,6 +2,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getPublicTenantId } from '@/lib/publicTenant'
 
 function redirectTo(request: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, request.url))
@@ -25,6 +26,32 @@ function isAlwaysPublic(pathname: string): boolean {
   )
 }
 
+type SiteSwitches = { maintenance_mode: boolean | null; landing_page_enabled: boolean | null }
+
+/** Settings that decide whether a page may open. A failed lookup never takes the site down. */
+async function siteSwitches(tenantId: string | null): Promise<SiteSwitches | null> {
+  const service = serviceDb()
+  const id = tenantId ?? await getPublicTenantId(service)
+  if (!id) return null
+  const { data, error } = await service
+    .from('tenant_settings').select('maintenance_mode, landing_page_enabled').eq('id', id).maybeSingle()
+  if (error) console.error('[proxy] settings lookup failed:', error.message)
+  return data
+}
+
+function serviceDb() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
+/** Pages visitors see. Login stays open during maintenance so admins can get in. */
+function isVisitorPage(pathname: string): boolean {
+  return pathname === '/register' || (
+    isAlwaysPublic(pathname) && pathname !== '/maintenance' && !pathname.startsWith('/auth/') && !pathname.includes('.')
+  )
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -35,6 +62,12 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/favicon') ||
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$/.test(pathname)
   ) return NextResponse.next()
+
+  if (isVisitorPage(pathname)) {
+    const site = await siteSwitches(null)
+    if (site?.maintenance_mode) return redirectTo(request, '/maintenance')
+    if (pathname === '/' && site?.landing_page_enabled === false) return redirectTo(request, '/portal')
+  }
 
   if (isAlwaysPublic(pathname)) return NextResponse.next()
 
@@ -94,11 +127,13 @@ export async function proxy(request: NextRequest) {
 
     const { data: studentRow } = await serviceClient
       .from('students')
-      .select('account_status, is_login_enabled, must_change_password')
+      .select('account_status, is_login_enabled, must_change_password, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
     if (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled) {
+      // Keep the login page open, so an admin can still sign in on a student's device
+      if ((await siteSwitches(studentRow.tenant_id))?.maintenance_mode) return supabaseResponse
       const dest = studentRow.must_change_password ? '/dashboard/student/change-password' : '/dashboard/student'
       return redirectTo(request, dest)
     }
@@ -144,7 +179,7 @@ export async function proxy(request: NextRequest) {
   if (isStudentRoute) {
     const { data: studentRow } = await serviceClient
       .from('students')
-      .select('id, account_status, is_login_enabled')
+      .select('id, account_status, is_login_enabled, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -162,6 +197,8 @@ export async function proxy(request: NextRequest) {
       await supabase.auth.signOut()
       return redirectTo(request, '/portal?error=account_inactive')
     }
+
+    if ((await siteSwitches(studentRow.tenant_id))?.maintenance_mode) return redirectTo(request, '/maintenance')
 
     return supabaseResponse
   }

@@ -2,6 +2,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { statusChange } from '@/lib/studentStatus'
 import { createClient } from '@/lib/supabase/client';
 
 // createClient() reads env vars internally — no manual args needed
@@ -193,7 +194,7 @@ export default function AdminStudentAccountsPage() {
           login_email: String(row?.login_email ?? '').trim().toLowerCase() || null,
           is_login_enabled: Boolean(row?.is_login_enabled),
           must_change_password: Boolean(row?.must_change_password),
-          account_status: String(row?.account_status ?? 'ACTIVE').trim().toUpperCase() || 'ACTIVE',
+          ...statusChange(student.account_status, String(row?.account_status ?? 'ACTIVE').trim().toUpperCase() || 'ACTIVE'),
         })
         .eq('id', student.id);
 
@@ -480,6 +481,7 @@ export default function AdminStudentAccountsPage() {
                           <option value="ACTIVE">ACTIVE</option>
                           <option value="SUSPENDED">SUSPENDED</option>
                           <option value="LEFT">LEFT</option>
+                          {row?.account_status === 'PENDING' && <option value="PENDING">PENDING</option>}
                         </select>
                       </td>
                       <td className="border px-2 py-1 align-top">

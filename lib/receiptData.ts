@@ -3,6 +3,7 @@
 // institute that owns the installment (not whichever institute comes first).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireAdmin } from '@/lib/requireAdmin'
+import { featureBlocked, studentBlocked } from '@/lib/tenantAccess'
 import { loadStudentFees } from '@/lib/studentFees'
 import { parseReceiptSettings, receiptNumber, type FullReceipt } from '@/lib/receipt'
 
@@ -27,6 +28,8 @@ export async function getReceipt(service: SupabaseClient, installmentId: string)
   // Same answer for "missing" and "not yours", so ids cannot be probed
   const allowed = !!fee && !!student && (admin ? admin.tenant_id === fee.tenant_id : student.auth_user_id === user.id)
   if (!allowed) return fail(404, 'Installment not found')
+  const blocked = admin ? await featureBlocked(service, fee.tenant_id, 'fees') : await studentBlocked(service, fee.tenant_id, 'fees')
+  if (blocked) return fail(blocked.status, blocked.error)
 
   const [fees, { data: tenant, error: tenantError }] = await Promise.all([
     loadStudentFees(service, fee.tenant_id, [fee.student_id]),

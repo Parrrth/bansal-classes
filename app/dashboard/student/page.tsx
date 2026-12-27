@@ -377,7 +377,7 @@ export default function StudentDashboardHome() {
   // ── JSX ──────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50/60">
+    <div className="min-h-screen">
       <div className="mx-auto max-w-5xl px-4 py-6 space-y-6">
 
         {/* ── Header / Greeting ───────────────────────────────────────────────── */}

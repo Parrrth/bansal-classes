@@ -1,6 +1,7 @@
 // app/api/student/cancel-payment-request/route.ts
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export async function POST(req: Request) {
   const supabase = await createClient()
@@ -15,11 +16,13 @@ export async function POST(req: Request) {
   // Resolve student row
   const { data: student, error: sErr } = await supabase
     .from('students')
-    .select('id')
+    .select('id, tenant_id')
     .eq('auth_user_id', user.id)
     .single()
 
   if (sErr || !student) return NextResponse.json({ error: 'Student not found' }, { status: 404 })
+  const blocked = await studentBlocked(createServiceClient(), student.tenant_id, 'fees')
+  if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status })
 
   // Verify the installment belongs to this student AND is in REQUESTED state
   const { data: inst, error: iErr } = await supabase

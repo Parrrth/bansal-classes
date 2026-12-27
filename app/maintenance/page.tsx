@@ -7,22 +7,22 @@ import { useEffect, useState } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 export default function MaintenancePage() {
-  const { config } = useGlobalConfig()
+  const { config, loading } = useGlobalConfig()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
   // If maintenance is off, redirect to home
   useEffect(() => {
-    if (mounted && config && !config.maintenance_mode) {
+    if (!loading && config && !config.maintenance_mode) {
       window.location.href = '/'
     }
-  }, [mounted, config])
+  }, [loading, config])
 
   const name    = config?.name    ?? 'Institute'
   const logoUrl = config?.logo_url ?? null
   const color   = config?.primary_color ?? '#01696f'
   const message = config?.maintenance_message
-    ?? 'We are performing scheduled maintenance and will be back shortly. Thank you for your patience.'
+    || 'We are performing scheduled maintenance and will be back shortly. Thank you for your patience.'
 
   return (
     <div

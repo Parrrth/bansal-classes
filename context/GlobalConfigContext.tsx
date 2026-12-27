@@ -2,12 +2,14 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { brandVariables, safeCss } from '@/lib/branding'
+import { isFeatureOn } from '@/lib/features'
 
 const supabase = createClient()
 
 // ── TenantConfig ─────────────────────────────────────────────────────────────
 // Single source of truth for all fields returned by /api/config.
-// Keep in sync with: app/api/config/route.ts SAFE_FIELDS array.
+// Keep in sync with: lib/tenantConfig.ts SAFE_FIELDS array.
 export type TenantConfig = {
   id: string
   // Identity
@@ -49,12 +51,13 @@ export type TenantConfig = {
   marquee_enabled: boolean
   admission_open: boolean
   admission_form_url: string | null
+  show_admission_form: boolean | null
+  admission_closed_message: string | null
   results_visibility: string
   // Landing Page
   landing_page_enabled: boolean
   landing_hero_title: string | null
   landing_hero_subtitle: string | null
-  landing_hero_cta_text: string | null
   landing_features_json: unknown[]
   testimonials_json: unknown[]
   // Academic
@@ -65,15 +68,14 @@ export type TenantConfig = {
   fee_currency_symbol: string
   allow_student_self_register: boolean
   date_format: string | null
-  // Feature Flags (individual boolean cols — legacy)
+  language: string | null
+  // Feature switches
   feature_timetable: boolean
   feature_exams: boolean
   feature_resources: boolean
   feature_announcements: boolean
   feature_attendance: boolean
   feature_fees: boolean
-  // Feature Flags (JSONB — new unified col)
-  feature_flags: Record<string, boolean> | null
   // Onboarding
   onboarding_completed: boolean
   onboarding_step: number
@@ -124,19 +126,18 @@ const GlobalConfigContext = createContext<GlobalConfigContextType>({
   refreshConfig: async () => {},
 })
 
-let customStyleEl: HTMLStyleElement | null = null
-
-/** Applies branding, favicon, title, and custom CSS from saved settings to the live DOM. */
+/** Applies branding, favicon and custom CSS from saved settings to the live page. */
 function applyBranding(data: TenantConfig) {
   if (typeof document === 'undefined') return
 
-  document.documentElement.style.setProperty('--primary',   data.primary_color)
-  document.documentElement.style.setProperty('--secondary', data.secondary_color)
-  if (data.accent_color) {
-    document.documentElement.style.setProperty('--accent', data.accent_color)
+  const root = document.documentElement
+  const vars = brandVariables(data)
+  for (const [name, value] of Object.entries(vars)) {
+    if (value) root.style.setProperty(name, value)
+    else root.style.removeProperty(name)
   }
-
-  if (data.name) document.title = data.name
+  root.toggleAttribute('data-brand-text', !!vars['--brand-text'])
+  root.toggleAttribute('data-brand-bg', !!vars['--brand-bg'])
 
   if (data.favicon_url) {
     let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']")
@@ -148,28 +149,18 @@ function applyBranding(data: TenantConfig) {
     link.href = data.favicon_url
   }
 
-  if (data.custom_css) {
-    if (!customStyleEl) {
-      customStyleEl = document.createElement('style')
-      customStyleEl.id = 'tenant-custom-css'
-      document.head.appendChild(customStyleEl)
-    }
-    customStyleEl.textContent = data.custom_css
-  } else if (customStyleEl) {
-    customStyleEl.textContent = ''
-  }
+  const style = document.getElementById('tenant-custom-css')
+  if (style) style.textContent = safeCss(data.custom_css)
 }
 
 function buildFeatureFlags(data: TenantConfig): FeatureFlags {
-  // Prefer unified feature_flags JSONB if present, fall back to individual boolean cols
-  const ff = data.feature_flags
   return {
-    timetable:     ff?.timetable     ?? data.feature_timetable,
-    exams:         ff?.exams         ?? data.feature_exams,
-    resources:     ff?.resources     ?? data.feature_resources,
-    announcements: ff?.announcements ?? data.feature_announcements,
-    attendance:    ff?.attendance    ?? data.feature_attendance,
-    fees:          ff?.fees          ?? data.feature_fees,
+    timetable:     isFeatureOn(data, 'timetable'),
+    exams:         isFeatureOn(data, 'exams'),
+    resources:     isFeatureOn(data, 'resources'),
+    announcements: isFeatureOn(data, 'announcements'),
+    attendance:    isFeatureOn(data, 'attendance'),
+    fees:          isFeatureOn(data, 'fees'),
   }
 }
 
@@ -188,9 +179,10 @@ async function fetchConfig(): Promise<TenantConfig | null> {
   }
 }
 
-export function GlobalConfigProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig]             = useState<TenantConfig | null>(null)
-  const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(DEFAULT_FLAGS)
+/** initialConfig: the public site's settings, read on the server so the first paint is already correct. */
+export function GlobalConfigProvider({ children, initialConfig = null }: { children: React.ReactNode; initialConfig?: TenantConfig | null }) {
+  const [config, setConfig]             = useState<TenantConfig | null>(initialConfig)
+  const [featureFlags, setFeatureFlags] = useState<FeatureFlags>(initialConfig ? buildFeatureFlags(initialConfig) : DEFAULT_FLAGS)
   const [user, setUser]                 = useState<AppUser | null>(null)
   const [loading, setLoading]           = useState(true)
   const initDone                        = useRef(false)
@@ -259,7 +251,8 @@ export function GlobalConfigProvider({ children }: { children: React.ReactNode }
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string) => {
       if (event === 'SIGNED_IN') {
-        await loadUser()
+        // The settings may now come from a different institute
+        await Promise.all([loadConfig(), loadUser()])
         if (initDone.current) setLoading(false)
       }
       if (event === 'SIGNED_OUT') {

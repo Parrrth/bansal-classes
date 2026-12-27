@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import FeatureGate from '@/components/FeatureGate'
+import { featureForPath, isFeatureOn } from '@/lib/features'
 import {
   LayoutDashboard, Users, BookOpen, CalendarCheck, FileText,
   CreditCard, Bell, Globe, UserCog, ShieldCheck, Settings,
@@ -87,6 +89,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       })
   }, [router])
 
+  const isOn = ({ href }: { href: string }) => {
+    const feature = featureForPath(href)
+    return !feature || isFeatureOn(config, feature)
+  }
+
   function isActive(href: string) {
     if (href === '/dashboard/admin') return pathname === '/dashboard/admin'
     if (href === '/admin') return pathname === '/admin'
@@ -122,7 +129,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex">
+    <div className="min-h-screen bg-[#f8fafc] page-bg flex">
       {open && <div className="fixed inset-0 bg-black/30 z-30 lg:hidden backdrop-blur-sm" onClick={() => setOpen(false)} />}
 
       {/* ── Sidebar ─────────────────────────────────────── */}
@@ -151,7 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Nav */}
         <nav className="flex-1 px-3 py-3 overflow-y-auto">
           {SECTIONS.map(section => {
-            const sectionItems = NAV_ITEMS.filter(i => i.section === section.key)
+            const sectionItems = NAV_ITEMS.filter(i => i.section === section.key && isOn(i))
             if (sectionItems.length === 0) return null
             return (
               <div key={section.key} className="mb-5">
@@ -257,14 +264,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         ) : (
           <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
-            {children}
+            <FeatureGate>{children}</FeatureGate>
           </main>
         )}
       </div>
 
       {/* Mobile bottom tabs */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 flex safe-area-inset-bottom">
-        {BOTTOM_TABS.map(tab => {
+        {BOTTOM_TABS.filter(isOn).map(tab => {
           const active = isActive(tab.href)
           const { Icon } = tab
           return (

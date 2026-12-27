@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { loadStudentFees } from '@/lib/studentFees'
+import { studentBlocked } from '@/lib/tenantAccess'
 
 export async function GET() {
   try {
@@ -13,6 +14,8 @@ export async function GET() {
     const { data: student } = await service
       .from('students').select('id, tenant_id').eq('auth_user_id', user.id).maybeSingle()
     if (!student) return NextResponse.json({ error: 'Student record not found.' }, { status: 403 })
+    const blocked = await studentBlocked(service, student.tenant_id, 'fees')
+    if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status })
 
     const fees = await loadStudentFees(service, student.tenant_id, [student.id])
     return NextResponse.json({

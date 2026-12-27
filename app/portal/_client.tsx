@@ -15,6 +15,7 @@ type Tab = 'student' | 'admin'
 const ERROR_MESSAGES: Record<string, string> = {
   account_inactive: 'Your account has been deactivated. Contact the institute.',
   access_denied: 'Your admin account has been suspended.',
+  suspended: 'Your account has been suspended. Contact the institute.',
   auth_callback_failed: 'Authentication failed. Please try again.',
 }
 
@@ -88,7 +89,7 @@ function PortalForm() {
       const result = await res.json()
       if (!res.ok) {
         await supabase.auth.signOut()
-        const msg = API_ERROR_MESSAGES[result.error] ?? 'Could not verify your account. Please try again.'
+        const msg = API_ERROR_MESSAGES[result.error] ?? result.message ?? 'Could not verify your account. Please try again.'
         setError(msg)
         setLoading(false)
         return
@@ -101,7 +102,7 @@ function PortalForm() {
   }
 
   return (
-    <div className="min-h-screen flex bg-white">
+    <div className="min-h-screen flex bg-white page-bg">
 
       {/* ── Left brand panel (desktop only) ──────────────── */}
       <div
@@ -287,6 +288,12 @@ function PortalForm() {
               )}
             </button>
           </form>
+
+          {tab === 'student' && config?.student_login_message?.trim() && (
+            <p className="mt-5 px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-600 text-center whitespace-pre-line">
+              {config.student_login_message}
+            </p>
+          )}
 
           {tab === 'student' && selfRegisterEnabled && (
             <p className="text-center text-sm text-gray-500 mt-5">

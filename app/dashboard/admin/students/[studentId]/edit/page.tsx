@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { statusChange } from '@/lib/studentStatus'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -50,6 +51,7 @@ export default function EditStudentPage() {
 
   const [batches, setBatches]   = useState<Batch[]>([])
   const [loading, setLoading]   = useState(true)
+  const [savedStatus, setSavedStatus] = useState('ACTIVE')
   const [saving, setSaving]     = useState(false)
   const [saved, setSaved]       = useState(false)
   const [error, setError]       = useState('')
@@ -88,6 +90,7 @@ export default function EditStudentPage() {
 
       setLoginEmail(student.login_email ?? '')
       setStudentName(student.name ?? '')
+      setSavedStatus(student.account_status ?? 'ACTIVE')
       setForm({
         name:                  student.name ?? '',
         student_code:          student.student_code ?? '',
@@ -144,7 +147,7 @@ export default function EditStudentPage() {
         login_email:           form.login_email.trim().toLowerCase() || null,
         is_login_enabled:      form.is_login_enabled,
         must_change_password:  form.must_change_password,
-        account_status:        form.account_status,
+        ...statusChange(savedStatus, form.account_status),
       })
       .eq('id', studentId)
 
@@ -153,6 +156,7 @@ export default function EditStudentPage() {
       setSaving(false)
       return
     }
+    setSavedStatus(form.account_status)
     setSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
@@ -311,6 +315,7 @@ export default function EditStudentPage() {
                   <option value="ACTIVE">Active</option>
                   <option value="SUSPENDED">Suspended</option>
                   <option value="LEFT">Left</option>
+                  {savedStatus === 'PENDING' && <option value="PENDING">Pending approval</option>}
                 </select>
               </Field>
             </div>

@@ -4,13 +4,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requirePermission } from '@/lib/requireAdmin'
+import { ownsAll } from '@/lib/tenantAccess'
+
+const SLOT_FIELDS = ['batch_id', 'day_of_week', 'start_time', 'end_time', 'subject', 'faculty_name', 'room', 'notes', 'is_active']
 
 export async function POST(req: NextRequest) {
   const { admin: adminRow, error: authError, status: authStatus } = await requirePermission('can_manage_timetable')
   if (!adminRow) return NextResponse.json({ error: authError }, { status: authStatus })
 
-  const { action, slot, slotId } = await req.json()
+  const { action, slot: rawSlot, slotId } = await req.json()
   const service = createServiceClient()
+
+  // Only known fields, so a request can never move a period to another institute
+  const slot = Object.fromEntries(Object.entries(rawSlot ?? {}).filter(([k]) => SLOT_FIELDS.includes(k)))
+  if (slot.batch_id && !(await ownsAll(service, 'batches', [String(slot.batch_id)], adminRow.tenant_id)))
+    return NextResponse.json({ error: 'Batch not found.' }, { status: 404 })
 
   if (action === 'create') {
     // subject is intentionally optional — blank = no class that day

@@ -104,3 +104,16 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+/* Settings → Branding: optional text and background colours (set in lib/branding.ts).
+   Cards stay white; .page-bg marks page backgrounds and .page-section see-through sections. */
+html[data-brand-bg] .page-bg { background-color: var(--brand-bg); }
+html[data-brand-bg] .page-section { background-color: transparent; }
+html[data-brand-text] body,
+html[data-brand-text] :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--brand-text); }
+
+/* Scrolling notice at the top of the student portal */
+@keyframes ticker { to { transform: translateX(-50%); } }
+.ticker { animation: ticker linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ticker { animation: none; } }
