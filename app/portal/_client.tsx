@@ -26,7 +26,7 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   account_inactive: 'Your account is inactive. Please contact the institute.',
 }
 
-function PortalForm() {
+function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { config } = useGlobalConfig()
@@ -215,6 +215,16 @@ function PortalForm() {
               : 'Sign in to manage your institute.'}
           </p>
 
+          {signedInAs && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-3 mb-5">
+              You are already signed in as {signedInAs === 'admin' ? 'an admin' : 'a student'} in this browser.
+              Signing in here will replace that login.{' '}
+              <Link href={`/dashboard/${signedInAs}`} className="font-semibold underline">
+                Back to {signedInAs} dashboard
+              </Link>
+            </div>
+          )}
+
           {error && (
             <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 mb-5">
               <AlertCircle size={16} className="mt-0.5 shrink-0" strokeWidth={2} />
@@ -309,14 +319,14 @@ function PortalForm() {
   )
 }
 
-export default function PortalPageClient() {
+export default function PortalPageClient({ signedInAs }: { signedInAs: Tab | null }) {
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#0f766e' }} />
       </div>
     }>
-      <PortalForm />
+      <PortalForm signedInAs={signedInAs} />
     </Suspense>
   )
 }
