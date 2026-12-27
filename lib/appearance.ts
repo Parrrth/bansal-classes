@@ -10,7 +10,7 @@ export type Appearance = {
 
 export const DEFAULT_APPEARANCE: Appearance = { font: 'default', corners: 'default', textSize: 'default', hidden: [] }
 
-/** Landing page sections that can be hidden. Matches data-section in app/page.tsx. */
+/** Landing page sections that can be hidden. Matches data-section in app/_landing.tsx. */
 export const LANDING_SECTIONS = [
   { id: 'mock',         label: 'Sample dashboard picture' },
   { id: 'about',        label: 'About us' },

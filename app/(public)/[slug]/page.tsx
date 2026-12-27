@@ -123,12 +123,21 @@ export async function generateMetadata(
   const data = await getPublicPage(slug)
   if (!data) return { title: 'Page Not Found' }
 
+  const { page } = data
+  const config = await getPublicConfig() as { name: string | null; tagline: string | null; seo_description: string | null; og_image_url: string | null }
+  const title = page.seo_title || page.title
+  const description = page.seo_description || config.seo_description || config.tagline || undefined
+  const image = page.og_image_url || config.og_image_url
+  const images = image ? [image] : undefined
+  const url = normaliseSlug(page.slug)
+
+  // openGraph and twitter replace the layout's versions whole, so each one is given in full
   return {
-    title:       data.page.seo_title       ?? data.page.title,
-    description: data.page.seo_description ?? undefined,
-    openGraph:   data.page.og_image_url
-      ? { images: [{ url: data.page.og_image_url }] }
-      : undefined,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { siteName: config.name || undefined, title, description, url, images },
+    twitter: { card: 'summary_large_image', title, description, images },
   }
 }
 
