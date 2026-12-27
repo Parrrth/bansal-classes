@@ -115,13 +115,18 @@ export async function proxy(request: NextRequest) {
   if (isLoginPage) {
     if (!user) return supabaseResponse
 
+    // The login the visitor asked for, if any. Someone signed in with the other kind of account
+    // gets that login page, not their current dashboard.
+    const tab = request.nextUrl.searchParams.get('tab')
+    const wanted = isStudentLogin ? 'student' : tab === 'student' || tab === 'admin' ? tab : null
+
     const { data: adminRow } = await serviceClient
       .from('admins')
       .select('role, is_active')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
-    if (adminRow?.is_active) {
+    if (adminRow?.is_active && wanted !== 'student') {
       return redirectTo(request, '/dashboard/admin')
     }
 
@@ -132,11 +137,14 @@ export async function proxy(request: NextRequest) {
       .maybeSingle()
 
     if (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled) {
+      if (wanted === 'admin') return supabaseResponse
       // Keep the login page open, so an admin can still sign in on a student's device
       if ((await siteSwitches(studentRow.tenant_id))?.maintenance_mode) return supabaseResponse
       const dest = studentRow.must_change_password ? '/dashboard/student/change-password' : '/dashboard/student'
       return redirectTo(request, dest)
     }
+
+    if (adminRow?.is_active) return supabaseResponse
 
     await supabase.auth.signOut()
     return redirectTo(request, '/portal?error=account_inactive')
