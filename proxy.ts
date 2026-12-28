@@ -13,8 +13,6 @@ const PROTECTED_PREFIXES = [
   '/admin/',
   '/login',
   '/portal',
-  '/register',
-  '/reset-password',
 ]
 
 function isAlwaysPublic(pathname: string): boolean {
@@ -65,9 +63,7 @@ function instituteNotFound() {
 
 /** Pages visitors see. Login stays open during maintenance so admins can get in. */
 function isVisitorPage(pathname: string): boolean {
-  return pathname === '/register' || (
-    isAlwaysPublic(pathname) && pathname !== '/maintenance' && !pathname.startsWith('/auth/') && !pathname.includes('.')
-  )
+  return isAlwaysPublic(pathname) && pathname !== '/maintenance' && !pathname.startsWith('/auth/') && !pathname.includes('.')
 }
 
 export async function proxy(request: NextRequest) {
@@ -210,7 +206,7 @@ export async function proxy(request: NextRequest) {
   if (isStudentRoute) {
     const { data: studentRow } = await serviceClient
       .from('students')
-      .select('id, account_status, is_login_enabled, tenant_id')
+      .select('id, account_status, is_login_enabled, must_change_password, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -230,6 +226,11 @@ export async function proxy(request: NextRequest) {
     }
 
     if ((await siteSwitches(studentRow.tenant_id))?.maintenance_mode) return redirectTo(request, '/maintenance')
+
+    // A temporary password opens nothing but the page that replaces it
+    if (studentRow.must_change_password && pathname !== '/dashboard/student/change-password') {
+      return redirectTo(request, '/dashboard/student/change-password')
+    }
 
     return supabaseResponse
   }

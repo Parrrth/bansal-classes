@@ -47,7 +47,6 @@ export type PermissionKey =
   | 'can_manage_admins'          // Create / disable admin accounts (owner_admin+)
   | 'can_view_audit_logs'        // Read audit_logs
   | 'can_reset_admin_passwords'  // Trigger admin password resets (superadmin only by default)
-  | 'can_reset_student_passwords'// Trigger student password resets
 
 // ─── Role → default permission set ───────────────────────────────────────────
 
@@ -57,14 +56,14 @@ const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, PermissionKey[]> = {
     'can_manage_students', 'can_manage_fees', 'can_manage_exams',
     'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
     'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
-    'can_reset_admin_passwords', 'can_reset_student_passwords',
+    'can_reset_admin_passwords',
   ],
   owner_admin: [
     'can_edit_cms', 'can_publish_cms', 'can_edit_branding',
     'can_manage_students', 'can_manage_fees', 'can_manage_exams',
     'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
     'can_manage_announcements', 'can_manage_admins',
-    'can_reset_student_passwords', 'can_view_audit_logs',
+    'can_view_audit_logs',
   ],
   content_admin: [
     'can_edit_cms', 'can_publish_cms',
@@ -73,7 +72,7 @@ const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, PermissionKey[]> = {
   ops_admin: [
     'can_manage_students', 'can_manage_fees', 'can_manage_exams',
     'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
-    'can_manage_announcements', 'can_reset_student_passwords',
+    'can_manage_announcements',
   ],
   read_only: [],
 }
@@ -114,25 +113,11 @@ export function resolvePermissions(
     'can_manage_students', 'can_manage_fees', 'can_manage_exams',
     'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
     'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
-    'can_reset_admin_passwords', 'can_reset_student_passwords',
+    'can_reset_admin_passwords',
   ]
   return Object.fromEntries(
     allKeys.map(k => [k, hasPermission(role, k, permissionsOverride)])
   ) as Record<PermissionKey, boolean>
-}
-
-/**
- * Who can reset whose credentials.
- * Rule: you may only reset roles BELOW you in the hierarchy.
- */
-export function canResetCredentials(
-  actorRole: AdminRole,
-  targetRole: AdminRole | 'student'
-): boolean {
-  if (targetRole === 'student') {
-    return isRoleAtLeast(actorRole, 'ops_admin')
-  }
-  return ROLE_RANK[actorRole] > ROLE_RANK[targetRole as AdminRole]
 }
 
 /**

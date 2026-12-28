@@ -45,11 +45,6 @@ export default function CreateStudentPage() {
     stream: '',
     batch_id: '',
     login_email: '',
-    temp_password: '',
-    create_login: false,
-    is_login_enabled: true,
-    must_change_password: true,
-    account_status: 'ACTIVE',
   })
 
   useEffect(() => {
@@ -64,6 +59,7 @@ export default function CreateStudentPage() {
 
   function validateStep1(): string {
     if (!form.name.trim()) return 'Student name is required.'
+    if (!form.student_code.trim()) return 'Student code is required.'
     if (!form.class_level) return 'Class is required.'
     return ''
   }
@@ -76,10 +72,9 @@ export default function CreateStudentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (form.create_login) {
-      if (!form.login_email.trim()) { setError('Login email is required.'); return }
-      if (!form.temp_password || form.temp_password.length < 6) { setError('Password must be at least 6 characters.'); return }
-    }
+    // Pressing Enter on the first step goes to the next one. Only the last step creates the student.
+    if (step === 1) { handleNext(); return }
+    if (!form.login_email.trim()) { setError("Enter the student's email address."); return }
 
     setSaving(true)
     setError('')
@@ -97,10 +92,10 @@ export default function CreateStudentPage() {
         setSaving(false)
         return
       }
-      if (result.loginError) {
+      if (!result.emailSent) {
         // The record exists, so submitting again would add the student twice
         setCreated(true)
-        setError(`Student added, but the login could not be created: ${result.loginError} You can create it from Student Accounts.`)
+        setError('Student added, but the email with their login details could not be sent. Open Accounts and choose "Send new login details".')
         setSaving(false)
         return
       }
@@ -146,7 +141,7 @@ export default function CreateStudentPage() {
               <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Personal Information</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Full Name *"><input type="text" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Rahul Sharma" className={INPUT} /></Field>
-                <Field label="Student Code"><input type="text" value={form.student_code} onChange={e => set('student_code', e.target.value)} placeholder="e.g. BS2024001" className={INPUT} /></Field>
+                <Field label="Student Code *"><input type="text" value={form.student_code} onChange={e => set('student_code', e.target.value)} placeholder="e.g. BS2024001" className={INPUT} /></Field>
                 <Field label="Date of Birth"><input type="date" value={form.dob} onChange={e => set('dob', e.target.value)} className={INPUT} /></Field>
                 <Field label="Gender">
                   <select value={form.gender} onChange={e => set('gender', e.target.value)} className={INPUT}>
@@ -189,34 +184,14 @@ export default function CreateStudentPage() {
           {step === 2 && (
             <div className="p-6 space-y-5">
               <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Login & Access</h2>
-              <label className="flex items-start gap-3 p-4 rounded-xl border border-gray-200 cursor-pointer hover:bg-gray-50 transition">
-                <input type="checkbox" checked={form.create_login} onChange={e => set('create_login', e.target.checked)} className="mt-0.5" />
-                <div>
-                  <p className="text-sm font-medium text-gray-900">Create login account now</p>
-                  <p className="text-xs text-gray-500 mt-0.5">Creates an auth account linked to this student. You can also do this later from Student Accounts.</p>
-                </div>
-              </label>
-
-              {form.create_login && (
-                <div className="space-y-4 pl-2 border-l-2 border-blue-100">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field label="Login Email *"><input type="email" value={form.login_email} onChange={e => set('login_email', e.target.value)} placeholder="student@example.com" className={INPUT} /></Field>
-                    <Field label="Temp Password *"><input type="text" value={form.temp_password} onChange={e => set('temp_password', e.target.value)} placeholder="Min 6 characters" className={INPUT} /></Field>
-                  </div>
-                  <div className="flex flex-wrap gap-5">
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_login_enabled} onChange={e => set('is_login_enabled', e.target.checked)} /> Login enabled</label>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.must_change_password} onChange={e => set('must_change_password', e.target.checked)} /> Force password change on first login</label>
-                  </div>
-                </div>
-              )}
-
-              <Field label="Account Status">
-                <select value={form.account_status} onChange={e => set('account_status', e.target.value)} className={INPUT}>
-                  <option value="ACTIVE">Active</option>
-                  <option value="SUSPENDED">Suspended</option>
-                  <option value="LEFT">Left</option>
-                </select>
+              <Field label="Student Email *">
+                <input type="email" required autoFocus value={form.login_email} onChange={e => set('login_email', e.target.value)}
+                  placeholder="student@example.com" className={INPUT} />
               </Field>
+              <p className="text-sm text-gray-600">
+                We will create the login and email a temporary password to this address.
+                The student chooses their own password the first time they sign in.
+              </p>
             </div>
           )}
 
@@ -228,12 +203,14 @@ export default function CreateStudentPage() {
             {step === 1 ? (
               <>
                 <Link href="/dashboard/admin/students" className="text-sm text-gray-500 hover:text-gray-700">Cancel</Link>
-                <button type="button" onClick={handleNext} className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition">Next: Login & Access →</button>
+                {/* Different keys: otherwise React turns this same button into the submit button during the click,
+                    and the click that opens step 2 also submits the form */}
+                <button key="next" type="button" onClick={handleNext} className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition">Next: Login & Access →</button>
               </>
             ) : (
               <>
                 <button type="button" onClick={() => setStep(1)} className="text-sm text-gray-500 hover:text-gray-700">← Back</button>
-                <button type="submit" disabled={saving || created} className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 transition">
+                <button key="create" type="submit" disabled={saving || created} className="px-5 py-2 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 transition">
                   {saving ? (<><svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>Creating…</>) : 'Create Student'}
                 </button>
               </>

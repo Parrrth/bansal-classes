@@ -13,6 +13,7 @@
 import './globals.css'
 import { Inter }               from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
+import { unstable_rethrow } from 'next/navigation'
 import { GlobalConfigProvider, type TenantConfig } from '@/context/GlobalConfigContext'
 import { getPublicConfig, siteUrl } from '@/lib/tenantConfig'
 import { brandAttributes, safeCss } from '@/lib/branding'
@@ -26,6 +27,7 @@ async function fetchInstituteConfig() {
   try {
     return await getPublicConfig() as unknown as TenantConfig
   } catch (err) {
+    unstable_rethrow(err) // Next.js uses errors to mark a page as dynamic; those must pass through
     console.error('[layout] settings unavailable:', err)
     return null
   }

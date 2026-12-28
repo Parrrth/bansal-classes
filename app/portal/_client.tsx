@@ -43,7 +43,6 @@ function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [selfRegisterEnabled, setSelfRegisterEnabled] = useState(false)
 
   useEffect(() => {
     const urlError = searchParams.get('error')
@@ -55,13 +54,6 @@ function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
     setEmail('')
     setPassword('')
   }, [tab])
-
-  useEffect(() => {
-    fetch('/api/public/register-status')
-      .then(r => r.json())
-      .then(d => setSelfRegisterEnabled(!!d.enabled))
-      .catch(() => {})
-  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -305,14 +297,6 @@ function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
             </p>
           )}
 
-          {tab === 'student' && selfRegisterEnabled && (
-            <p className="text-center text-sm text-gray-500 mt-5">
-              New student?{' '}
-              <Link href="/register" className="font-semibold hover:underline transition" style={{ color: accent }}>
-                Register here
-              </Link>
-            </p>
-          )}
         </div>
       </div>
     </div>

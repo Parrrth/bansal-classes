@@ -61,7 +61,6 @@ export async function POST(request: NextRequest) {
         landing_hero_cta_text: 'Student Login',
         marquee_enabled:       false,
         admission_open:        false,
-        allow_student_self_register: false,
         results_visibility:    'students-only',
         maintenance_mode:      false,
         timezone:              'Asia/Kolkata',

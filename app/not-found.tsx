@@ -2,6 +2,7 @@
 // Custom 404 — reads tenant branding from DB server-side.
 // Next.js picks this file up automatically for any unmatched route.
 import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
 import { getPublicConfig } from '@/lib/tenantConfig'
 
 export const metadata = {
@@ -12,7 +13,8 @@ export const metadata = {
 async function getTenantConfig() {
   try {
     return await getPublicConfig() as { name: string | null; primary_color: string | null; logo_url: string | null }
-  } catch {
+  } catch (err) {
+    unstable_rethrow(err)
     return null
   }
 }

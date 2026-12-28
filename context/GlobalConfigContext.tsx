@@ -66,7 +66,6 @@ export type TenantConfig = {
   working_days: string[]
   fee_currency: string
   fee_currency_symbol: string
-  allow_student_self_register: boolean
   date_format: string | null
   language: string | null
   // Feature switches

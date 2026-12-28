@@ -1,18 +1,16 @@
 // app/dashboard/admin/student-accounts/page.tsx
+// Student logins: create one, resend unused login details, and open or suspend access.
+// Passwords are never shown or typed here. Students get them by email and reset their own.
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { statusChange } from '@/lib/studentStatus'
+import { isPlaceholderEmail, statusChange } from '@/lib/studentStatus'
 import { createClient } from '@/lib/supabase/client';
 
 // createClient() reads env vars internally — no manual args needed
 const supabase = createClient();
 
-type Batch = {
-  id: string;
-  name: string | null;
-  academic_year: string | null;
-};
+type Batch = { id: string; name: string | null; academic_year: string | null };
 
 type Student = {
   id: string;
@@ -28,521 +26,216 @@ type Student = {
   account_status: string | null;
 };
 
+type Draft = { login_email: string; is_login_enabled: boolean; account_status: string };
+
+const FIELD = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
+
+/** none: no login yet · noemail: signs in with an invented address · waiting: temporary password not replaced yet · ready: chose their own */
+const loginState = (s: Student) => !s.auth_user_id ? 'none'
+  : isPlaceholderEmail(s.login_email) ? 'noemail'
+  : s.must_change_password ? 'waiting' : 'ready';
+
 export default function AdminStudentAccountsPage() {
   const [students, setStudents] = useState<Student[]>([]);
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [savingStudentId, setSavingStudentId] = useState('');
-  const [resettingStudentId, setResettingStudentId] = useState('');
-  const [creatingStudentId, setCreatingStudentId] = useState('');
-
+  const [batches, setBatches] = useState<Record<string, Batch>>({});
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
 
-  const [formMap, setFormMap] = useState<
-    Record<
-      string,
-      {
-        auth_user_id: string;
-        login_email: string;
-        is_login_enabled: boolean;
-        must_change_password: boolean;
-        account_status: string;
-      }
-    >
-  >({});
+  const loadData = useCallback(async () => {
+    const [batchResult, studentResult] = await Promise.all([
+      supabase.from('batches').select('id, name, academic_year'),
+      supabase.from('students')
+        .select('id, name, student_code, class_level, stream, batch_id, auth_user_id, login_email, is_login_enabled, must_change_password, account_status')
+        .order('name', { ascending: true }),
+    ]);
+    setLoading(false);
+    const error = batchResult.error ?? studentResult.error;
+    if (error) { setMessage({ text: `Could not load student accounts: ${error.message}`, ok: false }); return; }
 
-  const [tempPasswordMap, setTempPasswordMap] = useState<Record<string, string>>({});
+    const rows = (studentResult.data ?? []) as Student[];
+    setBatches(Object.fromEntries(((batchResult.data ?? []) as Batch[]).map(b => [b.id, b])));
+    setStudents(rows);
+    setDrafts(Object.fromEntries(rows.map(s => [s.id, {
+      login_email: isPlaceholderEmail(s.login_email) ? '' : s.login_email ?? '',
+      is_login_enabled: s.is_login_enabled ?? true,
+      account_status: s.account_status ?? 'ACTIVE',
+    }])));
+  }, []);
 
-  const batchMap = useMemo(() => {
-    const map: Record<string, Batch> = {};
-    batches.forEach((batch) => { map[batch.id] = batch; });
-    return map;
+  useEffect(() => {
+    // Links from the Students pages open this page with ?search=
+    setSearchTerm(new URLSearchParams(window.location.search).get('search') ?? '');
+    loadData();
+  }, [loadData]);
+
+  const batchLabel = useCallback((id: string | null) => {
+    const batch = id ? batches[id] : null;
+    if (!batch) return '-';
+    return `${batch.name || 'Unnamed Batch'}${batch.academic_year ? ` (${batch.academic_year})` : ''}`;
   }, [batches]);
 
-  // `silent` refreshes in place. Showing the loading state unmounts the table,
-  // which collapses the page and throws the admin back to the top of the list.
-  const loadData = async ({ silent = false } = {}) => {
-    try {
-      if (!silent) setLoading(true);
-      setMessage('');
-
-      const batchResult = await supabase
-        .from('batches')
-        .select('id, name, academic_year')
-        .order('name', { ascending: true });
-
-      if (batchResult.error) {
-        setMessage(`Failed to load batches: ${batchResult.error.message}`);
-        setBatches([]);
-        return;
-      }
-
-      setBatches((batchResult.data || []) as Batch[]);
-
-      const studentResult = await supabase
-        .from('students')
-        .select(
-          'id, name, student_code, class_level, stream, batch_id, auth_user_id, login_email, is_login_enabled, must_change_password, account_status'
-        )
-        .order('name', { ascending: true });
-
-      if (studentResult.error) {
-        setMessage(`Failed to load students: ${studentResult.error.message}`);
-        setStudents([]);
-        return;
-      }
-
-      const studentRows = (studentResult.data || []) as Student[];
-      setStudents(studentRows);
-
-      const nextMap: Record<
-        string,
-        {
-          auth_user_id: string;
-          login_email: string;
-          is_login_enabled: boolean;
-          must_change_password: boolean;
-          account_status: string;
-        }
-      > = {};
-
-      studentRows.forEach((student) => {
-        nextMap[student.id] = {
-          auth_user_id: String(student.auth_user_id ?? ''),
-          login_email: String(student.login_email ?? ''),
-          is_login_enabled: Boolean(student.is_login_enabled ?? true),
-          must_change_password: Boolean(student.must_change_password ?? true),
-          account_status: String(student.account_status ?? 'ACTIVE'),
-        };
-      });
-
-      setFormMap(nextMap);
-      setTempPasswordMap({});
-    } catch (err) {
-      console.error(err);
-      setMessage('Unexpected error while loading student accounts page.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { loadData(); }, []);
-
-  const getBatchLabel = useCallback((id: string | null) => {
-    if (!id || !batchMap[id]) return '-';
-    const batch = batchMap[id];
-    return `${batch.name || 'Unnamed Batch'}${
-      batch.academic_year ? ` (${batch.academic_year})` : ''
-    }`;
-  }, [batchMap]);
-
-  const filteredStudents = useMemo(() => {
-    const search = String(searchTerm ?? '').trim().toLowerCase();
-    const statusFilter = String(filterStatus ?? '').trim().toUpperCase();
-
-    return students.filter((student) => {
-      const linked = !!String(student.auth_user_id ?? '').trim();
-
-      const matchesStatus =
-        !statusFilter ||
-        (statusFilter === 'LINKED'     && linked) ||
-        (statusFilter === 'UNLINKED'   && !linked) ||
-        (statusFilter === 'ACTIVE'     && String(student.account_status ?? '').toUpperCase() === 'ACTIVE') ||
-        (statusFilter === 'SUSPENDED'  && String(student.account_status ?? '').toUpperCase() === 'SUSPENDED');
-
-      const combinedText = [
-        student.name,
-        student.student_code,
-        student.class_level?.toString(),
-        student.stream,
-        getBatchLabel(student.batch_id),
-        student.auth_user_id,
-        student.login_email,
-        student.account_status,
-      ]
-        .map((value) => String(value ?? '').toLowerCase())
-        .join(' ');
-
-      const matchesSearch = !search || combinedText.includes(search);
-
-      return matchesStatus && matchesSearch;
+  const filtered = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase();
+    return students.filter(s => {
+      const matchesStatus = !filterStatus || filterStatus === loginState(s) || filterStatus === (s.account_status ?? '').toUpperCase();
+      const text = [s.name, s.student_code, s.class_level, s.stream, batchLabel(s.batch_id), s.login_email]
+        .map(v => String(v ?? '').toLowerCase()).join(' ');
+      return matchesStatus && (!search || text.includes(search));
     });
-  }, [students, searchTerm, filterStatus, getBatchLabel]);
+  }, [students, searchTerm, filterStatus, batchLabel]);
 
-  const updateFormValue = (studentId: string, field: string, value: unknown) => {
-    setFormMap((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        [field]: value,
-      },
-    }));
-  };
+  function edit(id: string, change: Partial<Draft>) {
+    setDrafts(prev => ({ ...prev, [id]: { ...prev[id], ...change } }));
+  }
 
-  const handleSaveStudentAccount = async (student: Student) => {
-    const row = formMap[student.id];
+  async function saveAccess(student: Student) {
+    const draft = drafts[student.id];
+    setBusyId(student.id);
+    setMessage(null);
+    const { error } = await supabase
+      .from('students')
+      .update({ is_login_enabled: draft.is_login_enabled, ...statusChange(student.account_status, draft.account_status) })
+      .eq('id', student.id);
+    if (!error) await loadData();
+    setMessage(error
+      ? { text: `Could not save: ${error.message}`, ok: false }
+      : { text: `Saved ${student.name || 'student'}.`, ok: true });
+    setBusyId('');
+  }
+
+  async function sendLogin(student: Student) {
+    const email = drafts[student.id].login_email.trim();
+    if (!email) { setMessage({ text: "Enter the student's email address first.", ok: false }); return; }
+    setBusyId(student.id);
+    setMessage(null);
     try {
-      setSavingStudentId(student.id);
-      setMessage('');
-
-      const updateResult = await supabase
-        .from('students')
-        .update({
-          auth_user_id: String(row?.auth_user_id ?? '').trim() || null,
-          login_email: String(row?.login_email ?? '').trim().toLowerCase() || null,
-          is_login_enabled: Boolean(row?.is_login_enabled),
-          must_change_password: Boolean(row?.must_change_password),
-          ...statusChange(student.account_status, String(row?.account_status ?? 'ACTIVE').trim().toUpperCase() || 'ACTIVE'),
-        })
-        .eq('id', student.id);
-
-      if (updateResult.error) {
-        setMessage(`Failed to save student account: ${updateResult.error.message}`);
-        return;
-      }
-
-      await loadData({ silent: true });
-      setMessage(`Student account updated for ${student.name || 'student'}.`);
-    } catch (err) {
-      console.error(err);
-      setMessage('Unexpected error while saving student account.');
-    } finally {
-      setSavingStudentId('');
-    }
-  };
-
-  const handleClearLink = async (student: Student) => {
-    const confirmed = window.confirm(
-      `Remove linked auth account from "${student.name || 'student'}"?`
-    );
-    if (!confirmed) return;
-
-    try {
-      setSavingStudentId(student.id);
-      setMessage('');
-
-      const updateResult = await supabase
-        .from('students')
-        .update({ auth_user_id: null })
-        .eq('id', student.id);
-
-      if (updateResult.error) {
-        setMessage(`Failed to clear auth link: ${updateResult.error.message}`);
-        return;
-      }
-
-      await loadData({ silent: true });
-      setMessage(`Student auth link removed for ${student.name || 'student'}.`);
-    } catch (err) {
-      console.error(err);
-      setMessage('Unexpected error while clearing auth link.');
-    } finally {
-      setSavingStudentId('');
-    }
-  };
-
-  const handleResetPassword = async (student: Student) => {
-    const newPassword = String(tempPasswordMap[student.id] ?? '').trim();
-
-    if (!student.auth_user_id) { setMessage('This student has no login yet. Create one first.'); return; }
-    if (!newPassword) { setMessage('Please enter a temporary password first.'); return; }
-    if (newPassword.length < 6) { setMessage('Temporary password must be at least 6 characters.'); return; }
-
-    try {
-      setResettingStudentId(student.id);
-      setMessage('');
-
-      const sessionResult = await supabase.auth.getSession();
-      const accessToken   = sessionResult.data.session?.access_token;
-      if (!accessToken) { setMessage('Admin session not found. Please log in again.'); return; }
-
-      const response = await fetch('/api/admin/reset-student-password', {
+      const res = await fetch('/api/admin/send-student-login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ studentId: student.id, newPassword }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId: student.id, email }),
       });
-
-      const result = await response.json();
-      if (!response.ok) { setMessage(result?.error || 'Failed to reset password.'); return; }
-
-      setTempPasswordMap((prev) => ({ ...prev, [student.id]: '' }));
-      await loadData({ silent: true });
-      setMessage(`Temporary password reset for ${student.name || 'student'}.`);
-    } catch (error) {
-      console.error(error);
-      setMessage('Unexpected error while resetting password.');
+      const result = await res.json();
+      await loadData();
+      setMessage({ text: res.ok ? result.message : result.error || 'Could not send the login details.', ok: res.ok });
+    } catch {
+      setMessage({ text: 'Could not send the login details. Please try again.', ok: false });
     } finally {
-      setResettingStudentId('');
+      setBusyId('');
     }
-  };
-
-  const handleCreateAuthUser = async (student: Student) => {
-    const row      = formMap[student.id];
-    const email    = String(row?.login_email ?? '').trim().toLowerCase();
-    const password = String(tempPasswordMap[student.id] ?? '').trim();
-
-    if (!email)    { setMessage('Please enter a login email before creating auth user.'); return; }
-    if (!password) { setMessage('Please enter a temporary password.'); return; }
-    if (password.length < 6) { setMessage('Temporary password must be at least 6 characters.'); return; }
-
-    try {
-      setCreatingStudentId(student.id);
-      setMessage('');
-
-      const sessionResult = await supabase.auth.getSession();
-      const accessToken   = sessionResult.data.session?.access_token;
-      if (!accessToken) { setMessage('Admin session not found. Please log in again.'); return; }
-
-      const response = await fetch('/api/admin/create-student-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ studentId: student.id, email, password }),
-      });
-
-      const result = await response.json();
-      if (!response.ok) { setMessage(result?.error || 'Failed to create auth user.'); return; }
-
-      setTempPasswordMap((prev) => ({ ...prev, [student.id]: '' }));
-      await loadData({ silent: true });
-      setMessage(`Auth user created for ${student.name || 'student'}.`);
-    } catch (error) {
-      console.error(error);
-      setMessage('Unexpected error while creating auth user.');
-    } finally {
-      setCreatingStudentId('');
-    }
-  };
+  }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-xl font-semibold">Student Accounts</h1>
-        <div className="text-sm text-gray-600">
-          Total students: <span className="font-medium">{filteredStudents.length}</span>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">Student Accounts</h1>
+        <p className="mt-1 text-sm text-gray-600">
+          Students get a temporary password by email and choose their own when they first sign in.
+          If they forget it, they use &quot;Forgot password&quot; on the login page.
+        </p>
       </div>
 
       {message && (
-        <div role="status" className="sticky top-2 z-20 rounded bg-blue-50 border border-blue-200 px-3 py-2 text-sm text-blue-800">
-          {message}
+        <div role={message.ok ? 'status' : 'alert'} className={`sticky top-2 z-20 rounded-lg border px-4 py-3 text-sm ${
+          message.ok ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+          {message.text}
         </div>
       )}
 
-      <div className="border rounded p-4 space-y-3">
-        <h2 className="text-lg font-medium">How this works</h2>
-        <div className="text-sm text-gray-700 space-y-1">
-          <p>1. Optionally create a Supabase auth user from this page.</p>
-          <p>2. Link auth user id and login email to each student.</p>
-          <p>3. Control whether login is enabled and whether password change is required.</p>
-          <p>4. If needed, issue a new temporary password from here.</p>
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <input type="search" aria-label="Search students" value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
+          placeholder="Search by name, code, batch or email" className={`${FIELD} w-full sm:w-80`} />
+        <select aria-label="Filter students" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className={FIELD}>
+          <option value="">All students</option>
+          <option value="none">No login yet</option>
+          <option value="noemail">Needs a real email</option>
+          <option value="waiting">Waiting for first sign-in</option>
+          <option value="ACTIVE">Active</option>
+          <option value="SUSPENDED">Suspended</option>
+          <option value="PENDING">Pending approval</option>
+        </select>
+        <span className="text-sm text-gray-600">{filtered.length} students</span>
       </div>
 
-      <div className="border rounded p-4 space-y-4">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <h2 className="text-lg font-medium">Manage student login accounts</h2>
-          <button
-            type="button"
-            onClick={() => { setSearchTerm(''); setFilterStatus(''); }}
-            className="text-sm text-gray-600 hover:underline"
-          >
-            Clear filters
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Search student</label>
-            <input
-              type="text"
-              className="border rounded px-2 py-1 text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by name, code, class, batch..."
-            />
-          </div>
-          <div className="flex flex-col">
-            <label className="text-sm font-medium mb-1">Filter status</label>
-            <select
-              className="border rounded px-2 py-1 text-sm"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-            >
-              <option value="">All students</option>
-              <option value="LINKED">Linked</option>
-              <option value="UNLINKED">Unlinked</option>
-              <option value="ACTIVE">Active</option>
-              <option value="SUSPENDED">Suspended</option>
-            </select>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="text-sm text-gray-500">Loading student accounts...</div>
-        ) : filteredStudents.length === 0 ? (
-          <div className="text-sm text-gray-500">No students found.</div>
-        ) : (
-          <div className="overflow-auto">
-            <table className="min-w-full border text-sm">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border px-2 py-1 text-left">#</th>
-                  <th className="border px-2 py-1 text-left">Name</th>
-                  <th className="border px-2 py-1 text-left">Code</th>
-                  <th className="border px-2 py-1 text-left">Batch</th>
-                  <th className="border px-2 py-1 text-left">Auth Link</th>
-                  <th className="border px-2 py-1 text-left">Login Email</th>
-                  <th className="border px-2 py-1 text-left">Login Enabled</th>
-                  <th className="border px-2 py-1 text-left">Must Change Password</th>
-                  <th className="border px-2 py-1 text-left">Account Status</th>
-                  <th className="border px-2 py-1 text-left">Temp Password / Actions</th>
-                  <th className="border px-2 py-1 text-left">Save</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStudents.map((student, index) => {
-                  const linked = !!String(student.auth_user_id ?? '').trim();
-                  const row    = formMap[student.id];
-
-                  return (
-                    <tr key={student.id}>
-                      <td className="border px-2 py-1 align-top">{index + 1}</td>
-                      <td className="border px-2 py-1 align-top">
-                        <div className="font-medium">{student.name || '-'}</div>
-                        <div className="text-xs text-gray-500">
-                          {student.class_level != null ? `Class ${student.class_level}` : '-'} / {student.stream || '-'}
-                        </div>
-                      </td>
-                      <td className="border px-2 py-1 align-top">{student.student_code || '-'}</td>
-                      <td className="border px-2 py-1 align-top">{getBatchLabel(student.batch_id)}</td>
-                      <td className="border px-2 py-1 align-top">
+      {loading ? (
+        <p className="text-sm text-gray-600">Loading student accounts…</p>
+      ) : filtered.length === 0 ? (
+        <p className="text-sm text-gray-600">No students found.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table className="min-w-full text-sm">
+            <thead className="bg-gray-50 text-left text-gray-600">
+              <tr>
+                {['Student', 'Batch', 'Login', 'Access'].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filtered.map(student => {
+                const draft = drafts[student.id];
+                const state = loginState(student);
+                const busy = busyId === student.id;
+                const name = student.name || 'student';
+                const changed = draft.is_login_enabled !== (student.is_login_enabled ?? true)
+                  || draft.account_status !== (student.account_status ?? 'ACTIVE');
+                return (
+                  <tr key={student.id} className="align-top">
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-gray-900">{student.name || '-'}</p>
+                      <p className="text-gray-600">{student.student_code || 'No code'}</p>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">{batchLabel(student.batch_id)}</td>
+                    <td className="px-4 py-3">
+                      {state === 'ready' ? (
+                        <>
+                          <p className="text-gray-900 break-all">{student.login_email || '-'}</p>
+                          <p className="text-green-700">Password set by student</p>
+                        </>
+                      ) : (
                         <div className="space-y-2">
-                          <div>
-                            {linked
-                              ? <span className="text-green-700 font-medium">Linked</span>
-                              : <span className="text-red-700 font-medium">Unlinked</span>}
+                          <input type="email" aria-label={`Login email for ${name}`} value={draft.login_email}
+                            onChange={e => edit(student.id, { login_email: e.target.value })}
+                            placeholder="student@example.com" className={`${FIELD} w-64`} />
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <button type="button" onClick={() => sendLogin(student)} disabled={busy}
+                              className="font-medium text-blue-700 hover:underline disabled:opacity-60">
+                              {busy ? 'Please wait…' : state === 'none' ? 'Create login and email it' : 'Send new login details'}
+                            </button>
+                            {state === 'noemail' && <span className="text-amber-800">Signs in with {student.login_email}. Add a real email</span>}
+                            {state === 'waiting' && <span className="text-amber-800">Waiting for first sign-in</span>}
                           </div>
-                          <input
-                            type="text"
-                            className="border rounded px-2 py-1 text-xs w-[280px] max-w-full"
-                            value={row?.auth_user_id || ''}
-                            onChange={(e) => updateFormValue(student.id, 'auth_user_id', e.target.value)}
-                            placeholder="Paste Supabase Auth user id (if already created)"
-                          />
-                          {linked && (
-                            <button
-                              type="button"
-                              onClick={() => handleClearLink(student)}
-                              disabled={savingStudentId === student.id}
-                              className="text-red-600 hover:underline text-xs disabled:opacity-60"
-                            >
-                              Remove link
-                            </button>
-                          )}
                         </div>
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        <input
-                          type="email"
-                          className="border rounded px-2 py-1 text-xs w-[240px] max-w-full"
-                          value={row?.login_email || ''}
-                          onChange={(e) => updateFormValue(student.id, 'login_email', e.target.value)}
-                          placeholder="student login email"
-                        />
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        <label className="inline-flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(row?.is_login_enabled)}
-                            onChange={(e) => updateFormValue(student.id, 'is_login_enabled', e.target.checked)}
-                          />
-                          <span>{row?.is_login_enabled ? 'Enabled' : 'Disabled'}</span>
-                        </label>
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        <label className="inline-flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(row?.must_change_password)}
-                            onChange={(e) => updateFormValue(student.id, 'must_change_password', e.target.checked)}
-                          />
-                          <span>{row?.must_change_password ? 'Yes' : 'No'}</span>
-                        </label>
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        <select
-                          className="border rounded px-2 py-1 text-xs"
-                          value={row?.account_status || 'ACTIVE'}
-                          onChange={(e) => updateFormValue(student.id, 'account_status', e.target.value)}
-                        >
-                          <option value="ACTIVE">ACTIVE</option>
-                          <option value="SUSPENDED">SUSPENDED</option>
-                          <option value="LEFT">LEFT</option>
-                          {row?.account_status === 'PENDING' && <option value="PENDING">PENDING</option>}
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <select aria-label={`Account status for ${name}`} value={draft.account_status}
+                          onChange={e => edit(student.id, { account_status: e.target.value })} className={FIELD}>
+                          <option value="ACTIVE">Active</option>
+                          <option value="SUSPENDED">Suspended</option>
+                          <option value="LEFT">Left</option>
+                          {draft.account_status === 'PENDING' && <option value="PENDING">Pending approval</option>}
                         </select>
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        <div className="space-y-2">
-                          <input
-                            type="text"
-                            className="border rounded px-2 py-1 text-xs w-[180px] max-w-full"
-                            value={tempPasswordMap[student.id] || ''}
-                            onChange={(e) =>
-                              setTempPasswordMap((prev) => ({ ...prev, [student.id]: e.target.value }))
-                            }
-                            placeholder="Temp password"
-                          />
-                          {!linked ? (
-                            <button
-                              type="button"
-                              onClick={() => handleCreateAuthUser(student)}
-                              disabled={creatingStudentId === student.id}
-                              className="text-orange-600 hover:underline disabled:opacity-60 text-xs"
-                            >
-                              {creatingStudentId === student.id ? 'Creating...' : 'Create Auth User'}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleResetPassword(student)}
-                              disabled={resettingStudentId === student.id}
-                              className="text-blue-600 hover:underline disabled:opacity-60 text-xs"
-                            >
-                              {resettingStudentId === student.id ? 'Resetting...' : 'Reset Password'}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                      <td className="border px-2 py-1 align-top">
-                        <button
-                          type="button"
-                          onClick={() => handleSaveStudentAccount(student)}
-                          disabled={savingStudentId === student.id}
-                          className="text-blue-600 hover:underline disabled:opacity-60"
-                        >
-                          {savingStudentId === student.id ? 'Saving...' : 'Save'}
+                        <label className="inline-flex items-center gap-2 text-gray-700">
+                          <input type="checkbox" checked={draft.is_login_enabled}
+                            onChange={e => edit(student.id, { is_login_enabled: e.target.checked })} />
+                          Can sign in
+                        </label>
+                        <button type="button" onClick={() => saveAccess(student)} disabled={busy || !changed}
+                          className="rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:bg-gray-100 disabled:text-gray-500">
+                          Save
                         </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <div className="border rounded p-4 space-y-2">
-        <h2 className="text-lg font-medium">What this prepares</h2>
-        <div className="text-sm text-gray-700">
-          This acts as the admin-side control panel for creating student login accounts,
-          linking them, resetting passwords, and managing access in a way institutes
-          expect from a serious product.
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      </div>
+      )}
     </div>
   );
 }

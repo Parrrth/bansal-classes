@@ -40,7 +40,6 @@ const PERMISSION_LABELS: Record<PermissionKey, string> = {
   can_manage_admins:           'Manage Admins',
   can_view_audit_logs:         'View Audit Logs',
   can_reset_admin_passwords:   'Reset Admin Passwords',
-  can_reset_student_passwords: 'Reset Student Passwords',
 }
 
 // ─── Role rank (client-side mirror — not imported from lib/rbac to avoid leaking server code) ─

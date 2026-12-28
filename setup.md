@@ -43,8 +43,8 @@ npm run dev        # local
 
 ### 7. Add students
 - Admin → Students → Add Student
-- Enter name, email, temporary password
-- Student receives credentials and must change password on first login
+- Enter their details and email address
+- The student receives a temporary password by email and must change it on first login
 
 ### 8. Test student login
 - Login with student email + temp password
@@ -72,3 +72,19 @@ Superadmin → Institutes. The main address (`yoursite.com`) shows the oldest in
 
 Until `ROOT_DOMAIN` is set, every address shows the main institute.
 To try it on your computer, open `http://xyz.localhost:3000`.
+
+## Email (needed for student logins)
+
+New students get a temporary password by email, and "Forgot password" sends a link. Both need an SMTP
+account from any email provider. Set these environment variables and redeploy:
+
+```env
+SMTP_HOST=smtp.your-provider.com
+SMTP_PORT=587
+SMTP_USER=your-smtp-username
+SMTP_PASS=your-smtp-password
+MAIL_FROM=noreply@yoursite.com
+```
+
+`MAIL_FROM` must be an address your provider has verified. Until these are set, students can still be
+added, but their login details are not sent. Send them later from Accounts → "Send new login details".

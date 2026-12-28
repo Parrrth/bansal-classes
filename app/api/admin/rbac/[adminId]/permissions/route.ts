@@ -13,7 +13,7 @@ const VALID_PERMISSION_KEYS: PermissionKey[] = [
   'can_manage_students', 'can_manage_fees', 'can_manage_exams',
   'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
   'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
-  'can_reset_admin_passwords', 'can_reset_student_passwords',
+  'can_reset_admin_passwords',
 ]
 
 const serviceSupabase = createClient(
