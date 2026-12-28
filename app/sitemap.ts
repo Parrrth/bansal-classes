@@ -2,15 +2,14 @@
 // Public pages for search engines: the home page plus this institute's published CMS pages.
 import type { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
-import { getPublicTenantId } from '@/lib/publicTenant'
-import { siteUrl } from '@/lib/tenantConfig'
+import { getPublicTenantId, siteUrl } from '@/lib/tenantConfig'
 
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = siteUrl()
+  const base = await siteUrl()
   const service = createServiceClient()
-  const tenantId = await getPublicTenantId(service)
+  const tenantId = await getPublicTenantId()
   const { data } = tenantId
     ? await service.from('cms_pages').select('slug, updated_at').eq('tenant_id', tenantId).eq('status', 'published')
     : { data: [] }

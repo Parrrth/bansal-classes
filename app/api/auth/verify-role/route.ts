@@ -6,6 +6,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { studentBlocked } from '@/lib/tenantAccess'
+import { getPublicTenantId } from '@/lib/tenantConfig'
+import { slugFromHost } from '@/lib/publicTenant'
+
+/** On an institute's own address only its accounts may sign in. The main address accepts everyone. */
+async function wrongInstitute(req: NextRequest, tenantId: string | null) {
+  if (!tenantId || !slugFromHost(req.headers.get('host'))) return null
+  if (await getPublicTenantId() === tenantId) return null
+  return NextResponse.json({
+    error: 'wrong_institute',
+    message: "This account belongs to a different institute. Please sign in at your own institute's web address.",
+  }, { status: 403 })
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (tab === 'admin') {
       const { data: admin, error } = await supabase
         .from('admins')
-        .select('id, role, is_active')
+        .select('id, role, is_active, tenant_id')
         .eq('auth_user_id', user.id)
         .maybeSingle()
 
@@ -50,6 +62,9 @@ export async function POST(req: NextRequest) {
       if (!admin.is_active) {
         return NextResponse.json({ error: 'account_suspended' }, { status: 403 })
       }
+
+      const wrong = await wrongInstitute(req, admin.tenant_id)
+      if (wrong) return wrong
 
       const redirectTo = admin.role === 'superadmin' ? '/admin/superadmin' : '/dashboard/admin'
       return NextResponse.json({ redirectTo, role: admin.role })
@@ -73,6 +88,9 @@ export async function POST(req: NextRequest) {
       if (student.account_status !== 'ACTIVE' || !student.is_login_enabled) {
         return NextResponse.json({ error: 'account_inactive' }, { status: 403 })
       }
+
+      const wrong = await wrongInstitute(req, student.tenant_id)
+      if (wrong) return wrong
 
       const maintenance = await studentBlocked(supabase, student.tenant_id)
       if (maintenance) return NextResponse.json({ error: 'maintenance', message: maintenance.error }, { status: maintenance.status })

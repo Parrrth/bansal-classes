@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { appendAuditLog } from '@/lib/auditLog'
 import { rolePermissions } from '@/lib/rbac'
+import { instituteUrl } from '@/lib/tenantConfig'
 
 const VALID_ROLES = ['owner_admin', 'content_admin', 'ops_admin', 'read_only'] as const
 
@@ -41,28 +42,18 @@ export async function POST(request: NextRequest) {
 
     const { data: caller } = await supabase
       .from('admins')
-      .select('id, role, tenant_id')
+      .select('id, role, tenant_id, is_active')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
-    if (!caller || caller.role !== 'superadmin') {
+    if (!caller || caller.role !== 'superadmin' || !caller.is_active) {
       return NextResponse.json({ error: 'Forbidden — superadmin only.' }, { status: 403 })
     }
 
-    // Resolve which tenant_id this new admin will belong to.
-    // - Tenant-scoped superadmin (caller.tenant_id is set): always use caller's tenant.
-    // - Platform Superadmin (caller.tenant_id is NULL): body MUST supply a tenant_id.
-    const resolvedTenantId: string | null = caller.tenant_id ?? bodyTenantId ?? null
-
+    // The institute picked in the form, otherwise the superadmin's own
+    const resolvedTenantId: string | null = bodyTenantId || caller.tenant_id
     if (!resolvedTenantId) {
-      return NextResponse.json(
-        {
-          error:
-            'Your superadmin account has no tenant assigned. ' +
-            'Provide a tenant_id in the request body to specify which tenant this admin belongs to.',
-        },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Choose which institute this admin belongs to.' }, { status: 400 })
     }
 
     const svc = createClient(
@@ -71,10 +62,14 @@ export async function POST(request: NextRequest) {
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
 
+    const { data: institute } = await svc
+      .from('tenant_settings').select('slug').eq('id', resolvedTenantId).maybeSingle()
+    if (!institute) return NextResponse.json({ error: 'That institute was not found.' }, { status: 400 })
+
     // Invite the user via email (they set their own password via the link)
     const { data: invited, error: inviteErr } = await svc.auth.admin.inviteUserByEmail(
       email.trim(),
-      { redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/portal?tab=admin&invited=1` }
+      { redirectTo: `${instituteUrl(institute.slug)}/portal?tab=admin&invited=1` }
     )
     if (inviteErr || !invited.user) {
       return NextResponse.json(

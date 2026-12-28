@@ -2,7 +2,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
-import { getPublicTenantId } from '@/lib/publicTenant'
+import { findPublicTenantId, slugFromHost } from '@/lib/publicTenant'
 
 function redirectTo(request: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, request.url))
@@ -30,11 +30,9 @@ type SiteSwitches = { maintenance_mode: boolean | null; landing_page_enabled: bo
 
 /** Settings that decide whether a page may open. A failed lookup never takes the site down. */
 async function siteSwitches(tenantId: string | null): Promise<SiteSwitches | null> {
-  const service = serviceDb()
-  const id = tenantId ?? await getPublicTenantId(service)
-  if (!id) return null
-  const { data, error } = await service
-    .from('tenant_settings').select('maintenance_mode, landing_page_enabled').eq('id', id).maybeSingle()
+  if (!tenantId) return null
+  const { data, error } = await serviceDb()
+    .from('tenant_settings').select('maintenance_mode, landing_page_enabled').eq('id', tenantId).maybeSingle()
   if (error) console.error('[proxy] settings lookup failed:', error.message)
   return data
 }
@@ -43,6 +41,26 @@ function serviceDb() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+}
+
+/** Institute at this address: its id, null when there is none, undefined when the lookup failed. */
+async function visitedTenant(host: string | null): Promise<string | null | undefined> {
+  try {
+    return await findPublicTenantId(serviceDb(), host)
+  } catch (err) {
+    console.error('[proxy]', err)
+    return undefined
+  }
+}
+
+function instituteNotFound() {
+  return new NextResponse(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Institute not found</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f8fafc;color:#111827">
+<main style="max-width:26rem;padding:1.5rem;text-align:center"><h1 style="font-size:1.5rem">Institute not found</h1>
+<p style="color:#4b5563;line-height:1.6">No institute uses this web address. Please check the spelling, or ask your institute for the correct link.</p></main>
+</body></html>`, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
 }
 
 /** Pages visitors see. Login stays open during maintenance so admins can get in. */
@@ -63,8 +81,13 @@ export async function proxy(request: NextRequest) {
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$/.test(pathname)
   ) return NextResponse.next()
 
-  if (isVisitorPage(pathname)) {
-    const site = await siteSwitches(null)
+  const host = request.headers.get('host')
+  const visitorPage = isVisitorPage(pathname)
+  const visited = visitorPage || slugFromHost(host) ? await visitedTenant(host) : undefined
+  if (visited === null && slugFromHost(host)) return instituteNotFound()
+
+  if (visitorPage) {
+    const site = await siteSwitches(visited ?? null)
     if (site?.maintenance_mode) return redirectTo(request, '/maintenance')
     if (pathname === '/' && site?.landing_page_enabled === false) return redirectTo(request, '/portal')
   }

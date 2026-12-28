@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
 import { requirePermission } from '@/lib/requireAdmin'
+import { existingStudentIds } from '@/lib/studentImport'
 
 export async function POST(req: NextRequest) {
 
@@ -90,25 +91,32 @@ export async function POST(req: NextRequest) {
     if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
   }
 
-  // Upsert by student_code (if provided), else plain insert
-  const withCode    = toUpsert.filter(r => r.student_code)
-  const withoutCode = toUpsert.filter(r => !r.student_code)
+  // Update this institute's students whose code is already known, insert the rest
+  let ids: Map<string, string>
+  try {
+    ids = await existingStudentIds(service, adminRow.tenant_id!, toUpsert.map(r => String(r.student_code ?? '')))
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Import failed.' }, { status: 500 })
+  }
+  const isKnown = (r: Record<string, unknown>) => ids.has(String(r.student_code ?? ''))
+  const known   = toUpsert.filter(isKnown).map(r => ({ ...r, id: ids.get(String(r.student_code)) }))
+  const fresh   = toUpsert.filter(r => !isKnown(r))
 
   let inserted = 0
 
-  if (withCode.length > 0) {
+  if (known.length > 0) {
     const { error: uErr, data: uData } = await service
       .from('students')
-      .upsert(withCode, { onConflict: 'student_code', ignoreDuplicates: false })
+      .upsert(known, { onConflict: 'id' })
       .select('id')
     if (uErr) return NextResponse.json({ error: uErr.message }, { status: 500 })
     inserted += (uData ?? []).length
   }
 
-  if (withoutCode.length > 0) {
+  if (fresh.length > 0) {
     const { error: iErr, data: iData } = await service
       .from('students')
-      .insert(withoutCode)
+      .insert(fresh)
       .select('id')
     if (iErr) return NextResponse.json({ error: iErr.message }, { status: 500 })
     inserted += (iData ?? []).length

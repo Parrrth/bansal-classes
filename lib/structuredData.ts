@@ -17,7 +17,7 @@ function webUrl(value: unknown, base?: string): string | undefined {
 export async function organizationJsonLd(): Promise<string | null> {
   const c = await getPublicConfig()
   if (!c.id) return null
-  const base = siteUrl()
+  const base = await siteUrl()
   const text = (v: unknown) => (typeof v === 'string' && v.trim()) || undefined
   const sameAs = [c.instagram_url, c.youtube_url, c.facebook_url].map(u => webUrl(u)).filter(Boolean)
   const json = JSON.stringify({

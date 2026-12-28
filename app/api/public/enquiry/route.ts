@@ -2,8 +2,7 @@
 // Public endpoint — no auth required. Accepts admission enquiry form submissions.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getPublicTenantId } from '@/lib/publicTenant'
-import { admissionsOpen } from '@/lib/tenantConfig'
+import { admissionsOpen, getPublicTenantId } from '@/lib/tenantConfig'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,11 +21,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
     }
 
-    // enquiries.tenant_id is NOT NULL, and the admin inbox filters on it.
-    const tenantId = await getPublicTenantId(supabase)
-    const { data: settings } = tenantId
-      ? await supabase.from('tenant_settings').select('*').eq('id', tenantId).maybeSingle()
-      : { data: null }
+    // The institute comes from the web address, never from the form, so it cannot be tampered with.
+    const tenantId = await getPublicTenantId()
+    if (!tenantId) {
+      return NextResponse.json({ error: 'No institute was found at this address.' }, { status: 404 })
+    }
+    const { data: settings } = await supabase.from('tenant_settings').select('*').eq('id', tenantId).maybeSingle()
     if (settings && !admissionsOpen(settings)) {
       return NextResponse.json({ error: settings.admission_closed_message || 'Admissions are currently closed.' }, { status: 409 })
     }
@@ -63,11 +63,6 @@ export async function POST(req: NextRequest) {
       if (owner?.tenant_id !== tenantId) {
         return NextResponse.json({ error: 'This batch was not found. Please refresh and try again.' }, { status: 409 })
       }
-    }
-
-    if (!tenantId) {
-      console.error('[enquiry] could not resolve tenant')
-      return NextResponse.json({ error: 'Failed to submit enquiry. Please try again.' }, { status: 500 })
     }
 
     const { error } = await supabase.from('enquiries').insert({

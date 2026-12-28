@@ -1,58 +1,31 @@
 // app/api/public/cms-nav-slugs/route.ts
 // Public (no-auth) API route.
-// Returns the list of published CMS page slugs so the client-side landing
-// page can show About / FAQ / Contact nav links when those pages exist.
+// Returns the published CMS page slugs of the institute being visited, so the client-side
+// landing page can show About / FAQ / Contact nav links when those pages exist.
 //
 // Response: { slugs: string[] }  e.g. { slugs: ['/about', '/contact'] }
-//
-// Cache: revalidated every 60 seconds (matches ISR revalidate on [slug] page).
 
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getPublicTenantId } from '@/lib/tenantConfig'
 
-export const revalidate = 60
-
-function anonClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-}
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const sb = anonClient()
+    const tenantId = await getPublicTenantId()
+    if (!tenantId) return NextResponse.json({ slugs: [] })
 
-    // Resolve tenant
-    const { data: tenant } = await sb
-      .from('tenant_settings')
-      .select('id')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .single()
-
-    if (!tenant) {
-      return NextResponse.json({ slugs: [] })
-    }
-
-    const { data: pages } = await sb
+    const { data: pages, error } = await createServiceClient()
       .from('cms_pages')
       .select('slug')
-      .eq('tenant_id', tenant.id)
+      .eq('tenant_id', tenantId)
       .eq('status', 'published')
       .order('sort_order')
+    if (error) throw new Error(error.message)
 
-    const slugs = (pages ?? []).map((p: { slug: string }) => p.slug)
-
-    return NextResponse.json(
-      { slugs },
-      {
-        headers: {
-          // Allow browsers/CDN to cache for 60s, stale-while-revalidate for another 60s
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60',
-        },
-      }
-    )
+    // Not shared-cached: a cache that ignores the host name would mix institutes up
+    return NextResponse.json({ slugs: (pages ?? []).map((p: { slug: string }) => p.slug) })
   } catch (err) {
     console.error('[CMS nav slugs]', err)
     return NextResponse.json({ slugs: [] })

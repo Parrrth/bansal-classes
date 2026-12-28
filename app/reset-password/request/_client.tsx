@@ -5,9 +5,11 @@
 
 import { useState, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 function ForgotForm() {
   const supabase = createClient()
+  const name = useGlobalConfig().config?.name ?? 'Institute'
 
   const [email,   setEmail]   = useState('')
   const [loading, setLoading] = useState(false)
@@ -51,7 +53,7 @@ function ForgotForm() {
             <path d="M2 12l10 5 10-5" />
           </svg>
         </div>
-        <h1 className="text-xl font-semibold text-gray-900">Bansal Classes</h1>
+        <h1 className="text-xl font-semibold text-gray-900">{name}</h1>
         <p className="text-sm text-gray-500 mt-1">Password Recovery</p>
       </div>
 
@@ -152,7 +154,7 @@ function ForgotForm() {
       </div>
 
       <p className="mt-8 text-xs text-gray-400 text-center">
-        © {new Date().getFullYear()} Bansal Classes. All rights reserved.
+        © {new Date().getFullYear()} {name}. All rights reserved.
       </p>
     </div>
   )

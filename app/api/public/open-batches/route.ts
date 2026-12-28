@@ -9,7 +9,7 @@
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { admissionsOpen } from '@/lib/tenantConfig'
+import { admissionsOpen, getPublicTenantId } from '@/lib/tenantConfig'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,13 +21,10 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
     // 1. Check global admission gate flags
-    const { data: settings, error: sErr } = await supabase
-      .from('tenant_settings')
-      .select('*')
-      // Oldest tenant owns the public site; without limit(1) this errors once a second institute exists
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle()
+    const tenantId = await getPublicTenantId()
+    const { data: settings, error: sErr } = tenantId
+      ? await supabase.from('tenant_settings').select('*').eq('id', tenantId).maybeSingle()
+      : { data: null, error: null }
 
     if (sErr || !settings) {
       return NextResponse.json({ admissionOpen: false, showForm: false, closedMessage: null, batches: [] })

@@ -22,7 +22,10 @@ interface AdminRow {
   created_at:           string
   last_role_changed_at: string | null
   last_login_at:        string | null
+  tenant_id:            string | null
 }
+
+interface Institute { id: string; name: string; slug: string | null; url: string | null }
 
 interface AuditRow {
   id:          string
@@ -67,10 +70,12 @@ const ACTION_LABEL: Record<string, string> = {
 
 // ─── Inline Create Form ───────────────────────────────────────────────────────
 
-function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
+function CreateAdminForm({ institutes, onCreated }: { institutes: Institute[]; onCreated: () => void }) {
   const [name,    setName]    = useState('')
   const [email,   setEmail]   = useState('')
   const [role,    setRole]    = useState<AdminRole>('read_only')
+  const [picked,  setPicked]  = useState('')
+  const tenantId = institutes.length === 1 ? institutes[0].id : picked
   const [saving,  setSaving]  = useState(false)
   const [err,     setErr]     = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -84,7 +89,7 @@ function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
       const res = await fetch('/api/admin/superadmin/admins/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, role }),
+        body: JSON.stringify({ name, email, role, tenant_id: tenantId || undefined }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error ?? 'Failed to create admin.')
@@ -101,6 +106,20 @@ function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
   return (
     <form onSubmit={submit} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
       <h2 className="text-base font-semibold text-gray-800">➕ Invite New Admin</h2>
+
+      {institutes.length > 1 && (
+        <label className="block text-xs font-medium text-gray-600">
+          Institute
+          <select
+            required value={picked} onChange={e => setPicked(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+              focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="">Choose the institute this admin will manage</option>
+            {institutes.map(t => <option key={t.id} value={t.id}>{t.name}{t.slug ? ` (${t.slug})` : ''}</option>)}
+          </select>
+        </label>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
@@ -152,26 +171,25 @@ function CreateAdminForm({ onCreated }: { onCreated: () => void }) {
 
 // ─── Setup Wizard Card ────────────────────────────────────────────────────────
 
-function SetupWizardCard() {
+function SetupWizardCard({ institutes }: { institutes: Institute[] }) {
   const router = useRouter()
   return (
     <div className="rounded-xl border border-teal-200 bg-teal-50 p-6 space-y-4">
       <div className="flex items-start gap-4">
         <span className="text-3xl">🏫</span>
         <div>
-          <h2 className="text-base font-bold text-teal-900">Institute Setup Wizard</h2>
+          <h2 className="text-base font-bold text-teal-900">Add a New Institute</h2>
           <p className="text-sm text-teal-700 mt-1">
-            Configure your institute&apos;s name, branding, colours, SEO tags, and contact details
-            in one guided flow. Also seeds a default batch and welcome announcement
-            if your database is freshly deployed.
+            Creates a separate institute with its own website, admins, students and enquiries.
+            To change an existing institute, use its Settings page instead.
           </p>
         </div>
       </div>
 
       <ul className="text-sm text-teal-700 space-y-1 list-disc list-inside">
-        <li><strong>Step 1 — Identity:</strong> Name, slug, tagline, contact info, address</li>
+        <li><strong>Step 1 — Identity:</strong> Name, web address, tagline, contact info, address</li>
         <li><strong>Step 2 — Branding:</strong> Colours, logo, favicon, SEO title &amp; description</li>
-        <li><strong>Step 3 — Review &amp; Save:</strong> One-click upsert — safe to re-run anytime</li>
+        <li><strong>Step 3 — Review &amp; Create:</strong> Existing institutes are never changed</li>
       </ul>
 
       <div className="flex items-center gap-3">
@@ -182,10 +200,20 @@ function SetupWizardCard() {
         >
           🚀 Open Wizard
         </button>
-        <span className="text-xs text-teal-600">
-          Safe to re-run on existing installs — all changes are upserts.
-        </span>
       </div>
+
+      {institutes.length > 0 && (
+        <div className="rounded-lg border border-teal-200 bg-white divide-y divide-gray-100">
+          {institutes.map(t => (
+            <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <span className="font-medium text-gray-900">{t.name}</span>
+              {t.url
+                ? <a href={t.url} className="text-teal-700 underline break-all">{t.url.replace(/^https?:\/\//, '')}</a>
+                : <span className="text-gray-500">Website opens once a domain is connected</span>}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -258,6 +286,7 @@ export default function SuperadminCommandCenter() {
 
   const [tab,      setTab]     = useState<'admins' | 'activity' | 'setup'>('admins')
   const [admins,   setAdmins]  = useState<AdminRow[]>([])
+  const [institutes, setInstitutes] = useState<Institute[]>([])
   const [activity, setActivity]= useState<AuditRow[]>([])
   const [loading,  setLoading] = useState(true)
   const [toast,    setToast]   = useState<{ msg: string; ok: boolean } | null>(null)
@@ -287,6 +316,10 @@ export default function SuperadminCommandCenter() {
   }, [])
 
   useEffect(() => {
+    fetch('/api/admin/superadmin/institutes')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => setInstitutes(d?.institutes ?? []))
+      .catch(() => {})
     fetchAdmins()
     fetchActivity()
   }, [fetchAdmins, fetchActivity])
@@ -383,14 +416,14 @@ export default function SuperadminCommandCenter() {
         ))}
       </div>
 
-      <CreateAdminForm onCreated={() => { fetchAdmins(); fetchActivity() }} />
+      <CreateAdminForm institutes={institutes} onCreated={() => { fetchAdmins(); fetchActivity() }} />
 
       <div className="border-b border-gray-200">
         <nav className="-mb-px flex gap-6">
           {([
             { key: 'admins',   label: '👥 All Admins' },
             { key: 'activity', label: '📋 Activity Log' },
-            { key: 'setup',    label: '🏫 Setup Wizard' },
+            { key: 'setup',    label: '🏫 Institutes' },
           ] as const).map(t => (
             <button key={t.key} onClick={() => setTab(t.key)}
               className={`py-2 text-sm font-medium border-b-2 transition-colors ${
@@ -435,6 +468,11 @@ export default function SuperadminCommandCenter() {
                         <td className="px-5 py-4">
                           <p className="text-sm font-semibold text-gray-900">{admin.name ?? '—'}</p>
                           <p className="text-xs text-gray-400">{admin.email}</p>
+                          {institutes.length > 1 && (
+                            <p className="text-xs text-gray-500">
+                              {institutes.find(t => t.id === admin.tenant_id)?.name ?? 'All institutes'}
+                            </p>
+                          )}
                         </td>
                         <td className="px-5 py-4"><RoleBadge role={admin.role} /></td>
                         <td className="px-5 py-4">
@@ -533,7 +571,7 @@ export default function SuperadminCommandCenter() {
         </div>
       )}
 
-      {tab === 'setup' && <SetupWizardCard />}
+      {tab === 'setup' && <SetupWizardCard institutes={institutes} />}
     </div>
   )
 }

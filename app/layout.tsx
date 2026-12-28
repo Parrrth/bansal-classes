@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const faviconUrl  = cfg?.favicon_url     || undefined
 
   return {
-    metadataBase: new URL(siteUrl()),
+    metadataBase: new URL(await siteUrl()),
     title: {
       default: title,
       template: `%s | ${siteName}`,

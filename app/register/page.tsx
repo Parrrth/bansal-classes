@@ -3,6 +3,7 @@
 // Student self-registration page – only active when allow_student_self_register = true in tenant_settings.
 
 import { useState, useEffect } from 'react'
+import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -41,6 +42,7 @@ function FieldError({ msg }: { msg?: string }) {
 }
 
 export default function RegisterPage() {
+  const { config } = useGlobalConfig()
   const router = useRouter()
   const [step, setStep] = useState<Step>(1)
   const [form, setForm] = useState<FormData>(INITIAL)
@@ -381,7 +383,7 @@ export default function RegisterPage() {
       </div>
 
       <p className="mt-8 text-xs text-gray-400 text-center">
-        © {new Date().getFullYear()} Bansal Classes. All rights reserved.
+        © {new Date().getFullYear()} {config?.name ?? 'Institute'}. All rights reserved.
       </p>
     </div>
   )

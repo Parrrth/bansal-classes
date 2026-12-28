@@ -6,7 +6,8 @@
 // This is a Server Component — runs on the server, zero client JS overhead.
 
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getPublicTenantId } from '@/lib/tenantConfig'
 
 const KNOWN_NAV_PAGES: { slug: string; label: string }[] = [
   { slug: '/about',   label: 'About'   },
@@ -16,23 +17,13 @@ const KNOWN_NAV_PAGES: { slug: string; label: string }[] = [
 
 async function getPublishedSlugs(): Promise<Set<string>> {
   try {
-    const sb = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
-    // Resolve tenant
-    const { data: tenant } = await sb
-      .from('tenant_settings')
-      .select('id')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .single()
-    if (!tenant) return new Set()
+    const tenantId = await getPublicTenantId()
+    if (!tenantId) return new Set()
 
-    const { data: pages } = await sb
+    const { data: pages } = await createServiceClient()
       .from('cms_pages')
       .select('slug')
-      .eq('tenant_id', tenant.id)
+      .eq('tenant_id', tenantId)
       .eq('status', 'published')
 
     return new Set((pages ?? []).map((p: { slug: string }) => p.slug))

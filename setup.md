@@ -50,3 +50,25 @@ npm run dev        # local
 - Login with student email + temp password
 - Confirm force-password-reset screen appears
 - Set new password → redirected to student dashboard
+
+## Several institutes, one website
+
+Each institute gets its own address: `xyz.yoursite.com`, where `xyz` is the web address chosen in
+Superadmin → Institutes. The main address (`yoursite.com`) shows the oldest institute.
+
+1. Run `supabase/migrations/20261228_institute_addresses.sql` in the Supabase SQL Editor.
+2. At your domain provider, point both `yoursite.com` and `*.yoursite.com` to your hosting.
+   The hosting needs an HTTPS certificate that covers `*.yoursite.com`.
+3. Set these environment variables and redeploy:
+   ```env
+   ROOT_DOMAIN=yoursite.com
+   NEXT_PUBLIC_SITE_URL=https://yoursite.com
+   NEXT_PUBLIC_APP_URL=https://yoursite.com
+   ```
+4. In Supabase → Authentication → URL Configuration, set the Site URL to `https://yoursite.com` and add
+   `https://yoursite.com/**` and `https://*.yoursite.com/**` as redirect URLs.
+5. On your own server, the web server in front of the app must pass the visitor's address on
+   (nginx: `proxy_set_header Host $host;`).
+
+Until `ROOT_DOMAIN` is set, every address shows the main institute.
+To try it on your computer, open `http://xyz.localhost:3000`.
