@@ -32,7 +32,7 @@ function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
   const { config } = useGlobalConfig()
 
   const accent = config?.primary_color ?? '#0f766e'
-  const instituteName = config?.name ?? 'Bansal Classes'
+  const instituteName = config?.name ?? 'Institute'
   const tagline = config?.tagline ?? 'Complete Institute Management'
   const logoUrl = config?.logo_url ?? null
 

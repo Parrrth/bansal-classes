@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { existingStudentIds } from '@/lib/studentImport'
 import { requirePermission } from '@/lib/requireAdmin'
 
 type IncomingRow = {
@@ -68,15 +69,13 @@ export async function POST(req: NextRequest) {
   let skipped  = 0
   const errors: { row: number; message: string }[] = []
 
-  // Fetch existing student_codes to distinguish insert vs update — scoped to tenant
-  const codes = rows.map(r => r.student_code)
-  const { data: existing } = await service
-    .from('students')
-    .select('student_code')
-    .in('student_code', codes)
-    .eq('tenant_id', adminRow.tenant_id)
-
-  const existingCodes = new Set((existing ?? []).map((s: { student_code: string }) => s.student_code))
+  // Codes this institute already has: those rows are updated, the rest inserted
+  let ids: Map<string, string>
+  try {
+    ids = await existingStudentIds(service, adminRow.tenant_id!, rows.map(r => r.student_code))
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Import failed.' }, { status: 500 })
+  }
 
   for (let i = 0; i < rows.length; i++) {
     const r   = rows[i]
@@ -109,16 +108,18 @@ export async function POST(req: NextRequest) {
         updated_at:     new Date().toISOString(),
       }
 
-      const { error: upsertError } = await service
-        .from('students')
-        .upsert(payload, { onConflict: 'student_code', ignoreDuplicates: false })
+      const id = ids.get(r.student_code)
+      const { data: saved, error: saveError } = id
+        ? await service.from('students').update(payload).eq('id', id).eq('tenant_id', adminRow.tenant_id).select('id').single()
+        : await service.from('students').insert(payload).select('id').single()
 
-      if (upsertError) {
-        errors.push({ row: rowNum, message: upsertError.message })
+      if (saveError) {
+        errors.push({ row: rowNum, message: saveError.message })
         skipped++
       } else {
-        if (existingCodes.has(r.student_code)) updated++
+        if (id) updated++
         else inserted++
+        ids.set(r.student_code, saved.id) // the same code again later in the file updates this student
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'

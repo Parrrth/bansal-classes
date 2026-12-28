@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/requireAdmin'
 import { createServiceClient } from '@/lib/supabase/server'
-import { getPublicTenantId } from '@/lib/publicTenant'
+import { getPublicTenantId } from '@/lib/tenantConfig'
 
 export async function GET() {
   try {
@@ -9,8 +9,8 @@ export async function GET() {
     if (!admin) return NextResponse.json({ error: authError }, { status: authError === 'Unauthorized' ? 401 : 403 })
 
     const service = createServiceClient()
-    // Only a superadmin with no institute of their own falls back to the main one
-    const tenantId = admin.tenant_id ?? (admin.role === 'superadmin' ? await getPublicTenantId(service) : null)
+    // Only a superadmin with no institute of their own falls back to the one being visited
+    const tenantId = admin.tenant_id ?? (admin.role === 'superadmin' ? await getPublicTenantId() : null)
     if (!tenantId) return NextResponse.json({ error: 'This account is not assigned to an institute.' }, { status: 400 })
 
     const { data, error } = await service.from('tenant_settings').select('*').eq('id', tenantId).maybeSingle()

@@ -3,7 +3,7 @@
 // Phase A Task 4 — First-run / re-run Institute Setup Wizard
 // 3-step wizard: Identity → Branding → Review & Confirm
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAdminPermissions } from '@/hooks/useAdminPermissions'
 
@@ -98,7 +98,7 @@ function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
 
 // ─── Step Components ──────────────────────────────────────────────────────────
 
-function StepIdentity({ data, onChange }: { data: WizardData; onChange: (d: Partial<WizardData>) => void }) {
+function StepIdentity({ data, rootDomain, onChange }: { data: WizardData; rootDomain: string | null; onChange: (d: Partial<WizardData>) => void }) {
   return (
     <div className="space-y-5">
       <div>
@@ -128,11 +128,10 @@ function StepIdentity({ data, onChange }: { data: WizardData; onChange: (d: Part
       </Field>
 
       <Field
-        label="URL Slug *"
-        hint="Used in URLs. Lowercase letters, numbers, and hyphens only. e.g. bansal-classes"
+        label="Web address *"
+        hint="Lowercase letters, numbers and hyphens. It cannot be changed later from Settings."
       >
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-400 whitespace-nowrap">institute/</span>
           <Input
             type="text"
             required
@@ -140,6 +139,7 @@ function StepIdentity({ data, onChange }: { data: WizardData; onChange: (d: Part
             placeholder="my-institute"
             onChange={e => onChange({ slug: slugify(e.target.value) })}
           />
+          <span className="text-sm text-gray-400 whitespace-nowrap">.{rootDomain ?? 'your-domain.com'}</span>
         </div>
       </Field>
 
@@ -299,7 +299,7 @@ function StepBranding({ data, onChange }: { data: WizardData; onChange: (d: Part
 function StepReview({ data }: { data: WizardData }) {
   const rows: { label: string; value: string }[] = [
     { label: 'Name',             value: data.name || '—' },
-    { label: 'Slug',             value: data.slug || '—' },
+    { label: 'Web address',      value: data.slug || '—' },
     { label: 'Tagline',          value: data.tagline || '—' },
     { label: 'Contact Email',    value: data.contact_email || '—' },
     { label: 'Contact Phone',    value: data.contact_phone || '—' },
@@ -317,8 +317,8 @@ function StepReview({ data }: { data: WizardData }) {
       <div>
         <h2 className="text-lg font-bold text-gray-900">Review & Confirm</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Check all details before saving. You can always edit these later in{' '}
-          <span className="font-medium">Settings → Identity</span>.
+          Check all details before saving. The institute&apos;s own admin can edit everything except
+          the web address later in <span className="font-medium">Settings</span>.
         </p>
       </div>
 
@@ -346,9 +346,8 @@ function StepReview({ data }: { data: WizardData }) {
       <div className="rounded-xl bg-teal-50 border border-teal-200 p-4 space-y-1">
         <p className="text-sm font-semibold text-teal-800">✅ What happens when you click Save:</p>
         <ul className="text-sm text-teal-700 space-y-0.5 list-disc list-inside">
-          <li>Institute settings are saved to the database (upsert — safe to run again)</li>
-          <li>A <strong>General Batch</strong> is created if no batches exist yet</li>
-          <li>A <strong>Welcome Announcement</strong> is posted if no announcements exist yet</li>
+          <li>A <strong>new, separate institute</strong> is created. Existing institutes are not changed</li>
+          <li>A <strong>General Batch</strong> and a <strong>Welcome Announcement</strong> are added to it</li>
           <li>An audit log entry is recorded for this setup action</li>
         </ul>
       </div>
@@ -367,7 +366,16 @@ export default function CreateInstitutePage() {
   const [saving,  setSaving]  = useState(false)
   const [err,     setErr]     = useState<string | null>(null)
   const [done,    setDone]    = useState(false)
+  const [url,     setUrl]     = useState<string | null>(null)
+  const [rootDomain, setRootDomain] = useState<string | null>(null)
   const [seeded,  setSeeded]  = useState<{ default_batch: boolean; welcome_announcement: boolean } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/admin/superadmin/institutes')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => setRootDomain(d?.rootDomain ?? null))
+      .catch(() => {})
+  }, [])
 
   function update(partial: Partial<WizardData>) {
     setData(prev => ({ ...prev, ...partial }))
@@ -390,6 +398,7 @@ export default function CreateInstitutePage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json?.error ?? 'Setup failed.')
       setSeeded(json.seeded)
+      setUrl(json.url)
       setDone(true)
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Unknown error.')
@@ -424,7 +433,7 @@ export default function CreateInstitutePage() {
           {data.name} is ready!
         </h1>
         <p className="text-sm text-gray-500">
-          Your institute has been set up. Here&apos;s what was created:
+          The new institute has been created. Here&apos;s what was set up:
         </p>
 
         <div className="rounded-xl border border-gray-200 bg-white divide-y divide-gray-100 text-left">
@@ -439,7 +448,7 @@ export default function CreateInstitutePage() {
               </span>
               <span className={`text-sm ${ item.skip ? 'text-gray-400 line-through' : 'text-gray-700' }`}>
                 {item.label}
-                {item.skip && ' (already existed)'}
+                {item.skip && ' (failed, please add it yourself)'}
               </span>
             </div>
           ))}
@@ -448,28 +457,23 @@ export default function CreateInstitutePage() {
         <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 text-left">
           <p className="text-sm font-semibold text-blue-800 mb-2">📋 Next steps:</p>
           <ol className="text-sm text-blue-700 space-y-1 list-decimal list-inside">
-            <li>Go to <strong>Settings</strong> to add more details (logo, social links, landing page)</li>
-            <li>Add more <strong>Batches</strong> for your courses</li>
-            <li>Import <strong>Students</strong> via CSV or add them manually</li>
-            <li>Configure <strong>Fee plans</strong> for each batch</li>
-            <li>You&apos;re live — share the portal link!</li>
+            <li>Go back to <strong>Superadmin</strong> and invite an <strong>owner admin</strong> for this institute</li>
+            <li>That admin signs in and completes Settings, batches, students and fees</li>
+            <li>
+              {url
+                ? <>Share its website: <a href={url} className="font-semibold underline break-all">{url}</a></>
+                : <>Its website opens once your domain is connected (the ROOT_DOMAIN setting)</>}
+            </li>
           </ol>
         </div>
 
         <div className="flex gap-3 justify-center">
           <button
-            onClick={() => router.push('/dashboard/admin/settings')}
+            onClick={() => router.push('/admin/superadmin')}
             className="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium
               hover:bg-teal-700 transition-colors"
           >
-            Open Settings →
-          </button>
-          <button
-            onClick={() => router.push('/admin/superadmin')}
-            className="px-5 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-medium
-              hover:bg-gray-50 transition-colors"
-          >
-            Back to Superadmin
+            Invite its admin →
           </button>
         </div>
       </div>
@@ -488,9 +492,9 @@ export default function CreateInstitutePage() {
         >
           ← Back to Superadmin
         </button>
-        <h1 className="text-2xl font-bold text-gray-900">🏫 Institute Setup Wizard</h1>
+        <h1 className="text-2xl font-bold text-gray-900">🏫 Create a New Institute</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Set up your institute in 3 steps. This wizard populates all core settings.
+          Adds a separate institute in 3 steps. Your existing institutes are not changed.
         </p>
       </div>
 
@@ -538,7 +542,7 @@ export default function CreateInstitutePage() {
 
       {/* Step content */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
-        {step === 1 && <StepIdentity data={data} onChange={update} />}
+        {step === 1 && <StepIdentity data={data} rootDomain={rootDomain} onChange={update} />}
         {step === 2 && <StepBranding data={data} onChange={update} />}
         {step === 3 && <StepReview   data={data} />}
       </div>
@@ -578,7 +582,7 @@ export default function CreateInstitutePage() {
           >
             {saving
               ? (<><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />Saving…</>)
-              : '🚀 Save & Finish Setup'
+              : '🚀 Create Institute'
             }
           </button>
         )}

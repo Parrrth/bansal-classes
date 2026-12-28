@@ -8,7 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { getPublicTenantId } from '@/lib/publicTenant'
+import { getPublicTenantId } from '@/lib/tenantConfig'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,10 +44,14 @@ export async function POST(req: NextRequest) {
     const supabase = createServiceClient()
 
     // ── 1. Check feature flag
+    const publicTenantId = await getPublicTenantId()
+    if (!publicTenantId) {
+      return NextResponse.json({ error: 'No institute was found at this address.' }, { status: 404 })
+    }
     const { data: settings, error: settingsError } = await supabase
       .from('tenant_settings')
       .select('id, allow_student_self_register, maintenance_mode')
-      .eq('id', await getPublicTenantId(supabase))
+      .eq('id', publicTenantId)
       .single()
 
     if (settingsError || !settings) {

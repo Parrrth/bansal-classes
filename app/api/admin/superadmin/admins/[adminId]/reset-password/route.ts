@@ -6,6 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { requireRole } from '@/lib/requireAdmin'
 import { createServiceClient } from '@/lib/supabase/server'
 import { appendAuditLog } from '@/lib/auditLog'
+import { instituteUrl } from '@/lib/tenantConfig'
 
 type Params = { params: Promise<{ adminId: string }> }
 
@@ -46,8 +47,9 @@ export async function POST(request: NextRequest, { params }: Params) {
       if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 })
     } else {
       if (!target.email) return NextResponse.json({ error: 'This admin has no email address.' }, { status: 400 })
+      const { data: institute } = await service.from('tenant_settings').select('slug').eq('id', target.tenant_id).maybeSingle()
       const { error: emailError } = await service.auth.resetPasswordForEmail(target.email, {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/portal?tab=admin&reset=1`,
+        redirectTo: `${instituteUrl(institute?.slug)}/portal?tab=admin&reset=1`,
       })
       if (emailError) return NextResponse.json({ error: emailError.message }, { status: 500 })
     }

@@ -2,7 +2,7 @@
 // Custom 404 — reads tenant branding from DB server-side.
 // Next.js picks this file up automatically for any unmatched route.
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { getPublicConfig } from '@/lib/tenantConfig'
 
 export const metadata = {
   title: '404 — Page Not Found',
@@ -11,12 +11,7 @@ export const metadata = {
 
 async function getTenantConfig() {
   try {
-    const supabase = await createClient()
-    const { data } = await supabase
-      .from('tenant_settings')
-      .select('name, primary_color, logo_url, tagline')
-      .maybeSingle()
-    return data
+    return await getPublicConfig() as { name: string | null; primary_color: string | null; logo_url: string | null }
   } catch {
     return null
   }

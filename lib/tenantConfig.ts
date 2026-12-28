@@ -2,8 +2,9 @@
 // Server-side only. The one place that decides which institute a request belongs to
 // and which of its settings are safe to send to a browser.
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getPublicTenantId } from '@/lib/publicTenant'
+import { findPublicTenantId, rootDomain, slugFromHost } from '@/lib/publicTenant'
 
 const SAFE_FIELDS = [
   'id', 'name', 'slug', 'logo_url', 'favicon_url', 'tagline', 'about_text',
@@ -56,8 +57,15 @@ async function loadConfig(tenantId: string | null): Promise<Record<string, unkno
   }
 }
 
-/** Settings of the institute that owns the public website. Read once per request. */
-export const getPublicConfig = cache(async () => loadConfig(await getPublicTenantId(createServiceClient())))
+async function requestHost(): Promise<string | null> {
+  return (await headers()).get('host')
+}
+
+/** Institute that owns the address being visited, or null when no institute has it. Read once per request. */
+export const getPublicTenantId = cache(async () => findPublicTenantId(createServiceClient(), await requestHost()))
+
+/** Settings of the institute that owns the address being visited. Read once per request. */
+export const getPublicConfig = cache(async () => loadConfig(await getPublicTenantId()))
 
 /** The signed-in user's institute, or the public website's when nobody is signed in. */
 export async function getRequestTenantId(): Promise<string | null> {
@@ -69,15 +77,28 @@ export async function getRequestTenantId(): Promise<string | null> {
     const { data: student } = await service.from('students').select('tenant_id').eq('auth_user_id', user.id).maybeSingle()
     if (student?.tenant_id) return student.tenant_id
   }
-  return getPublicTenantId(service)
+  return getPublicTenantId()
 }
 
 export async function getRequestConfig() {
   return loadConfig(await getRequestTenantId())
 }
 
-/** Public address of the site, for search engines and shared links. */
-export function siteUrl(): string {
+/** Main address of the site. Works on any host once NEXT_PUBLIC_SITE_URL or ROOT_DOMAIN is set. */
+function mainUrl(): string {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? (host ? `https://${host}` : 'http://localhost:3000')).replace(/\/$/, '')
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? (rootDomain() ? `https://${rootDomain()}` : host ? `https://${host}` : 'http://localhost:3000')).replace(/\/$/, '')
+}
+
+/** Address of the site being visited, for search engines and shared links. */
+export async function siteUrl(): Promise<string> {
+  const host = await requestHost()
+  if (!host || !slugFromHost(host)) return mainUrl()
+  return `${/\.localhost(:\d+)?$/.test(host) ? 'http' : 'https'}://${host}`
+}
+
+/** Address of one institute, for links in emails. The main address until ROOT_DOMAIN is set. */
+export function instituteUrl(slug: string | null | undefined): string {
+  const root = rootDomain()
+  return root && slug ? `https://${slug}.${root}` : (process.env.NEXT_PUBLIC_APP_URL ?? mainUrl()).replace(/\/$/, '')
 }

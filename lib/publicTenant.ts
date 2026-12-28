@@ -1,23 +1,56 @@
 // lib/publicTenant.ts
-// Resolves which institute an unauthenticated public request belongs to.
-// Server-side only — pass a service-role client.
+// Decides which institute a web address belongs to:
+//   xyz.<ROOT_DOMAIN>  → the institute whose slug is "xyz"
+//   any other address  → the main institute (the oldest one)
+// ROOT_DOMAIN is an environment variable, e.g. "yoursite.com". Until it is set, every address
+// shows the main institute. xyz.localhost always works, for testing.
+// No next/headers here, so proxy.ts can use it. Server-side only: pass a service-role client.
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+/** Names that must stay free for the platform itself. */
+const RESERVED_SLUGS = new Set([
+  'www', 'app', 'api', 'admin', 'superadmin', 'mail', 'smtp', 'ftp', 'cdn', 'static', 'assets',
+  'status', 'help', 'support', 'blog', 'portal', 'login', 'dashboard', 'staging', 'dev', 'test',
+])
+
+/** ROOT_DOMAIN without a scheme, port, path or leading "www.". */
+export function rootDomain(): string | null {
+  const raw = process.env.ROOT_DOMAIN?.trim().toLowerCase()
+  return raw?.replace(/^https?:\/\//, '').replace(/[:/].*$/, '').replace(/^www\./, '') || null
+}
+
+/** Why a slug cannot be used as a web address, or null when it is fine. */
+export function slugProblem(slug: string): string | null {
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) {
+    return 'Web address must be 1 to 63 lowercase letters, numbers or hyphens, and cannot start or end with a hyphen.'
+  }
+  return RESERVED_SLUGS.has(slug) ? `"${slug}" is reserved. Please choose another web address.` : null
+}
+
+/** The institute part of an address, or null when it is the main address. */
+export function slugFromHost(host: string | null | undefined): string | null {
+  const name = (host ?? '').trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '')
+  for (const root of [rootDomain(), 'localhost']) {
+    if (root && name.endsWith(`.${root}`)) {
+      const sub = name.slice(0, -root.length - 1)
+      return sub === 'www' ? null : sub
+    }
+  }
+  return null
+}
+
 /**
- * Tenant that owns the public website. Uses the same rule as the public CMS
- * pages (app/(public)/[slug]/page.tsx): the oldest tenant_settings row.
+ * Institute that owns the given address, or null when no institute has it. Never falls back to
+ * the main institute for an unknown name: that would send applications to the wrong inbox.
+ * Throws when the lookup itself fails, so an outage is not mistaken for a missing institute.
  */
-export async function getPublicTenantId(service: SupabaseClient): Promise<string | null> {
-  const { data, error } = await service
-    .from('tenant_settings')
-    .select('id')
+export async function findPublicTenantId(service: SupabaseClient, host: string | null | undefined): Promise<string | null> {
+  const slug = slugFromHost(host)
+  const table = service.from('tenant_settings').select('id')
+  const { data, error } = await (slug ? table.eq('slug', slug) : table)
     .order('created_at', { ascending: true })
     .limit(1)
     .maybeSingle()
-
-  if (error) {
-    console.error('[getPublicTenantId]', error.message)
-    return null
-  }
+  if (error) throw new Error(`Institute lookup failed: ${error.message}`)
   return data?.id ?? null
 }
