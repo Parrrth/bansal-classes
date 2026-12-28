@@ -51,9 +51,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     'batch_id',
     'school_name',
     'parent_phone_whatsapp',
-    'login_email',
     'is_login_enabled',
-    'must_change_password',
     'account_status',
     'is_active',
   ] as const

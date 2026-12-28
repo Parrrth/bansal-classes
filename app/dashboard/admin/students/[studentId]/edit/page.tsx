@@ -74,7 +74,6 @@ export default function EditStudentPage() {
     batch_id: '',
     login_email: '',
     is_login_enabled: true,
-    must_change_password: false,
     account_status: 'ACTIVE',
   })
 
@@ -106,7 +105,6 @@ export default function EditStudentPage() {
         batch_id:              student.batch_id ?? '',
         login_email:           student.login_email ?? '',
         is_login_enabled:      student.is_login_enabled ?? true,
-        must_change_password:  student.must_change_password ?? false,
         account_status:        student.account_status ?? 'ACTIVE',
       })
       setLoading(false)
@@ -144,9 +142,7 @@ export default function EditStudentPage() {
         class_level:           classLevelInt,
         stream:                form.stream || null,
         batch_id:              form.batch_id || null,
-        login_email:           form.login_email.trim().toLowerCase() || null,
         is_login_enabled:      form.is_login_enabled,
-        must_change_password:  form.must_change_password,
         ...statusChange(savedStatus, form.account_status),
       })
       .eq('id', studentId)
@@ -200,7 +196,7 @@ export default function EditStudentPage() {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold
                      text-violet-700 bg-violet-50 border border-violet-200 rounded-lg
                      hover:bg-violet-100 transition">
-          🔑 Manage Login / Reset Password
+          🔑 Manage Login
         </Link>
         {form.phone && (
           <a href={`tel:${form.phone}`}
@@ -304,10 +300,9 @@ export default function EditStudentPage() {
           <Section title="Login & Access">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Login Email"
-                hint="Changing email here does NOT update Supabase Auth. Use Manage Login for that.">
-                <input type="email" value={form.login_email}
-                  onChange={e => set('login_email', e.target.value)}
-                  placeholder="student@example.com" className={inputCls} />
+                hint="Login emails are managed in Student Accounts.">
+                <input type="email" value={form.login_email} readOnly
+                  placeholder="No login yet" className={`${inputCls} bg-gray-50 text-gray-600`} />
               </Field>
               <Field label="Account Status">
                 <select value={form.account_status} onChange={e => set('account_status', e.target.value)}
@@ -325,19 +320,14 @@ export default function EditStudentPage() {
                   onChange={e => set('is_login_enabled', e.target.checked)} />
                 Login enabled
               </label>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={form.must_change_password}
-                  onChange={e => set('must_change_password', e.target.checked)} />
-                Force password change on next login
-              </label>
             </div>
             <div className="bg-violet-50 border border-violet-100 rounded-xl p-4 flex items-start gap-3">
               <span className="text-lg">🔑</span>
               <div>
-                <p className="text-sm font-semibold text-violet-800">Password & Auth Management</p>
+                <p className="text-sm font-semibold text-violet-800">Login details</p>
                 <p className="text-xs text-violet-600 mt-0.5">
-                  To reset the student's password, create or re-link their Supabase auth account,
-                  or send a reset email — use the Student Accounts panel.
+                  Create a login or send new login details from Student Accounts. Students reset their
+                  own password with &quot;Forgot password&quot; on the login page.
                 </p>
                 <Link href={accountHref}
                   className="inline-block mt-2 text-xs font-semibold text-violet-700 hover:underline">

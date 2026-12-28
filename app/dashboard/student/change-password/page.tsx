@@ -1,15 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { studentAccent } from '@/lib/studentAccent'
+import { useStudentContext } from '@/context/StudentContext'
 
 export default function ChangePasswordPage() {
   const { config } = useGlobalConfig()
   const accent = studentAccent(config)
-  const router = useRouter()
+  const { student } = useStudentContext()
+  const first = !!student?.must_change_password
 
   const [current,  setCurrent]  = useState('')
   const [newPass,  setNewPass]  = useState('')
@@ -32,21 +32,12 @@ export default function ChangePasswordPage() {
 
     setLoading(true)
     try {
-      const supabase = createClient()
-      
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user?.email) throw new Error('Not authenticated')
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: current,
+      const res = await fetch('/api/student/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current, password: newPass }),
       })
-      if (signInError) throw new Error('Current password is incorrect.')
-
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPass })
-      if (updateError) throw updateError
-
-      await fetch('/api/student/clear-password-reset', { method: 'POST' })
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error)
 
       setMessage({ type: 'success', text: 'Password changed successfully! Redirecting...' })
       
@@ -56,7 +47,7 @@ export default function ChangePasswordPage() {
       }, 1000)
 
     } catch (err) {
-      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Failed to change password.' })
+      setMessage({ type: 'error', text: err instanceof Error && err.message ? err.message : 'Failed to change password.' })
       setLoading(false)
     }
   }
@@ -64,13 +55,15 @@ export default function ChangePasswordPage() {
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Security Requirement</h1>
-        <p className="text-sm text-gray-500 mt-2">Your administrator requires you to update your default password before accessing your student portal.</p>
+        <h1 className="text-2xl font-bold text-gray-900">{first ? 'Choose your own password' : 'Change password'}</h1>
+        <p className="text-sm text-gray-500 mt-2">{first
+          ? 'You signed in with a temporary password. Choose your own to open your student portal.'
+          : 'Enter your current password, then your new one.'}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
         {([
-          { label: 'Current Password', value: current, setter: setCurrent },
+          { label: first ? 'Temporary Password (from your email)' : 'Current Password', value: current, setter: setCurrent },
           { label: 'New Password',     value: newPass, setter: setNewPass },
           { label: 'Confirm New Password', value: confirm, setter: setConfirm },
         ] as const).map(({ label, value, setter }) => (
@@ -107,7 +100,7 @@ export default function ChangePasswordPage() {
           className="w-full py-3 mt-2 rounded-xl text-sm font-semibold text-white transition disabled:opacity-50"
           style={{ background: accent }}
         >
-          {loading ? 'Updating Credentials…' : 'Update Password & Continue'}
+          {loading ? 'Saving…' : 'Save password'}
         </button>
       </form>
     </div>

@@ -1,14 +1,12 @@
 'use client'
 // app/reset-password/request/_client.tsx
-// Student enters their registered email — we fire resetPasswordForEmail().
-// Supabase sends a magic recovery link; student clicks it → /reset-password.
+// Student enters their registered email — /api/auth/forgot-password emails a link.
+// The student opens it and chooses a new password on /reset-password.
 
 import { useState, Suspense } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 function ForgotForm() {
-  const supabase = createClient()
   const name = useGlobalConfig().config?.name ?? 'Institute'
 
   const [email,   setEmail]   = useState('')
@@ -21,25 +19,20 @@ function ForgotForm() {
     setError('')
     setLoading(true)
 
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      email.trim().toLowerCase(),
-      {
-        // After clicking the link the user lands on /reset-password
-        // which handles onAuthStateChange for PASSWORD_RECOVERY event
-        redirectTo: `${window.location.origin}/reset-password`,
-      }
-    )
-
-    if (resetError) {
-      // Supabase returns a generic error if the email doesn't exist
-      // (intentional — prevents user enumeration)
-      // So we still show success to avoid leaking valid accounts.
-      console.error('Reset error:', resetError.message)
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error)
+      // Shown for every address, so it does not reveal who has an account
+      setSent(true)
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
     }
-
-    // Always show success — this prevents email enumeration
-    setSent(true)
-    setLoading(false)
   }
 
   return (

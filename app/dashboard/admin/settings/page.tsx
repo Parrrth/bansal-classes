@@ -64,7 +64,6 @@ interface Settings {
   fee_currency_symbol: string
   date_format: string
   language: string
-  allow_student_self_register: boolean
   // Features
   feature_timetable: boolean
   feature_exams: boolean
@@ -807,18 +806,6 @@ export default function SettingsPage() {
                 <input className={inputCls + ' font-mono'} value={settings.fee_currency_symbol || '₹'} onChange={e => update('fee_currency_symbol', e.target.value)} placeholder="₹" />
               </Field>
             </div>
-
-            <hr className="border-gray-100" />
-            <SectionTitle>Student Self-Registration</SectionTitle>
-            <Toggle
-              label="Allow Students to Self-Register"
-              checked={settings.allow_student_self_register}
-              onChange={v => update('allow_student_self_register', v)}
-            />
-            <p className="text-xs text-gray-400">
-              When enabled, a self-registration form will be linked from the student login page (address: /register).
-              New students are listed as PENDING in Students. Change the status to ACTIVE to approve them and open their login.
-            </p>
           </>
         )}
 

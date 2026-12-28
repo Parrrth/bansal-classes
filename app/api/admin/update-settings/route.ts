@@ -15,7 +15,7 @@ function createServiceClient() {
 
 const DATE_FIELDS    = new Set(['admission_deadline'])
 const BOOLEAN_FIELDS = new Set([
-  'admission_open', 'allow_student_self_register',
+  'admission_open',
   'feature_announcements', 'feature_attendance', 'feature_exams',
   'feature_fees', 'feature_resources', 'feature_timetable',
   'landing_page_enabled', 'maintenance_mode', 'marquee_enabled',

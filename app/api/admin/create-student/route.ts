@@ -5,8 +5,8 @@ import { appendAuditLog } from '@/lib/auditLog';
 import { hasPermission, AdminRole } from '@/lib/rbac';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getAdminTenantId } from '@/lib/tenantHelper';
-import { createStudentLogin } from '@/lib/studentLogin';
-import { dbId, validationMessage } from '@/lib/validation';
+import { createAuthUser, emailLoginDetails, temporaryPassword, TEMP_PASSWORD_FLAGS } from '@/lib/studentLogin';
+import { dbId, loginEmail, validationMessage } from '@/lib/validation';
 import { z } from 'zod';
 
 // Pre-processor to safely extract UUIDs from React-Select objects or raw strings
@@ -21,20 +21,13 @@ const extractId = (val: unknown) => {
 
 // Strict, type-safe Zod schema for incoming payloads
 const StudentPayloadSchema = z.object({
-  name: z.string().trim().optional(),
-  full_name: z.string().trim().optional(),
-  student_code: z.string().trim().optional(),
-  class_level: z.coerce.number().int().optional(),
-  class: z.coerce.number().int().optional(),
+  // No made-up values: a missing name, code, class or email is an error, never filled in
+  name: z.string('Student name is required.').trim().min(1, 'Student name is required.'),
+  student_code: z.string('Student code is required.').trim().min(1, 'Student code is required.'),
+  class_level: z.coerce.number('Class is required.').int().min(1, 'Class is required.'),
   admission_date: z.string().trim().optional(),
-  is_login_enabled: z.coerce.boolean().optional(),
-  create_login: z.coerce.boolean().optional(),
-  must_change_password: z.coerce.boolean().optional(),
-  account_status: z.string().trim().optional(),
-  email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
-  temp_password: z.string().trim().optional(),
   parent_phone: z.string().trim().optional(),
-  login_email: z.string().trim().email("Invalid email format").or(z.literal('')).optional(),
+  login_email: loginEmail("Enter the student's email address."),
   phone: z.string().trim().optional(),
   student_phone: z.string().trim().optional(),
   parent_phone_whatsapp: z.string().trim().optional(),
@@ -77,22 +70,31 @@ export async function POST(req: Request) {
     // Only a superadmin may choose the institute; everyone else gets their own
     const tenantId = await getAdminTenantId(admin, body.tenant_id);
 
-    const loginAddress = body.login_email || body.email;
-    if (body.create_login && (!loginAddress || (body.temp_password ?? '').length < 6)) {
-      return NextResponse.json({ error: 'A login email and a password of at least 6 characters are required.' }, { status: 400 });
+    const service = createServiceClient();
+    const { data: sameCode, error: codeError } = await service
+      .from('students').select('id').eq('tenant_id', tenantId).eq('student_code', body.student_code).limit(1);
+    if (codeError) return NextResponse.json({ error: codeError.message }, { status: 500 });
+    if (sameCode.length > 0) {
+      return NextResponse.json({ error: 'This student code is already used by another student.' }, { status: 409 });
     }
+
+    // The login comes first: if the email is taken, no student is added
+    const password = temporaryPassword();
+    const login = await createAuthUser(service, body.login_email, password);
+    if (login.error !== null) return NextResponse.json({ error: login.error }, { status: 400 });
 
     // 4. Construct mapped payload for the database
     const payload: Record<string, any> = {
-      name: body.name || body.full_name || 'Unknown Student',
-      student_code: body.student_code || `STU-${Date.now()}`,
-      class_level: body.class_level || body.class || 1,
+      name: body.name,
+      student_code: body.student_code,
+      class_level: body.class_level,
       admission_date: body.admission_date || new Date().toISOString().split('T')[0],
-      is_login_enabled: body.create_login ? body.is_login_enabled ?? true : false,
-      must_change_password: body.must_change_password ?? true,
-      account_status: (body.account_status || 'ACTIVE').toUpperCase(),
-      login_email: (body.login_email || body.email)?.toLowerCase() || null,
-      email: body.email || body.login_email || null,
+      auth_user_id: login.id,
+      is_login_enabled: true,
+      account_status: 'ACTIVE',
+      ...TEMP_PASSWORD_FLAGS,
+      login_email: body.login_email,
+      email: body.login_email,
       phone: body.phone || body.student_phone || null,
       parent_phone_whatsapp: body.parent_phone_whatsapp || body.parent_whatsapp || body.parent_phone || null,
       gender: body.gender || null,
@@ -115,8 +117,10 @@ export async function POST(req: Request) {
       .single();
 
     if (insertError) {
+      // No student without a login, and no login without a student
+      await service.auth.admin.deleteUser(login.id);
       console.error("Supabase Insert Error:", insertError);
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+      return NextResponse.json({ error: insertError.code === '23505' ? 'This student code is already used by another student.' : insertError.message }, { status: insertError.code === '23505' ? 409 : 500 });
     }
 
     // 6. Immutable System Audit Trail
@@ -132,20 +136,10 @@ export async function POST(req: Request) {
       user_agent: req.headers.get('user-agent') ?? undefined,
     });
 
-    // 7. Create and link the login in the same step, so Student Accounts shows it straight away
-    let loginError: string | null = null;
-    if (body.create_login) {
-      ({ error: loginError } = await createStudentLogin(createServiceClient(), {
-        studentId: data.id,
-        tenantId,
-        email: loginAddress!.toLowerCase(),
-        password: body.temp_password!,
-        mustChangePassword: body.must_change_password,
-        loginEnabled: body.is_login_enabled,
-      }));
-    }
+    // 7. Send the temporary password to the student. Admins never see it.
+    const emailSent = await emailLoginDetails(service, { tenantId, name: data.name, email: body.login_email, password });
 
-    return NextResponse.json({ success: true, data, loginError }, { status: 201 });
+    return NextResponse.json({ success: true, data, emailSent }, { status: 201 });
   } catch (err: any) {
     console.error("API Catch Error:", err);
     return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
