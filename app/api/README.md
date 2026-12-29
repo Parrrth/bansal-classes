@@ -18,7 +18,7 @@ All routes verify the caller is an active student. Data is scoped to the calling
 | `/api/student/request-payment` | POST | Fees page | Submit payment request for an installment |
 | `/api/student/resources` | GET | Resources page | List resources available to student's batch |
 | `/api/student/announcements` | GET | Announcements page | List announcements for student's batch |
-| `/api/student/change-password` | POST | Change-password page | Change own password and clear `must_change_password` |
+| `/api/auth/change-password` | POST | Change-password pages (students and admins) | Change own password and clear `must_change_password` |
 
 ---
 

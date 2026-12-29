@@ -1,51 +1,52 @@
 // POST /api/auth/forgot-password — public. { email }
-// Emails a student a link to choose a new password. The answer is the same whether or not the
-// email has an account, so nobody can use this to find out who studies here.
+// Emails a student or admin a link to choose a new password. The answer is the same whether or not the
+// email has an account, so nobody can use this to find out who has an account.
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { after, NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { loginEmail } from '@/lib/validation'
-import { mailConfigured, sendMail } from '@/lib/mailer'
+import { mailConfigured } from '@/lib/mailer'
+import { emailResetLink } from '@/lib/accountLogin'
 import { getPublicTenantId, siteUrl } from '@/lib/tenantConfig'
 import { slugFromHost } from '@/lib/publicTenant'
 
 const WAIT_SECONDS = 60
 
+type Person = { name: string | null; auth_user_id: string; tenant_id: string }
+
+/** The student or admin allowed to reset by email. Superadmins are not: they ask the platform team. */
+async function findPerson(service: SupabaseClient, email: string, tenantId: string | null): Promise<Person | null> {
+  let admins = service.from('admins').select('name, auth_user_id, tenant_id')
+    .eq('email', email).eq('is_active', true).neq('role', 'superadmin').not('auth_user_id', 'is', null)
+  let students = service.from('students').select('name, auth_user_id, tenant_id')
+    .eq('login_email', email).eq('account_status', 'ACTIVE').eq('is_login_enabled', true).not('auth_user_id', 'is', null)
+  if (tenantId) {
+    admins = admins.eq('tenant_id', tenantId)
+    students = students.eq('tenant_id', tenantId)
+  }
+  const [admin, student] = await Promise.all([admins.limit(1), students.limit(1)])
+  if (admin.error || student.error) throw new Error((admin.error ?? student.error)!.message)
+  if (admin.data[0]) return admin.data[0]
+  if (!student.data[0]) return null
+
+  // A student record linked to an admin's login by mistake must not open that admin's account
+  const { data: linked } = await service.from('admins').select('id').eq('auth_user_id', student.data[0].auth_user_id).maybeSingle()
+  return linked ? null : student.data[0]
+}
+
 /** Runs after the answer is sent, so its timing gives nothing away either. */
 async function sendResetLink(email: string, site: string, tenantId: string | null) {
   const service = createServiceClient()
-  let query = service
-    .from('students')
-    .select('name, auth_user_id, tenant_id')
-    .eq('login_email', email).eq('account_status', 'ACTIVE').eq('is_login_enabled', true)
-    .not('auth_user_id', 'is', null)
-  if (tenantId) query = query.eq('tenant_id', tenantId)
-  const { data: students, error } = await query.limit(1)
-  if (error) throw new Error(error.message)
-  const student = students[0]
-  if (!student) return
+  const person = await findPerson(service, email, tenantId)
+  if (!person) return
 
   // The saved email can differ from the login's own; only that one can receive a working link
-  const { data: account } = await service.auth.admin.getUserById(student.auth_user_id)
+  const { data: account } = await service.auth.admin.getUserById(person.auth_user_id)
   if (account.user?.email?.toLowerCase() !== email) return
   const last = account.user.recovery_sent_at
   if (last && Date.now() - new Date(last).getTime() < WAIT_SECONDS * 1000) return
 
-  const { data: adminAccount } = await service.from('admins').select('id').eq('auth_user_id', student.auth_user_id).maybeSingle()
-  if (adminAccount) return
-
-  const { data: link, error: linkError } = await service.auth.admin.generateLink({ type: 'recovery', email })
-  if (linkError) throw new Error(linkError.message)
-
-  const { data: tenant } = await service.from('tenant_settings').select('name').eq('id', student.tenant_id).maybeSingle()
-  const institute = tenant?.name || 'Your institute'
-  await sendMail({
-    to: email,
-    institute,
-    subject: `Reset your ${institute} password`,
-    lines: [`Hello ${student.name || 'student'},`, 'We received a request to reset your password. Use the button below to choose a new one.'],
-    button: { label: 'Choose a new password', url: `${site}/reset-password?token=${encodeURIComponent(link.properties.hashed_token)}` },
-    footer: 'The link works once and expires soon. If you did not ask for this, ignore this email and your password stays the same.',
-  })
+  await emailResetLink(service, { tenantId: person.tenant_id, name: person.name, email, site })
 }
 
 export async function POST(req: NextRequest) {
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Password reset emails are not available right now. Please contact your institute.' }, { status: 503 })
     }
 
-    // On an institute's own address, only its students
+    // On an institute's own address, only its people
     const onInstituteAddress = !!slugFromHost(req.headers.get('host'))
     const tenantId = onInstituteAddress ? await getPublicTenantId() : null
     if (onInstituteAddress && !tenantId) {

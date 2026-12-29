@@ -44,9 +44,8 @@ export type PermissionKey =
   | 'can_manage_timetable'       // Edit timetable slots
   | 'can_manage_resources'       // Upload / delete study resources
   | 'can_manage_announcements'   // Post announcements
-  | 'can_manage_admins'          // Create / disable admin accounts (owner_admin+)
+  | 'can_manage_admins'          // Invite, suspend and manage admins with a lower role
   | 'can_view_audit_logs'        // Read audit_logs
-  | 'can_reset_admin_passwords'  // Trigger admin password resets (superadmin only by default)
 
 // ─── Role → default permission set ───────────────────────────────────────────
 
@@ -56,7 +55,6 @@ const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, PermissionKey[]> = {
     'can_manage_students', 'can_manage_fees', 'can_manage_exams',
     'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
     'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
-    'can_reset_admin_passwords',
   ],
   owner_admin: [
     'can_edit_cms', 'can_publish_cms', 'can_edit_branding',
@@ -113,7 +111,6 @@ export function resolvePermissions(
     'can_manage_students', 'can_manage_fees', 'can_manage_exams',
     'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
     'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
-    'can_reset_admin_passwords',
   ]
   return Object.fromEntries(
     allKeys.map(k => [k, hasPermission(role, k, permissionsOverride)])
@@ -131,9 +128,24 @@ export function canAssignRole(
   return ROLE_RANK[actorRole] > ROLE_RANK[targetRole]
 }
 
-/** The full permission list a role starts with, as stored in admins.permissions. */
+/** The full permission list a role starts with. */
 export function rolePermissions(role: AdminRole): Record<PermissionKey, boolean> {
   return resolvePermissions(role)
+}
+
+type Actor = { role: AdminRole; permissions: Record<string, boolean> | null }
+
+/** What `role` starts with when `actor` gives it: nobody hands out a permission they do not have. */
+export function grantablePermissions(role: AdminRole, actor: Actor): Record<PermissionKey, boolean> {
+  const own = resolvePermissions(actor.role, actor.permissions ?? {})
+  return Object.fromEntries(
+    Object.entries(rolePermissions(role)).map(([k, on]) => [k, on && own[k as PermissionKey]])
+  ) as Record<PermissionKey, boolean>
+}
+
+/** Every permission off, for suspended admins. */
+export function noPermissions(): Record<PermissionKey, boolean> {
+  return Object.fromEntries(Object.keys(rolePermissions('read_only')).map(k => [k, false])) as Record<PermissionKey, boolean>
 }
 
 export { ROLE_DEFAULT_PERMISSIONS }

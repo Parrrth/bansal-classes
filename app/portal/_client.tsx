@@ -22,7 +22,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 const API_ERROR_MESSAGES: Record<string, string> = {
   no_admin_account: 'No admin account found for this email. If you are a student, use the Student tab.',
   no_student_account: 'No student account found for this email. If you are an admin, use the Admin tab.',
-  account_suspended: 'Your admin account has been suspended. Contact the platform administrator.',
+  account_suspended: 'Your admin account has been suspended. Contact your institute.',
   account_inactive: 'Your account is inactive. Please contact the institute.',
 }
 
@@ -66,7 +66,9 @@ function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
         password,
       })
       if (signInError || !data.user || !data.session) {
-        setError('Invalid email or password. Please check and try again.')
+        setError(signInError?.code === 'user_banned'
+          ? 'This account has been suspended. Contact your institute.'
+          : 'Invalid email or password. Please check and try again.')
         setLoading(false)
         return
       }
@@ -245,11 +247,9 @@ function PortalForm({ signedInAs }: { signedInAs: Tab | null }) {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
-                {tab === 'student' && (
-                  <a href="/reset-password/request" className="text-xs font-medium hover:underline transition" style={{ color: accent }}>
+                <a href={`/reset-password/request?tab=${tab}`} className="text-xs font-medium hover:underline transition" style={{ color: accent }}>
                     Forgot password?
                   </a>
-                )}
               </div>
               <div className="relative">
                 <input

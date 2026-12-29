@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (tab === 'admin') {
       const { data: admin, error } = await supabase
         .from('admins')
-        .select('id, role, is_active, tenant_id')
+        .select('id, role, is_active, tenant_id, must_change_password')
         .eq('auth_user_id', user.id)
         .maybeSingle()
 
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       const wrong = await wrongInstitute(req, admin.tenant_id)
       if (wrong) return wrong
 
-      const redirectTo = admin.role === 'superadmin' ? '/admin/superadmin' : '/dashboard/admin'
+      const redirectTo = admin.must_change_password ? '/account/password' : '/dashboard/admin'
       return NextResponse.json({ redirectTo, role: admin.role })
 
     } else {

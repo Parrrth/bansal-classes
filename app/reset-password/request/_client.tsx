@@ -1,13 +1,16 @@
 'use client'
 // app/reset-password/request/_client.tsx
-// Student enters their registered email — /api/auth/forgot-password emails a link.
-// The student opens it and chooses a new password on /reset-password.
+// Student or admin enters their registered email — /api/auth/forgot-password emails a link.
+// They open it and choose a new password on /reset-password.
 
 import { useState, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 
 function ForgotForm() {
   const name = useGlobalConfig().config?.name ?? 'Institute'
+  const forAdmin = useSearchParams().get('tab') === 'admin'
+  const login = `/portal?tab=${forAdmin ? 'admin' : 'student'}`
 
   const [email,   setEmail]   = useState('')
   const [loading, setLoading] = useState(false)
@@ -70,7 +73,7 @@ function ForgotForm() {
               Didn&apos;t receive it? Check your spam folder or contact your institute admin.
             </p>
             <a
-              href="/portal?tab=student"
+              href={login}
               className="inline-block mt-2 text-sm text-teal-700 hover:underline font-medium"
             >
               ← Back to login
@@ -84,6 +87,11 @@ function ForgotForm() {
               <p className="text-sm text-gray-500 mt-1">
                 Enter your registered email and we&apos;ll send you a secure reset link.
               </p>
+              {forAdmin && (
+                <p className="text-sm text-gray-600 mt-2">
+                  Superadmins cannot reset by email. Please contact the platform team that set up your institute.
+                </p>
+              )}
             </div>
 
             {error && (
@@ -138,7 +146,7 @@ function ForgotForm() {
 
             <p className="text-center text-xs text-gray-500 pt-1">
               Remembered it?{' '}
-              <a href="/portal?tab=student" className="text-teal-700 hover:underline font-medium">
+              <a href={login} className="text-teal-700 hover:underline font-medium">
                 Back to login
               </a>
             </p>

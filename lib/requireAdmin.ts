@@ -17,6 +17,7 @@ import { createClient }       from '@supabase/supabase-js'
 import { cookies }            from 'next/headers'
 import { NextRequest }        from 'next/server'
 import { hasPermission, type AdminRole, type PermissionKey } from './rbac'
+import { createServiceClient } from './supabase/server'
 import { featureBlocked } from './tenantAccess'
 import type { FeatureKey } from './features'
 
@@ -29,6 +30,7 @@ export type AdminRecord = {
   tenant_id:    string | null
   is_active:    boolean
   permissions:  Record<string, boolean>
+  must_change_password: boolean
 }
 
 export type RequireAdminResult =
@@ -80,18 +82,24 @@ export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResu
     { auth: { autoRefreshToken: false, persistSession: false } }
   )
 
-  const { data: adminRow } = await svc
+  const { data: adminRow, error: lookupError } = await svc
     .from('admins')
-    .select('id, auth_user_id, name, email, role, tenant_id, is_active, permissions')
+    .select('id, auth_user_id, name, email, role, tenant_id, is_active, permissions, must_change_password')
     .eq('auth_user_id', user.id)
     .maybeSingle()
 
+  if (lookupError) console.error('[requireAdmin]', lookupError.message)
   if (!adminRow) {
     return { admin: null, supabase, error: 'Forbidden: not an admin' }
   }
 
   if (!adminRow.is_active) {
     return { admin: null, supabase, error: 'Forbidden: account suspended' }
+  }
+
+  // A temporary password opens nothing but the page that replaces it (/account/password)
+  if (adminRow.must_change_password) {
+    return { admin: null, supabase, error: 'Forbidden: choose your own password first' }
   }
 
   return { admin: adminRow as AdminRecord, supabase, error: null }
@@ -118,6 +126,26 @@ export async function requireRole(
   }
 
   return result
+}
+
+/**
+ * The people who run the platform, listed in the platform_owners table. Only they create institutes
+ * and superadmins. A superadmin is the head of one institute and never sees another.
+ */
+export async function isPlatformOwner(admin: Pick<AdminRecord, 'id'>): Promise<boolean> {
+  const { data, error } = await createServiceClient()
+    .from('platform_owners').select('admin_id').eq('admin_id', admin.id).maybeSingle()
+  if (error) console.error('[isPlatformOwner]', error.message)
+  return !!data
+}
+
+/** Guard for platform owners. `status` is ready to use in the response. */
+export async function requirePlatformOwner():
+  Promise<{ admin: AdminRecord; error: null; status: 200 } | { admin: null; error: string; status: 401 | 403 }> {
+  const { admin, error } = await requireAdmin()
+  if (!admin) return { admin: null, error: error ?? 'Unauthorized', status: error === 'Unauthorized' ? 401 : 403 }
+  if (!(await isPlatformOwner(admin))) return { admin: null, error: 'Only the platform team can do this.', status: 403 }
+  return { admin, error: null, status: 200 }
 }
 
 /** Permissions that belong to a feature an institute can switch off. */

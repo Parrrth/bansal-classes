@@ -1,11 +1,10 @@
 // app/api/admin/rbac/[adminId]/permissions/route.ts
 // PATCH — update fine-grained permission overrides for an admin.
-// Only owner_admin+ can call this, and only for admins below their rank.
+// Needs can_manage_admins, and only works on admins of the same institute with a lower role.
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient }              from '@supabase/supabase-js'
-import { requireRole }               from '@/lib/requireAdmin'
-import { canAssignRole, hasPermission, isRoleAtLeast, resolvePermissions, type AdminRole, type PermissionKey } from '@/lib/rbac'
+import { manageAdmin }               from '@/lib/adminAccounts'
+import { hasPermission, resolvePermissions, type PermissionKey } from '@/lib/rbac'
 import { appendAuditLog }            from '@/lib/auditLog'
 
 const VALID_PERMISSION_KEYS: PermissionKey[] = [
@@ -13,31 +12,18 @@ const VALID_PERMISSION_KEYS: PermissionKey[] = [
   'can_manage_students', 'can_manage_fees', 'can_manage_exams',
   'can_manage_attendance', 'can_manage_timetable', 'can_manage_resources',
   'can_manage_announcements', 'can_manage_admins', 'can_view_audit_logs',
-  'can_reset_admin_passwords',
 ]
-
-const serviceSupabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } }
-)
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ adminId: string }> }
 ) {
-  const { admin: actor, error } = await requireRole('owner_admin', req)
-  if (error || !actor) {
-    return NextResponse.json({ error: error ?? 'Forbidden' }, { status: 403 })
-  }
-  if (!hasPermission(actor.role, 'can_manage_admins', actor.permissions ?? {})) {
-    return NextResponse.json({ error: 'Forbidden: requires can_manage_admins.' }, { status: 403 })
-  }
-
   const { adminId } = await params
-
-  if (adminId === actor.id) {
-    return NextResponse.json({ error: 'You cannot edit your own permissions.' }, { status: 400 })
+  const managed = await manageAdmin(adminId)
+  if (!managed.ok) return NextResponse.json({ error: managed.error }, { status: managed.status })
+  const { actor, target, service } = managed
+  if (!target.is_active) {
+    return NextResponse.json({ error: 'This admin is suspended and has no permissions. Enable the account first.' }, { status: 409 })
   }
 
   const body = await req.json().catch(() => null)
@@ -68,27 +54,6 @@ export async function PATCH(
     )
   }
 
-  const { data: target, error: fetchErr } = await serviceSupabase
-    .from('admins')
-    .select('id, name, email, role, tenant_id, permissions')
-    .eq('id', adminId)
-    .maybeSingle()
-
-  if (fetchErr || !target) {
-    return NextResponse.json({ error: 'Admin not found.' }, { status: 404 })
-  }
-
-  if (!isRoleAtLeast(actor.role, 'superadmin') && target.tenant_id !== actor.tenant_id) {
-    return NextResponse.json({ error: 'Forbidden: cross-tenant permission change.' }, { status: 403 })
-  }
-
-  if (!canAssignRole(actor.role, target.role as AdminRole)) {
-    return NextResponse.json(
-      { error: `Forbidden: you cannot modify an admin with role '${target.role}'.` },
-      { status: 403 }
-    )
-  }
-
   const notHeld = Object.keys(overrides).filter(
     k => overrides[k] && !hasPermission(actor.role, k as PermissionKey, actor.permissions ?? {})
   )
@@ -97,9 +62,9 @@ export async function PATCH(
   }
 
   // Store the complete list, so the database shows exactly what this admin can do
-  const mergedPermissions = resolvePermissions(target.role as AdminRole, { ...(target.permissions ?? {}), ...overrides })
+  const mergedPermissions = resolvePermissions(target.role, { ...(target.permissions ?? {}), ...overrides })
 
-  const { error: updateErr } = await serviceSupabase
+  const { error: updateErr } = await service
     .from('admins')
     .update({
       permissions:          mergedPermissions,
@@ -115,7 +80,7 @@ export async function PATCH(
 
   // FIX: use 'permissions_changed' (correct AuditActionType) not 'admin_role_changed'
   await appendAuditLog({
-    tenant_id:      actor.tenant_id,
+    tenant_id:      target.tenant_id,
     actor_admin_id: actor.id,
     actor_type:     actor.role === 'superadmin' ? 'superadmin' : 'admin',
     action_type:    'permissions_changed',

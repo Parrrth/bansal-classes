@@ -4,6 +4,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
 import { createClient } from '@/lib/supabase/client'
+import { useAdminPermissions } from '@/hooks/useAdminPermissions'
 import FeatureGate from '@/components/FeatureGate'
 import Sidebar, { NavItem } from '@/components/layout/Sidebar'
 
@@ -11,6 +12,7 @@ const supabase = createClient()
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { config, user } = useGlobalConfig()
+  const me = useAdminPermissions()
 
   const [adminName,      setAdminName]      = useState(user?.name ?? '')
   const [sidebarOpen,    setSidebarOpen]    = useState(false)
@@ -66,10 +68,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/dashboard/admin/student-accounts', label: 'Accounts',         icon: 'accounts'    },
     { href: '/dashboard/admin/subjects',          label: 'Subjects',         icon: 'subjects'    },
     { href: '/admin/cms',                         label: 'Page Editor',      icon: 'cms'         },
-    { href: '/admin/team',                        label: 'Admin Team',       icon: 'team'        },
-    { href: '/admin/superadmin',                  label: 'Superadmin',       icon: 'superadmin'  },
+    ...(me.permissions?.can_manage_admins ? [{ href: '/admin/team', label: 'Admin Team', icon: 'team' }] : []),
+    ...(me.is_platform_owner ? [{ href: '/admin/superadmin', label: 'Institutes', icon: 'home' }] : []),
     { href: '/dashboard/admin/settings',          label: 'Settings',         icon: 'settings'    },
-  ], [config, openGrievances, newEnquiries])
+    { href: '/account/password',                  label: 'Change Password',  icon: 'superadmin'  },
+  ], [config, openGrievances, newEnquiries, me.permissions, me.is_platform_owner])
 
   useEffect(() => {
     async function boot() {

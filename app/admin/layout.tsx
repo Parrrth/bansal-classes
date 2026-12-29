@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useGlobalConfig } from '@/context/GlobalConfigContext'
+import { useAdminPermissions } from '@/hooks/useAdminPermissions'
 import FeatureGate from '@/components/FeatureGate'
 import { featureForPath, isFeatureOn } from '@/lib/features'
 import {
   LayoutDashboard, Users, BookOpen, CalendarCheck, FileText,
-  CreditCard, Bell, Globe, UserCog, ShieldCheck, Settings,
+  CreditCard, Bell, Globe, UserCog, Building2, KeyRound, Settings,
   Menu, LogOut, ChevronRight,
 } from 'lucide-react'
 
@@ -30,9 +31,10 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/admin/fees',         label: 'Fees',           Icon: CreditCard,      section: 'core' },
   { href: '/admin/announcements',          label: 'Announcements',  Icon: Bell,            section: 'comms' },
   { href: '/admin/cms',                    label: 'Website CMS',    Icon: Globe,           section: 'comms' },
-  { href: '/admin/team',                   label: 'Team',           Icon: UserCog,         section: 'mgmt' },
-  { href: '/admin/superadmin',             label: 'Admin Accounts', Icon: ShieldCheck,     section: 'mgmt' },
+  { href: '/admin/team',                   label: 'Admin Team',     Icon: UserCog,         section: 'mgmt' },
+  { href: '/admin/superadmin',             label: 'Institutes',     Icon: Building2,       section: 'mgmt' },
   { href: '/dashboard/admin/settings',     label: 'Settings',       Icon: Settings,        section: 'mgmt' },
+  { href: '/account/password',             label: 'Change Password', Icon: KeyRound,       section: 'mgmt' },
 ]
 
 const SECTIONS = [
@@ -56,6 +58,7 @@ function getInitials(name: string) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { config } = useGlobalConfig()
+  const me = useAdminPermissions()
   const accent   = config?.primary_color ?? '#0f766e'
   const pathname = usePathname()
   const router   = useRouter()
@@ -90,6 +93,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [router])
 
   const isOn = ({ href }: { href: string }) => {
+    if (href === '/admin/superadmin') return me.is_platform_owner
+    if (href === '/admin/team') return !!me.permissions?.can_manage_admins
     const feature = featureForPath(href)
     return !feature || isFeatureOn(config, feature)
   }

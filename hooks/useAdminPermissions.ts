@@ -20,6 +20,7 @@ export interface AdminPermissionsState {
   role:        string | null
   tenant_id:   string | null
   permissions: ResolvedPermissions | null
+  is_platform_owner: boolean
   loading:     boolean
   error:       string | null
 }
@@ -27,7 +28,7 @@ export interface AdminPermissionsState {
 export function useAdminPermissions(): AdminPermissionsState {
   const [state, setState] = useState<AdminPermissionsState>({
     id: null, name: null, email: null, role: null, tenant_id: null,
-    permissions: null, loading: true, error: null,
+    permissions: null, is_platform_owner: false, loading: true, error: null,
   })
 
   useEffect(() => {
@@ -50,6 +51,7 @@ export function useAdminPermissions(): AdminPermissionsState {
             role:        data.role,
             tenant_id:   data.tenant_id,
             permissions: data.permissions,
+            is_platform_owner: data.is_platform_owner,
             loading:     false,
             error:       null,
           })

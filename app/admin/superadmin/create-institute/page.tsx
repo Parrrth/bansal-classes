@@ -17,6 +17,8 @@ interface WizardData {
   contact_email: string
   contact_phone: string
   address:       string
+  superadmin_name:  string
+  superadmin_email: string
   // Step 2
   primary_color:   string
   secondary_color: string
@@ -39,6 +41,8 @@ const DEFAULT_DATA: WizardData = {
   contact_email:   '',
   contact_phone:   '',
   address:         '',
+  superadmin_name:  '',
+  superadmin_email: '',
   primary_color:   '#01696f',
   secondary_color: '#059669',
   logo_url:        '',
@@ -142,6 +146,17 @@ function StepIdentity({ data, rootDomain, onChange }: { data: WizardData; rootDo
           <span className="text-sm text-gray-400 whitespace-nowrap">.{rootDomain ?? 'your-domain.com'}</span>
         </div>
       </Field>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <Field label="Superadmin name *" hint="The head of this institute. Each institute has exactly one.">
+          <Input type="text" required value={data.superadmin_name} placeholder="e.g. Ravi Sharma"
+            onChange={e => onChange({ superadmin_name: e.target.value })} />
+        </Field>
+        <Field label="Superadmin email *" hint="Their login details are sent here.">
+          <Input type="email" required value={data.superadmin_email} placeholder="owner@myinstitute.com"
+            onChange={e => onChange({ superadmin_email: e.target.value })} />
+        </Field>
+      </div>
 
       <Field label="Tagline" hint="Short description shown below the institute name">
         <Input
@@ -300,6 +315,7 @@ function StepReview({ data }: { data: WizardData }) {
   const rows: { label: string; value: string }[] = [
     { label: 'Name',             value: data.name || '—' },
     { label: 'Web address',      value: data.slug || '—' },
+    { label: 'Superadmin',       value: `${data.superadmin_name} (${data.superadmin_email})` },
     { label: 'Tagline',          value: data.tagline || '—' },
     { label: 'Contact Email',    value: data.contact_email || '—' },
     { label: 'Contact Phone',    value: data.contact_phone || '—' },
@@ -347,6 +363,7 @@ function StepReview({ data }: { data: WizardData }) {
         <p className="text-sm font-semibold text-teal-800">✅ What happens when you click Save:</p>
         <ul className="text-sm text-teal-700 space-y-0.5 list-disc list-inside">
           <li>A <strong>new, separate institute</strong> is created. Existing institutes are not changed</li>
+          <li><strong>{data.superadmin_name}</strong> becomes its superadmin and gets a temporary password by email</li>
           <li>A <strong>General Batch</strong> and a <strong>Welcome Announcement</strong> are added to it</li>
           <li>An audit log entry is recorded for this setup action</li>
         </ul>
@@ -359,13 +376,14 @@ function StepReview({ data }: { data: WizardData }) {
 
 export default function CreateInstitutePage() {
   const router = useRouter()
-  const { role: myRole, loading: meLoading } = useAdminPermissions()
+  const { is_platform_owner: allowed, loading: meLoading } = useAdminPermissions()
 
   const [step,    setStep]    = useState(1)
   const [data,    setData]    = useState<WizardData>(DEFAULT_DATA)
   const [saving,  setSaving]  = useState(false)
   const [err,     setErr]     = useState<string | null>(null)
   const [done,    setDone]    = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
   const [url,     setUrl]     = useState<string | null>(null)
   const [rootDomain, setRootDomain] = useState<string | null>(null)
   const [seeded,  setSeeded]  = useState<{ default_batch: boolean; welcome_announcement: boolean } | null>(null)
@@ -382,7 +400,7 @@ export default function CreateInstitutePage() {
   }
 
   function canProceed(): boolean {
-    if (step === 1) return !!data.name.trim() && !!data.slug.trim()
+    if (step === 1) return !!data.name.trim() && !!data.slug.trim() && !!data.superadmin_name.trim() && /^\S+@\S+\.\S+$/.test(data.superadmin_email.trim())
     return true
   }
 
@@ -399,6 +417,7 @@ export default function CreateInstitutePage() {
       if (!res.ok) throw new Error(json?.error ?? 'Setup failed.')
       setSeeded(json.seeded)
       setUrl(json.url)
+      setEmailSent(json.emailSent)
       setDone(true)
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Unknown error.')
@@ -415,11 +434,11 @@ export default function CreateInstitutePage() {
       </div>
     )
   }
-  if (myRole !== 'superadmin') {
+  if (!allowed) {
     return (
       <div className="p-10 text-center">
         <p className="text-3xl mb-3">🔒</p>
-        <p className="text-gray-500 text-sm">This area is restricted to Superadmins only.</p>
+        <p className="text-gray-500 text-sm">This area is only for the platform team.</p>
       </div>
     )
   }
@@ -457,8 +476,12 @@ export default function CreateInstitutePage() {
         <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 text-left">
           <p className="text-sm font-semibold text-blue-800 mb-2">📋 Next steps:</p>
           <ol className="text-sm text-blue-700 space-y-1 list-decimal list-inside">
-            <li>Go back to <strong>Superadmin</strong> and invite an <strong>owner admin</strong> for this institute</li>
-            <li>That admin signs in and completes Settings, batches, students and fees</li>
+            <li>
+              {emailSent
+                ? <>Login details were sent to <strong>{data.superadmin_email}</strong></>
+                : <><strong>The email to {data.superadmin_email} could not be sent.</strong> Send it again from Institutes</>}
+            </li>
+            <li>{data.superadmin_name} signs in, chooses a password, and completes Settings, batches, students and fees</li>
             <li>
               {url
                 ? <>Share its website: <a href={url} className="font-semibold underline break-all">{url}</a></>
@@ -473,7 +496,7 @@ export default function CreateInstitutePage() {
             className="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium
               hover:bg-teal-700 transition-colors"
           >
-            Invite its admin →
+            Back to Institutes
           </button>
         </div>
       </div>
@@ -490,7 +513,7 @@ export default function CreateInstitutePage() {
           onClick={() => router.push('/admin/superadmin')}
           className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1 mb-4 transition-colors"
         >
-          ← Back to Superadmin
+          ← Back to Institutes
         </button>
         <h1 className="text-2xl font-bold text-gray-900">🏫 Create a New Institute</h1>
         <p className="text-sm text-gray-500 mt-1">

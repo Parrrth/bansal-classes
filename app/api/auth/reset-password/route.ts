@@ -2,7 +2,7 @@
 // Second half of "Forgot password": the token from the email proves who is asking.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { markPasswordChosen, MIN_PASSWORD } from '@/lib/studentLogin'
+import { markPasswordChosen, MIN_PASSWORD } from '@/lib/accountLogin'
 
 export async function POST(req: NextRequest) {
   try {
