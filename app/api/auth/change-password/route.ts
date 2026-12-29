@@ -1,8 +1,8 @@
-// POST /api/student/change-password — signed-in student. { current, password }
+// POST /api/auth/change-password — signed-in student or admin. { current, password }
 // The only place that ends the forced change at first sign-in, and only after a real change.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { markPasswordChosen, MIN_PASSWORD } from '@/lib/studentLogin'
+import { markPasswordChosen, MIN_PASSWORD } from '@/lib/accountLogin'
 
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status })
 
@@ -13,8 +13,11 @@ export async function POST(req: NextRequest) {
     if (!user?.email) return fail(401, 'Please sign in again.')
 
     const service = createServiceClient()
-    const { data: student } = await service.from('students').select('id').eq('auth_user_id', user.id).maybeSingle()
-    if (!student) return fail(403, 'No student account found.')
+    const [{ data: admin }, { data: student }] = await Promise.all([
+      service.from('admins').select('id').eq('auth_user_id', user.id).eq('is_active', true).maybeSingle(),
+      service.from('students').select('id').eq('auth_user_id', user.id).maybeSingle(),
+    ])
+    if (!admin && !student) return fail(403, 'No active account found.')
 
     const body = await req.json().catch(() => ({}))
     const current = typeof body?.current === 'string' ? body.current : ''

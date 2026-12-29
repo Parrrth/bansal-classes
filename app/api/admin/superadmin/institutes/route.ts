@@ -1,24 +1,34 @@
-// GET /api/admin/superadmin/institutes — superadmin only. Every institute with its web address.
+// GET /api/admin/superadmin/institutes — platform team only. Every institute, its address and superadmin.
 import { NextResponse } from 'next/server'
-import { requireRole } from '@/lib/requireAdmin'
+import { requirePlatformOwner } from '@/lib/requireAdmin'
 import { createServiceClient } from '@/lib/supabase/server'
 import { instituteUrl } from '@/lib/tenantConfig'
 import { rootDomain } from '@/lib/publicTenant'
 
 export async function GET() {
-  const { admin, error } = await requireRole('superadmin')
-  if (!admin) return NextResponse.json({ error }, { status: error === 'Unauthorized' ? 401 : 403 })
+  const { admin, error, status } = await requirePlatformOwner()
+  if (!admin) return NextResponse.json({ error }, { status })
 
-  const { data, error: dbError } = await createServiceClient()
-    .from('tenant_settings').select('id, name, slug').order('created_at', { ascending: true })
+  const service = createServiceClient()
+  const [tenants, superadmins] = await Promise.all([
+    service.from('tenant_settings').select('id, name, slug').order('created_at', { ascending: true }),
+    service.from('admins').select('id, name, email, tenant_id, must_change_password').eq('role', 'superadmin'),
+  ])
+  const dbError = tenants.error ?? superadmins.error
   if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 })
 
   return NextResponse.json({
     rootDomain: rootDomain(),
-    institutes: (data ?? []).map((t, i) => ({
-      ...t,
-      // Until a domain is set, only the main (oldest) institute can be visited
-      url: i === 0 || (rootDomain() && t.slug) ? instituteUrl(t.slug) : null,
-    })),
+    institutes: tenants.data!.map((t, i) => {
+      const head = superadmins.data!.find(a => a.tenant_id === t.id)
+      return {
+        ...t,
+        // Until a domain is set, only the main (oldest) institute can be visited
+        url: i === 0 || (rootDomain() && t.slug) ? instituteUrl(t.slug) : null,
+        superadmin: head
+          ? { name: head.name, email: head.email, waiting: head.must_change_password, you: head.id === admin.id }
+          : null,
+      }
+    }),
   })
 }

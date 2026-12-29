@@ -5,7 +5,7 @@ import { appendAuditLog } from '@/lib/auditLog';
 import { hasPermission, AdminRole } from '@/lib/rbac';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getAdminTenantId } from '@/lib/tenantHelper';
-import { createAuthUser, emailLoginDetails, temporaryPassword, TEMP_PASSWORD_FLAGS } from '@/lib/studentLogin';
+import { createAuthUser, emailLoginDetails, temporaryPassword, TEMP_PASSWORD_FLAGS } from '@/lib/accountLogin';
 import { dbId, loginEmail, validationMessage } from '@/lib/validation';
 import { z } from 'zod';
 
@@ -38,7 +38,6 @@ const StudentPayloadSchema = z.object({
   stream: z.string().trim().optional(),
   batch_id: z.preprocess(extractId, dbId('Invalid Batch ID').optional()),
   dob: z.string().trim().optional(),
-  tenant_id: z.preprocess(extractId, dbId('Invalid Tenant ID').optional()),
 });
 
 export async function POST(req: Request) {
@@ -67,8 +66,7 @@ export async function POST(req: Request) {
     const body = parsedResult.data;
 
     // 3. Resolve Tenant ID securely
-    // Only a superadmin may choose the institute; everyone else gets their own
-    const tenantId = await getAdminTenantId(admin, body.tenant_id);
+    const tenantId = await getAdminTenantId(admin);
 
     const service = createServiceClient();
     const { data: sameCode, error: codeError } = await service

@@ -9,7 +9,7 @@ import { dbId, loginEmail, validationMessage } from '@/lib/validation'
 import { appendAuditLog } from '@/lib/auditLog'
 import { isPlaceholderEmail } from '@/lib/studentStatus'
 import { mailConfigured } from '@/lib/mailer'
-import { createAuthUser, emailLoginDetails, loginErrorMessage, temporaryPassword, TEMP_PASSWORD_FLAGS } from '@/lib/studentLogin'
+import { createAuthUser, emailLoginDetails, loginErrorMessage, temporaryPassword, TEMP_PASSWORD_FLAGS } from '@/lib/accountLogin'
 
 const Payload = z.object({ studentId: dbId('Valid student ID required'), email: loginEmail() })
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status })

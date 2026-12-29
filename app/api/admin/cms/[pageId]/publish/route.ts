@@ -35,16 +35,14 @@ export async function POST(
       changeSummary?: string
       seoTitle?: string
       seoDescription?: string
-      tenant_id?: string
     }
 
     if (!Array.isArray(body.blocks)) {
       return NextResponse.json({ error: 'Invalid payload: blocks must be an array' }, { status: 400 })
     }
 
-    // 3. Superadmin Tenant Resolution Support
-    const requestedTenant = typeof body.tenant_id === 'string' ? body.tenant_id.trim() : undefined
-    const tenantId = await getAdminTenantId(admin, requestedTenant)
+    // 3. Always the admin's own institute
+    const tenantId = await getAdminTenantId(admin)
 
     // Ensure safe text parsing
     const safeSummary = typeof body.changeSummary === 'string' ? body.changeSummary.trim() : 'Published via CMS interface'

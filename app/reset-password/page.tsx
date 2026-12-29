@@ -87,7 +87,7 @@ function ResetPasswordForm() {
       <p className="text-center text-sm text-gray-600">
         <a href="/reset-password/request" className="text-[#01696f] hover:underline font-medium">Request a new link</a>
         {' or '}
-        <a href="/portal?tab=student" className="text-[#01696f] hover:underline font-medium">sign in</a>
+        <a href="/portal" className="text-[#01696f] hover:underline font-medium">sign in</a>
       </p>
     </div>
   )

@@ -3,7 +3,7 @@
 // Safe to call from client components; returns no other admin's data.
 
 import { NextResponse } from 'next/server'
-import { requireAdmin }    from '@/lib/requireAdmin'
+import { isPlatformOwner, requireAdmin } from '@/lib/requireAdmin'
 import { resolvePermissions } from '@/lib/rbac'
 
 export async function GET() {
@@ -21,6 +21,7 @@ export async function GET() {
     email:       admin.email,
     role:        admin.role,
     tenant_id:   admin.tenant_id,
+    is_platform_owner: await isPlatformOwner(admin),
     permissions, // fully resolved — client never needs to know the override map
   })
 }

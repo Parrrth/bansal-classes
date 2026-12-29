@@ -16,11 +16,11 @@ per-institute admins.
 |---|---|---|
 | `/admin/cms` | CMS page builder for public landing pages | Platform admin |
 | `/admin/cms/[pageId]` | Edit individual CMS page blocks | Platform admin |
-| `/admin/superadmin` | Multi-tenant provisioning console (create new institutes) | Superadmin only |
-| `/admin/superadmin/create-institute` | New institute wizard | Superadmin only |
+| `/admin/superadmin` | Institutes: create them, manage their one superadmin | Platform team (`platform_owners`) |
+| `/admin/superadmin/create-institute` | New institute wizard | Platform team (`platform_owners`) |
 | `/admin/announcements` | Platform-wide announcements (visible across institutes) | Platform admin |
 | `/admin/settings` | Platform-level settings (global defaults, platform config) | Platform admin |
-| `/admin/team` | Staff/team member management for the platform itself | Platform admin |
+| `/admin/team` | Admins of the signed-in admin's own institute | `can_manage_admins` |
 
 ### `/app/dashboard/admin/*` — Per-institute Admin (Institute Owner / Admin)
 

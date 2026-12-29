@@ -11,6 +11,7 @@ function redirectTo(request: NextRequest, path: string) {
 const PROTECTED_PREFIXES = [
   '/dashboard/',
   '/admin/',
+  '/account/',
   '/login',
   '/portal',
 ]
@@ -128,7 +129,8 @@ export async function proxy(request: NextRequest) {
   const isLoginPage    = isPortal || isAdminLogin || isStudentLogin
 
   const isAdminRoute      = pathname.startsWith('/dashboard/admin') || pathname.startsWith('/admin')
-  const isSuperAdminRoute = pathname.startsWith('/admin/superadmin')
+  const isInstitutesRoute = pathname.startsWith('/admin/superadmin')
+  const isAccountRoute    = pathname.startsWith('/account/')
   const isStudentRoute    = pathname.startsWith('/dashboard/student')
 
   if (isLoginPage) {
@@ -174,10 +176,10 @@ export async function proxy(request: NextRequest) {
     return redirectTo(request, dest)
   }
 
-  if (isAdminRoute) {
+  if (isAdminRoute || isAccountRoute) {
     const { data: adminRow } = await serviceClient
       .from('admins')
-      .select('id, role, is_active')
+      .select('id, is_active, must_change_password')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -196,8 +198,15 @@ export async function proxy(request: NextRequest) {
       return redirectTo(request, '/portal?error=access_denied')
     }
 
-    if (isSuperAdminRoute && adminRow.role !== 'superadmin') {
-      return redirectTo(request, '/dashboard/admin')
+    if (isAccountRoute) return supabaseResponse
+
+    // A temporary password opens nothing but the page that replaces it
+    if (adminRow.must_change_password) return redirectTo(request, '/account/password')
+
+    // Institutes belong to the platform team, not to an institute's superadmin
+    if (isInstitutesRoute) {
+      const { data: owner } = await serviceClient.from('platform_owners').select('admin_id').eq('admin_id', adminRow.id).maybeSingle()
+      if (!owner) return redirectTo(request, '/dashboard/admin')
     }
 
     return supabaseResponse

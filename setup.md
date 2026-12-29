@@ -54,7 +54,7 @@ npm run dev        # local
 ## Several institutes, one website
 
 Each institute gets its own address: `xyz.yoursite.com`, where `xyz` is the web address chosen in
-Superadmin → Institutes. The main address (`yoursite.com`) shows the oldest institute.
+the Institutes page. The main address (`yoursite.com`) shows the oldest institute.
 
 1. Run `supabase/migrations/20261228_institute_addresses.sql` in the Supabase SQL Editor.
 2. At your domain provider, point both `yoursite.com` and `*.yoursite.com` to your hosting.
@@ -73,9 +73,9 @@ Superadmin → Institutes. The main address (`yoursite.com`) shows the oldest in
 Until `ROOT_DOMAIN` is set, every address shows the main institute.
 To try it on your computer, open `http://xyz.localhost:3000`.
 
-## Email (needed for student logins)
+## Email (needed for all logins)
 
-New students get a temporary password by email, and "Forgot password" sends a link. Both need an SMTP
+New students and admins get a temporary password by email, and "Forgot password" sends a link. Both need an SMTP
 account from any email provider. Set these environment variables and redeploy:
 
 ```env
@@ -88,3 +88,37 @@ MAIL_FROM=noreply@yoursite.com
 
 `MAIL_FROM` must be an address your provider has verified. Until these are set, students can still be
 added, but their login details are not sent. Send them later from Accounts → "Send new login details".
+
+Admins cannot be invited, and institutes cannot be created, until email works.
+
+## Who is who
+
+| Role | Can do |
+|---|---|
+| Platform team (us) | Create institutes and their superadmin, send a superadmin a new password (Institutes page) |
+| Superadmin, one per institute | Everything inside their own institute, never another one |
+| Other admins | What their role and permissions allow. Managed on the Admin Team page |
+
+Run `supabase/migrations/20261230_admin_accounts.sql` before deploying the version that needs it. It puts the
+superadmin of the oldest institute on the platform team. The list can only be changed in the SQL Editor:
+
+```sql
+INSERT INTO public.platform_owners (admin_id) SELECT id FROM public.admins WHERE email = 'someone@example.com';
+DELETE FROM public.platform_owners WHERE admin_id = (SELECT id FROM public.admins WHERE email = 'someone@example.com');
+```
+
+### A superadmin forgot their password
+
+Institutes page → "Send new temporary password". If you are locked out yourself, or email is down, set a
+temporary one in the SQL Editor. They must replace it when they sign in:
+
+```sql
+UPDATE auth.users SET encrypted_password = extensions.crypt('a-long-temporary-password', extensions.gen_salt('bf'))
+WHERE id = (SELECT auth_user_id FROM public.admins WHERE email = 'superadmin@example.com');
+UPDATE public.admins SET must_change_password = true WHERE email = 'superadmin@example.com';
+```
+
+### Deleting an institute
+
+Delete its row in `tenant_settings` (Table Editor). **This cannot be undone**: its admins, students, logins, fees,
+payments, results and pages all go with it. Uploaded files stay in Storage. The platform team's own institute is protected.
