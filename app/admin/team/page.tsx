@@ -1,6 +1,6 @@
 'use client'
 // app/admin/team/page.tsx
-// Everything about the admins of one institute: invite, role, permissions, suspend, password email,
+// Everything about the admins of one institute: invite, role, permissions, suspend, delete, password email,
 // activity. Open to admins with can_manage_admins, for admins whose role is below theirs.
 
 import { Fragment, useEffect, useState, useCallback } from 'react'
@@ -34,7 +34,7 @@ const ROLE_HINTS: Partial<Record<AdminRole, string>> = {
 }
 
 const ACTION_LABELS: Record<string, string> = {
-  admin_created: 'Admin added', admin_suspended: 'Admin suspended', admin_reactivated: 'Admin enabled',
+  admin_created: 'Admin added', admin_suspended: 'Admin suspended', admin_reactivated: 'Admin enabled', admin_deleted: 'Admin deleted',
   admin_password_reset: 'Password email sent', admin_role_changed: 'Role changed', role_changed: 'Role changed',
   permissions_changed: 'Permissions changed', cms_publish: 'Website page published', institute_setup: 'Institute created',
 }
@@ -223,6 +223,13 @@ export default function AdminTeamPage() {
     setExpandedId(null)
     change(admin.id, `/api/admin/team/${admin.id}/status`, 'PATCH', { action: admin.is_active ? 'suspend' : 'enable' },
       `${who} is ${admin.is_active ? 'suspended' : 'active again'}.`)
+  }
+
+  function deleteAdmin(admin: AdminRow) {
+    const who = admin.name ?? admin.email
+    if (!window.confirm(`Delete ${who} for good? Their login is removed and this cannot be undone. Payments, exams and other records they worked on stay, without their name.\n\nTo block them only for a while, use Suspend instead.`)) return
+    setExpandedId(null)
+    change(admin.id, `/api/admin/team/${admin.id}`, 'DELETE', {}, `${who} was deleted.`)
   }
 
   function sendLogin(admin: AdminRow) {
@@ -414,6 +421,12 @@ export default function AdminTeamPage() {
                               ? 'border-red-300 text-red-700 hover:bg-red-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'}`}>
                             {admin.is_active ? 'Suspend' : 'Enable'}
                           </button>
+                          {myRole === 'superadmin' && (
+                            <button disabled={isSaving} onClick={() => deleteAdmin(admin)}
+                              className="rounded-lg border border-red-700 bg-red-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50">
+                              Delete
+                            </button>
+                          )}
                         </div>
                       ) : admin.id === myId ? (
                         <a href="/account/password" className="text-sm font-medium text-indigo-600 hover:underline">Change my password</a>
