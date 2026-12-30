@@ -7,6 +7,10 @@
 // NEXT.JS 15 NOTE:
 //   params is a Promise and MUST be awaited before accessing its properties.
 //
+// PREVIEW:
+//   /faq?preview=1 shows a signed-in admin the newest saved version of their own institute's page,
+//   published or not. /faq?preview=<version id> shows one version. Anyone else gets the live page.
+//
 // SLUG FORMAT:
 //   The DB stores slugs with a leading slash: '/about', '/faq', '/contact'.
 //   Next.js [slug] param strips the leading slash → params gives 'about'.
@@ -21,9 +25,13 @@
 //   SAFETY: We use a two-query approach as a fallback so the FK hint can never
 //   silently break the page.
 
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
+import { Eye } from 'lucide-react'
 import { createServiceClient } from '@/lib/supabase/server'
-import { getPublicConfig } from '@/lib/tenantConfig'
+import { getPublicConfig, getRequestConfig } from '@/lib/tenantConfig'
+import { requireAdmin } from '@/lib/requireAdmin'
+import { getVersionContent } from '@/lib/cms/cmsData'
 import BlockRenderer from '@/components/cms/BlockRenderer'
 import type { CmsBlock } from '@/lib/cms/blockTypes'
 import type { CmsPage, CmsPageVersion } from '@/lib/cms/types'
@@ -115,11 +123,53 @@ async function getPublicPage(rawSlug: string): Promise<PageData | null> {
   }
 }
 
+// ── Admin preview ──────────────────────────────────────────────────────────────
+interface Preview {
+  page: CmsPage
+  version: CmsPageVersion | null
+  blocks: CmsBlock[]
+  primaryColor: string
+  secondaryColor: string
+}
+
+const getPreview = cache(async (rawSlug: string, versionId: string | undefined): Promise<Preview | null> => {
+  const { admin } = await requireAdmin()
+  if (!admin?.tenant_id) return null
+
+  const { data, error } = await createServiceClient()
+    .from('cms_pages').select('*').eq('tenant_id', admin.tenant_id).eq('slug', normaliseSlug(rawSlug)).maybeSingle()
+  if (error) throw new Error(`CMS preview: ${error.message}`)
+  if (!data) return null
+
+  const page = data as CmsPage
+  const version = await getVersionContent(admin.tenant_id, page.id, versionId)
+  if (versionId && !version) return null
+  const config = await getRequestConfig() as { primary_color: string | null; secondary_color: string | null }
+  return {
+    page,
+    version,
+    blocks: Array.isArray(version?.content_json) ? version.content_json : [],
+    primaryColor:   config.primary_color   ?? '#01696f',
+    secondaryColor: config.secondary_color ?? '#059669',
+  }
+})
+
+type PageProps = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string | string[] }> }
+
+/** The preview asked for in the address, or null when there is none or the visitor may not see it. */
+async function requestedPreview({ params, searchParams }: PageProps): Promise<Preview | null> {
+  const { preview } = await searchParams
+  if (typeof preview !== 'string') return null
+  const isVersionId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(preview)
+  return getPreview((await params).slug, isVersionId ? preview : undefined)
+}
+
 // ── Metadata ──────────────────────────────────────────────────────────────────
-export async function generateMetadata(
-  { params }: { params: Promise<{ slug: string }> }
-): Promise<Metadata> {
-  const { slug } = await params
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const preview = await requestedPreview(props)
+  if (preview) return { title: `Preview: ${preview.page.title}`, robots: { index: false, follow: false } }
+
+  const { slug } = await props.params
   const data = await getPublicPage(slug)
   if (!data) return { title: 'Page Not Found' }
 
@@ -142,17 +192,17 @@ export async function generateMetadata(
 }
 
 // ── Page Component ────────────────────────────────────────────────────────────────
-export default async function PublicCmsPage(
-  { params }: { params: Promise<{ slug: string }> }
-) {
-  const { slug } = await params
-  const data = await getPublicPage(slug)
+export default async function PublicCmsPage(props: PageProps) {
+  const preview = await requestedPreview(props)
+  const data = preview ?? await getPublicPage((await props.params).slug)
 
   if (!data) notFound()
 
-  const { page, blocks, primaryColor, secondaryColor } = data!
+  const { page, blocks, primaryColor, secondaryColor } = data
 
   return (
+    <>
+    {preview && <PreviewBar page={preview.page} version={preview.version} />}
     <main className="min-h-screen bg-white page-bg">
       <h1 className="sr-only">{page.seo_title ?? page.title}</h1>
       <BlockRenderer
@@ -162,6 +212,19 @@ export default async function PublicCmsPage(
         showHidden={false}
       />
     </main>
+    </>
+  )
+}
+
+function PreviewBar({ page, version }: Pick<Preview, 'page' | 'version'>) {
+  const live = page.status === 'published' && !!version && version.id === page.current_version_id
+  return (
+    <div role="status" className={`sticky top-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-center text-xs font-medium text-white ${live ? 'bg-emerald-700' : 'bg-amber-700'}`}>
+      <Eye size={14} className="flex-shrink-0" />
+      {live
+        ? 'Preview: this version is live on your website.'
+        : 'Preview: visitors cannot see this version. Publish it to make it live.'}
+    </div>
   )
 }
 

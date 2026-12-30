@@ -83,13 +83,16 @@ export async function proxy(request: NextRequest) {
   const visited = visitorPage || slugFromHost(host) ? await visitedTenant(host) : undefined
   if (visited === null && slugFromHost(host)) return instituteNotFound()
 
-  if (visitorPage) {
+  // An admin previewing a website page. It needs the signed-in user, and works during maintenance.
+  const isPreview = visitorPage && pathname !== '/' && request.nextUrl.searchParams.has('preview')
+
+  if (visitorPage && !isPreview) {
     const site = await siteSwitches(visited ?? null)
     if (site?.maintenance_mode) return redirectTo(request, '/maintenance')
     if (pathname === '/' && site?.landing_page_enabled === false) return redirectTo(request, '/portal')
   }
 
-  if (isAlwaysPublic(pathname)) return NextResponse.next()
+  if (isAlwaysPublic(pathname) && !isPreview) return NextResponse.next()
 
   let supabaseResponse = NextResponse.next({ request })
 
@@ -122,6 +125,18 @@ export async function proxy(request: NextRequest) {
   const serviceClient = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   })
+
+  if (isPreview) {
+    const { data: adminRow } = user
+      ? await serviceClient.from('admins').select('is_active, must_change_password').eq('auth_user_id', user.id).maybeSingle()
+      : { data: null }
+    if (adminRow?.is_active && !adminRow.must_change_password) return supabaseResponse
+
+    // Everyone else gets the page as visitors see it
+    const live = redirectTo(request, pathname)
+    supabaseResponse.cookies.getAll().forEach(cookie => live.cookies.set(cookie))
+    return live
+  }
 
   const isPortal       = pathname === '/portal'
   const isAdminLogin   = pathname === '/login'

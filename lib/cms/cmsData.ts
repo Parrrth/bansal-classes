@@ -190,6 +190,17 @@ export async function getPageVersions(
   return (data ?? []) as CmsPageVersion[]
 }
 
+/** Content of one version, or of the newest one (draft or published) when no version is named. */
+export async function getVersionContent(tenantId: string, pageId: string, versionId?: string): Promise<CmsPageVersion | null> {
+  const versions = serviceClient().from('cms_page_versions').select('*').eq('tenant_id', tenantId).eq('page_id', pageId)
+  const { data, error } = await (versionId ? versions.eq('id', versionId) : versions)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new Error(`getVersionContent: ${error.message}`)
+  return data as CmsPageVersion | null
+}
+
 // ── Write helpers (service role, server-only) ────────────────────────
 
 export async function saveDraft(input: {

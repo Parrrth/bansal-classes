@@ -1,7 +1,7 @@
 // components/cms/BlockRenderer.tsx
 // Shared block-by-block renderer used by:
 //   1. The inline split-screen preview inside the CMS editor
-//   2. The full-page draft preview route (/admin/cms/[pageId]/preview)
+//   2. The admin preview of a public page (/faq?preview=1)
 //   3. Public pages that read published content_json (Step 4)
 //
 // Keep this file free of editor state — it is a pure presentational renderer.

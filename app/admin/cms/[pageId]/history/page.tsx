@@ -18,6 +18,7 @@ export default function VersionHistoryPage() {
   const router = useRouter()
 
   const [versions, setVersions] = useState<Version[]>([])
+  const [slug, setSlug]         = useState<string | null>(null)
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState<string | null>(null)
   const [rollingBack, setRollingBack] = useState<string | null>(null)
@@ -26,7 +27,7 @@ export default function VersionHistoryPage() {
   useEffect(() => {
     fetch(`/api/admin/cms/${pageId}?versions=true`)
       .then(r => r.json())
-      .then(d => { setVersions(d.versions ?? []); setLoading(false) })
+      .then(d => { setVersions(d.versions ?? []); setSlug(d.page?.slug ?? null); setLoading(false) })
       .catch(e => { setError(e.message); setLoading(false) })
   }, [pageId])
 
@@ -126,14 +127,14 @@ export default function VersionHistoryPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  {/* FIX: Link to UI preview page, not a non-existent API sub-route */}
-                  <button
-                    onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
-                    title="Preview current draft"
+                  <a
+                    href={`${slug}?preview=${v.id}`}
+                    target="_blank" rel="noreferrer"
+                    title={`Preview v${v.version_number}`}
                     className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
                   >
                     <Eye size={14} />
-                  </button>
+                  </a>
                   {i !== 0 && (
                     <button
                       onClick={() => handleRollback(v.id, v.version_number)}

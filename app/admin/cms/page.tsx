@@ -95,7 +95,6 @@ export default function CmsPagesListPage() {
         p.slug.toLowerCase().includes(query.toLowerCase()))
     : pages
 
-  const publicBase = config?.website ?? ''
   const primaryColor = config?.primary_color ?? '#01696f'
 
   return (
@@ -251,9 +250,9 @@ export default function CmsPagesListPage() {
                 <div className="flex items-center justify-between mt-auto pt-1">
                   <span className="text-xs text-gray-400">Updated {lastUpdated}</span>
                   <div className="flex items-center gap-2">
-                    {publicBase && page.status === 'published' && (
+                    {page.status === 'published' && (
                       <a
-                        href={`${publicBase}${page.slug}`}
+                        href={page.slug}
                         target="_blank" rel="noreferrer"
                         className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition"
                         title="View live page"

@@ -1,5 +1,5 @@
 // app/api/admin/cms/[pageId]/route.ts
-// GET /api/admin/cms/:pageId          — returns page + current version content
+// GET /api/admin/cms/:pageId          — returns page + its newest version, draft or published
 // GET /api/admin/cms/:pageId?versions=true — also returns version history list
 // DELETE /api/admin/cms/:pageId       — permanently deletes a page
 
@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { requirePermission, requireRole } from '@/lib/requireAdmin'
 import { appendAuditLog } from '@/lib/auditLog'
-import { deleteCmsPage, getCmsPage, getPageVersions } from '@/lib/cms/cmsData'
+import { deleteCmsPage, getCmsPage, getPageVersions, getVersionContent } from '@/lib/cms/cmsData'
 import { getAdminTenantId } from '@/lib/tenantHelper'
 
 export async function GET(
@@ -29,7 +29,8 @@ export async function GET(
 
     return NextResponse.json({
       page,
-      version: page.current_version ?? null,
+      // The newest version, so a saved draft is still there when the editor is opened again
+      version: await getVersionContent(tenantId, pageId),
       ...(versions !== undefined ? { versions } : {}),
     })
   } catch (e) {
