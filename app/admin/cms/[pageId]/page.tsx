@@ -813,6 +813,8 @@ export default function CmsEditorPage() {
   const [page, setPage]         = useState<CmsPage | null>(null)
   const [blocks, setBlocks]     = useState<CmsBlock[]>([])
   const [origBlocks, setOrigBlocks] = useState<string>('[]')
+  // The newest saved version is a draft that visitors do not see yet
+  const [hasDraft, setHasDraft] = useState(false)
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState<string | null>(null)
   const [saveState, setSaveState]   = useState<SaveState>('idle')
@@ -837,6 +839,7 @@ export default function CmsEditorPage() {
       .then(d => {
         if (!mounted.current) return
         setPage(d.page)
+        setHasDraft(!!d.version && d.version.id !== d.page?.current_version_id)
         // FIX: Normalize blocks on load — DB blocks may use `hidden: false` instead
         //      of `visible: true`. The editor exclusively uses `visible`, so we
         //      coerce here to prevent all blocks showing as hidden in the preview.
@@ -897,7 +900,7 @@ export default function CmsEditorPage() {
     })
   }, [])
 
-  const saveDraft = useCallback(async () => {
+  const saveDraft = useCallback(async (): Promise<boolean> => {
     setSaveState('saving'); setSaveMsg(null)
     try {
       const res = await fetch(`/api/admin/cms/${pageId}/save`, {
@@ -911,12 +914,30 @@ export default function CmsEditorPage() {
       if (mounted.current) {
         setSaveState('saved'); setSaveMsg('Draft saved')
         setOrigBlocks(JSON.stringify(blocks))
+        setHasDraft(true)
         saveTimer.current = setTimeout(() => { if (mounted.current) setSaveState('idle') }, 2500)
       }
     } catch (e) {
       if (mounted.current) { setSaveState('error'); setSaveMsg(e instanceof Error ? e.message : 'Save failed') }
+      return false
     }
+    return true
   }, [blocks, changeSummary, pageId])
+
+  // Opens the page at its own address (/faq, /contact) in a new tab. Unsaved changes are saved as a
+  // draft first, so the preview always matches the editor. Visitors see nothing until Publish.
+  const openPreview = useCallback(async () => {
+    if (!page) return
+    // Opened before saving: browsers block tabs that open later than the click
+    const tab = window.open('', '_blank')
+    if (!tab) {
+      setSaveState('error'); setSaveMsg('Your browser blocked the preview tab. Allow pop-ups for this site.')
+      return
+    }
+    tab.opener = null
+    if (isDirty && !(await saveDraft())) { tab.close(); return }
+    tab.location.replace(`${window.location.origin}${page.slug}?preview=1`)
+  }, [page, isDirty, saveDraft])
 
   // FIX: Split publish into confirm step + execute step.
   //      Removed window.confirm() — replaced with PublishConfirmModal.
@@ -944,6 +965,7 @@ export default function CmsEditorPage() {
         setSaveMsg(`✓ Published as v${version.version_number}`)
         setOrigBlocks(JSON.stringify(blocks))
         setPage(p => p ? { ...p, status: 'published' } : p)
+        setHasDraft(false)
         setLastPublished({ at: new Date().toLocaleTimeString(), version: version.version_number })
         saveTimer.current = setTimeout(() => { if (mounted.current) setSaveState('idle') }, 4000)
       }
@@ -1008,6 +1030,9 @@ export default function CmsEditorPage() {
             {page?.status === 'draft' && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">Draft</span>
             )}
+            {page?.status === 'published' && hasDraft && !isDirty && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">Draft not published</span>
+            )}
             {isDirty && (
               <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Unsaved
@@ -1049,8 +1074,9 @@ export default function CmsEditorPage() {
             {saveState === 'error' && <span className="flex items-center gap-1 text-xs text-red-600"><AlertCircle size={13} /> {saveMsg}</span>}
 
             <button
-              onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
-              title="Open full-page draft preview in a new tab"
+              onClick={openPreview}
+              disabled={saveState === 'saving'}
+              title="Save your changes as a draft and open the page in a new tab"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300
                 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
             >
@@ -1135,7 +1161,8 @@ export default function CmsEditorPage() {
                 <Eye size={12} /> Live Preview
                 {previewMode === 'mobile' && <span className="text-amber-600">— 390px mobile frame</span>}
                 <button
-                  onClick={() => window.open(`/admin/cms/${pageId}/preview`, '_blank')}
+                  onClick={openPreview}
+                  disabled={saveState === 'saving'}
                   className="flex items-center gap-1 ml-2 text-[var(--primary,#01696f)] hover:underline transition"
                 >
                   <ExternalLink size={11} /> Full page
