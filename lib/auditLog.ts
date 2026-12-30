@@ -17,6 +17,7 @@ export type AuditActionType =
   | 'admin_role_changed'
   | 'admin_suspended'
   | 'admin_reactivated'
+  | 'admin_deleted'
   | 'admin_password_reset'
   // ── Student management ───────────────────────────────────
   | 'student_created'
