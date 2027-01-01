@@ -48,6 +48,7 @@ export type PermissionKey =
   | 'can_view_audit_logs'        // Read audit_logs
 
 // ─── Role → default permission set ───────────────────────────────────────────
+// The database function admin_can() repeats these defaults (20270103_clear_access_rules.sql). Change both.
 
 const ROLE_DEFAULT_PERMISSIONS: Record<AdminRole, PermissionKey[]> = {
   superadmin: [
