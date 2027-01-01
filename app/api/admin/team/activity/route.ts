@@ -6,6 +6,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 const ADMIN_ACTIONS = [
   'admin_created', 'admin_suspended', 'admin_reactivated', 'admin_deleted', 'admin_password_reset',
   'admin_role_changed', 'permissions_changed', 'role_changed', 'cms_publish', 'institute_setup',
+  'institute_deactivated', 'institute_reactivated', 'institute_deleted',
 ]
 
 export async function GET() {

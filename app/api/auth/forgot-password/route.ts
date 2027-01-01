@@ -9,6 +9,7 @@ import { mailConfigured } from '@/lib/mailer'
 import { emailResetLink } from '@/lib/accountLogin'
 import { getPublicTenantId, siteUrl } from '@/lib/tenantConfig'
 import { slugFromHost } from '@/lib/publicTenant'
+import { instituteInactive } from '@/lib/tenantAccess'
 
 const WAIT_SECONDS = 60
 
@@ -38,7 +39,7 @@ async function findPerson(service: SupabaseClient, email: string, tenantId: stri
 async function sendResetLink(email: string, site: string, tenantId: string | null) {
   const service = createServiceClient()
   const person = await findPerson(service, email, tenantId)
-  if (!person) return
+  if (!person || await instituteInactive(service, person.tenant_id)) return
 
   // The saved email can differ from the login's own; only that one can receive a working link
   const { data: account } = await service.auth.admin.getUserById(person.auth_user_id)

@@ -2,7 +2,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
-import { findPublicTenantId, slugFromHost } from '@/lib/publicTenant'
+import { findPublicTenant, slugFromHost, type PublicTenant } from '@/lib/publicTenant'
+import { instituteInactive } from '@/lib/tenantAccess'
 
 function redirectTo(request: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, request.url))
@@ -25,15 +26,12 @@ function isAlwaysPublic(pathname: string): boolean {
   )
 }
 
-type SiteSwitches = { maintenance_mode: boolean | null; landing_page_enabled: boolean | null }
-
-/** Settings that decide whether a page may open. A failed lookup never takes the site down. */
-async function siteSwitches(tenantId: string | null): Promise<SiteSwitches | null> {
-  if (!tenantId) return null
-  const { data, error } = await serviceDb()
-    .from('tenant_settings').select('maintenance_mode, landing_page_enabled').eq('id', tenantId).maybeSingle()
+/** A student's institute in maintenance. A failed lookup never locks anyone out. */
+async function inMaintenance(tenantId: string | null): Promise<boolean> {
+  if (!tenantId) return false
+  const { data, error } = await serviceDb().from('tenant_settings').select('maintenance_mode').eq('id', tenantId).maybeSingle()
   if (error) console.error('[proxy] settings lookup failed:', error.message)
-  return data
+  return !!data?.maintenance_mode
 }
 
 function serviceDb() {
@@ -42,24 +40,24 @@ function serviceDb() {
   })
 }
 
-/** Institute at this address: its id, null when there is none, undefined when the lookup failed. */
-async function visitedTenant(host: string | null): Promise<string | null | undefined> {
+/** Institute at this address: null when there is none, undefined when the lookup failed. */
+async function visitedTenant(host: string | null): Promise<PublicTenant | null | undefined> {
   try {
-    return await findPublicTenantId(serviceDb(), host)
+    return await findPublicTenant(serviceDb(), host)
   } catch (err) {
     console.error('[proxy]', err)
     return undefined
   }
 }
 
-function instituteNotFound() {
+function noticePage(status: number, title: string, text: string) {
   return new NextResponse(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Institute not found</title></head>
+<title>${title}</title></head>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f8fafc;color:#111827">
-<main style="max-width:26rem;padding:1.5rem;text-align:center"><h1 style="font-size:1.5rem">Institute not found</h1>
-<p style="color:#4b5563;line-height:1.6">No institute uses this web address. Please check the spelling, or ask your institute for the correct link.</p></main>
-</body></html>`, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
+<main style="max-width:26rem;padding:1.5rem;text-align:center"><h1 style="font-size:1.5rem">${title}</h1>
+<p style="color:#4b5563;line-height:1.6">${text}</p></main>
+</body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
 }
 
 /** Pages visitors see. Login stays open during maintenance so admins can get in. */
@@ -81,15 +79,19 @@ export async function proxy(request: NextRequest) {
   const host = request.headers.get('host')
   const visitorPage = isVisitorPage(pathname)
   const visited = visitorPage || slugFromHost(host) ? await visitedTenant(host) : undefined
-  if (visited === null && slugFromHost(host)) return instituteNotFound()
+  if (visited === null && slugFromHost(host)) {
+    return noticePage(404, 'Institute not found', 'No institute uses this web address. Please check the spelling, or ask your institute for the correct link.')
+  }
+  if (visited?.deactivated_at) {
+    return noticePage(503, 'Website not available', 'This institute is inactive at the moment. Please contact the institute directly.')
+  }
 
   // An admin previewing a website page. It needs the signed-in user, and works during maintenance.
   const isPreview = visitorPage && pathname !== '/' && request.nextUrl.searchParams.has('preview')
 
   if (visitorPage && !isPreview) {
-    const site = await siteSwitches(visited ?? null)
-    if (site?.maintenance_mode) return redirectTo(request, '/maintenance')
-    if (pathname === '/' && site?.landing_page_enabled === false) return redirectTo(request, '/portal')
+    if (visited?.maintenance_mode) return redirectTo(request, '/maintenance')
+    if (pathname === '/' && visited?.landing_page_enabled === false) return redirectTo(request, '/portal')
   }
 
   if (isAlwaysPublic(pathname) && !isPreview) return NextResponse.next()
@@ -158,9 +160,10 @@ export async function proxy(request: NextRequest) {
 
     const { data: adminRow } = await serviceClient
       .from('admins')
-      .select('role, is_active')
+      .select('role, is_active, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
+    if (adminRow?.is_active && await instituteInactive(serviceClient, adminRow.tenant_id)) return supabaseResponse
 
     if (adminRow?.is_active && wanted !== 'student') {
       return redirectTo(request, '/dashboard/admin')
@@ -173,9 +176,9 @@ export async function proxy(request: NextRequest) {
       .maybeSingle()
 
     if (studentRow?.account_status === 'ACTIVE' && studentRow.is_login_enabled) {
-      if (wanted === 'admin') return supabaseResponse
+      if (wanted === 'admin' || await instituteInactive(serviceClient, studentRow.tenant_id)) return supabaseResponse
       // Keep the login page open, so an admin can still sign in on a student's device
-      if ((await siteSwitches(studentRow.tenant_id))?.maintenance_mode) return supabaseResponse
+      if (await inMaintenance(studentRow.tenant_id)) return supabaseResponse
       const dest = studentRow.must_change_password ? '/dashboard/student/change-password' : '/dashboard/student'
       return redirectTo(request, dest)
     }
@@ -194,7 +197,7 @@ export async function proxy(request: NextRequest) {
   if (isAdminRoute || isAccountRoute) {
     const { data: adminRow } = await serviceClient
       .from('admins')
-      .select('id, is_active, must_change_password')
+      .select('id, is_active, must_change_password, tenant_id')
       .eq('auth_user_id', user.id)
       .maybeSingle()
 
@@ -211,6 +214,11 @@ export async function proxy(request: NextRequest) {
     if (!adminRow.is_active) {
       await supabase.auth.signOut()
       return redirectTo(request, '/portal?error=access_denied')
+    }
+
+    if (await instituteInactive(serviceClient, adminRow.tenant_id)) {
+      await supabase.auth.signOut()
+      return redirectTo(request, '/portal?tab=admin&error=institute_inactive')
     }
 
     if (isAccountRoute) return supabaseResponse
@@ -249,7 +257,12 @@ export async function proxy(request: NextRequest) {
       return redirectTo(request, '/portal?error=account_inactive')
     }
 
-    if ((await siteSwitches(studentRow.tenant_id))?.maintenance_mode) return redirectTo(request, '/maintenance')
+    if (await instituteInactive(serviceClient, studentRow.tenant_id)) {
+      await supabase.auth.signOut()
+      return redirectTo(request, '/portal?tab=student&error=institute_inactive')
+    }
+
+    if (await inMaintenance(studentRow.tenant_id)) return redirectTo(request, '/maintenance')
 
     // A temporary password opens nothing but the page that replaces it
     if (studentRow.must_change_password && pathname !== '/dashboard/student/change-password') {

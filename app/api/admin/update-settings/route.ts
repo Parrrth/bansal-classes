@@ -28,8 +28,9 @@ const JSONB_FIELDS   = new Set([
 ])
 const ARRAY_FIELDS   = new Set(['working_days'])
 
-// Never updated via this route. receipt_settings has its own route and tab.
-const READONLY_FIELDS = new Set(['id', 'created_at', 'updated_at', 'slug', 'receipt_settings'])
+// Never updated via this route. receipt_settings has its own route and tab; only the platform team
+// makes an institute inactive.
+const READONLY_FIELDS = new Set(['id', 'created_at', 'updated_at', 'slug', 'receipt_settings', 'deactivated_at'])
 
 /**
  * Sanitises a raw settings body so every value matches its Postgres column

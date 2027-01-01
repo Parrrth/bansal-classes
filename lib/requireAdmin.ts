@@ -18,7 +18,7 @@ import { cookies }            from 'next/headers'
 import { NextRequest }        from 'next/server'
 import { hasPermission, type AdminRole, type PermissionKey } from './rbac'
 import { createServiceClient } from './supabase/server'
-import { featureBlocked } from './tenantAccess'
+import { featureBlocked, instituteInactive } from './tenantAccess'
 import type { FeatureKey } from './features'
 
 export type AdminRecord = {
@@ -95,6 +95,10 @@ export async function requireAdmin(_req?: NextRequest): Promise<RequireAdminResu
 
   if (!adminRow.is_active) {
     return { admin: null, supabase, error: 'Forbidden: account suspended' }
+  }
+
+  if (await instituteInactive(svc, adminRow.tenant_id)) {
+    return { admin: null, supabase, error: 'Forbidden: institute inactive' }
   }
 
   // A temporary password opens nothing but the page that replaces it (/account/password)

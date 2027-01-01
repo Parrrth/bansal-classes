@@ -74,7 +74,7 @@ CREATE TABLE public.audit_logs (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   actor_admin_id uuid,
   actor_type text NOT NULL DEFAULT 'admin'::text CHECK (actor_type = ANY (ARRAY['admin'::text, 'superadmin'::text, 'system'::text, 'student'::text])),
-  action_type text NOT NULL CHECK (action_type = ANY (ARRAY['admin_created'::text, 'admin_role_changed'::text, 'admin_suspended'::text, 'admin_reactivated'::text, 'admin_deleted'::text, 'admin_password_reset'::text, 'student_created'::text, 'student_updated'::text, 'student_deleted'::text, 'student_suspended'::text, 'student_password_reset'::text, 'student_login_toggled'::text, 'student_batch_changed'::text, 'student_csv_imported'::text, 'fee_installment_added'::text, 'fee_installment_edited'::text, 'fee_installment_deleted'::text, 'fee_bulk_updated'::text, 'fee_template_applied'::text, 'fee_batch_generated'::text, 'fee_payment_request_actioned'::text, 'attendance_marked'::text, 'attendance_bulk_marked'::text, 'batch_created'::text, 'batch_updated'::text, 'batch_deleted'::text, 'exam_created'::text, 'exam_updated'::text, 'exam_deleted'::text, 'result_uploaded'::text, 'result_deleted'::text, 'timetable_updated'::text, 'notification_sent'::text, 'announcement_created'::text, 'announcement_deleted'::text, 'cms_publish'::text, 'cms_rollback'::text, 'cms_page_published'::text, 'cms_page_rolled_back'::text, 'banner_published'::text, 'banner_removed'::text, 'permissions_changed'::text, 'role_changed'::text, 'branding_updated'::text, 'institute_setup'::text])),
+  action_type text NOT NULL CHECK (action_type = ANY (ARRAY['admin_created'::text, 'admin_role_changed'::text, 'admin_suspended'::text, 'admin_reactivated'::text, 'admin_deleted'::text, 'admin_password_reset'::text, 'student_created'::text, 'student_updated'::text, 'student_deleted'::text, 'student_suspended'::text, 'student_password_reset'::text, 'student_login_toggled'::text, 'student_batch_changed'::text, 'student_csv_imported'::text, 'fee_installment_added'::text, 'fee_installment_edited'::text, 'fee_installment_deleted'::text, 'fee_bulk_updated'::text, 'fee_template_applied'::text, 'fee_batch_generated'::text, 'fee_payment_request_actioned'::text, 'attendance_marked'::text, 'attendance_bulk_marked'::text, 'batch_created'::text, 'batch_updated'::text, 'batch_deleted'::text, 'exam_created'::text, 'exam_updated'::text, 'exam_deleted'::text, 'result_uploaded'::text, 'result_deleted'::text, 'timetable_updated'::text, 'notification_sent'::text, 'announcement_created'::text, 'announcement_deleted'::text, 'cms_publish'::text, 'cms_rollback'::text, 'cms_page_published'::text, 'cms_page_rolled_back'::text, 'banner_published'::text, 'banner_removed'::text, 'permissions_changed'::text, 'role_changed'::text, 'branding_updated'::text, 'institute_setup'::text, 'institute_deactivated'::text, 'institute_reactivated'::text, 'institute_deleted'::text])),
   target_type text,
   target_id uuid,
   target_label text,
@@ -482,6 +482,7 @@ CREATE TABLE public.tenant_settings (
   admission_deadline date,
   admission_note text,
   admission_open_batches jsonb DEFAULT '[]'::jsonb,
+  deactivated_at timestamp with time zone,
   CONSTRAINT tenant_settings_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.timetable (
