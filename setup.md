@@ -118,7 +118,19 @@ WHERE id = (SELECT auth_user_id FROM public.admins WHERE email = 'superadmin@exa
 UPDATE public.admins SET must_change_password = true WHERE email = 'superadmin@example.com';
 ```
 
-### Deleting an institute
+### Closing or deleting an institute
 
-Delete its row in `tenant_settings` (Table Editor). **This cannot be undone**: its admins, students, logins, fees,
-payments, results and pages all go with it. Uploaded files stay in Storage. The platform team's own institute is protected.
+On the Institutes page:
+
+- **Make inactive** closes the institute's website, application form and every login. All its data stays, for as
+  long as you like. "Make active" brings everything back.
+- **Delete permanently** appears once an institute is inactive. **It cannot be undone**: its admins, students, logins,
+  fees, payments, results, pages and uploaded files all go with it.
+
+The main (oldest) institute and the one the platform team signs in through cannot be closed or deleted.
+Run `supabase/migrations/20270101_institute_status.sql` once for this.
+
+### Is every institute's data separate?
+
+All institutes share the same tables, and every row carries the id of its institute (`tenant_id`). To check that nothing is
+mixed up, run `supabase/checks/institute_separation.sql` in the SQL Editor. It only reads.

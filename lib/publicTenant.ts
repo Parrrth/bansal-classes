@@ -39,18 +39,29 @@ export function slugFromHost(host: string | null | undefined): string | null {
   return null
 }
 
+export type PublicTenant = {
+  id: string; deactivated_at?: string | null; maintenance_mode: boolean | null; landing_page_enabled: boolean | null
+}
+
 /**
  * Institute that owns the given address, or null when no institute has it. Never falls back to
  * the main institute for an unknown name: that would send applications to the wrong inbox.
  * Throws when the lookup itself fails, so an outage is not mistaken for a missing institute.
  */
-export async function findPublicTenantId(service: SupabaseClient, host: string | null | undefined): Promise<string | null> {
+export async function findPublicTenant(service: SupabaseClient, host: string | null | undefined): Promise<PublicTenant | null> {
   const slug = slugFromHost(host)
-  const table = service.from('tenant_settings').select('id')
+  // '*', so a column missing from an older database cannot take the site down
+  const table = service.from('tenant_settings').select('*')
   const { data, error } = await (slug ? table.eq('slug', slug) : table)
     .order('created_at', { ascending: true })
     .limit(1)
-    .maybeSingle()
+    .maybeSingle<PublicTenant>()
   if (error) throw new Error(`Institute lookup failed: ${error.message}`)
-  return data?.id ?? null
+  return data
+}
+
+/** Its id, or null when there is none or it is inactive: an inactive institute has no website and takes no applications. */
+export async function findPublicTenantId(service: SupabaseClient, host: string | null | undefined): Promise<string | null> {
+  const tenant = await findPublicTenant(service, host)
+  return tenant && !tenant.deactivated_at ? tenant.id : null
 }

@@ -5,7 +5,7 @@
 // Falls back to service client if cookie-based lookup returns nothing.
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { studentBlocked } from '@/lib/tenantAccess'
+import { INSTITUTE_INACTIVE, instituteInactive, studentBlocked } from '@/lib/tenantAccess'
 import { getPublicTenantId } from '@/lib/tenantConfig'
 import { slugFromHost } from '@/lib/publicTenant'
 
@@ -65,6 +65,9 @@ export async function POST(req: NextRequest) {
 
       const wrong = await wrongInstitute(req, admin.tenant_id)
       if (wrong) return wrong
+      if (await instituteInactive(supabase, admin.tenant_id)) {
+        return NextResponse.json({ error: 'institute_inactive', message: INSTITUTE_INACTIVE }, { status: 403 })
+      }
 
       const redirectTo = admin.must_change_password ? '/account/password' : '/dashboard/admin'
       return NextResponse.json({ redirectTo, role: admin.role })
@@ -92,8 +95,8 @@ export async function POST(req: NextRequest) {
       const wrong = await wrongInstitute(req, student.tenant_id)
       if (wrong) return wrong
 
-      const maintenance = await studentBlocked(supabase, student.tenant_id)
-      if (maintenance) return NextResponse.json({ error: 'maintenance', message: maintenance.error }, { status: maintenance.status })
+      const closed = await studentBlocked(supabase, student.tenant_id)
+      if (closed) return NextResponse.json({ error: 'institute_closed', message: closed.error }, { status: closed.status })
 
       const redirectTo = student.must_change_password
         ? '/dashboard/student/change-password'

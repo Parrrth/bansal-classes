@@ -37,6 +37,7 @@ const ACTION_LABELS: Record<string, string> = {
   admin_created: 'Admin added', admin_suspended: 'Admin suspended', admin_reactivated: 'Admin enabled', admin_deleted: 'Admin deleted',
   admin_password_reset: 'Password email sent', admin_role_changed: 'Role changed', role_changed: 'Role changed',
   permissions_changed: 'Permissions changed', cms_publish: 'Website page published', institute_setup: 'Institute created',
+  institute_deactivated: 'Institute made inactive', institute_reactivated: 'Institute made active', institute_deleted: 'Institute deleted',
 }
 
 const PERMISSION_LABELS: Record<PermissionKey, string> = {

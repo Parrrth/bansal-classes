@@ -256,7 +256,9 @@ export function GlobalConfigProvider({ children, initialConfig = null }: { child
       }
       if (event === 'SIGNED_OUT') {
         setUser(null)
-        window.location.href = '/portal'
+        // A refused login signs out on the login page itself. Reloading it would wipe the reason.
+        if (window.location.pathname === '/portal') await loadConfig()
+        else window.location.href = '/portal'
       }
     })
 

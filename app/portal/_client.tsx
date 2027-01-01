@@ -16,6 +16,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   account_inactive: 'Your account has been deactivated. Contact the institute.',
   access_denied: 'Your admin account has been suspended.',
   suspended: 'Your account has been suspended. Contact the institute.',
+  institute_inactive: 'Your institute is inactive at the moment. Please contact the institute.',
   auth_callback_failed: 'Authentication failed. Please try again.',
 }
 

@@ -71,6 +71,9 @@ export type AuditActionType =
   // ── Settings ─────────────────────────────────────────────
   | 'branding_updated'
   | 'institute_setup'
+  | 'institute_deactivated'
+  | 'institute_reactivated'
+  | 'institute_deleted'
 
 export type AuditActorType = 'admin' | 'superadmin' | 'system'
 

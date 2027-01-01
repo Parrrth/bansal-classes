@@ -9,6 +9,7 @@ import { rolePermissions } from '@/lib/rbac'
 import { appendAuditLog } from '@/lib/auditLog'
 import { mailConfigured } from '@/lib/mailer'
 import { dbId, loginEmail } from '@/lib/validation'
+import { instituteInactive } from '@/lib/tenantAccess'
 
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status })
 
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const service = createServiceClient()
     const { data: institute } = await service.from('tenant_settings').select('id').eq('id', tenantId.data).maybeSingle()
     if (!institute) return fail(404, 'Institute not found.')
+    if (await instituteInactive(service, institute.id)) return fail(409, 'This institute is inactive. Make it active first.')
     if (!mailConfigured()) return fail(503, MAIL_NOT_READY)
 
     const current = await findSuperadmin(service, institute.id)
