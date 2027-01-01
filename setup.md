@@ -134,3 +134,8 @@ Run `supabase/migrations/20270101_institute_status.sql` once for this.
 
 All institutes share the same tables, and every row carries the id of its institute (`tenant_id`). To check that nothing is
 mixed up, run `supabase/checks/institute_separation.sql` in the SQL Editor. It only reads.
+
+No table can be read without signing in (`supabase/migrations/20270102_close_public_access.sql`). Public pages go through
+the app's server. Signed-in students read only their own records, and admins save only what their permissions allow
+(`supabase/migrations/20270103_clear_access_rules.sql`). `supabase/checks/access_rules.sql` lists the rules.
+A page that reads or saves a table directly from the browser in a new way needs a rule there first.

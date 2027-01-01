@@ -15,50 +15,7 @@ const serviceClient = () =>
     { auth: { autoRefreshToken: false, persistSession: false } }
   )
 
-const anonClient = () =>
-  createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-
-// ── Read helpers (public-safe) ────────────────────────────────────
-
-/**
- * Get the published content_json for a slug.
- * Used by the public page renderer (SSG/ISR).
- */
-export async function getPublishedContent(
-  tenantId: string,
-  slug: string
-): Promise<{ page: CmsPage; blocks: CmsBlock[] } | null> {
-  const sb = anonClient()
-
-  const { data: page, error: pageError } = await sb
-    .from('cms_pages')
-    .select('id, tenant_id, slug, title, status, current_version_id, seo_title, seo_description, og_image_url, is_system_page, sort_order, created_at, updated_at')
-    .eq('tenant_id', tenantId)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .maybeSingle()
-
-  if (pageError || !page) return null
-
-  let version: CmsPageVersion | null = null
-  if (page.current_version_id) {
-    const { data: ver } = await sb
-      .from('cms_page_versions')
-      .select('*')
-      .eq('id', page.current_version_id)
-      .maybeSingle()
-    version = ver ?? null
-  }
-
-  const blocks: CmsBlock[] = Array.isArray(version?.content_json)
-    ? (version!.content_json as CmsBlock[])
-    : []
-
-  return { page: page as CmsPage, blocks }
-}
+// ── Read helpers ──────────────────────────────────────────────────
 
 /**
  * List all CMS pages for a tenant (admin use).

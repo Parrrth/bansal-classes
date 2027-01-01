@@ -28,6 +28,8 @@ BEGIN
     JOIN pg_attribute ca ON ca.attrelid = c.conrelid  AND ca.attnum = c.conkey[1]
     JOIN pg_attribute pa ON pa.attrelid = c.confrelid AND pa.attnum = c.confkey[1]
     WHERE c.contype = 'f' AND cardinality(c.conkey) = 1 AND c.connamespace = 'public'::regnamespace
+      -- The platform team works on other institutes, and their log says so. That is correct.
+      AND NOT (c.conrelid = 'public.audit_logs'::regclass AND ca.attname = 'actor_admin_id')
       AND EXISTS (SELECT 1 FROM pg_attribute x WHERE x.attrelid = c.conrelid  AND x.attname = 'tenant_id' AND NOT x.attisdropped)
       AND EXISTS (SELECT 1 FROM pg_attribute x WHERE x.attrelid = c.confrelid AND x.attname = 'tenant_id' AND NOT x.attisdropped)
   LOOP
@@ -53,10 +55,6 @@ SELECT c.relname || ': open to people who are not signed in', 1
 FROM pg_class c
 WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
   AND (has_table_privilege('anon', c.oid, 'SELECT') OR has_table_privilege('anon', c.oid, 'INSERT')
-       OR has_table_privilege('anon', c.oid, 'UPDATE') OR has_table_privilege('anon', c.oid, 'DELETE'))
-  AND (NOT c.relrowsecurity OR EXISTS (
-    SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polpermissive
-      AND (0 = ANY (p.polroles) OR 'anon'::regrole = ANY (p.polroles))
-      AND COALESCE(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid), 'true') !~ 'auth\.|current_tenant_id'));
+       OR has_table_privilege('anon', c.oid, 'UPDATE') OR has_table_privilege('anon', c.oid, 'DELETE'));
 
 SELECT check_name, problems FROM separation ORDER BY problems DESC, check_name;
